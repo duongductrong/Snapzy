@@ -586,6 +586,20 @@ final class SnapzyConfigurationServiceTests: XCTestCase {
     XCTAssertEqual(try String(contentsOf: targetURL, encoding: .utf8), "schema_version = 1\n")
   }
 
+  /// Regression: restore-defaults TOML must include Smart Element's default shortcut (`⌥⇧4`)
+  /// instead of writing an empty key that wipes the binding.
+  func testDefaultDocumentIncludesSmartElementShortcut() throws {
+    let document = try SimpleTOMLParser.parse(SnapzyConfigurationDefaultDocument.toml())
+    XCTAssertEqual(
+      document.value(at: "shortcuts", "global", "smart_element", "key")?.stringValue,
+      SnapzyConfigurationShortcutCodec.exportKey(.defaultSmartElement)
+    )
+    XCTAssertEqual(
+      document.value(at: "shortcuts", "global", "smart_element", "modifiers")?.stringArrayValue,
+      SnapzyConfigurationShortcutCodec.exportModifiers(.defaultSmartElement)
+    )
+  }
+
   private func isSymbolicLink(at url: URL) -> Bool {
     (try? FileManager.default.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType) == .typeSymbolicLink
   }
