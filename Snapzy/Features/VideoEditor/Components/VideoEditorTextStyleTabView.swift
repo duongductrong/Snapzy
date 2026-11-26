@@ -19,20 +19,26 @@ struct VideoEditorTextStyleTabView: View {
   @ObservedObject private var fontManager = VideoEditorFontManager.shared
   @State private var isShowingFontLibrary = false
   @State private var fontSearchQuery = ""
+  @State private var licensePreviewFamily: VideoEditorCatalogFontFamily?
   @State private var sliderBefore: [VideoEditorTextOverlay]?
 
   var body: some View {
-    if let overlay {
-      VStack(alignment: .leading, spacing: 10) {
-        typographyCard(for: overlay)
-        colorAndSurfaceCard(for: overlay)
-        layoutCard(for: overlay)
+    Group {
+      if let overlay {
+        VStack(alignment: .leading, spacing: 10) {
+          typographyCard(for: overlay)
+          colorAndSurfaceCard(for: overlay)
+          layoutCard(for: overlay)
+        }
+        .onDisappear {
+          commitSliderIfNeeded()
+        }
+      } else {
+        VideoEditorTextInspectorUI.noSelectionPromptCard(state: state)
       }
-      .onDisappear {
-        commitSliderIfNeeded()
-      }
-    } else {
-      VideoEditorTextInspectorUI.noSelectionPromptCard(state: state)
+    }
+    .sheet(item: $licensePreviewFamily) { family in
+      oflLicenseSheet(for: family)
     }
   }
 
@@ -91,6 +97,7 @@ struct VideoEditorTextStyleTabView: View {
       }
 
       if !fontAvailable {
+        let missingCatalogFamily = VideoEditorFontManager.curatedCatalog.first { $0.id == s.customFontId }
         HStack(spacing: 6) {
           Image(systemName: "exclamationmark.triangle.fill")
             .font(.system(size: 9.5, weight: .semibold))
@@ -100,6 +107,27 @@ struct VideoEditorTextStyleTabView: View {
             .foregroundColor(SidebarColors.labelSecondary)
             .lineLimit(1)
           Spacer(minLength: 4)
+          if let missingCatalogFamily {
+            if fontManager.downloadingIds.contains(missingCatalogFamily.id) {
+              ProgressView()
+                .controlSize(.mini)
+            } else {
+              Button {
+                Task {
+                  try? await fontManager.downloadCatalogFont(missingCatalogFamily)
+                  if fontManager.downloadedCatalogIds.contains(missingCatalogFamily.id) {
+                    mutateStyle(id: overlay.id) { $0.customFontId = missingCatalogFamily.id }
+                  }
+                }
+              } label: {
+                Text(L10n.VideoEditor.fontDownloadOFLButton)
+                  .font(.system(size: 9.5, weight: .semibold))
+                  .lineLimit(1)
+                  .foregroundColor(.accentColor)
+              }
+              .buttonStyle(.plain)
+            }
+          }
           Button {
             mutateStyle(id: overlay.id) { $0.customFontId = VideoEditorFontResolver.defaultFamilyId }
           } label: {
@@ -188,6 +216,14 @@ struct VideoEditorTextStyleTabView: View {
     } else {
       fontManager.installedFamilies.filter {
         $0.familyName.localizedCaseInsensitiveContains(trimmedQuery)
+      }
+    }
+    let filteredCatalog: [VideoEditorCatalogFontFamily] = if trimmedQuery.isEmpty {
+      VideoEditorFontManager.curatedCatalog
+    } else {
+      VideoEditorFontManager.curatedCatalog.filter {
+        $0.displayName.localizedCaseInsensitiveContains(trimmedQuery)
+          || $0.categoryLabel.localizedCaseInsensitiveContains(trimmedQuery)
       }
     }
     let filteredImported: [VideoEditorImportedFontRecord] = if trimmedQuery.isEmpty {
@@ -287,7 +323,25 @@ struct VideoEditorTextStyleTabView: View {
             }
           }
 
-          // 3. User-Imported Local `.ttf` / `.otf` / `.ttc` Font Files
+          // 3. Opt-In Downloadable SIL Open Font License (OFL 1.1) Catalog
+          if !filteredCatalog.isEmpty {
+            VStack(alignment: .leading, spacing: 1.5) {
+              Text(L10n.VideoEditor.oflFontsSection)
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundColor(SidebarColors.labelTertiary)
+              Text(L10n.VideoEditor.fontSourceAttribution)
+                .font(.system(size: 8.5))
+                .foregroundColor(.secondary)
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 5)
+
+            ForEach(filteredCatalog) { item in
+              catalogFontRow(item, overlay: overlay)
+            }
+          }
+
+          // 4. User-Imported Local `.ttf` / `.otf` / `.ttc` Font Files
           if !filteredImported.isEmpty {
             Text(L10n.VideoEditor.importedFontsSection)
               .font(.system(size: 9.5, weight: .semibold))
@@ -369,6 +423,134 @@ struct VideoEditorTextStyleTabView: View {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("video-editor.font-item.\(id)")
+  }
+
+  private func catalogFontRow(
+    _ item: VideoEditorCatalogFontFamily,
+    overlay: VideoEditorTextOverlay
+  ) -> some View {
+    let isDownloaded = fontManager.downloadedCatalogIds.contains(item.id)
+    let isDownloading = fontManager.downloadingIds.contains(item.id)
+    let isSelected = overlay.style.customFontId == item.id
+
+    return HStack(spacing: 6) {
+      Button {
+        guard isDownloaded else { return }
+        mutateStyle(id: overlay.id) { $0.customFontId = item.id }
+        isShowingFontLibrary = false
+      } label: {
+        VStack(alignment: .leading, spacing: 1) {
+          Text(item.displayName)
+            .font(
+              isDownloaded
+                ? Font(VideoEditorFontResolver.cachedPreviewFont(
+                  familyId: item.id,
+                  size: 12,
+                  weight: 600,
+                  italic: false
+                ))
+                : .system(size: 12, weight: .medium)
+            )
+            .foregroundColor(isDownloaded ? .primary : SidebarColors.labelSecondary)
+            .lineLimit(1)
+
+          Text("\(item.categoryLabel) · SIL OFL 1.1")
+            .font(.system(size: 9.5))
+            .foregroundColor(.secondary)
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .disabled(!isDownloaded)
+
+      if isDownloading {
+        ProgressView()
+          .controlSize(.small)
+      } else if isDownloaded {
+        Button {
+          licensePreviewFamily = item
+        } label: {
+          Image(systemName: "doc.text")
+            .font(.system(size: 10.5, weight: .medium))
+            .foregroundColor(.secondary)
+            .frame(width: 20, height: 20)
+        }
+        .buttonStyle(.plain)
+        .help(L10n.VideoEditor.fontLicenseButton)
+        .accessibilityLabel(L10n.VideoEditor.fontLicenseButton)
+
+        if isSelected {
+          Image(systemName: "checkmark.circle.fill")
+            .font(.system(size: 12))
+            .foregroundColor(.accentColor)
+        }
+      } else {
+        Button {
+          Task {
+            try? await fontManager.downloadCatalogFont(item)
+            if fontManager.downloadedCatalogIds.contains(item.id) {
+              mutateStyle(id: overlay.id) { $0.customFontId = item.id }
+            }
+          }
+        } label: {
+          HStack(spacing: 3) {
+            Image(systemName: "arrow.down.circle")
+              .font(.system(size: 10, weight: .semibold))
+            Text(L10n.VideoEditor.fontDownloadOFLButton)
+              .font(.system(size: 9.5, weight: .semibold))
+              .lineLimit(1)
+          }
+          .foregroundColor(.accentColor)
+          .padding(.horizontal, 7)
+          .padding(.vertical, 3.5)
+          .background(Color.accentColor.opacity(0.11), in: Radius.rect(Radius.ornament))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("video-editor.download-ofl-font.\(item.id)")
+      }
+    }
+    .padding(.horizontal, 8)
+    .padding(.vertical, 6)
+    .background(
+      Radius.controlRect(forHeight: 24)
+        .fill(isSelected ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.03))
+    )
+    .accessibilityIdentifier("video-editor.catalog-font-item.\(item.id)")
+  }
+
+  private func oflLicenseSheet(for family: VideoEditorCatalogFontFamily) -> some View {
+    let text = fontManager.licenseText(for: family.id) ?? L10n.VideoEditor.fontSourceAttribution
+    return VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("\(family.displayName) — \(L10n.VideoEditor.fontLicenseButton)")
+            .font(.system(size: 13, weight: .semibold))
+          Text(L10n.VideoEditor.fontSourceAttribution)
+            .font(.system(size: 10.5))
+            .foregroundColor(.secondary)
+        }
+        Spacer()
+        Button(L10n.Common.done) {
+          licensePreviewFamily = nil
+        }
+        .keyboardShortcut(.cancelAction)
+      }
+
+      Divider()
+
+      ScrollView {
+        Text(text)
+          .font(.system(size: 11, design: .monospaced))
+          .textSelection(.enabled)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(8)
+      }
+      .background(Color.primary.opacity(0.04), in: Radius.rect(Radius.ornament))
+    }
+    .padding(16)
+    .frame(width: 520, height: 420)
   }
 
   private func importCustomFontViaPicker(applyTo overlayId: UUID) {
