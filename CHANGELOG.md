@@ -4,6 +4,15 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-beta.15] - 2026-12-01
+
+### Bug Fixes
+- Preserved symlinks when writing config.toml (#828) (4a34bde2)
+
+### Contributors
+- @github-actions[bot]
+- @harshit97
+
 ## [2.3.0-beta.14] - 2026-11-28
 
 ### Features
