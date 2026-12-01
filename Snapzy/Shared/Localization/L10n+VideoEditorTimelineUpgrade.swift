@@ -1314,4 +1314,22 @@ extension L10n.VideoEditor {
     defaultValue: "Scale text size",
     comment: "Accessibility label for the corner handle that scales text size on the canvas"
   )
+
+  nonisolated static let discardBackupAndReplace = L10n.string(
+    "video-editor.discard-backup-and-replace",
+    defaultValue: "Discard Backup & Replace",
+    comment: "Destructive alert button that deletes the preserved unrendered session backup and overwrites the original media file"
+  )
+
+  nonisolated static let quarantinedSessionRecoveryMessage = L10n.string(
+    "video-editor.quarantined-session-recovery-message",
+    defaultValue: "An existing editable session could not be read and its unrendered original backup was quarantined. Choosing “Discard Backup & Replace” permanently deletes that preserved backup and overwrites the file.",
+    comment: "Warning text explaining that replacing the file will permanently delete the quarantined unrendered original backup"
+  )
+
+  nonisolated static let newerSchemaSessionRecoveryMessage = L10n.string(
+    "video-editor.newer-schema-session-recovery-message",
+    defaultValue: "This file has an editable session created by a newer version of Snapzy. Choosing “Discard Backup & Replace” permanently deletes that preserved session backup and overwrites the file.",
+    comment: "Warning text explaining that replacing a file edited in a newer version of Snapzy permanently deletes its preserved session backup"
+  )
 }

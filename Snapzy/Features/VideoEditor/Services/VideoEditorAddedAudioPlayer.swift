@@ -6,13 +6,15 @@
 //  (imported `.file` audio tracks, plus `.primary` audio whenever it is moved,
 //  trimmed independently, split, or extends past the end of the video).
 //
-//  Clips at or below 100% volume play through `AVAudioPlayer` (`0.0 ... 1.0`).
-//  Boosted audio files (`> 100%` up to `200%`) route through `AVAudioEngine`
-//  (`AVAudioPlayerNode` + `AVAudioUnitTimePitch`), which applies true linear gain
-//  above `1.0` matching `AVMutableAudioMixInputParameters` in export; when no
-//  hardware output device or `AVAudioFile` reader is available (e.g. headless CI
-//  or video-container sidecars), preview gracefully falls back to `AVAudioPlayer`
-//  clamped at `1.0`.
+//  Playback backend is selected once per clip from `clip.volume > 1.0` (the clip's
+//  configured gain ceiling), never from the instantaneous faded volume, so fades on
+//  boosted clips never switch backends mid-playback:
+//  - Clips with `clip.volume <= 1.0` play through `AVAudioPlayer` (`0.0 ... 1.0`).
+//  - Boosted clips (`clip.volume > 1.0` up to `2.0`) pre-prepare an `AVAudioEngine`
+//    chain (`AVAudioPlayerNode` + `AVAudioUnitTimePitch`) in `configure(...)` and stay
+//    on that chain across their entire fade-in, body, and fade-out envelope. When no
+//    hardware output channels or `AVAudioFile` reader is available (e.g. headless VMs
+//    or video-container sidecars), preview falls back cleanly to `AVAudioPlayer` at `<= 1.0`.
 //
 
 import AVFoundation
@@ -21,6 +23,11 @@ import QuartzCore
 
 @MainActor
 final class VideoEditorAddedAudioPlayer {
+  enum PlaybackBackend: Equatable {
+    case audioPlayer
+    case audioEngine
+  }
+
   private final class BoostedClipChain {
     let url: URL
     let file: AVAudioFile
@@ -30,6 +37,7 @@ final class VideoEditorAddedAudioPlayer {
     var anchorHostTime: CFTimeInterval = 0
     var scheduledRate: Float = 1.0
     var isScheduledPlaying = false
+    var scheduleCount: Int = 0
 
     init(url: URL, file: AVAudioFile, node: AVAudioPlayerNode, timePitch: AVAudioUnitTimePitch) {
       self.url = url
@@ -59,10 +67,13 @@ final class VideoEditorAddedAudioPlayer {
     }
   }
 
+  private static let boostThreshold: Float = 1.001
+
   private var players: [UUID: AVAudioPlayer] = [:]
   private var playerURLs: [UUID: URL] = [:]
   private var boostEngine: AVAudioEngine?
   private var boostEngineHasRun = false
+  private var boostEngineIsOfflineForTesting = false
   private var boostedChains: [UUID: BoostedClipChain] = [:]
   private var syncTimer: Timer?
   private var isPlaying = false
@@ -71,6 +82,10 @@ final class VideoEditorAddedAudioPlayer {
   private var activeClips: [AudioTimelineClip] = []
   private var isMasterMuted = false
   private var mutedLanes: Set<Int> = []
+
+  /// Allows unit tests on headless CI VMs (with 0 hardware output channels) to exercise
+  /// the real `AVAudioEngine` playback path via manual offline rendering mode.
+  var enableOfflineEngineFallbackForTesting = false
 
   /// Supported `AVAudioPlayer.rate` / preview sync range (`0.5× ... 2.0×`). Outside this range
   /// (e.g. `0.25×`, `4×`, `8×`, or reverse shuttle), added audio pauses cleanly instead of stuttering.
@@ -107,18 +122,36 @@ final class VideoEditorAddedAudioPlayer {
 
     for clip in activeClips {
       let url = urlProvider(clip)
-      if boostedChains[clip.id] != nil, boostedChains[clip.id]?.url != url {
+      let prefersBoostedEngine = clip.volume > Self.boostThreshold
+
+      if !prefersBoostedEngine, boostedChains[clip.id] != nil {
+        detachBoostedChain(id: clip.id)
+      } else if let existingChain = boostedChains[clip.id], existingChain.url != url {
         detachBoostedChain(id: clip.id)
       }
-      if players[clip.id] != nil, playerURLs[clip.id] == url {
-        continue
+
+      if players[clip.id] == nil || playerURLs[clip.id] != url {
+        players[clip.id]?.stop()
+        if let audioPlayer = try? AVAudioPlayer(contentsOf: url) {
+          audioPlayer.enableRate = true
+          audioPlayer.prepareToPlay()
+          players[clip.id] = audioPlayer
+          playerURLs[clip.id] = url
+        } else {
+          players.removeValue(forKey: clip.id)
+          playerURLs[clip.id] = url
+        }
       }
-      players[clip.id]?.stop()
-      guard let audioPlayer = try? AVAudioPlayer(contentsOf: url) else { continue }
-      audioPlayer.enableRate = true
-      audioPlayer.prepareToPlay()
-      players[clip.id] = audioPlayer
-      playerURLs[clip.id] = url
+
+      // Pre-prepare `AVAudioEngine` + `AVAudioFile` here during configuration rather than
+      // lazily inside the 30 Hz sync timer when `clip.volume > 1.0`.
+      if prefersBoostedEngine {
+        _ = prepareBoostedChainIfNeeded(id: clip.id, url: url)
+      }
+    }
+
+    if !activeClips.contains(where: { $0.volume > Self.boostThreshold }), boostEngine != nil {
+      shutdownBoostEngine()
     }
 
     if isPlaying {
@@ -222,7 +255,11 @@ final class VideoEditorAddedAudioPlayer {
       let targetVolume = effectivePreviewVolume(for: clip, at: timelineTime)
       let targetSourceTime = clip.sourceStart + (timelineTime - clip.timelineStart)
 
-      if targetVolume > 1.001,
+      // Choose playback backend strictly from the clip's configured gain (`clip.volume > 1.0`),
+      // NOT from `targetVolume`, so a boosted clip with fade-in/fade-out stays on `AVAudioEngine`
+      // across its entire `[0 ... clip.volume]` envelope without switching players mid-fade.
+      let prefersBoostedEngine = clip.volume > Self.boostThreshold
+      if prefersBoostedEngine,
          let url = playerURLs[clip.id],
          syncBoostedClip(
            id: clip.id,
@@ -260,9 +297,9 @@ final class VideoEditorAddedAudioPlayer {
     }
   }
 
-  // MARK: - Boosted `AVAudioEngine` Path (`> 100%` Gain)
+  // MARK: - Boosted `AVAudioEngine` Path (`clip.volume > 100%`)
 
-  private func ensureBoostEngineRunning() -> AVAudioEngine? {
+  private func ensureBoostEngineRunning(preferredFormat: AVAudioFormat? = nil) -> AVAudioEngine? {
     if let boostEngine, boostEngine.isRunning {
       return boostEngine
     }
@@ -271,9 +308,28 @@ final class VideoEditorAddedAudioPlayer {
     }
     let engine = boostEngine ?? AVAudioEngine()
     let outputFormat = engine.mainMixerNode.outputFormat(forBus: 0)
-    guard outputFormat.sampleRate > 0, outputFormat.channelCount > 0 else {
-      return nil
+    if outputFormat.sampleRate <= 0 || outputFormat.channelCount == 0 {
+      guard enableOfflineEngineFallbackForTesting else {
+        return nil
+      }
+      let fallbackFormat = preferredFormat
+        ?? AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)
+      guard let fallbackFormat else { return nil }
+      do {
+        if !boostEngineIsOfflineForTesting {
+          try engine.enableManualRenderingMode(.offline, format: fallbackFormat, maximumFrameCount: 4096)
+          boostEngineIsOfflineForTesting = true
+        }
+        boostEngine = engine
+        try engine.start()
+        boostEngineHasRun = true
+        return engine
+      } catch {
+        shutdownBoostEngine()
+        return nil
+      }
     }
+
     if boostEngine == nil {
       boostEngine = engine
     }
@@ -287,23 +343,28 @@ final class VideoEditorAddedAudioPlayer {
     }
   }
 
-  private func makeOrLookupBoostedChain(id: UUID, url: URL, engine: AVAudioEngine) -> BoostedClipChain? {
+  private func prepareBoostedChainIfNeeded(id: UUID, url: URL) -> BoostedClipChain? {
+    if let existing = boostedChains[id], existing.url == url, let boostEngine, boostEngine.isRunning {
+      return existing
+    }
+    guard let file = try? AVAudioFile(forReading: url),
+          file.length > 0,
+          file.processingFormat.sampleRate > 0,
+          let engine = ensureBoostEngineRunning(preferredFormat: file.processingFormat)
+    else {
+      return nil
+    }
     if let existing = boostedChains[id], existing.url == url {
       return existing
     }
     detachBoostedChain(id: id)
-    guard let file = try? AVAudioFile(forReading: url),
-          file.length > 0,
-          file.processingFormat.sampleRate > 0
-    else {
-      return nil
-    }
     let node = AVAudioPlayerNode()
     let timePitch = AVAudioUnitTimePitch()
     engine.attach(node)
     engine.attach(timePitch)
     engine.connect(node, to: timePitch, format: file.processingFormat)
     engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+    engine.prepare()
     let chain = BoostedClipChain(url: url, file: file, node: node, timePitch: timePitch)
     boostedChains[id] = chain
     return chain
@@ -318,9 +379,7 @@ final class VideoEditorAddedAudioPlayer {
     driftTolerance: TimeInterval,
     forceSeek: Bool
   ) -> Bool {
-    guard let engine = ensureBoostEngineRunning(),
-          let chain = makeOrLookupBoostedChain(id: id, url: url, engine: engine)
-    else {
+    guard let chain = prepareBoostedChainIfNeeded(id: id, url: url) else {
       return false
     }
 
@@ -346,6 +405,7 @@ final class VideoEditorAddedAudioPlayer {
       chain.anchorSourceTime = Double(startFrame) / sr
       chain.anchorHostTime = CACurrentMediaTime()
       chain.scheduledRate = rate
+      chain.scheduleCount += 1
       chain.node.play()
       chain.isScheduledPlaying = true
     }
@@ -369,6 +429,7 @@ final class VideoEditorAddedAudioPlayer {
     boostEngine?.stop()
     boostEngine = nil
     boostEngineHasRun = false
+    boostEngineIsOfflineForTesting = false
   }
 
   // MARK: - Testing & Gain Helpers
@@ -381,8 +442,42 @@ final class VideoEditorAddedAudioPlayer {
     return (player.isPlaying, player.volume, player.rate)
   }
 
-  /// Offline render probe used in tests (including headless CI without output hardware) to
-  /// verify that the `AVAudioEngine` boost chain amplifies linear sample amplitude up to `2.0×`.
+  func playbackDiagnosticsForTesting(clipId: UUID) -> (
+    backend: PlaybackBackend,
+    isPlaying: Bool,
+    volume: Float,
+    rate: Float,
+    engineScheduleCount: Int,
+    isAudioPlayerPlaying: Bool
+  )? {
+    let audioPlayerPlaying = players[clipId]?.isPlaying ?? false
+    if let chain = boostedChains[clipId], chain.isScheduledPlaying {
+      return (
+        backend: .audioEngine,
+        isPlaying: true,
+        volume: chain.node.volume,
+        rate: chain.timePitch.rate,
+        engineScheduleCount: chain.scheduleCount,
+        isAudioPlayerPlaying: audioPlayerPlaying
+      )
+    }
+    guard let player = players[clipId] else { return nil }
+    return (
+      backend: .audioPlayer,
+      isPlaying: player.isPlaying,
+      volume: player.volume,
+      rate: player.rate,
+      engineScheduleCount: boostedChains[clipId]?.scheduleCount ?? 0,
+      isAudioPlayerPlaying: audioPlayerPlaying
+    )
+  }
+
+  func hasPreparedBoostedChainForTesting(clipId: UUID) -> Bool {
+    boostedChains[clipId] != nil
+  }
+
+  /// Offline render probe verifying that the `AVAudioEngine` boost chain amplifies linear sample amplitude up to
+  /// `2.0×`.
   nonisolated static func renderBoostedPeakForTesting(
     url: URL,
     volume: Float,

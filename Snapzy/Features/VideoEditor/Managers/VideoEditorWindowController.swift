@@ -526,7 +526,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         DiagnosticLogger.shared.logError(.export, error, "GIF replace original failed")
         state.isExporting = false
         if case VideoEditorSessionStore.StoreError.sessionQuarantined = error {
-          showQuarantinedSessionRecoveryAlert(for: state.originalURL) { [weak self] in
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: false) { [weak self] in
+            self?.performGIFReplaceOriginal()
+          }
+        } else if case VideoEditorSessionStore.StoreError.newerSchemaSession = error {
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: true) { [weak self] in
             self?.performGIFReplaceOriginal()
           }
         } else {
@@ -646,7 +650,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         DiagnosticLogger.shared.logError(.export, error, "Video replace original failed")
         state.isExporting = false
         if case VideoEditorSessionStore.StoreError.sessionQuarantined = error {
-          showQuarantinedSessionRecoveryAlert(for: state.originalURL) { [weak self] in
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: false) { [weak self] in
+            self?.performReplaceOriginal(offerPostExportUpload: offerPostExportUpload)
+          }
+        } else if case VideoEditorSessionStore.StoreError.newerSchemaSession = error {
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: true) { [weak self] in
             self?.performReplaceOriginal(offerPostExportUpload: offerPostExportUpload)
           }
         } else if error.isPermissionDenied {
@@ -834,17 +842,27 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
   private func showQuarantinedSessionRecoveryAlert(
     for sourceURL: URL,
+    isNewerSchema: Bool,
     retryReplace: @escaping () -> Void
   ) {
     guard let window else { return }
-    let preservedURL = VideoEditorSessionStore.shared.quarantinedOriginalSnapshotURL(for: sourceURL)
-      ?? VideoEditorSessionStore.shared.quarantinedDirectory(for: sourceURL)
+    let preservedURL: URL? = if isNewerSchema {
+      VideoEditorSessionStore.shared.liveOriginalSnapshotURL(for: sourceURL)
+    } else {
+      VideoEditorSessionStore.shared.quarantinedOriginalSnapshotURL(for: sourceURL)
+        ?? VideoEditorSessionStore.shared.quarantinedDirectory(for: sourceURL)
+    }
 
     let alert = NSAlert()
     alert.messageText = L10n.VideoEditor.exportFailedTitle
-    alert.informativeText = VideoEditorSessionStore.StoreError.sessionQuarantined.localizedDescription
+    alert.informativeText = isNewerSchema
+      ? L10n.VideoEditor.newerSchemaSessionRecoveryMessage
+      : L10n.VideoEditor.quarantinedSessionRecoveryMessage
     alert.alertStyle = .warning
-    alert.addButton(withTitle: L10n.VideoEditor.replaceOriginal)
+    let discardButton = alert.addButton(withTitle: L10n.VideoEditor.discardBackupAndReplace)
+    if #available(macOS 11.0, *) {
+      discardButton.hasDestructiveAction = true
+    }
     if preservedURL != nil {
       alert.addButton(withTitle: L10n.Common.openInFinder)
     }

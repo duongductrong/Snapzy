@@ -1972,7 +1972,7 @@ final class VideoEditorSessionStoreTests: XCTestCase {
     XCTAssertTrue(store.persist(sessionData, for: targetURL))
   }
 
-  func testCleanup_removesStalePendingDotPrefixedPackagesWhileKeepingFreshOnes() throws {
+  func testCleanup_removesStalePendingDotPrefixedPackagesWhileKeepingFreshOnes() async throws {
     try FileManager.default.createDirectory(at: sessionsDirectory, withIntermediateDirectories: true)
 
     let stalePending = sessionsDirectory.appendingPathComponent(".stalehash.\(UUID().uuidString)", isDirectory: true)
@@ -1982,8 +1982,19 @@ final class VideoEditorSessionStoreTests: XCTestCase {
     try Data("stale-copy".utf8).write(to: stalePending.appendingPathComponent("source.mov"))
     try Data("fresh-copy".utf8).write(to: freshPending.appendingPathComponent("source.mov"))
 
+    // Prepare a real in-flight snapshot and backdate it past `stalePendingPackageMaxAge` to verify
+    // an active long-running Replace Original is never deleted by a concurrent 24h cleanup sweep.
+    let inFlightSource = try writeFile(named: "inflight-src.mov", contents: "inflight-source")
+    let inFlightTarget = try writeFile(named: "inflight-dst.mov", contents: "inflight-dest")
+    let inFlightPrepared = try await store.prepareSourceSnapshot(from: inFlightSource, for: inFlightTarget)
+    defer { store.discardPreparedSourceSnapshot(inFlightPrepared) }
+
     let staleDate = Date().addingTimeInterval(-(VideoEditorSessionStore.stalePendingPackageMaxAge + 120))
     try FileManager.default.setAttributes([.modificationDate: staleDate], ofItemAtPath: stalePending.path)
+    try FileManager.default.setAttributes(
+      [.modificationDate: staleDate],
+      ofItemAtPath: inFlightPrepared.directoryURL.path
+    )
 
     store.cleanup(keepingMediaFilePaths: [])
 
@@ -1993,8 +2004,37 @@ final class VideoEditorSessionStoreTests: XCTestCase {
     )
     XCTAssertTrue(
       FileManager.default.fileExists(atPath: freshPending.path),
-      "Fresh in-flight pending dot-prefixed package must be preserved during cleanup"
+      "Fresh pending dot-prefixed package must be preserved during cleanup"
     )
+    XCTAssertTrue(
+      FileManager.default.fileExists(atPath: inFlightPrepared.directoryURL.path),
+      "In-flight prepared pending package must never be removed by cleanup even if older than threshold"
+    )
+
+    // Also verify newer-schema sessions report `StoreError.newerSchemaSession` and clear via `deleteSession`.
+    let futureTarget = try writeFile(named: "future-schema.mov", contents: "rendered")
+    let futureMaster = try writeFile(named: "future-schema-master.mov", contents: "master")
+    XCTAssertTrue(store.persist(makeSessionData(sourceSnapshotURL: futureMaster), for: futureTarget))
+    let futureManifestURL = sessionDirectory(for: futureTarget).appendingPathComponent("manifest.json")
+    var manifestJSON = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(contentsOf: futureManifestURL)) as? [String: Any]
+    )
+    manifestJSON["schemaVersion"] = PersistedVideoEditorSession.currentSchemaVersion + 5
+    try JSONSerialization.data(withJSONObject: manifestJSON).write(to: futureManifestURL, options: .atomic)
+
+    XCTAssertNotNil(store.liveOriginalSnapshotURL(for: futureTarget))
+    do {
+      _ = try await store.prepareSourceSnapshot(from: futureMaster, for: futureTarget)
+      XCTFail("Expected newerSchemaSession error")
+    } catch let error as VideoEditorSessionStore.StoreError {
+      if case .newerSchemaSession(let ver) = error {
+        XCTAssertEqual(ver, PersistedVideoEditorSession.currentSchemaVersion + 5)
+      } else {
+        XCTFail("Expected newerSchemaSession, got \(error)")
+      }
+    }
+    store.deleteSession(for: futureTarget)
+    XCTAssertTrue(store.persist(makeSessionData(sourceSnapshotURL: futureMaster), for: futureTarget))
   }
 
   private func writeFile(at url: URL, contents: String) throws {

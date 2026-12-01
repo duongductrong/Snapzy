@@ -22,6 +22,7 @@ final class VideoEditorSessionStore {
     case packageUnavailable
     case manifestTooLarge(Int)
     case sessionQuarantined
+    case newerSchemaSession(Int)
 
     var errorDescription: String? {
       switch self {
@@ -33,6 +34,8 @@ final class VideoEditorSessionStore {
         "The editable video session exceeded the maximum allowed manifest size."
       case .sessionQuarantined:
         "An existing video session could not be read and was quarantined to preserve its original recording."
+      case .newerSchemaSession(let version):
+        "This file has an editable video session from a newer version of Snapzy (schema v\(version))."
       }
     }
   }
@@ -50,12 +53,14 @@ final class VideoEditorSessionStore {
   }
 
   nonisolated static let maxManifestBytes: Int = 33_554_432
-  nonisolated static let stalePendingPackageMaxAge: TimeInterval = 15 * 60
+  nonisolated static let stalePendingPackageMaxAge: TimeInterval = 24 * 60 * 60
   nonisolated static let quarantineMaxAge: TimeInterval = 7 * 24 * 60 * 60
   nonisolated static let maxQuarantinedPackages: Int = 8
   private nonisolated static let quarantineFolderName = "Quarantined"
 
   private nonisolated let rootDirectory: URL
+  private nonisolated let inFlightPendingLock = NSLock()
+  private nonisolated(unsafe) var inFlightPendingNames: Set<String> = []
 
   init(
     rootDirectory: URL = VideoEditorSessionStore.defaultRootDirectory()
@@ -147,6 +152,21 @@ final class VideoEditorSessionStore {
     }
   }
 
+  nonisolated func liveOriginalSnapshotURL(for sourceURL: URL) -> URL? {
+    let pathHash = Self.pathHash(for: Self.normalizedPath(for: sourceURL))
+    let directory = sessionDirectory(pathHash: pathHash)
+    guard let items = try? FileManager.default.contentsOfDirectory(
+      at: directory,
+      includingPropertiesForKeys: nil
+    ) else {
+      return nil
+    }
+    return items.first { url in
+      let name = url.lastPathComponent
+      return name == "source" || name.hasPrefix("source.")
+    }
+  }
+
   // MARK: - Source Snapshot
 
   /// Copy the current unrendered editor source into a pending package before the
@@ -173,16 +193,20 @@ final class VideoEditorSessionStore {
       break
     case .quarantined:
       throw StoreError.sessionQuarantined
-    case .transientOrUnsupported:
+    case .newerSchema(let version):
+      throw StoreError.newerSchemaSession(version)
+    case .transientError:
       throw StoreError.packageUnavailable
     }
+    let pendingName = ".\(pathHash).\(UUID().uuidString)"
     let pendingDirectory = rootDirectory.appendingPathComponent(
-      ".\(pathHash).\(UUID().uuidString)",
+      pendingName,
       isDirectory: true
     )
     let sourceFileName = Self.sourceSnapshotFileName(for: scopedSourceURL)
     let pendingSourceURL = pendingDirectory.appendingPathComponent(sourceFileName)
 
+    markPendingInFlight(pendingName)
     do {
       try FileManager.default.createDirectory(
         at: pendingDirectory,
@@ -194,12 +218,14 @@ final class VideoEditorSessionStore {
         sourceURL: pendingSourceURL
       )
     } catch {
+      unmarkPendingInFlight(pendingName)
       try? FileManager.default.removeItem(at: pendingDirectory)
       throw error
     }
   }
 
   nonisolated func discardPreparedSourceSnapshot(_ prepared: PreparedSourceSnapshot) {
+    unmarkPendingInFlight(prepared.directoryURL.lastPathComponent)
     guard prepared.directoryURL.deletingLastPathComponent().standardizedFileURL
       == rootDirectory.standardizedFileURL,
       prepared.directoryURL.lastPathComponent.hasPrefix(".")
@@ -360,7 +386,7 @@ final class VideoEditorSessionStore {
         continue
       }
       if name.hasPrefix(".") {
-        if name == ".DS_Store" {
+        if name == ".DS_Store" || isPendingInFlight(name) {
           continue
         }
         if let modifiedAt = Self.itemModificationDate(at: directory),
@@ -451,7 +477,26 @@ final class VideoEditorSessionStore {
   private enum ExistingPackagePreflight: Equatable {
     case allowReplace
     case quarantined
-    case transientOrUnsupported
+    case newerSchema(Int)
+    case transientError
+  }
+
+  private nonisolated func markPendingInFlight(_ name: String) {
+    inFlightPendingLock.lock()
+    inFlightPendingNames.insert(name)
+    inFlightPendingLock.unlock()
+  }
+
+  private nonisolated func unmarkPendingInFlight(_ name: String) {
+    inFlightPendingLock.lock()
+    inFlightPendingNames.remove(name)
+    inFlightPendingLock.unlock()
+  }
+
+  private nonisolated func isPendingInFlight(_ name: String) -> Bool {
+    inFlightPendingLock.lock()
+    defer { inFlightPendingLock.unlock() }
+    return inFlightPendingNames.contains(name)
   }
 
   private nonisolated static func itemModificationDate(at url: URL) -> Date? {
@@ -563,8 +608,10 @@ final class VideoEditorSessionStore {
     case .corruptOrOversized(let reason):
       quarantineDirectory(directory, pathHash: pathHash, reason: reason)
       return .quarantined
-    case .newerSchema, .transientError:
-      return .transientOrUnsupported
+    case .newerSchema(let version):
+      return .newerSchema(version)
+    case .transientError:
+      return .transientError
     case .missing:
       if Self.directoryContainsSourceSnapshot(directory) {
         quarantineDirectory(directory, pathHash: pathHash, reason: "missing-manifest-with-source")
@@ -604,6 +651,12 @@ final class VideoEditorSessionStore {
   ) -> Bool {
     let directory = sessionDirectory(pathHash: manifest.sourceFilePathHash)
 
+    defer {
+      if let preparedSourceDirectory {
+        unmarkPendingInFlight(preparedSourceDirectory.lastPathComponent)
+      }
+    }
+
     do {
       try FileManager.default.createDirectory(at: rootDirectory, withIntermediateDirectories: true)
       switch preflightExistingPackageForReplace(pathHash: manifest.sourceFilePathHash) {
@@ -611,7 +664,9 @@ final class VideoEditorSessionStore {
         break
       case .quarantined:
         throw StoreError.sessionQuarantined
-      case .transientOrUnsupported:
+      case .newerSchema(let version):
+        throw StoreError.newerSchemaSession(version)
+      case .transientError:
         throw StoreError.packageUnavailable
       }
 
@@ -646,13 +701,16 @@ final class VideoEditorSessionStore {
           to: directory.appendingPathComponent("manifest.json")
         )
       } else {
+        let tempName = ".\(directory.lastPathComponent).\(UUID().uuidString)"
         let temporaryDirectory = rootDirectory.appendingPathComponent(
-          ".\(directory.lastPathComponent).\(UUID().uuidString)",
+          tempName,
           isDirectory: true
         )
         let sourceFileURL = temporaryDirectory.appendingPathComponent(
           manifest.sourceSnapshotFileName
         )
+        markPendingInFlight(tempName)
+        defer { unmarkPendingInFlight(tempName) }
         try FileManager.default.createDirectory(
           at: temporaryDirectory,
           withIntermediateDirectories: true

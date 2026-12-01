@@ -20288,6 +20288,84 @@
         }
       }
     },
+    "video-editor.discard-backup-and-replace": {
+      "comment": "Destructive alert button that deletes the preserved unrendered session backup and overwrites the original media file",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup verwerfen & ersetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Backup & Replace"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar copia y reemplazar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la sauvegarde et remplacer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחק גיבוי והחלף"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを破棄して置き換える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 삭제 및 대치"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar Backup e Substituir"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить резервную копию и заменить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa bản sao lưu & Thay thế"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃备份并替换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捨棄備份並取代"
+          }
+        }
+      }
+    },
     "video-editor.dont-save": {
       "extractionState": "stale",
       "localizations": {
@@ -25975,6 +26053,84 @@
         }
       }
     },
+    "video-editor.newer-schema-session-recovery-message": {
+      "comment": "Warning text explaining that replacing a file edited in a newer version of Snapzy permanently deletes its preserved session backup",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei enthält eine bearbeitbare Sitzung aus einer neueren Snapzy-Version. „Backup verwerfen & ersetzen“ löscht dieses Sitzungs-Backup dauerhaft und überschreibt die Datei."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file has an editable session created by a newer version of Snapzy. Choosing “Discard Backup & Replace” permanently deletes that preserved session backup and overwrites the file."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo tiene una sesión editable creada con una versión más reciente de Snapzy. Elegir “Descartar copia y reemplazar” elimina permanentemente esa copia de sesión y sobrescribe el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier possède une session modifiable créée par une version plus récente de Snapzy. Choisir « Supprimer la sauvegarde et remplacer » supprime définitivement cette sauvegarde et écrase le fichier."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקובץ זה יש הפעלת עריכה שנוצרה בגרסה חדשה יותר של Snapzy. בחירה ב״מחק גיבוי והחלף״ תמחק לצמיתות את גיבוי ההפעלה ותחליף את הקובץ."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルには新しいバージョンの Snapzy で作成された編集セッションがあります。「バックアップを破棄して置き換える」を選択すると、保護されたセッションバックアップが完全に削除されファイルが上書きされます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일에는 더 최신 버전의 Snapzy에서 생성된 편집 세션이 있습니다. ‘백업 삭제 및 대치’를 선택하면 보존된 세션 백업이 영구 삭제되고 파일을 덮어씁니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este arquivo possui uma sessão editável criada por uma versão mais recente do Snapzy. Escolher “Descartar Backup e Substituir” exclui permanentemente esse backup de sessão e substitui o arquivo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У этого файла есть редактируемый сеанс, созданный в более новой версии Snapzy. Выбор «Удалить резервную копию и заменить» безвозвратно удалит резервную копию сеанса и перезапишет файл."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp này có phiên chỉnh sửa được tạo bởi phiên bản Snapzy mới hơn. Chọn “Xóa bản sao lưu & Thay thế” sẽ xóa vĩnh viễn bản sao lưu phiên đó và ghi đè lên tệp."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件包含由更新版本 Snapzy 创建的可编辑会话。选择“丢弃备份并替换”将永久删除该保留会话备份并覆盖文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此檔案包含由較新版本 Snapzy 建立的可編輯工作階段。選擇「捨棄備份並取代」將永久刪除該保留工作階段備份並覆寫檔案。"
+          }
+        }
+      }
+    },
     "video-editor.no-changes-title": {
       "extractionState": "stale",
       "localizations": {
@@ -26681,6 +26837,84 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在處理影片..."
+          }
+        }
+      }
+    },
+    "video-editor.quarantined-session-recovery-message": {
+      "comment": "Warning text explaining that replacing the file will permanently delete the quarantined unrendered original backup",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine vorhandene bearbeitbare Sitzung konnte nicht gelesen werden, weshalb das ungerenderte Original-Backup isoliert wurde. „Backup verwerfen & ersetzen“ löscht dieses Backup dauerhaft und überschreibt die Datei."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An existing editable session could not be read and its unrendered original backup was quarantined. Choosing “Discard Backup & Replace” permanently deletes that preserved backup and overwrites the file."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer una sesión editable existente y su copia original sin renderizar se puso en cuarentena. Elegir “Descartar copia y reemplazar” elimina permanentemente esa copia conservada y sobrescribe el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une session modifiable existante n’a pas pu être lue et sa sauvegarde originale non rendue a été mise en quarantaine. Choisir « Supprimer la sauvegarde et remplacer » supprime définitivement cette sauvegarde et écrase le fichier."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן היה לקרוא הפעלת עריכה קיימת והגיבוי המקורי שלה הועבר להסגר. בחירה ב״מחק גיבוי והחלף״ תמחק לצמיתות את הגיבוי השמור ותחליף את הקובץ."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既存の編集セッションを読み込めなかったため、未レンダリングの元動画バックアップを隔離しました。「バックアップを破棄して置き換える」を選択すると、保護されたバックアップが完全に削除されファイルが上書きされます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 편집 세션을 읽을 수 없어 렌더링 전 원본 백업을 격리했습니다. ‘백업 삭제 및 대치’를 선택하면 보존된 백업이 영구 삭제되고 파일을 덮어씁니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler uma sessão editável existente e o backup original não renderizado foi colocado em quarentena. Escolher “Descartar Backup e Substituir” exclui permanentemente esse backup preservado e substitui o arquivo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать существующий редактируемый сеанс, и его исходная резервная копия помещена в карантин. Выбор «Удалить резервную копию и заменить» безвозвратно удалит эту копию и перезапишет файл."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đọc phiên chỉnh sửa hiện có nên bản gốc chưa xuất đã được cách ly để bảo toàn. Chọn “Xóa bản sao lưu & Thay thế” sẽ xóa vĩnh viễn bản sao lưu đó và ghi đè lên tệp."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取现有的可编辑会话，其未渲染的原始备份已被隔离。选择“丢弃备份并替换”将永久删除该保留备份并覆盖文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取現有的可編輯工作階段，其未算繪的原始備份已被隔離。選擇「捨棄備份並取代」將永久刪除該保留備份並覆寫檔案。"
           }
         }
       }

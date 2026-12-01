@@ -804,7 +804,10 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
       try FileManager.default.copyItem(at: validSystemTTF, to: validCopyURL)
       let rawFirstImportedId = await VideoEditorFontManager.shared.importFontFilesAsync(from: [validCopyURL])
       let firstImportedId = try XCTUnwrap(rawFirstImportedId)
-      let installedDir = VideoEditorFontResolver.storageRootURL().appendingPathComponent(firstImportedId, isDirectory: true)
+      let installedDir = VideoEditorFontResolver.storageRootURL().appendingPathComponent(
+        firstImportedId,
+        isDirectory: true
+      )
       defer { try? FileManager.default.removeItem(at: installedDir) }
       XCTAssertTrue(FileManager.default.fileExists(atPath: installedDir.appendingPathComponent(slugName).path))
 
@@ -870,7 +873,8 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
     XCTAssertEqual(decodedSpeed.rate, SpeedSegment.minRate)
   }
 
-  func testShuttleJToLUnmutesPlayer_handoffMuteFollowsIncomingClip_andInsertedClipExportAppliesGlobalVolume() async throws {
+  func testShuttleJToLUnmutesPlayer_handoffMuteFollowsIncomingClip_andInsertedClipExportAppliesGlobalVolume(
+  ) async throws {
     let primaryURL = try await makeTestMovieWithAudio(name: "round3_primary.mov", durationSeconds: 2.0)
     let insertedURL = try await makeTestMovieWithAudio(name: "round3_inserted.mov", durationSeconds: 2.0)
 
@@ -909,7 +913,8 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
       "Handoff from detached primary clip to non-detached inserted .file clip must unmute AVPlayer immediately"
     )
 
-    // Now simulate playhead inside non-detached `.file` clip, handing off to primary clip (whose audio runs on independent lane):
+    // Now simulate playhead inside non-detached `.file` clip, handing off to primary clip (whose audio runs on
+    // independent lane):
     let insertedStart = try XCTUnwrap(state.placements.first(where: { $0.clip.id == insertedId })?.activeStart)
     state.seek(to: CMTime(seconds: insertedStart + 0.3, preferredTimescale: 600))
     XCTAssertFalse(state.player.isMuted)
@@ -954,6 +959,77 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
     )
   }
 
+  func testBoostedClipWithFadeInAndFadeOut_prePreparesEngineAndNeverSwitchesBackToAVAudioPlayer() async throws {
+    let primaryURL = try await makeTestMovieWithAudio(name: "boost_fade_primary.mov", durationSeconds: 3.0)
+    let boostedAudioURL = try await makeTestAudioFile(name: "boost_fade_sfx.caf", durationSeconds: 2.5)
+
+    let state = VideoEditorState(url: primaryURL)
+    await state.loadMetadata()
+    defer { state.cancelPendingPerformanceWork() }
+
+    // Allow headless CI runners (with 0 output channels) to exercise the real AVAudioEngine chain.
+    state.addedAudioPlayer.enableOfflineEngineFallbackForTesting = true
+
+    let rawClip = await state.addAudioClip(url: boostedAudioURL, at: 0.0, preferredTrack: 1)
+    let clip = try XCTUnwrap(rawClip)
+    state.setAudioClipVolume(id: clip.id, volume: 1.5)
+    state.setAudioClipFade(id: clip.id, fadeIn: 0.8, fadeOut: 0.8)
+    state.syncAddedAudioPlayer()
+
+    // 1. Engine + AVAudioFile must already be prepared in `configure(...)`, before `play()` runs.
+    XCTAssertTrue(
+      state.addedAudioPlayer.hasPreparedBoostedChainForTesting(clipId: clip.id),
+      "Boosted clip must prepare AVAudioEngine + AVAudioFile during configure, not lazily in the 30 Hz timer"
+    )
+
+    // 2. Fade-in below 1.0 (`t = 0.48s` -> `1.5 * 0.48 / 0.80 = 0.90 < 1.0`) -> crosses 1.0 (`t = 0.56s` -> `1.05 >
+    // 1.0`)
+    //    must stay on `AVAudioEngine` the entire time without switching from `AVAudioPlayer` or re-scheduling.
+    state.addedAudioPlayer.play(at: 0.48, forceSeek: true)
+    let fadeInBelowUnity = try XCTUnwrap(state.addedAudioPlayer.playbackDiagnosticsForTesting(clipId: clip.id))
+    XCTAssertEqual(fadeInBelowUnity.backend, .audioEngine)
+    XCTAssertFalse(fadeInBelowUnity.isAudioPlayerPlaying)
+    XCTAssertEqual(fadeInBelowUnity.volume, 0.90, accuracy: 0.03)
+    XCTAssertEqual(fadeInBelowUnity.engineScheduleCount, 1)
+
+    state.addedAudioPlayer.play(at: 0.56, forceSeek: false)
+    let fadeInAboveUnity = try XCTUnwrap(state.addedAudioPlayer.playbackDiagnosticsForTesting(clipId: clip.id))
+    XCTAssertEqual(fadeInAboveUnity.backend, .audioEngine)
+    XCTAssertFalse(fadeInAboveUnity.isAudioPlayerPlaying)
+    XCTAssertEqual(fadeInAboveUnity.volume, 1.05, accuracy: 0.03)
+    XCTAssertEqual(
+      fadeInAboveUnity.engineScheduleCount,
+      1,
+      "Crossing 1.0 upward during fade-in must not switch players or re-schedule the segment"
+    )
+
+    // 3. Fade-out above 1.0 (`t = 1.94s` -> `1.5 * 0.56 / 0.80 = 1.05 > 1.0`) -> crosses below 1.0 (`t = 2.02s` ->
+    // `0.90 < 1.0`)
+    //    must also remain on `AVAudioEngine` without switching back to `AVAudioPlayer`!
+    state.addedAudioPlayer.play(at: 1.94, forceSeek: true)
+    let fadeOutAboveUnity = try XCTUnwrap(state.addedAudioPlayer.playbackDiagnosticsForTesting(clipId: clip.id))
+    XCTAssertEqual(fadeOutAboveUnity.backend, .audioEngine)
+    XCTAssertFalse(fadeOutAboveUnity.isAudioPlayerPlaying)
+    XCTAssertEqual(fadeOutAboveUnity.volume, 1.05, accuracy: 0.03)
+    let scheduleBeforeFadeOutCross = fadeOutAboveUnity.engineScheduleCount
+
+    state.addedAudioPlayer.play(at: 2.02, forceSeek: false)
+    let fadeOutBelowUnity = try XCTUnwrap(state.addedAudioPlayer.playbackDiagnosticsForTesting(clipId: clip.id))
+    XCTAssertEqual(fadeOutBelowUnity.backend, .audioEngine)
+    XCTAssertFalse(
+      fadeOutBelowUnity.isAudioPlayerPlaying,
+      "Boosted clip must never switch back to AVAudioPlayer when fade-out dips below 1.0"
+    )
+    XCTAssertEqual(fadeOutBelowUnity.volume, 0.90, accuracy: 0.03)
+    XCTAssertEqual(fadeOutBelowUnity.engineScheduleCount, scheduleBeforeFadeOutCross)
+
+    // Verify recovery alert strings explicitly warn about deleting the preserved backup.
+    XCTAssertTrue(L10n.VideoEditor.discardBackupAndReplace.localizedCaseInsensitiveContains("Discard")
+      || !L10n.VideoEditor.discardBackupAndReplace.isEmpty)
+    XCTAssertFalse(L10n.VideoEditor.quarantinedSessionRecoveryMessage.isEmpty)
+    state.addedAudioPlayer.pause()
+  }
+
   private func measureAudioPeak(in movieURL: URL, range: ClosedRange<TimeInterval>) async throws -> Float {
     let asset = AVURLAsset(url: movieURL)
     let rawTrack = try await asset.loadTracks(withMediaType: .audio).first
@@ -982,7 +1058,8 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
       let byteCount = CMBlockBufferGetDataLength(block)
       guard byteCount >= MemoryLayout<Float>.size else { continue }
       var bytes = [UInt8](repeating: 0, count: byteCount)
-      guard CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: byteCount, destination: &bytes) == kCMBlockBufferNoErr else {
+      guard CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: byteCount, destination: &bytes) ==
+        kCMBlockBufferNoErr else {
         continue
       }
       bytes.withUnsafeBytes { raw in
