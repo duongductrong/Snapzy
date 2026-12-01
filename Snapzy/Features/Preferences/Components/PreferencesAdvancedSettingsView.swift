@@ -356,6 +356,18 @@ struct AdvancedSettingsView: View {
       }
     } catch {
       DiagnosticLogger.shared.logError(.preferences, error, "Open config.toml sync failed")
+      let fallbackURL = service.resolvedConfigFileURL
+      let access = service.beginAccessingConfigFile(fallbackURL)
+      var isDirectory: ObjCBool = false
+      let canOpenFile = FileManager.default.fileExists(atPath: access.url.path, isDirectory: &isDirectory)
+        && !isDirectory.boolValue
+      access.stop()
+
+      if canOpenFile {
+        openConfigFile(at: fallbackURL, syncError: error)
+      } else {
+        showNotice(error.localizedDescription, fallback: L10n.PreferencesAdvanced.openConfigUnavailable, style: .error)
+      }
     }
   }
 
@@ -379,7 +391,7 @@ struct AdvancedSettingsView: View {
     }
   }
 
-  private func openConfigFile(at url: URL) {
+  private func openConfigFile(at url: URL, syncError: Error? = nil) {
     let access = service.beginAccessingConfigFile(url)
     let configuration = NSWorkspace.OpenConfiguration()
     configuration.promptsUserIfNeeded = false
@@ -389,6 +401,11 @@ struct AdvancedSettingsView: View {
       DispatchQueue.main.async {
         if let error {
           self.showNotice(error.localizedDescription, fallback: L10n.PreferencesAdvanced.openConfigUnavailable, style: .error)
+          return
+        }
+
+        if let syncError {
+          self.showNotice(syncError.localizedDescription, fallback: L10n.PreferencesAdvanced.openConfigUnavailable, style: .error)
           return
         }
 

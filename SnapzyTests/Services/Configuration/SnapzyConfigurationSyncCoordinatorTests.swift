@@ -289,6 +289,90 @@ final class SnapzyConfigurationSyncCoordinatorTests: XCTestCase {
     _ = try await backgroundTask.value
   }
 
+  func testFailedSyncSkipsUnrelatedDefaultsChangesUntilSettingsChange() async throws {
+    enum WriteError: Error { case readOnlyTarget }
+    final class SignatureBox { var value = "v1" }
+
+    let notificationCenter = NotificationCenter()
+    var syncCount = 0
+    let signature = SignatureBox()
+    let coordinator = makeCoordinator(
+      notificationCenter: notificationCenter,
+      debounceInterval: 0.01,
+      sync: {
+        syncCount += 1
+        throw WriteError.readOnlyTarget
+      },
+      currentSettingsSignature: { signature.value }
+    )
+    defer { coordinator.stop() }
+
+    coordinator.start()
+    XCTAssertThrowsError(try coordinator.syncNow(reason: .manual))
+    XCTAssertEqual(syncCount, 1)
+
+    notificationCenter.post(name: UserDefaults.didChangeNotification, object: nil)
+    try await Task.sleep(nanoseconds: 80_000_000)
+    XCTAssertEqual(syncCount, 1)
+    guard case .failed = coordinator.status else {
+      XCTFail("Expected failed status to remain visible after unrelated defaults change, got \(coordinator.status)")
+      return
+    }
+
+    signature.value = "v2"
+    notificationCenter.post(name: UserDefaults.didChangeNotification, object: nil)
+    try await Task.sleep(nanoseconds: 80_000_000)
+    XCTAssertEqual(syncCount, 2)
+  }
+
+  func testFailedBackgroundSyncStillRunsFollowUpWhenSettingsChangeInFlight() async throws {
+    enum WriteError: Error { case transient }
+    final class SignatureBox { var value = "v1" }
+
+    let fileURL = temporaryConfigURL()
+    let started = expectation(description: "first sync started")
+    var resumeFirst: CheckedContinuation<Void, Never>?
+    var attempts = 0
+    let signature = SignatureBox()
+    let coordinator = makeCoordinator(
+      debounceInterval: 0.01,
+      backgroundSync: {
+        attempts += 1
+        if attempts == 1 {
+          started.fulfill()
+          await withCheckedContinuation { resumeFirst = $0 }
+          throw WriteError.transient
+        }
+        return SnapzyConfigurationSyncResult(
+          status: .synced,
+          fileURL: fileURL,
+          exportedSettingsSignature: signature.value
+        )
+      },
+      currentSettingsSignature: { signature.value }
+    )
+    defer { coordinator.stop() }
+
+    coordinator.start()
+    let firstTask = Task { @MainActor in
+      try? await coordinator.syncNowInBackground(reason: .defaultsChanged)
+    }
+    await fulfillment(of: [started], timeout: 1.0)
+
+    // Settings change while the first write is in flight and about to fail.
+    signature.value = "v2"
+    coordinator.scheduleSync(reason: .defaultsChanged)
+    resumeFirst?.resume()
+    _ = await firstTask.value
+
+    try await Task.sleep(nanoseconds: 80_000_000)
+    XCTAssertEqual(attempts, 2)
+    guard case .synced = coordinator.status else {
+      XCTFail("Expected follow-up sync for v2 to succeed, got \(coordinator.status)")
+      return
+    }
+  }
+
   private func makeCoordinator(
     notificationCenter: NotificationCenter = NotificationCenter(),
     debounceInterval: TimeInterval = 0.01,
