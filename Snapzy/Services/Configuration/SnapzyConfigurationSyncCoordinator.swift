@@ -144,7 +144,9 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     }
 
     debounceTask?.cancel()
-    status = .scheduled
+    if reason != .defaultsChanged || !isFailedStatus {
+      status = .scheduled
+    }
     let delay = UInt64(debounceInterval * 1_000_000_000)
     debounceTask = Task { @MainActor [weak self] in
       try? await Task.sleep(nanoseconds: delay)
@@ -275,6 +277,13 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     activeSyncCount > 0
   }
 
+  private var isFailedStatus: Bool {
+    if case .failed = status {
+      return true
+    }
+    return false
+  }
+
   private func beginSync() -> Int {
     activeSyncCount += 1
     nextSyncSequence += 1
@@ -306,6 +315,9 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
   private func updateFailureStatus(_ error: Error, sequence: Int) {
     guard sequence >= latestStatusSequence else { return }
     latestStatusSequence = sequence
+    if !needsFollowUpSync {
+      lastAttemptedSettingsSignature = currentSettingsSignature()
+    }
     status = .failed(error.localizedDescription)
   }
 
