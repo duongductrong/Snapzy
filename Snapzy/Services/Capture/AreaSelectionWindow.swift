@@ -2069,9 +2069,45 @@ final class AreaSelectionController: NSObject {
     guard manualSelectionStartPoint != nil else { return }
     guard applyManualSelectionPointerSample(screenPoint) else { return }
 
+    // Model stays per-event (newest pointer sample wins, so releases/geometry are exact),
+    // but the full-overlay render is coalesced to one pass per display frame. A drag event
+    // can arrive from up to three sources (event tap + local monitor + global monitor),
+    // each committing a CATransaction that synchronously waits on WindowServer — a
+    // per-event cadence starves the main thread and reads as a trailing crosshair.
     requestDisplayActivationForManualSelection()
-    renderManualSelectionIfNeeded()
+    renderManualSelectionCoalesced()
     reassertManualSelectionCursor()
+  }
+
+  /// Per-frame ceiling for manual-selection renders during a drag. Matches the hover
+  /// gate's policy: the display cannot show more than one overlay update per frame.
+  private static var manualSelectionRenderMinInterval: TimeInterval {
+    let fps = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
+    return 1.0 / Double(max(fps, 1))
+  }
+
+  private var lastManualSelectionRenderUptime: TimeInterval = 0
+  private var manualSelectionRenderFlushScheduled = false
+
+  private func renderManualSelectionCoalesced() {
+    let now = ProcessInfo.processInfo.systemUptime
+    if now - lastManualSelectionRenderUptime >= Self.manualSelectionRenderMinInterval {
+      lastManualSelectionRenderUptime = now
+      renderManualSelectionIfNeeded()
+      return
+    }
+    guard !manualSelectionRenderFlushScheduled else { return }
+    manualSelectionRenderFlushScheduled = true
+    let delay = max(0, Self.manualSelectionRenderMinInterval - (now - lastManualSelectionRenderUptime))
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      guard let self else { return }
+      self.manualSelectionRenderFlushScheduled = false
+      // The drag may have ended (or been aborted) while the flush was queued — a stale
+      // pass would redraw a selection that no longer exists.
+      guard self.manualSelectionStartPoint != nil else { return }
+      self.lastManualSelectionRenderUptime = ProcessInfo.processInfo.systemUptime
+      self.renderManualSelectionIfNeeded()
+    }
   }
 
   @discardableResult
