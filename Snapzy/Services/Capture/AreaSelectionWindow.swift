@@ -3576,19 +3576,64 @@ final class AreaSelectionOverlayView: NSView {
 
   // MARK: - Magnifying Glass Zoom Implementation
 
+  /// Coalesces magnifier updates to the display's refresh rate, mirroring the hover gate
+  /// above. `magnifier.update` re-renders several layers (CATextLayer rasterization, path
+  /// rebuilds, backdrop texture crop) and commits synchronously in whatever event context
+  /// fired it — including the CGEventTap callback — so a per-pointer-event cadence
+  /// (60–120 Hz plus coalesced monitor/tap events) starves the main thread and WindowServer.
+  /// One update per frame the display can actually show is the ceiling that matters.
+  private static var magnifierUpdateMinInterval: TimeInterval {
+    let fps = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
+    return 1.0 / Double(max(fps, 1))
+  }
+
+  private var lastMagnifierUpdateUptime: TimeInterval = 0
+  private var pendingMagnifierPoint: CGPoint?
+  private var magnifierFlushScheduled = false
+
   private func updateMagnifier(at point: CGPoint) {
     // The magnifier describes a point; whole-display mode picks a display.
     guard isMouseOver, interactionMode != .fullDisplay else {
+      pendingMagnifierPoint = nil
       magnifier.removeLayers()
       return
     }
-    magnifier.update(
-      at: point,
-      bounds: bounds,
-      backdropImage: currentBackdropImage,
-      contentsScale: screenScaleFactor,
-      in: layer ?? CALayer()
-    )
+
+    // An update for this exact point is already queued — nothing newer to show.
+    if pendingMagnifierPoint == point { return }
+
+    let now = ProcessInfo.processInfo.systemUptime
+    if now - lastMagnifierUpdateUptime >= Self.magnifierUpdateMinInterval {
+      lastMagnifierUpdateUptime = now
+      pendingMagnifierPoint = nil
+      magnifier.update(
+        at: point,
+        bounds: bounds,
+        backdropImage: currentBackdropImage,
+        contentsScale: screenScaleFactor,
+        in: layer ?? CALayer()
+      )
+    } else {
+      // Too soon: park the newest point and flush it once the frame interval elapses.
+      // Overwriting (rather than ignoring) keeps the flush on its original deadline so
+      // coalescing can never accumulate delay.
+      pendingMagnifierPoint = point
+      scheduleMagnifierFlush()
+    }
+  }
+
+  private func scheduleMagnifierFlush() {
+    guard !magnifierFlushScheduled else { return }
+    magnifierFlushScheduled = true
+    let elapsed = ProcessInfo.processInfo.systemUptime - lastMagnifierUpdateUptime
+    let delay = max(0, Self.magnifierUpdateMinInterval - elapsed)
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      guard let self else { return }
+      self.magnifierFlushScheduled = false
+      guard let point = self.pendingMagnifierPoint else { return }
+      self.pendingMagnifierPoint = nil
+      self.updateMagnifier(at: point)
+    }
   }
 
   override func scrollWheel(with event: NSEvent) {
@@ -3980,6 +4025,9 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   func hideMagnifier() {
+    // Drop any coalesced pending update so a deferred flush can't resurrect the
+    // magnifier right after it was hidden.
+    pendingMagnifierPoint = nil
     magnifier.removeLayers()
   }
 
