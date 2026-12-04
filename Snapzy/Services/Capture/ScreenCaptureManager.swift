@@ -492,6 +492,11 @@ final class ScreenCaptureManager: ObservableObject {
       throw CaptureError.noDisplayFound
     }
 
+    let ownApplications = try await ownApplicationsForFilter(
+      content: content,
+      excludeOwnApplication: excludeOwnApplication
+    )
+
     var snapshots = try await withThrowingTaskGroup(
       of: (CGDirectDisplayID, FrozenDisplaySnapshot).self,
       returning: [CGDirectDisplayID: FrozenDisplaySnapshot].self
@@ -509,7 +514,8 @@ final class ScreenCaptureManager: ObservableObject {
           content: content,
           excludeDesktopIcons: excludeDesktopIcons,
           excludeDesktopWidgets: excludeDesktopWidgets,
-          excludeOwnApplication: excludeOwnApplication
+          excludeOwnApplication: excludeOwnApplication,
+          ownApplications: ownApplications
         )
         let scaleFactor = displaySnapshotScaleFactor(
           for: screen,
@@ -635,7 +641,11 @@ final class ScreenCaptureManager: ObservableObject {
         content: content,
         excludeDesktopIcons: excludeDesktopIcons,
         excludeDesktopWidgets: excludeDesktopWidgets,
-        excludeOwnApplication: excludeOwnApplication
+        excludeOwnApplication: excludeOwnApplication,
+        ownApplications: try await ownApplicationsForFilter(
+          content: content,
+          excludeOwnApplication: excludeOwnApplication
+        )
       )
       // Get the display's backing scale factor dynamically
       let matchedScreen = NSScreen.screens.first(where: {
@@ -928,6 +938,16 @@ final class ScreenCaptureManager: ObservableObject {
       return targets.map { .failure($0.displayID, .noDisplayFound) }
     }
 
+    let ownApplications: [SCRunningApplication]
+    do {
+      ownApplications = try await ownApplicationsForFilter(
+        content: content,
+        excludeOwnApplication: excludeOwnApplication
+      )
+    } catch {
+      return targets.map { .failure($0.displayID, .captureFailed(error.localizedDescription)) }
+    }
+
     let requests = targets.compactMap {
       target -> (
         displayID: CGDirectDisplayID,
@@ -944,7 +964,8 @@ final class ScreenCaptureManager: ObservableObject {
         content: content,
         excludeDesktopIcons: excludeDesktopIcons,
         excludeDesktopWidgets: excludeDesktopWidgets,
-        excludeOwnApplication: excludeOwnApplication
+        excludeOwnApplication: excludeOwnApplication,
+        ownApplications: ownApplications
       )
       let nativeScaleFactor = displaySnapshotScaleFactor(
         for: target.screen,
@@ -2042,7 +2063,11 @@ final class ScreenCaptureManager: ObservableObject {
       content: content,
       excludeDesktopIcons: excludeDesktopIcons,
       excludeDesktopWidgets: excludeDesktopWidgets,
-      excludeOwnApplication: excludeOwnApplication
+      excludeOwnApplication: excludeOwnApplication,
+      ownApplications: try await ownApplicationsForFilter(
+        content: content,
+        excludeOwnApplication: excludeOwnApplication
+      )
     )
     guard let matchingScreen = targetScreen ?? NSScreen.screens.first(where: {
       Int($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0)
@@ -2835,10 +2860,21 @@ final class ScreenCaptureManager: ObservableObject {
   }
 
   private func fetchShareableContent(includeDesktopWindows: Bool) async throws -> SCShareableContent {
-    if includeDesktopWindows {
-      return try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-    }
-    return try await SCShareableContent.current
+    let startedAt = Date()
+    let content = try await ShareableContentQuery.forCapturePrefetch(
+      includeDesktopWindows: includeDesktopWindows
+    )
+    DiagnosticLogger.shared.log(
+      .debug,
+      .capture,
+      "Shareable content fetched",
+      context: [
+        "mode": shareableContentCacheMode(includeDesktopWindows: includeDesktopWindows).rawValue,
+        "duration_ms": "\(Int(Date().timeIntervalSince(startedAt) * 1000))",
+        "windows": "\(content.windows.count)",
+      ]
+    )
+    return content
   }
 
   private func makeShareableContentPrefetchTask(includeDesktopWindows: Bool) -> ShareableContentPrefetchTask {
@@ -2898,6 +2934,20 @@ final class ScreenCaptureManager: ObservableObject {
     }
   }
 
+  /// Snapzy's entry for `buildFilter`, or empty when the filter has no use for it: own app
+  /// included and no visible capture chrome to leave out. Resolved apart from `buildFilter`
+  /// because `content` usually doesn't list a menu-bar-only Snapzy.
+  private func ownApplicationsForFilter(
+    content: SCShareableContent,
+    excludeOwnApplication: Bool
+  ) async throws -> [SCRunningApplication] {
+    let hasVisibleChrome = !CaptureChromeWindowRegistry.shared
+      .screenshotExcludedWindowIDs(visibleOnly: true)
+      .isEmpty
+    guard excludeOwnApplication || hasVisibleChrome else { return [] }
+    return try await ShareableContentQuery.ownApplications(in: content)
+  }
+
   /// Build SCContentFilter, optionally excluding Finder (desktop icons) and/or widgets.
   /// Open Finder windows are preserved via exceptingWindows.
   /// Wallpaper is preserved because it's rendered by Dock/WallpaperAgent, not Finder.
@@ -2906,7 +2956,8 @@ final class ScreenCaptureManager: ObservableObject {
     content: SCShareableContent,
     excludeDesktopIcons: Bool,
     excludeDesktopWidgets: Bool,
-    excludeOwnApplication: Bool
+    excludeOwnApplication: Bool,
+    ownApplications: [SCRunningApplication]
   ) -> SCContentFilter {
     let iconManager = DesktopIconManager.shared
     var excludedApps: [SCRunningApplication] = []
@@ -2914,13 +2965,13 @@ final class ScreenCaptureManager: ObservableObject {
 
     if let bundleID = Bundle.main.bundleIdentifier {
       if excludeOwnApplication {
-        excludedApps += content.applications.filter { $0.bundleIdentifier == bundleID }
+        excludedApps += ownApplications
       } else {
         // Snapzy is included but its visible capture chrome is not. SCK cannot exclude an
         // app and individual windows at once, so exclude Snapzy and except its other windows.
         let chromeWindowIDs = CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs(visibleOnly: true)
         if !chromeWindowIDs.isEmpty {
-          excludedApps += content.applications.filter { $0.bundleIdentifier == bundleID }
+          excludedApps += ownApplications
           exceptedWindows += content.windows.filter {
             $0.owningApplication?.bundleIdentifier == bundleID && !chromeWindowIDs.contains($0.windowID)
           }
