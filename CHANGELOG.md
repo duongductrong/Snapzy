@@ -4,6 +4,15 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-beta.16] - 2026-12-04
+
+### Bug Fixes
+- stop area capture freezing when the system has thousands of off-screen windows (#839) (074af933)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.3.0-beta.15] - 2026-12-01
 
 ### Bug Fixes
