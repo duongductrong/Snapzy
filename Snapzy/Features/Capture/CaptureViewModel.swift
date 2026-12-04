@@ -1662,16 +1662,37 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       return snapshot
     }
     if !snapshots.isEmpty {
+      let grabMs = Int(Date().timeIntervalSince(grabStartedAt) * 1000)
       DiagnosticLogger.shared.log(
         .info, .capture,
         "Mouse-up fast snapshots grabbed",
         context: [
           "displays": "\(snapshots.count)",
-          "grabMs": "\(Int(Date().timeIntervalSince(grabStartedAt) * 1000))"
+          "grabMs": "\(grabMs)"
         ]
       )
+      if grabMs > Self.slowMouseUpGrabThresholdMs {
+        logWindowCountAfterSlowGrab(grabMs: grabMs)
+      }
     }
     return snapshots
+  }
+
+  private static let slowMouseUpGrabThresholdMs = 500
+
+  /// A slow grab can mean WindowServer is crowded with another process's off-screen windows
+  /// (issue #838). Counting them is itself slow there, so it runs off the main actor.
+  private func logWindowCountAfterSlowGrab(grabMs: Int) {
+    Task {
+      let windowCount = await Task.detached(priority: .utility) {
+        (CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]])?.count ?? 0
+      }.value
+      DiagnosticLogger.shared.log(
+        .warning, .capture,
+        "Slow mouse-up snapshot grab",
+        context: ["grabMs": "\(grabMs)", "systemWindows": "\(windowCount)"]
+      )
+    }
   }
 
   /// Testable core of `captureLiveMouseUpSnapshots`: fast-path gating plus the
