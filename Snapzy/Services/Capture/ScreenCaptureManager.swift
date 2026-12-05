@@ -660,6 +660,7 @@ final class ScreenCaptureManager: ObservableObject {
       let outputScaleFactor = max(nativeScaleFactor, Self.minimumScreenshotOutputScaleFactor)
 
       let config = SCStreamConfiguration()
+      config.colorSpaceName = CGColorSpace.sRGB
       let includeWindowShadow = UserDefaults.standard.object(forKey: PreferencesKeys.captureIncludeWindowShadow) as? Bool ?? WindowShadowPreference.defaultIncludeShadow
       if #available(macOS 14.0, *) { config.ignoreShadowsSingleWindow = WindowShadowPreference.ignoreShadowsSingleWindow(includeShadow: includeWindowShadow) }
       if #available(macOS 14.2, *) { config.captureResolution = .best }
@@ -1481,6 +1482,10 @@ final class ScreenCaptureManager: ObservableObject {
         return .failure(.saveFailed(L10n.ScreenCapture.couldNotCreateDirectory(error.localizedDescription)))
       }
 
+      guard let image = ScreenshotColorSpace.convertToSRGB(image) else {
+        return .failure(.saveFailed(L10n.ScreenCapture.failedToCreateImageFromFrame))
+      }
+
       if isWebP {
         // WebP: use WebPEncoder (cwebp CLI) since ImageIO doesn't support WebP encoding
         guard WebPEncoderService.write(image, to: fileURL) else {
@@ -2194,6 +2199,7 @@ final class ScreenCaptureManager: ObservableObject {
     }
 
     let configuration = SCStreamConfiguration()
+    configuration.colorSpaceName = CGColorSpace.sRGB
     let includeWindowShadow = includeWindowShadowOverride
       ?? UserDefaults.standard.object(forKey: PreferencesKeys.captureIncludeWindowShadow) as? Bool ?? WindowShadowPreference.defaultIncludeShadow
     // The content rect excludes the shadow, so a shadowed window gets a padded
@@ -2688,19 +2694,7 @@ final class ScreenCaptureManager: ObservableObject {
   }
 
   func preferredCaptureColorSpaceName(for screen: NSScreen) -> CFString? {
-    guard let colorSpaceName = screen.colorSpace?.cgColorSpace?.name else {
-      return nil
-    }
-
-    if CFEqual(colorSpaceName, CGColorSpace.displayP3) {
-      return CGColorSpace.displayP3
-    }
-
-    if CFEqual(colorSpaceName, CGColorSpace.sRGB) {
-      return CGColorSpace.sRGB
-    }
-
-    return nil
+    ScreenshotColorSpace.captureColorSpaceName(for: screen.colorSpace?.cgColorSpace)
   }
 
   // MARK: - Filter Builder

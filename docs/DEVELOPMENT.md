@@ -84,6 +84,18 @@ Microphone access first, then run:
 SNAPZY_RUN_MICROPHONE_INTEGRATION=1 xcodebuild test -project Snapzy.xcodeproj -scheme Snapzy -configuration Debug -only-testing:SnapzyTests/MicrophoneAudioCapturerTests/testMicrophoneAudioCapturerStartStopRealMicrophoneIntegration
 ```
 
+## Verify screenshot color management
+
+Screenshot files are converted to sRGB with the source ICC profile before encoding.
+Annotation export also renders into an sRGB destination. Display P3 capture remains
+available internally; custom display profiles explicitly request sRGB from ScreenCaptureKit.
+
+Run `ScreenshotColorSpaceTests` for pixel conversion, alpha, DPI, and annotation regression coverage.
+For a hardware check, select a custom display ICC profile, capture the same content with
+Snapzy and macOS, and convert the macOS screenshot to sRGB using a color-managed tool.
+Compare both in Figma, then repeat with a window capture, an area capture, and an annotated
+image saved and copied to the clipboard. Repeat with sRGB and Display P3 display profiles.
+
 ## Render SwiftUI components to a PNG
 
 `PermissionRowSnapshotRenderTests` renders the real `PermissionRow` states through
