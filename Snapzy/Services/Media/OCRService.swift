@@ -57,7 +57,9 @@ final class OCRService {
     var didRetryEngine = false
   }
 
-  typealias VisionRecognizer = @Sendable (CGImage, VisionRecognitionConfiguration) async throws -> [VisionTextObservation]
+  /// `@concurrent` keeps optimized builds from importing a macOS 15 runtime symbol (#725).
+  typealias VisionRecognizer = @concurrent @Sendable (CGImage, VisionRecognitionConfiguration) async throws
+    -> [VisionTextObservation]
 
   nonisolated struct Tuning {
     var engineRetryDelay: TimeInterval = 1.5
