@@ -18,12 +18,17 @@ final class ScreenshotColorSpaceTests: XCTestCase {
     ))
   }
 
-  private func image(in colorSpace: CGColorSpace, alpha: CGFloat = 1) throws -> CGImage {
+  private func image(
+    in colorSpace: CGColorSpace,
+    alpha: CGFloat = 1,
+    alphaInfo: CGImageAlphaInfo = .premultipliedLast,
+    rgb: [CGFloat] = [0.5, 0.25, 0.125]
+  ) throws -> CGImage {
     let context = try XCTUnwrap(CGContext(
       data: nil, width: 8, height: 6, bitsPerComponent: 8, bytesPerRow: 0,
-      space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      space: colorSpace, bitmapInfo: alphaInfo.rawValue
     ))
-    context.setFillColor(try XCTUnwrap(CGColor(colorSpace: colorSpace, components: [0.5, 0.25, 0.125, alpha])))
+    context.setFillColor(try XCTUnwrap(CGColor(colorSpace: colorSpace, components: rgb + [alpha])))
     context.fill(CGRect(x: 0, y: 0, width: 8, height: 6))
     return try XCTUnwrap(context.makeImage())
   }
@@ -64,19 +69,72 @@ final class ScreenshotColorSpaceTests: XCTestCase {
     let customICC = try XCTUnwrap(CGColorSpace(iccData: iccData))
     for alpha: CGFloat in [1, 0.5] {
       let source = try image(in: customICC, alpha: alpha)
-      try assertConverted(XCTUnwrap(ScreenshotColorSpace.convertToSRGB(source)), from: source)
+      try assertConverted(XCTUnwrap(ScreenshotColorSpace.normalizedForExport(source)), from: source)
     }
   }
 
-  func testDisplayP3ConversionTransformsPixels() throws {
-    let source = try image(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.displayP3)))
-    try assertConverted(XCTUnwrap(ScreenshotColorSpace.convertToSRGB(source)), from: source)
+  func testStandardColorSpacesKeepOriginalImageWithoutRedrawing() throws {
+    for name in [CGColorSpace.sRGB, CGColorSpace.displayP3] {
+      let source = try image(in: XCTUnwrap(CGColorSpace(name: name)), rgb: [1, 0, 0])
+      let output = try XCTUnwrap(ScreenshotColorSpace.normalizedForExport(source))
+      XCTAssertTrue(source === output)
+    }
   }
 
-  func testSRGBConversionDoesNotChangeExistingSRGBPixels() throws {
-    let source = try image(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)))
-    let output = try XCTUnwrap(ScreenshotColorSpace.convertToSRGB(source))
-    XCTAssertTrue(source === output)
+  private func assertP3Preserved(_ output: CGImage, from source: CGImage) throws {
+    let p3 = try XCTUnwrap(CGColorSpace(name: CGColorSpace.displayP3))
+    XCTAssertTrue(CFEqual(output.colorSpace, p3))
+    XCTAssertEqual(output.width, source.width)
+    XCTAssertEqual(output.height, source.height)
+    let expected = try XCTUnwrap(NSBitmapImageRep(cgImage: source).colorAt(x: 3, y: 3))
+    let actual = try XCTUnwrap(NSBitmapImageRep(cgImage: output).colorAt(x: 3, y: 3))
+    XCTAssertEqual(actual.redComponent, expected.redComponent, accuracy: 0.005)
+    XCTAssertEqual(actual.greenComponent, expected.greenComponent, accuracy: 0.005)
+    XCTAssertEqual(actual.blueComponent, expected.blueComponent, accuracy: 0.005)
+    XCTAssertEqual(actual.alphaComponent, expected.alphaComponent, accuracy: 0.005)
+  }
+
+  func testOpaqueNormalizationPreservesOpaqueAlphaFormats() throws {
+    for alphaInfo: CGImageAlphaInfo in [.noneSkipFirst, .noneSkipLast] {
+      let source = try image(in: customColorSpace(), alphaInfo: alphaInfo)
+      let output = try XCTUnwrap(ScreenshotColorSpace.normalizedForExport(source))
+      XCTAssertEqual(output.alphaInfo, .noneSkipLast)
+      try assertConverted(output, from: source)
+    }
+  }
+
+  func testOpaqueCustomProfilePNGDoesNotGainAlpha() async throws {
+    let source = try image(in: customColorSpace(), alphaInfo: .noneSkipFirst)
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      source, to: directory, fileName: "opaque-test", format: .png, emitCompletion: false
+    )
+    guard case .success(let url) = result else { return XCTFail("Capture save failed: \(result)") }
+    let decoder = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+    let properties = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(decoder, 0, nil) as? [CFString: Any])
+    XCTAssertFalse(properties[kCGImagePropertyHasAlpha] as? Bool ?? false)
+    try assertConverted(XCTUnwrap(CGImageSourceCreateImageAtIndex(decoder, 0, nil)), from: source)
+
+    let nsImage = NSImage(cgImage: source, size: NSSize(width: 8, height: 6))
+    let png = try XCTUnwrap(AnnotateExporter.imageData(from: nsImage, for: "png"))
+    let annotationDecoder = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
+    let annotationProperties = try XCTUnwrap(
+      CGImageSourceCopyPropertiesAtIndex(annotationDecoder, 0, nil) as? [CFString: Any]
+    )
+    XCTAssertFalse(annotationProperties[kCGImagePropertyHasAlpha] as? Bool ?? false)
+  }
+
+  func testP3CaptureFilePreservesSaturatedColors() async throws {
+    let source = try image(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.displayP3)), rgb: [1, 0, 0])
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      source, to: directory, fileName: "p3-test", format: .png, emitCompletion: false
+    )
+    guard case .success(let url) = result else { return XCTFail("Capture save failed: \(result)") }
+    let decoder = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+    try assertP3Preserved(XCTUnwrap(CGImageSourceCreateImageAtIndex(decoder, 0, nil)), from: source)
   }
 
   func testCaptureFileUsesConvertedSRGBPixels() async throws {
@@ -93,26 +151,41 @@ final class ScreenshotColorSpaceTests: XCTestCase {
     XCTAssertEqual(properties[kCGImagePropertyDPIWidth] as? Double, 144)
   }
 
-  func testAnnotationPNGAndRenderPathsConvertCustomProfile() throws {
-    let source = try image(in: customColorSpace())
+  private func annotationOutputs(from source: CGImage) throws -> [CGImage] {
     let nsImage = NSImage(cgImage: source, size: NSSize(width: 8, height: 6))
-    let png = try XCTUnwrap(AnnotateExporter.imageData(from: nsImage, for: "png"))
-    let decoder = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
-    try assertConverted(XCTUnwrap(CGImageSourceCreateImageAtIndex(decoder, 0, nil)), from: source)
-
     let state = AnnotateState()
     Self.retainedStates.append(state)
     state.loadImage(nsImage)
     let snapshot = try XCTUnwrap(state.makeRenderSnapshot())
     let rendered = try XCTUnwrap(AnnotateExporter.renderFlatFinalImage(snapshot: snapshot))
-    try assertConverted(XCTUnwrap(AnnotateExporter.bestCGImage(from: rendered)), from: source)
+    let mockup = try XCTUnwrap(AnnotateExporter.renderMockupFlatImage(snapshot: snapshot))
+    let effects = try XCTUnwrap(AnnotateExporter.renderCanvasEffects(
+      sourceImage: nsImage, effects: state.canvasEffectsSnapshot
+    ))
+    var outputs = try [rendered, mockup, effects].map { try XCTUnwrap(AnnotateExporter.bestCGImage(from: $0)) }
+    for image in [nsImage, rendered, mockup, effects] {
+      let png = try XCTUnwrap(AnnotateExporter.imageData(from: image, for: "png"))
+      let pngDecoder = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
+      outputs.append(try XCTUnwrap(CGImageSourceCreateImageAtIndex(pngDecoder, 0, nil)))
+    }
     // ClipboardHelper offers the rendered image's TIFF alongside the encoded PNG.
     let tiff = try XCTUnwrap(rendered.tiffRepresentation)
     let tiffDecoder = try XCTUnwrap(CGImageSourceCreateWithData(tiff as CFData, nil))
-    try assertConverted(XCTUnwrap(CGImageSourceCreateImageAtIndex(tiffDecoder, 0, nil)), from: source)
-    let mockup = try XCTUnwrap(AnnotateExporter.renderMockupFlatImage(snapshot: snapshot))
-    try assertConverted(XCTUnwrap(AnnotateExporter.bestCGImage(from: mockup)), from: source)
-    let effects = try XCTUnwrap(AnnotateExporter.renderCanvasEffects(sourceImage: nsImage, effects: state.canvasEffectsSnapshot))
-    try assertConverted(XCTUnwrap(AnnotateExporter.bestCGImage(from: effects)), from: source)
+    outputs.append(try XCTUnwrap(CGImageSourceCreateImageAtIndex(tiffDecoder, 0, nil)))
+    return outputs
+  }
+
+  func testAnnotationPNGAndRenderPathsConvertCustomProfile() throws {
+    let source = try image(in: customColorSpace())
+    for output in try annotationOutputs(from: source) {
+      try assertConverted(output, from: source)
+    }
+  }
+
+  func testAnnotationPNGAndRenderPathsPreserveDisplayP3() throws {
+    let source = try image(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.displayP3)), rgb: [1, 0, 0])
+    for output in try annotationOutputs(from: source) {
+      try assertP3Preserved(output, from: source)
+    }
   }
 }

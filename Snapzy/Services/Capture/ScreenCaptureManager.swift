@@ -660,7 +660,6 @@ final class ScreenCaptureManager: ObservableObject {
       let outputScaleFactor = max(nativeScaleFactor, Self.minimumScreenshotOutputScaleFactor)
 
       let config = SCStreamConfiguration()
-      config.colorSpaceName = CGColorSpace.sRGB
       let includeWindowShadow = UserDefaults.standard.object(forKey: PreferencesKeys.captureIncludeWindowShadow) as? Bool ?? WindowShadowPreference.defaultIncludeShadow
       if #available(macOS 14.0, *) { config.ignoreShadowsSingleWindow = WindowShadowPreference.ignoreShadowsSingleWindow(includeShadow: includeWindowShadow) }
       if #available(macOS 14.2, *) { config.captureResolution = .best }
@@ -669,9 +668,7 @@ final class ScreenCaptureManager: ObservableObject {
       config.height = max(1, Int((captureFrame.height * nativeScaleFactor).rounded()))
       config.pixelFormat = kCVPixelFormatType_32BGRA
       config.showsCursor = showCursor
-      if let matchedScreen, let colorSpaceName = preferredCaptureColorSpaceName(for: matchedScreen) {
-        config.colorSpaceName = colorSpaceName
-      }
+      config.colorSpaceName = matchedScreen.map(preferredCaptureColorSpaceName(for:)) ?? CGColorSpace.sRGB
 
       // Capture the image (compat: SCScreenshotManager requires macOS 14+)
       let capturedImage = try await Self.captureImageCompat(
@@ -1482,7 +1479,7 @@ final class ScreenCaptureManager: ObservableObject {
         return .failure(.saveFailed(L10n.ScreenCapture.couldNotCreateDirectory(error.localizedDescription)))
       }
 
-      guard let image = ScreenshotColorSpace.convertToSRGB(image) else {
+      guard let image = ScreenshotColorSpace.normalizedForExport(image) else {
         return .failure(.saveFailed(L10n.ScreenCapture.failedToCreateImageFromFrame))
       }
 
@@ -2129,9 +2126,7 @@ final class ScreenCaptureManager: ObservableObject {
     config.height = fullCaptureHeight
     config.pixelFormat = kCVPixelFormatType_32BGRA
     config.showsCursor = showCursor
-    if let colorSpaceName = preferredCaptureColorSpaceName(for: matchingScreen) {
-      config.colorSpaceName = colorSpaceName
-    }
+    config.colorSpaceName = preferredCaptureColorSpaceName(for: matchingScreen)
 
     let pixelCropRect = CGRect(
       x: (sourceRect.origin.x * captureScale).rounded(),
@@ -2199,7 +2194,6 @@ final class ScreenCaptureManager: ObservableObject {
     }
 
     let configuration = SCStreamConfiguration()
-    configuration.colorSpaceName = CGColorSpace.sRGB
     let includeWindowShadow = includeWindowShadowOverride
       ?? UserDefaults.standard.object(forKey: PreferencesKeys.captureIncludeWindowShadow) as? Bool ?? WindowShadowPreference.defaultIncludeShadow
     // The content rect excludes the shadow, so a shadowed window gets a padded
@@ -2225,10 +2219,8 @@ final class ScreenCaptureManager: ObservableObject {
     configuration.pixelFormat = kCVPixelFormatType_32BGRA
     configuration.showsCursor = showCursor
 
-    if let screen = screenContainingWindow(window, fallbackDisplayID: fallbackTarget.displayID),
-       let colorSpaceName = preferredCaptureColorSpaceName(for: screen) {
-      configuration.colorSpaceName = colorSpaceName
-    }
+    configuration.colorSpaceName = screenContainingWindow(window, fallbackDisplayID: fallbackTarget.displayID)
+      .map(preferredCaptureColorSpaceName(for:)) ?? CGColorSpace.sRGB
 
     let image = try await Self.captureImageCompat(
       contentFilter: contentFilter,
@@ -2687,13 +2679,11 @@ final class ScreenCaptureManager: ObservableObject {
     configuration.height = max(1, Int((screen.frame.height * scaleFactor).rounded()))
     configuration.pixelFormat = kCVPixelFormatType_32BGRA
     configuration.showsCursor = showsCursor
-    if let colorSpaceName = preferredCaptureColorSpaceName(for: screen) {
-      configuration.colorSpaceName = colorSpaceName
-    }
+    configuration.colorSpaceName = preferredCaptureColorSpaceName(for: screen)
     return configuration
   }
 
-  func preferredCaptureColorSpaceName(for screen: NSScreen) -> CFString? {
+  func preferredCaptureColorSpaceName(for screen: NSScreen) -> CFString {
     ScreenshotColorSpace.captureColorSpaceName(for: screen.colorSpace?.cgColorSpace)
   }
 

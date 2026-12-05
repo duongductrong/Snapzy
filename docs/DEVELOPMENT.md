@@ -86,9 +86,11 @@ SNAPZY_RUN_MICROPHONE_INTEGRATION=1 xcodebuild test -project Snapzy.xcodeproj -s
 
 ## Verify screenshot color management
 
-Screenshot files are converted to sRGB with the source ICC profile before encoding.
-Annotation export also renders into an sRGB destination. Display P3 capture remains
-available internally; custom display profiles explicitly request sRGB from ScreenCaptureKit.
+Screenshot export preserves standard sRGB and Display P3 images. Non-standard/custom
+ICC images are converted to sRGB using their source profile, preserving opacity.
+Annotation rendering uses Display P3 for P3 source images and sRGB otherwise.
+Custom display profiles explicitly request sRGB from ScreenCaptureKit; verifying this
+capture-time conversion on the reported monitor still requires the hardware check below.
 
 Run `ScreenshotColorSpaceTests` for pixel conversion, alpha, DPI, and annotation regression coverage.
 For a hardware check, select a custom display ICC profile, capture the same content with

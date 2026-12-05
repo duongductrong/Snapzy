@@ -205,11 +205,37 @@ final class AnnotateExporter {
     return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
   }
 
+  /// Tag the empty destination before drawing so AppKit converts custom profiles
+  /// into sRGB while preserving the gamut of Display P3 source images.
+  nonisolated private static func makeBitmapRep(
+    pixelWidth: Int,
+    pixelHeight: Int,
+    size: NSSize,
+    sourceImage: NSImage
+  ) -> NSBitmapImageRep? {
+    let name = ScreenshotColorSpace.captureColorSpaceName(for: bestCGImage(from: sourceImage)?.colorSpace)
+    let colorSpace: NSColorSpace = CFEqual(name, CGColorSpace.displayP3) ? .displayP3 : .sRGB
+    guard let bitmapRep = NSBitmapImageRep(
+      bitmapDataPlanes: nil,
+      pixelsWide: pixelWidth,
+      pixelsHigh: pixelHeight,
+      bitsPerSample: 8,
+      samplesPerPixel: 4,
+      hasAlpha: true,
+      isPlanar: false,
+      colorSpaceName: .deviceRGB,
+      bytesPerRow: 0,
+      bitsPerPixel: 0
+    )?.retagging(with: colorSpace) else { return nil }
+    bitmapRep.size = size
+    return bitmapRep
+  }
+
   /// Convert NSImage to Data for any supported format (PNG, JPEG, WebP, HEIC, AVIF).
   /// Unknown extensions fall back to PNG; HEIC/AVIF on a Mac without that encoder return nil.
   nonisolated static func imageData(from image: NSImage, for fileExtension: String) -> Data? {
     guard let sourceImage = bestCGImage(from: image),
-          let cgImage = ScreenshotColorSpace.convertToSRGB(sourceImage) else {
+          let cgImage = ScreenshotColorSpace.normalizedForExport(sourceImage) else {
       return nil
     }
 
@@ -322,20 +348,12 @@ final class AnnotateExporter {
     let pixelWidth = max(1, Int(ceil(totalSize.width * scale)))
     let pixelHeight = max(1, Int(ceil(totalSize.height * scale)))
 
-    // Set the destination profile before drawing so AppKit converts source pixels to sRGB.
-    guard let bitmapRep = NSBitmapImageRep(
-      bitmapDataPlanes: nil,
-      pixelsWide: pixelWidth,
-      pixelsHigh: pixelHeight,
-      bitsPerSample: 8,
-      samplesPerPixel: 4,
-      hasAlpha: true,
-      isPlanar: false,
-      colorSpaceName: .deviceRGB,
-      bytesPerRow: 0,
-      bitsPerPixel: 0
-    )?.retagging(with: .sRGB) else { return nil }
-    bitmapRep.size = totalSize
+    guard let bitmapRep = makeBitmapRep(
+      pixelWidth: pixelWidth,
+      pixelHeight: pixelHeight,
+      size: totalSize,
+      sourceImage: sourceImage
+    ) else { return nil }
 
     guard let graphicsContext = NSGraphicsContext(bitmapImageRep: bitmapRep) else { return nil }
     NSGraphicsContext.saveGraphicsState()
@@ -465,20 +483,12 @@ final class AnnotateExporter {
     let pixelWidth = max(1, Int(ceil(totalSize.width * scale)))
     let pixelHeight = max(1, Int(ceil(totalSize.height * scale)))
 
-    // Set the destination profile before drawing so AppKit converts source pixels to sRGB.
-    guard let bitmapRep = NSBitmapImageRep(
-      bitmapDataPlanes: nil,
-      pixelsWide: pixelWidth,
-      pixelsHigh: pixelHeight,
-      bitsPerSample: 8,
-      samplesPerPixel: 4,
-      hasAlpha: true,
-      isPlanar: false,
-      colorSpaceName: .deviceRGB,
-      bytesPerRow: 0,
-      bitsPerPixel: 0
-    )?.retagging(with: .sRGB) else { return nil }
-    bitmapRep.size = totalSize  // Point size — CG context will scale drawings to pixel dimensions
+    guard let bitmapRep = makeBitmapRep(
+      pixelWidth: pixelWidth,
+      pixelHeight: pixelHeight,
+      size: totalSize,
+      sourceImage: sourceImage
+    ) else { return nil }
 
     guard let graphicsContext = NSGraphicsContext(bitmapImageRep: bitmapRep) else { return nil }
     NSGraphicsContext.saveGraphicsState()
@@ -997,20 +1007,12 @@ final class AnnotateExporter {
     let pixelWidth = max(1, Int(ceil(effectiveBounds.width * scale)))
     let pixelHeight = max(1, Int(ceil(effectiveBounds.height * scale)))
 
-    // Set the destination profile before drawing so AppKit converts source pixels to sRGB.
-    guard let bitmapRep = NSBitmapImageRep(
-      bitmapDataPlanes: nil,
-      pixelsWide: pixelWidth,
-      pixelsHigh: pixelHeight,
-      bitsPerSample: 8,
-      samplesPerPixel: 4,
-      hasAlpha: true,
-      isPlanar: false,
-      colorSpaceName: .deviceRGB,
-      bytesPerRow: 0,
-      bitsPerPixel: 0
-    )?.retagging(with: .sRGB) else { return nil }
-    bitmapRep.size = effectiveBounds.size  // Point size
+    guard let bitmapRep = makeBitmapRep(
+      pixelWidth: pixelWidth,
+      pixelHeight: pixelHeight,
+      size: effectiveBounds.size,
+      sourceImage: sourceImage
+    ) else { return nil }
 
     guard let graphicsContext = NSGraphicsContext(bitmapImageRep: bitmapRep) else { return nil }
     NSGraphicsContext.saveGraphicsState()
