@@ -71,6 +71,13 @@ final class OCRResultNotifier {
         style: .warning,
         position: .bottomCenter
       )
+    case .engineUnavailable:
+      AppToastManager.shared.show(
+        message: L10n.OCR.engineUnavailable,
+        style: .error,
+        position: .bottomCenter,
+        duration: 4
+      )
     case .failed(let errorDescription):
       AppToastManager.shared.show(
         message: errorDescription,

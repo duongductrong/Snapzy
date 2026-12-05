@@ -163,7 +163,7 @@ Capture runs still bake the default Annotate canvas preset into fresh screenshot
 | `resize(maxDimension \| scalePercent)` | image → image | Optimize pipeline (`resized` + `encode`), keeps the format (PNG when this Mac can't write it), never upscales |
 | `convert(format, quality, maxFileSizeKB \| optimizePresetID)` | image → image | `QuickAccessImageOptimizer.render`; unavailable encoder → PNG + run-log warning; size cap not met → warning |
 | `stripMetadata` | image → image | Re-encodes in the same format with DPI only: EXIF, GPS, TIFF, IPTC, PNG text dropped; color profile kept |
-| `ocr(language?, includeQR)` | image → +text | `OCRService` (+ `QRCodeService` / `OCRQRPayloadComposer`); empty → "No text found" |
+| `ocr(language?, includeQR)` | image → +text | `OCRService` (+ `QRCodeService` / `OCRQRPayloadComposer`); empty → "No text found"; a recognition or engine failure fails the step with its own error |
 | `translate(target?)` | text → text | `TranslationEngineResolver`: Apple → `HeadlessTranslationHost` (macOS 15+, offscreen non-activating panel hosting `.translationTask`, 30 s timeout, torn down after 60 s idle); endpoint → `RemoteTranslationProvider`; unavailable → error. Target `nil` = Snip to Translate target |
 | `convertToGIF(fps, maxWidth)` | video → gif | `GIFConverter` on an APFS clone inside the working directory (never writes next to the recording) |
 | `upload(destination)` | file → +link | `default`: `CloudShareService.upload` (first file); `customUploader(id)`: that Settings → Cloud custom uploader (`CustomUploaderEngine`), whatever the main Cloud provider is. Sets the Quick Access card's cloud link; failure → [fallback](#failures-fallback-cancel) |

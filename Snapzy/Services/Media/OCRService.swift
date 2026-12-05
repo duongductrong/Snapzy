@@ -14,6 +14,8 @@ enum OCRError: LocalizedError {
   case imageConversionFailed
   case noTextFound
   case recognitionFailed(Error)
+  /// The Vision engine could not run, so nothing is known about the image's text.
+  case engineUnavailable(Error)
 
   var errorDescription: String? {
     switch self {
@@ -23,6 +25,8 @@ enum OCRError: LocalizedError {
       return L10n.OCR.noTextFound
     case .recognitionFailed(let error):
       return L10n.OCR.recognitionFailed(error.localizedDescription)
+    case .engineUnavailable:
+      return L10n.OCR.engineUnavailable
     }
   }
 }
@@ -36,21 +40,58 @@ final class OCRService {
   private typealias OCRCandidate = (result: OCRResult, score: Float)
 
   private struct OCRPassSummary {
-    let acceptedResult: OCRResult?
-    let bestCandidate: OCRCandidate?
-    let lastError: Error?
+    var acceptedResult: OCRResult?
+    var bestCandidate: OCRCandidate?
+    var lastError: Error?
+    /// Failure of the pass's first profile, which a later "no text" must not hide.
+    var firstProfileFailure: Error?
+    var engineFailure: Error?
+  }
+
+  /// State shared by every pass of one recognition call.
+  private final class OCRRun {
+    /// Set when the first Vision call ends, so a cold model load does not use up the
+    /// recovery budget.
+    var recoveryStartTime: TimeInterval?
+    var imageWasNormalized = true
+    var didRetryEngine = false
+  }
+
+  /// `@concurrent` keeps optimized builds from importing a macOS 15 runtime symbol (#725).
+  typealias VisionRecognizer = @concurrent @Sendable (CGImage, VisionRecognitionConfiguration) async throws
+    -> [VisionTextObservation]
+
+  nonisolated struct Tuning {
+    var engineRetryDelay: TimeInterval = 1.5
+    /// Once recovery has run this long after the first Vision call, a usable candidate
+    /// is returned instead of starting more passes.
+    var recoveryTimeBudget: TimeInterval = 5
+    /// Below this score a candidate is likely garbage (e.g. CJK read as Latin),
+    /// so recovery continues regardless of the budget.
+    var budgetMinimumScore: Float = 0.45
   }
 
   private let modelResolver = OCRModelResolver()
+  private let visionRecognizer: VisionRecognizer
+  private let tuning: Tuning
+  private let clock: () -> TimeInterval
 
-  private init() {}
+  init(
+    visionRecognizer: @escaping VisionRecognizer = { try await VisionOCRWorker.recognizeText(in: $0, configuration: $1) },
+    tuning: Tuning = Tuning(),
+    clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+  ) {
+    self.visionRecognizer = visionRecognizer
+    self.tuning = tuning
+    self.clock = clock
+  }
 
   // MARK: - Image Normalization
 
   /// ScreenCaptureKit images are sometimes backed by IOSurfaces or use color
   /// spaces that Vision cannot read directly, producing CRImageReaderError.
   /// Normalize to a standard sRGB bitmap (on the OCR work queue) before recognition.
-  private func normalizedImageForVision(_ image: CGImage) async -> CGImage {
+  private func normalizedImageForVision(_ image: CGImage) async -> CGImage? {
     if let normalized = await OCRWorkQueue.run({ VisionOCRWorker.normalizedImageForVision(image) }) {
       return normalized
     }
@@ -60,7 +101,7 @@ final class OCRService {
       "OCR image normalization failed; using original image",
       context: ["width": "\(image.width)", "height": "\(image.height)"]
     )
-    return image
+    return nil
   }
 
   // MARK: - Engine Routing
@@ -92,9 +133,14 @@ final class OCRService {
     _ request: OCRRequest,
     allowsGeometryChangingRecovery: Bool
   ) async throws -> OCRResult {
+    // Vision rejects images this small with an error; there is nothing to read in them.
+    guard request.image.width > 2, request.image.height > 2 else { throw OCRError.noTextFound }
+
+    let run = OCRRun()
     let normalizedImage = await normalizedImageForVision(request.image)
+    run.imageWasNormalized = normalizedImage != nil
     let request = OCRRequest(
-      image: normalizedImage,
+      image: normalizedImage ?? request.image,
       preferredLanguageIdentifier: request.preferredLanguageIdentifier,
       contentType: request.contentType
     )
@@ -105,18 +151,24 @@ final class OCRService {
     let primaryPass = await runRecognitionPass(
       for: request,
       profiles: primaryProfiles,
-      languageContext: languageContext
+      languageContext: languageContext,
+      run: run,
+      previousBest: nil
     )
 
     if let acceptedResult = primaryPass.acceptedResult {
       return acceptedResult
+    }
+    if let engineFailure = primaryPass.engineFailure {
+      return try resultAfterEngineFailure(engineFailure, bestCandidate: primaryPass.bestCandidate)
     }
 
     var bestCandidate = primaryPass.bestCandidate
     var lastError = primaryPass.lastError
 
     let sourceImage = request.image
-    if let enhancedImage = await OCRWorkQueue.run({ VisionOCRWorker.makeContrastEnhancedImage(from: sourceImage) }) {
+    if !isRecoveryBudgetSpent(run, bestCandidate: bestCandidate),
+      let enhancedImage = await OCRWorkQueue.run({ VisionOCRWorker.makeContrastEnhancedImage(from: sourceImage) }) {
       let enhancedProfiles = uniqueProfiles(VisionOCRProfile.enhancedRecoveryProfiles(for: request, primary: profile))
       if !enhancedProfiles.isEmpty {
         let enhancedRequest = OCRRequest(
@@ -138,12 +190,17 @@ final class OCRService {
         let enhancedPass = await runRecognitionPass(
           for: enhancedRequest,
           profiles: enhancedProfiles,
-          languageContext: "\(languageContext)+contrast"
+          languageContext: "\(languageContext)+contrast",
+          run: run,
+          previousBest: bestCandidate
         )
 
         bestCandidate = betterCandidate(bestCandidate, than: enhancedPass.bestCandidate)
         if let acceptedResult = enhancedPass.acceptedResult {
           return acceptedResult
+        }
+        if let engineFailure = enhancedPass.engineFailure {
+          return try resultAfterEngineFailure(engineFailure, bestCandidate: bestCandidate)
         }
         lastError = enhancedPass.lastError ?? lastError
       }
@@ -151,6 +208,7 @@ final class OCRService {
 
     if allowsGeometryChangingRecovery,
       request.contentType != .code,
+      !isRecoveryBudgetSpent(run, bestCandidate: bestCandidate),
       let verticalImage = await OCRWorkQueue.run({ VerticalCJKTextNormalizer.normalizedImage(from: sourceImage) }) {
       let verticalRequest = OCRRequest(
         image: verticalImage,
@@ -178,12 +236,17 @@ final class OCRService {
       let verticalPass = await runRecognitionPass(
         for: verticalRequest,
         profiles: verticalProfiles,
-        languageContext: "\(languageContext)+vertical-cjk"
+        languageContext: "\(languageContext)+vertical-cjk",
+        run: run,
+        previousBest: bestCandidate
       )
 
       bestCandidate = betterCandidate(bestCandidate, than: verticalPass.bestCandidate)
       if let acceptedResult = verticalPass.acceptedResult {
         return acceptedResult
+      }
+      if let engineFailure = verticalPass.engineFailure {
+        return try resultAfterEngineFailure(engineFailure, bestCandidate: bestCandidate)
       }
       lastError = verticalPass.lastError ?? lastError
     }
@@ -192,7 +255,7 @@ final class OCRService {
       DiagnosticLogger.shared.log(
         .warning,
         .ocr,
-        "OCR returning best available candidate after exhausting profiles",
+        "OCR returning best available candidate",
         context: [
           "profile": bestCandidate.result.profileID,
           "confidence": String(format: "%.3f", bestCandidate.result.averageConfidence),
@@ -202,7 +265,27 @@ final class OCRService {
       return bestCandidate.result
     }
 
-    throw lastError ?? OCRError.noTextFound
+    throw primaryPass.firstProfileFailure ?? lastError ?? OCRError.noTextFound
+  }
+
+  /// A candidate found before the engine broke is still worth returning; without one
+  /// the caller must hear that recognition failed, never that there was no text.
+  private func resultAfterEngineFailure(_ failure: Error, bestCandidate: OCRCandidate?) throws -> OCRResult {
+    guard let bestCandidate else { throw OCRError.engineUnavailable(failure) }
+    DiagnosticLogger.shared.log(
+      .warning,
+      .ocr,
+      "OCR engine failed during recovery; returning best available candidate",
+      context: ["profile": bestCandidate.result.profileID]
+    )
+    return bestCandidate.result
+  }
+
+  private func isRecoveryBudgetSpent(_ run: OCRRun, bestCandidate: OCRCandidate?) -> Bool {
+    guard let bestCandidate, bestCandidate.score >= tuning.budgetMinimumScore,
+      let recoveryStartTime = run.recoveryStartTime
+    else { return false }
+    return clock() - recoveryStartTime > tuning.recoveryTimeBudget
   }
 
   /// Recognize text from a CGImage
@@ -247,22 +330,34 @@ final class OCRService {
   private func runRecognitionPass(
     for request: OCRRequest,
     profiles: [VisionOCRProfile],
-    languageContext: String
+    languageContext: String,
+    run: OCRRun,
+    previousBest: OCRCandidate?
   ) async -> OCRPassSummary {
-    var lastError: Error?
-    var bestCandidate: OCRCandidate?
+    var summary = OCRPassSummary()
 
     for (index, profile) in profiles.enumerated() {
       let isFallback = index > 0
 
+      if isFallback, isRecoveryBudgetSpent(run, bestCandidate: betterCandidate(previousBest, than: summary.bestCandidate)) {
+        break
+      }
+
       do {
-        let result = try await recognize(request, using: profile, languageContext: languageContext, isFallback: isFallback)
+        let result = try await recognize(
+          request,
+          using: profile,
+          languageContext: languageContext,
+          isFallback: isFallback,
+          run: run
+        )
         let qualityScore = score(result, from: profile, request: request)
         let candidate = (result: result, score: qualityScore)
-        bestCandidate = betterCandidate(bestCandidate, than: candidate)
+        summary.bestCandidate = betterCandidate(summary.bestCandidate, than: candidate)
 
         if shouldAccept(result, from: profile, request: request, qualityScore: qualityScore) {
-          return OCRPassSummary(acceptedResult: result, bestCandidate: bestCandidate, lastError: lastError)
+          summary.acceptedResult = result
+          return summary
         }
 
         guard index < profiles.count - 1 else { continue }
@@ -278,7 +373,16 @@ final class OCRService {
           ]
         )
       } catch {
-        lastError = error
+        summary.lastError = error
+        if case OCRError.recognitionFailed(let underlying) = error {
+          if OCREngineFailure.matches(underlying, imageWasNormalized: run.imageWasNormalized) {
+            summary.engineFailure = underlying
+            break
+          }
+          if index == 0 {
+            summary.firstProfileFailure = error
+          }
+        }
         guard index < profiles.count - 1 else { break }
 
         DiagnosticLogger.shared.log(
@@ -294,14 +398,15 @@ final class OCRService {
       }
     }
 
-    return OCRPassSummary(acceptedResult: nil, bestCandidate: bestCandidate, lastError: lastError)
+    return summary
   }
 
   private func recognize(
     _ request: OCRRequest,
     using profile: VisionOCRProfile,
     languageContext: String,
-    isFallback: Bool
+    isFallback: Bool,
+    run: OCRRun
   ) async throws -> OCRResult {
     DiagnosticLogger.shared.log(
       .info,
@@ -320,12 +425,8 @@ final class OCRService {
     // formatting below happens back on the main actor.
     let observations: [VisionTextObservation]
     do {
-      observations = try await VisionOCRWorker.recognizeText(
-        in: request.image,
-        configuration: profile.recognitionConfiguration
-      )
+      observations = try await observeText(in: request.image, using: profile, run: run)
     } catch {
-      DiagnosticLogger.shared.logError(.ocr, error, "OCR handler failed", context: ["profile": profile.id])
       throw OCRError.recognitionFailed(error)
     }
 
@@ -366,6 +467,49 @@ final class OCRService {
       ]
     )
     return result
+  }
+
+  /// One Vision call, retried once per recognition call when the engine itself fails.
+  private func observeText(
+    in image: CGImage,
+    using profile: VisionOCRProfile,
+    run: OCRRun
+  ) async throws -> [VisionTextObservation] {
+    let startTime = clock()
+
+    do {
+      let observations = try await visionRecognizer(image, profile.recognitionConfiguration)
+      run.recoveryStartTime = run.recoveryStartTime ?? clock()
+      logIfSlow(since: startTime, profile: profile)
+      return observations
+    } catch {
+      var context = OCRDiagnostics.runtimeContext()
+      context.merge(OCRDiagnostics.errorContext(error)) { _, new in new }
+      context["profile"] = profile.id
+      context["durationMs"] = String(format: "%.1f", (clock() - startTime) * 1000)
+      DiagnosticLogger.shared.logError(.ocr, error, "OCR handler failed", context: context)
+
+      run.recoveryStartTime = run.recoveryStartTime ?? clock()
+
+      guard OCREngineFailure.matches(error, imageWasNormalized: run.imageWasNormalized), !run.didRetryEngine else {
+        throw error
+      }
+      run.didRetryEngine = true
+      DiagnosticLogger.shared.log(.warning, .ocr, "OCR engine failed; retrying once", context: ["profile": profile.id])
+      try? await Task.sleep(nanoseconds: UInt64(tuning.engineRetryDelay * 1_000_000_000))
+      // A cancelled caller ends on the engine error, which also stops the fallbacks.
+      guard !Task.isCancelled else { throw error }
+      return try await observeText(in: image, using: profile, run: run)
+    }
+  }
+
+  private func logIfSlow(since startTime: TimeInterval, profile: VisionOCRProfile) {
+    let duration = clock() - startTime
+    guard duration >= OCRDiagnostics.slowRecognitionThreshold else { return }
+    var context = OCRDiagnostics.runtimeContext()
+    context["profile"] = profile.id
+    context["durationMs"] = String(format: "%.1f", duration * 1000)
+    DiagnosticLogger.shared.log(.warning, .ocr, "OCR recognition slow", context: context)
   }
 
   private func bestTextCandidate(
