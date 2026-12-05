@@ -111,6 +111,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   private var isAreaSelectionActive = false
   /// True from OCR area selection (mouse-up) until text recognition finishes.
   private var isOCRProcessing = false
+  /// The running OCR capture's slow notice, so a repeated shortcut reports the same state.
+  private var ocrSlowNotice: OCRSlowRunNotice?
   private var activeAreaSelectionSessionID: UUID?
   private var lazyAreaSnapshotTasks: [CGDirectDisplayID: Task<Void, Never>] = [:]
   private var lazyAreaSnapshotFailedDisplayIDs = Set<CGDirectDisplayID>()
@@ -2636,7 +2638,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     // instead of silently ignoring the shortcut (which reads as the app hanging).
     if isOCRProcessing {
       DiagnosticLogger.shared.log(.debug, .ocr, "captureOCR blocked: previous OCR still processing")
-      CursorBubbleController.shared.show(L10n.OCR.alreadyRunning)
+      CursorBubbleController.shared.show(ocrSlowNotice?.repeatTriggerMessage ?? L10n.OCR.alreadyRunning)
       return
     }
 
@@ -2727,6 +2729,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           // `isOCRProcessing` alone guards against starting a second OCR.
           self.isAreaSelectionActive = false
           self.isOCRProcessing = true
+          let clipboardChangeCount = NSPasteboard.general.changeCount
 
           let progressToast = AppStatusBarController.shared.isMenuBarIconVisible
             ? nil
@@ -2738,10 +2741,15 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               iconMode: .spinner
             )
 
+          let slowNotice = OCRSlowRunNotice(progressToast: progressToast)
+          self.ocrSlowNotice = slowNotice
+
           Task { @MainActor in
             var progressToastResolved = false
             defer {
               self.isOCRProcessing = false
+              self.ocrSlowNotice = nil
+              slowNotice.dismiss()
               hiddenWindowSession.restore()
               if let progressToast, !progressToastResolved {
                 AppToastManager.shared.dismiss(progressToast)
@@ -2779,9 +2787,13 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               let captureDurationMs = Self.elapsedMilliseconds(since: captureStartTime)
 
               let processingStartTime = CFAbsoluteTimeGetCurrent()
+              slowNotice.start()
               async let qrResultTask = self.detectQRCodes(in: image)
-              async let recognizedTextTask = self.recognizeOCRText(in: image)
-              let (qrResult, recognizedText) = await (qrResultTask, recognizedTextTask)
+              async let textOutcomeTask = self.recognizeOCRText(in: image)
+              let (qrResult, textOutcome) = await (qrResultTask, textOutcomeTask)
+              slowNotice.stop()
+              let recognizedText = textOutcome.text
+              let processingDuration = CFAbsoluteTimeGetCurrent() - processingStartTime
               let processingDurationMs = Self.elapsedMilliseconds(since: processingStartTime)
               let totalDurationMs = Self.elapsedMilliseconds(since: operationStartTime)
 
@@ -2793,6 +2805,22 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                   "processingMs": processingDurationMs,
                   "totalMs": totalDurationMs,
                 ]
+                if let failure = textOutcome.failure {
+                  if let progressToast {
+                    AppToastManager.shared.update(
+                      progressToast,
+                      message: failure.localizedDescription,
+                      style: .error,
+                      duration: 4,
+                      variant: .compact
+                    )
+                    progressToastResolved = true
+                  } else {
+                    AppToastManager.shared.show(message: failure.localizedDescription, style: .error, duration: 4)
+                  }
+                  QuickAccessSound.failed.play()
+                  return
+                }
                 guard let recognizedText,
                       !recognizedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                   if let progressToast {
@@ -2804,6 +2832,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                       variant: .compact
                     )
                     progressToastResolved = true
+                  } else {
+                    AppToastManager.shared.show(message: L10n.OCR.noTextFound, style: .warning)
                   }
                   DiagnosticLogger.shared.log(
                     .warning,
@@ -2817,7 +2847,16 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 var context = performanceContext
                 context["chars"] = "\(recognizedText.count)"
                 DiagnosticLogger.shared.log(.info, .ocr, "Translate capture recognized text", context: context)
-                TranslationCardManager.shared.present(sourceText: recognizedText, anchorRect: selectedRect)
+                if OCRDeliveryPolicy.shouldHoldTranslation(elapsed: processingDuration) {
+                  OCRPendingResultPrompt.shared.showTranslation(sourceText: recognizedText) {
+                    TranslationCardManager.shared.present(sourceText: recognizedText, anchorRect: selectedRect)
+                  }
+                  if OCRResultNotifier.isEnabled() {
+                    QuickAccessSound.complete.play()
+                  }
+                } else {
+                  TranslationCardManager.shared.present(sourceText: recognizedText, anchorRect: selectedRect)
+                }
                 return
               }
 
@@ -2835,6 +2874,22 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               AppStatusBarController.shared.setProcessing(false)
 
               guard let clipboardText else {
+                if let failure = textOutcome.failure {
+                  if let progressToast {
+                    AppToastManager.shared.update(
+                      progressToast,
+                      message: failure.localizedDescription,
+                      style: .error,
+                      duration: 4,
+                      variant: .compact
+                    )
+                    progressToastResolved = true
+                  }
+                  DiagnosticLogger.shared.log(.error, .ocr, "OCR capture failed: recognition error", context: performanceContext)
+                  OCRResultNotifier.shared.report(.failure(for: failure))
+                  QuickAccessSound.failed.play()
+                  return
+                }
                 if let progressToast {
                   AppToastManager.shared.update(
                     progressToast,
@@ -2871,6 +2926,31 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               }
 
               let pasteboard = NSPasteboard.general
+              if OCRDeliveryPolicy.shouldHoldClipboard(
+                elapsed: processingDuration,
+                changeCountAtStart: clipboardChangeCount,
+                currentChangeCount: pasteboard.changeCount
+              ) {
+                DiagnosticLogger.shared.log(
+                  .info,
+                  .ocr,
+                  "OCR text held: clipboard changed during slow recognition",
+                  context: performanceContext
+                )
+                OCRPendingResultPrompt.shared.showCopy(text: clipboardText) {
+                  ClipboardHelper.copyText(clipboardText)
+                  AppToastManager.shared.show(
+                    message: L10n.Common.copiedToClipboard,
+                    style: .success,
+                    position: .bottomCenter
+                  )
+                  Self.offerDetectedLinks(in: clipboardText)
+                }
+                if OCRResultNotifier.isEnabled() {
+                  QuickAccessSound.complete.play()
+                }
+                return
+              }
               pasteboard.clearContents()
               pasteboard.setString(clipboardText, forType: .string)
 
@@ -2896,13 +2976,11 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 QuickAccessSound.complete.play()
               }
 
-              let linkDetectionEnabled = UserDefaults.standard
-                .object(forKey: PreferencesKeys.ocrLinkDetectionEnabled) as? Bool ?? true
-              if linkDetectionEnabled {
-                let detectedLinks = OCRLinkDetector.detectWebLinks(in: clipboardText)
-                if !detectedLinks.isEmpty {
-                  OCRLinkPromptManager.shared.show(links: detectedLinks)
-                }
+              Self.offerDetectedLinks(in: clipboardText)
+
+              // Only QR content was copied: say that the text itself was not read.
+              if let failure = textOutcome.failure {
+                AppToastManager.shared.show(message: failure.localizedDescription, style: .warning, duration: 4)
               }
 
             } catch {
@@ -2968,7 +3046,17 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func recognizeOCRText(in image: CGImage) async -> String? {
+  private static func offerDetectedLinks(in text: String) {
+    let linkDetectionEnabled = UserDefaults.standard
+      .object(forKey: PreferencesKeys.ocrLinkDetectionEnabled) as? Bool ?? true
+    guard linkDetectionEnabled else { return }
+    let detectedLinks = OCRLinkDetector.detectWebLinks(in: text)
+    if !detectedLinks.isEmpty {
+      OCRLinkPromptManager.shared.show(links: detectedLinks)
+    }
+  }
+
+  private func recognizeOCRText(in image: CGImage) async -> OCRTextOutcome {
     let startTime = CFAbsoluteTimeGetCurrent()
 
     do {
@@ -2983,7 +3071,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         "OCR text recognition timing",
         context: ["durationMs": Self.elapsedMilliseconds(since: startTime)]
       )
-      return text
+      return .recognized(text)
     } catch OCRError.noTextFound {
       DiagnosticLogger.shared.log(
         .debug,
@@ -2991,7 +3079,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         "OCR text recognition found no text",
         context: ["durationMs": Self.elapsedMilliseconds(since: startTime)]
       )
-      return nil
+      return .noText
     } catch {
       DiagnosticLogger.shared.logError(
         .ocr,
@@ -2999,7 +3087,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         "OCR text recognition failed",
         context: ["durationMs": Self.elapsedMilliseconds(since: startTime)]
       )
-      return nil
+      return .failed(error)
     }
   }
 

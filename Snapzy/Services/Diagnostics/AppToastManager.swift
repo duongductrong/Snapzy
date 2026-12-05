@@ -358,8 +358,12 @@ final class AppToastManager {
     NSAnimationContext.runAnimationGroup({ context in
       context.duration = 0.16
       panel.animator().alphaValue = 0
-    }, completionHandler: {
-      panel.orderOut(nil)
+    }, completionHandler: { [weak self] in
+      // A toast presented during the fade reuses this panel and must stay up.
+      MainActor.assumeIsolated {
+        guard presentationID == self?.activePresentationID else { return }
+        panel.orderOut(nil)
+      }
     })
   }
 

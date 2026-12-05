@@ -10128,6 +10128,51 @@ nonisolated enum L10n {
       defaultValue: "Hang tight, still reading text…",
       comment: "Friendly bubble that follows the pointer when the user triggers OCR capture again while a previous OCR capture is still processing"
     )
+    static let engineUnavailable = string(
+      "ocr.engine-unavailable",
+      defaultValue: "Text recognition couldn't load. Try again, or quit and reopen Snapzy if it keeps happening.",
+      comment: "Error shown when the system text recognition engine fails to run"
+    )
+    static let preparingModel = string(
+      "ocr.preparing-model",
+      defaultValue: "Still reading text. macOS may be preparing the recognition model, which can take over a minute.",
+      comment: "Progress toast shown when built-in text recognition is taking much longer than usual"
+    )
+    static let takingLonger = string(
+      "ocr.taking-longer",
+      defaultValue: "Still reading text. This is taking longer than usual.",
+      comment: "Progress toast shown when text recognition by a custom model is taking much longer than usual"
+    )
+    static let stillPreparing = string(
+      "ocr.still-preparing",
+      defaultValue: "Still preparing text recognition…",
+      comment: "Bubble at the pointer when OCR capture is triggered again while recognition is slow"
+    )
+    static let pendingTitle = string(
+      "ocr.pending-title",
+      defaultValue: "Text is ready",
+      comment: "Title of the prompt shown when slow text recognition finishes and the result is waiting for the user"
+    )
+    static let pendingCopyMessage = string(
+      "ocr.pending-copy-message",
+      defaultValue: "Your clipboard changed in the meantime, so it wasn't replaced.",
+      comment: "Explanation in the prompt shown when OCR did not overwrite a newer clipboard"
+    )
+    static let pendingCopyAction = string(
+      "ocr.pending-copy-action",
+      defaultValue: "Copy Text",
+      comment: "Button that copies recognized text to the clipboard"
+    )
+    static let pendingTranslateMessage = string(
+      "ocr.pending-translate-message",
+      defaultValue: "Reading took a while. Open the translation when you're ready.",
+      comment: "Explanation in the prompt shown when slow recognition finishes before translating"
+    )
+    static let pendingTranslateAction = string(
+      "ocr.pending-translate-action",
+      defaultValue: "Translate",
+      comment: "Button that opens the translation of recognized text"
+    )
     static let extractingContent = string(
       "ocr.extracting-content",
       defaultValue: "Extracting content...",
