@@ -31,9 +31,60 @@ final class MenuBarIconRenderer {
 
   // MARK: - Rendering
 
-  /// 18pt template image for the given style. Falls back to the bundled
+  /// Rendered status images keyed by style (+ custom file stamp). Preferences views call
+  /// `statusImage(for:)` from view bodies; without this every body evaluation re-decoded
+  /// the 3714 px bundled artwork (or the user's PNG) and re-drew it.
+  private var statusImageCache: [String: NSImage] = [:]
+  /// Small template copy of the bundled mark for in-app chrome (Preferences sidebar tile).
+  private var cachedBundledGlyph: NSImage?
+
+  /// 18pt template image for the given style, cached. Falls back to the bundled
   /// default artwork when a custom icon is missing or undecodable.
   func statusImage(for style: MenuBarIconStyle) -> NSImage? {
+    let key = cacheKey(for: style)
+    if let cached = statusImageCache[key] { return cached }
+    guard let image = renderStatusImage(for: style) else { return nil }
+    statusImageCache[key] = image
+    return image
+  }
+
+  /// The bundled mark rendered once into a small template bitmap (canvas-proportional, so a
+  /// SwiftUI `.resizable().scaledToFit()` frame sizes it exactly like the full asset). Using
+  /// `Image("MenubarIcon")` directly makes CoreUI keep a 26 MB decoded surface alive.
+  func bundledGlyphImage() -> NSImage? {
+    if let cachedBundledGlyph { return cachedBundledGlyph }
+    guard let source = NSImage(named: "MenubarIcon") else { return nil }
+    let canvas = NSSize(width: 32, height: 32)
+    let glyph = NSImage(size: canvas)
+    glyph.lockFocus()
+    NSGraphicsContext.current?.imageInterpolation = .high
+    source.draw(
+      in: NSRect(origin: .zero, size: canvas),
+      from: NSRect(origin: .zero, size: source.size),
+      operation: .copy,
+      fraction: 1.0
+    )
+    glyph.unlockFocus()
+    glyph.isTemplate = true
+    cachedBundledGlyph = glyph
+    return glyph
+  }
+
+  private func invalidateCaches() {
+    statusImageCache.removeAll()
+  }
+
+  private func cacheKey(for style: MenuBarIconStyle) -> String {
+    guard style == .custom, let url = customIconURL,
+          let attributes = try? fileManager.attributesOfItem(atPath: url.path) else {
+      return style.rawValue
+    }
+    let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSinceReferenceDate ?? 0
+    let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+    return "\(style.rawValue)|\(modified)|\(size)"
+  }
+
+  private func renderStatusImage(for style: MenuBarIconStyle) -> NSImage? {
     switch style {
     case .default:
       return makeBundledStatusImage()
@@ -204,6 +255,7 @@ final class MenuBarIconRenderer {
         try fileManager.removeItem(at: destinationURL)
       }
       try fileManager.copyItem(at: sourceURL, to: destinationURL)
+      invalidateCaches()
       DiagnosticLogger.shared.log(.info, .ui, "Custom menu bar icon imported")
       return true
     } catch {
@@ -218,6 +270,7 @@ final class MenuBarIconRenderer {
   func removeCustomIcon() {
     guard let url = customIconURL, fileManager.fileExists(atPath: url.path) else { return }
     try? fileManager.removeItem(at: url)
+    invalidateCaches()
   }
 
   // MARK: - Alpha Bounds

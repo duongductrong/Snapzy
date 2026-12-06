@@ -5,6 +5,7 @@
 //  Screenshot-like thumbnail used by the Quick Access settings preview.
 //
 
+import ImageIO
 import SwiftUI
 
 struct QuickAccessSettingsPreviewThumbnail: View {
@@ -13,29 +14,52 @@ struct QuickAccessSettingsPreviewThumbnail: View {
 
   @Environment(\.colorScheme) private var colorScheme
 
-  private static let lightWallpaperImage = loadBundledWallpaper(named: "default-tahoe-light")
-  private static let darkWallpaperImage = loadBundledWallpaper(named: "default-tahoe-dark")
+  /// Downsampled wallpaper thumbnails. The bundled wallpapers are 6016 px (a full decode is
+  /// ~52 MB of IOSurface), but this preview draws ~100 pt, so only a small thumbnail is
+  /// decoded, and it lives in an `NSCache` the system can purge instead of a `static let`.
+  private static let thumbnailCache: NSCache<NSString, NSImage> = {
+    let cache = NSCache<NSString, NSImage>()
+    cache.countLimit = 4
+    cache.totalCostLimit = 8 * 1024 * 1024
+    return cache
+  }()
 
-  private static func loadBundledWallpaper(named resourceName: String) -> NSImage? {
-    [
+  private static func wallpaperThumbnail(named resourceName: String, maxPixelSize: Int) -> NSImage? {
+    let key = "\(resourceName)@\(maxPixelSize)" as NSString
+    if let cached = thumbnailCache.object(forKey: key) { return cached }
+
+    let url = [
       Bundle.main.url(forResource: resourceName, withExtension: "jpg", subdirectory: "Wallpapers"),
       Bundle.main.url(forResource: resourceName, withExtension: "jpg", subdirectory: "Resources/Wallpapers"),
       Bundle.main.url(forResource: resourceName, withExtension: "jpg"),
     ]
     .compactMap { $0 }
-    .compactMap { NSImage(contentsOf: $0) }
     .first
+    guard let url,
+          let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+          let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+          ] as CFDictionary)
+    else { return nil }
+
+    let image = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+    thumbnailCache.setObject(image, forKey: key, cost: cgImage.width * cgImage.height * 4)
+    return image
+  }
+
+  /// Covers a 2x display at the preview's largest overlay scale (1.5x) without upscaling.
+  private var thumbnailMaxPixelSize: Int {
+    min(1024, max(256, Int((max(width, height) * 3).rounded(.up))))
   }
 
   private var previewWallpaperImage: NSImage? {
-    switch colorScheme {
-    case .dark:
-      return Self.darkWallpaperImage ?? Self.lightWallpaperImage
-    case .light:
-      return Self.lightWallpaperImage ?? Self.darkWallpaperImage
-    @unknown default:
-      return Self.lightWallpaperImage ?? Self.darkWallpaperImage
-    }
+    let primary = colorScheme == .dark ? "default-tahoe-dark" : "default-tahoe-light"
+    let fallback = colorScheme == .dark ? "default-tahoe-light" : "default-tahoe-dark"
+    return Self.wallpaperThumbnail(named: primary, maxPixelSize: thumbnailMaxPixelSize)
+      ?? Self.wallpaperThumbnail(named: fallback, maxPixelSize: thumbnailMaxPixelSize)
   }
 
   var body: some View {
