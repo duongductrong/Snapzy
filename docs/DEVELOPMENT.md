@@ -86,17 +86,26 @@ SNAPZY_RUN_MICROPHONE_INTEGRATION=1 xcodebuild test -project Snapzy.xcodeproj -s
 
 ## Verify screenshot color management
 
-Screenshot export preserves standard sRGB and Display P3 images. Non-standard/custom
-ICC images are converted to sRGB using their source profile, preserving opacity.
-Annotation rendering uses Display P3 for P3 source images and sRGB otherwise.
-Custom display profiles explicitly request sRGB from ScreenCaptureKit; verifying this
-capture-time conversion on the reported monitor still requires the hardware check below.
+Capture output chooses Display P3 when the display profile's primaries and white
+point match P3 colorimetrically, including native profiles without a color-space name.
+Other display profiles request sRGB from ScreenCaptureKit. At save/copy time,
+non-P3 custom 8-bit RGB capture images are converted to sRGB with their source ICC
+profile while preserving opacity. Native P3, device RGB, grayscale, and higher-precision
+images pass through without a full-frame redraw.
 
-Run `ScreenshotColorSpaceTests` for pixel conversion, alpha, DPI, and annotation regression coverage.
-For a hardware check, select a custom display ICC profile, capture the same content with
-Snapzy and macOS, and convert the macOS screenshot to sRGB using a color-managed tool.
-Compare both in Figma, then repeat with a window capture, an area capture, and an annotated
-image saved and copied to the clipboard. Repeat with sRGB and Display P3 display profiles.
+Generic annotation encoding preserves the input ICC profile, gray/RGB model, and bit
+depth. RGB annotation rendering inherits the source profile and precision rather than
+forcing opened AdobeRGB, ProPhoto, or 16-bit images into 8-bit sRGB. Inline capture
+clipboard output is normalized by the capture session, not by the generic encoder.
+
+Run `ScreenshotColorSpaceTests` for nameless P3 classification, non-P3 negative cases,
+profile/precision preservation, opacity, DPI, and capture/annotation regression coverage.
+For a hardware check, record the monitor model, selected ICC profile, and macOS version.
+On a custom-profile display, capture the same content using Snapzy and macOS, convert
+the macOS screenshot to sRGB with a color-managed tool, and compare both in Figma.
+Report results separately for fullscreen (SCK), area, window (SCK), annotated save,
+and clipboard paste. Also identify which mode produced the original washed-out file.
+Check a native P3 display separately to confirm that its gamut is preserved.
 
 ## Render SwiftUI components to a PNG
 

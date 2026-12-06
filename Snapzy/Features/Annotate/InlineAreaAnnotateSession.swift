@@ -709,8 +709,11 @@ final class InlineAreaAnnotateSession: ObservableObject {
   }
 
   func copyCurrentImage() {
-    guard let image = AnnotateExporter.renderFinalImage(state: state) else { return }
-    ClipboardHelper.copyImage(image)
+    guard let image = AnnotateExporter.renderFinalImage(state: state),
+          let source = AnnotateExporter.bestCGImage(from: image),
+          let normalized = ScreenshotColorSpace.normalizedForExport(source) else { return }
+    let clipboardImage = normalized === source ? image : NSImage(cgImage: normalized, size: image.size)
+    ClipboardHelper.copyImage(clipboardImage)
     SoundManager.play("Pop")
   }
 

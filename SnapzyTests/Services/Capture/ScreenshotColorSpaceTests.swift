@@ -18,6 +18,67 @@ final class ScreenshotColorSpaceTests: XCTestCase {
     ))
   }
 
+  private func namelessP3ColorSpace() throws -> CGColorSpace {
+    try XCTUnwrap(CGColorSpace(
+      calibratedRGBWhitePoint: [0.9504559271, 1, 1.0890577508],
+      blackPoint: nil,
+      gamma: [2.2, 2.2, 2.2],
+      matrix: [0.4865709486, 0.2289745641, 0,
+               0.2656676932, 0.6917385218, 0.0451133819,
+               0.1982172852, 0.0792869141, 1.0439443689]
+    ))
+  }
+
+  private func documentImage(in space: CGColorSpace, bitsPerComponent: Int = 8) throws -> CGImage {
+    let isGray = space.model == .monochrome
+    let samples: [UInt16] = isGray ? [12345] : [12345, 34567, 45678, 65535]
+    var data = Data()
+    for _ in 0..<(8 * 6) {
+      for sample in samples {
+        if bitsPerComponent == 16 {
+          data.append(UInt8(sample >> 8))
+          data.append(UInt8(sample & 255))
+        } else {
+          data.append(UInt8(sample >> 8))
+        }
+      }
+    }
+    let alphaInfo: CGImageAlphaInfo = isGray ? .none : .premultipliedLast
+    var bitmapInfo = CGBitmapInfo(rawValue: alphaInfo.rawValue)
+    if bitsPerComponent == 16 { bitmapInfo.insert(.byteOrder16Big) }
+    return try XCTUnwrap(CGImage(
+      width: 8, height: 6, bitsPerComponent: bitsPerComponent,
+      bitsPerPixel: samples.count * bitsPerComponent,
+      bytesPerRow: 8 * samples.count * bitsPerComponent / 8,
+      space: space, bitmapInfo: bitmapInfo,
+      provider: XCTUnwrap(CGDataProvider(data: data as CFData)),
+      decode: nil, shouldInterpolate: false, intent: .defaultIntent
+    ))
+  }
+
+  private func assertOriginalImagePreserved(_ output: CGImage, from source: CGImage) throws {
+    // ImageIO serializes CalRGB spaces as ICC spaces, so CFEqual can be false
+    // even when the embedded profile bytes are unchanged.
+    let expectedICC = try XCTUnwrap(source.colorSpace?.copyICCData())
+    let actualICC = try XCTUnwrap(output.colorSpace?.copyICCData())
+    XCTAssertEqual(actualICC as Data, expectedICC as Data)
+    XCTAssertEqual(output.bitsPerComponent, source.bitsPerComponent)
+    XCTAssertEqual(output.colorSpace?.model, source.colorSpace?.model)
+    XCTAssertEqual(output.width, source.width)
+    XCTAssertEqual(output.height, source.height)
+    let expected = try XCTUnwrap(NSBitmapImageRep(cgImage: source).colorAt(x: 3, y: 3))
+    let actual = try XCTUnwrap(NSBitmapImageRep(cgImage: output).colorAt(x: 3, y: 3))
+    let accuracy: CGFloat = source.bitsPerComponent > 8 ? 0.00004 : 0.005
+    if source.colorSpace?.model == .monochrome {
+      XCTAssertEqual(actual.whiteComponent, expected.whiteComponent, accuracy: accuracy)
+    } else {
+      XCTAssertEqual(actual.redComponent, expected.redComponent, accuracy: accuracy)
+      XCTAssertEqual(actual.greenComponent, expected.greenComponent, accuracy: accuracy)
+      XCTAssertEqual(actual.blueComponent, expected.blueComponent, accuracy: accuracy)
+    }
+    XCTAssertEqual(actual.alphaComponent, expected.alphaComponent, accuracy: accuracy)
+  }
+
   private func image(
     in colorSpace: CGColorSpace,
     alpha: CGFloat = 1,
@@ -175,10 +236,10 @@ final class ScreenshotColorSpaceTests: XCTestCase {
     return outputs
   }
 
-  func testAnnotationPNGAndRenderPathsConvertCustomProfile() throws {
+  func testAnnotationEncodingAndRenderingPreserveImportedCustomProfile() throws {
     let source = try image(in: customColorSpace())
     for output in try annotationOutputs(from: source) {
-      try assertConverted(output, from: source)
+      try assertOriginalImagePreserved(output, from: source)
     }
   }
 
@@ -188,4 +249,78 @@ final class ScreenshotColorSpaceTests: XCTestCase {
       try assertP3Preserved(output, from: source)
     }
   }
+  func testNamelessP3ProfileIsDetectedAndCapturePixelsPassThrough() throws {
+    let profile = try namelessP3ColorSpace()
+    XCTAssertNil(profile.name)
+    XCTAssertFalse(CFEqual(profile, CGColorSpace(name: CGColorSpace.displayP3)))
+    XCTAssertTrue(CFEqual(ScreenshotColorSpace.captureColorSpaceName(for: profile), CGColorSpace.displayP3))
+    let source = try image(in: profile, rgb: [1, 0, 0])
+    XCTAssertTrue(try XCTUnwrap(ScreenshotColorSpace.normalizedForExport(source)) === source)
+  }
+
+  func testNonP3GamutsAreNotMistakenForP3AfterClipping() throws {
+    let profiles = try [
+      customColorSpace(),
+      XCTUnwrap(CGColorSpace(name: CGColorSpace.adobeRGB1998)),
+      XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
+      XCTUnwrap(CGColorSpace(name: CGColorSpace.rommrgb)),
+    ]
+    for profile in profiles {
+      XCTAssertTrue(CFEqual(ScreenshotColorSpace.captureColorSpaceName(for: profile), CGColorSpace.sRGB))
+    }
+  }
+
+  func testDeviceRGBImagesDoNotAllocateAnotherFullFrame() throws {
+    let source = try image(in: CGColorSpaceCreateDeviceRGB())
+    XCTAssertTrue(try XCTUnwrap(ScreenshotColorSpace.normalizedForExport(source)) === source)
+  }
+
+  func testGrayAndHighPrecisionCapturesAreNotReducedToEightBitRGB() throws {
+    let sources = try [
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2))),
+      documentImage(in: customColorSpace(), bitsPerComponent: 16),
+    ]
+    for source in sources {
+      XCTAssertTrue(try XCTUnwrap(ScreenshotColorSpace.normalizedForExport(source)) === source)
+    }
+  }
+
+  func testImageEncodingPreservesDocumentProfilesGrayAndSixteenBitPixels() throws {
+    let sources = try [
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.adobeRGB1998))),
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.rommrgb))),
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2))),
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.adobeRGB1998)), bitsPerComponent: 16),
+      documentImage(in: customColorSpace(), bitsPerComponent: 16),
+    ]
+    for source in sources {
+      let image = NSImage(cgImage: source, size: NSSize(width: 8, height: 6))
+      let png = try XCTUnwrap(AnnotateExporter.imageData(from: image, for: "png"))
+      let decoder = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
+      let decoded = try XCTUnwrap(CGImageSourceCreateImageAtIndex(decoder, 0, nil))
+      try assertOriginalImagePreserved(decoded, from: source)
+    }
+  }
+
+  func testAnnotationRenderingPreservesRGBDocumentProfilesAndPrecision() throws {
+    let sources = try [
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.adobeRGB1998))),
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.rommrgb))),
+      documentImage(in: XCTUnwrap(CGColorSpace(name: CGColorSpace.adobeRGB1998)), bitsPerComponent: 16),
+      documentImage(in: customColorSpace(), bitsPerComponent: 16),
+    ]
+    for source in sources {
+      for output in try annotationOutputs(from: source) {
+        try assertOriginalImagePreserved(output, from: source)
+      }
+    }
+  }
+
+  func testAnnotationRenderingPreservesNamelessP3Profile() throws {
+    let source = try image(in: namelessP3ColorSpace(), rgb: [1, 0, 0])
+    for output in try annotationOutputs(from: source) {
+      try assertOriginalImagePreserved(output, from: source)
+    }
+  }
+
 }
