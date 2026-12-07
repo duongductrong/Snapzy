@@ -178,6 +178,10 @@ final class MenuBarItemImageTests: XCTestCase {
     let image = try XCTUnwrap(renderer.statusImage(for: .default))
     XCTAssertEqual(image.size, NSSize(width: 18, height: 18))
     XCTAssertTrue(image.isTemplate)
+    // Fixed 1x + 2x reps: the glyph must not depend on the main screen's backing scale
+    // (CI runners are 1x, so a `lockFocus` bitmap there is only 18 px).
+    let pixelWidths = image.representations.map(\.pixelsWide).sorted()
+    XCTAssertEqual(pixelWidths, [18, 36])
 
     let mask = try renderDefaultAlphaMask(of: image, pixelSize: 72)
     let bounds = try XCTUnwrap(MenuBarIconRenderer.alphaBoundingBox(of: mask))

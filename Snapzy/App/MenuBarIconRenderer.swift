@@ -117,18 +117,48 @@ final class MenuBarIconRenderer {
       height: drawSize.height
     )
 
+    // Explicit 1x and 2x reps instead of `lockFocus`, which bakes a single bitmap at whatever
+    // backing scale the main screen has at render time (1x on CI / external displays). With
+    // both reps AppKit picks the sharp one per display, and the output is deterministic.
     let resizedIcon = NSImage(size: canvasSize)
-    resizedIcon.lockFocus()
-    appIcon.draw(
-      in: drawRect,
-      from: NSRect(origin: .zero, size: appIcon.size),
-      operation: .copy,
-      fraction: 1.0
-    )
-    resizedIcon.unlockFocus()
+    for scale in [1, 2] {
+      guard let rep = Self.makeBitmapRep(canvasSize: canvasSize, scale: scale, draw: {
+        appIcon.draw(
+          in: drawRect,
+          from: NSRect(origin: .zero, size: appIcon.size),
+          operation: .copy,
+          fraction: 1.0
+        )
+      }) else { return nil }
+      resizedIcon.addRepresentation(rep)
+    }
     // Template images let AppKit adapt the glyph color to the current menu bar material.
     resizedIcon.isTemplate = true
     return resizedIcon
+  }
+
+  /// Transparent bitmap of `canvasSize` points at `scale`, with `draw` run in point coordinates.
+  private static func makeBitmapRep(
+    canvasSize: NSSize,
+    scale: Int,
+    draw: () -> Void
+  ) -> NSBitmapImageRep? {
+    guard let rep = NSBitmapImageRep(
+      bitmapDataPlanes: nil,
+      pixelsWide: Int(canvasSize.width) * scale,
+      pixelsHigh: Int(canvasSize.height) * scale,
+      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ), let context = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+    rep.size = canvasSize
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = context
+    context.imageInterpolation = .high
+    context.cgContext.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+    draw()
+    context.flushGraphics()
+    return rep
   }
 
   private func makeSymbolStatusImage(symbolName: String?) -> NSImage? {
