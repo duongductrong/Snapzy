@@ -72,6 +72,7 @@ All 24 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortc
 
 - Two kinds: `applicationCapture` and `applicationRecording`; both default to single key **A** with no modifiers (child mode).
 - Child mode (modifiers == 0): pressed *inside* the area-selection / recording overlay to switch to application-window mode. Menu bar items show it as a suffix of the parent shortcut.
+  - The recording pre-record toolbar is non-activating and never becomes key while another app is frontmost, so its local monitor never sees the key and a global monitor can only observe it. During that phase a session `CGEventTap` (`RecordingShortcutKeyTap`) consumes only the keys the session handles (the toggle key and Escape) and passes everything else through — preventing the toggle key from also being typed into the focused text field. Requires Accessibility trust, the same permission global key monitors need to deliver those events at all; if the tap cannot be created the passive monitors remain (the toggle still fires, but the keystroke reaches the app beneath).
 - Independent mode (modifiers ≠ 0): registered as its own global hotkey (`applicationCaptureHotkeyRef` / `applicationRecordingHotkeyRef`) firing `.captureApplication` / `.recordApplication`.
 - Keys: `shortcuts.area.applicationCapture`, `shortcuts.recording.applicationCapture`.
 - During an area-screenshot selection, **Return** instantly completes with the last selected area (per-session opt-in `allowsRepeatAreaCompletion`; OCR/cutout selections are unaffected). See [CAPTURE.md](CAPTURE.md).

@@ -26,6 +26,8 @@ final class RecordingCoordinator: ObservableObject {
   private var recordingGeneration = UUID()
   private var localEscapeMonitor: Any?
   private var globalEscapeMonitor: Any?
+  /// Consumes pre-record shortcut keys before the frontmost app sees them.
+  private let shortcutKeyTap: RecordingShortcutKeyTap
   private var onSessionEnded: (@MainActor () -> Void)?
   /// `.automation` when an automation started this session; its run gets the file.
   private var routing: PostCaptureRouting = .standard
@@ -61,7 +63,8 @@ final class RecordingCoordinator: ObservableObject {
     let dimNonSelectedArea: Bool
   }
 
-  init() {
+  init(shortcutKeyTap: RecordingShortcutKeyTap? = nil) {
+    self.shortcutKeyTap = shortcutKeyTap ?? RecordingShortcutKeyTap()
     // Live-apply the dim preference while recording so toggling it in Settings (or the
     // toolbar options) takes effect immediately, mirroring the hover-bar live toggle.
     NotificationCenter.default.addObserver(
@@ -234,6 +237,14 @@ final class RecordingCoordinator: ObservableObject {
         _ = self?.handlePreRecordKeyEvent(event)
       }
     }
+
+    // The toolbar never becomes key while another app is frontmost, so local
+    // monitors are not called and the global monitor above cannot suppress the
+    // keystroke. Let the tap consume the keys this session handles.
+    shortcutKeyTap.shouldConsume = { [weak self] event in
+      self?.handlePreRecordKeyEvent(event) ?? false
+    }
+    shortcutKeyTap.start()
   }
 
   /// A capture-area selection overlay (⇧⌘4) can be presented ON TOP of the pre-record toolbar.
@@ -251,13 +262,12 @@ final class RecordingCoordinator: ObservableObject {
     return isApplicationToggleEvent(event)
   }
 
-  @discardableResult
-  private func handlePreRecordKeyEvent(_ event: NSEvent) -> Bool {
+  /// Whether the pre-record session handles this key-down — the consume decision the
+  /// key tap applies. Side-effect free so it can be evaluated before acting on the key.
+  private func shouldConsumePreRecordKeyEvent(_ event: NSEvent) -> Bool {
     if event.keyCode == 53 { // Escape key
       // LIFO: let a topmost capture-area overlay handle Escape first. Do not consume it here.
-      if isCaptureAreaOverlayPresenting { return false }
-      handleEscapeKey()
-      return true
+      return !isCaptureAreaOverlayPresenting
     }
 
     guard isApplicationToggleEvent(event) else { return false }
@@ -268,9 +278,26 @@ final class RecordingCoordinator: ObservableObject {
        AreaSelectionController.shared.selectionMode != .recording {
       return false
     }
-    toggleApplicationCaptureMode()
     return true
   }
+
+  @discardableResult
+  private func handlePreRecordKeyEvent(_ event: NSEvent) -> Bool {
+    guard shouldConsumePreRecordKeyEvent(event) else { return false }
+    if event.keyCode == 53 {
+      handleEscapeKey()
+    } else {
+      toggleApplicationCaptureMode()
+    }
+    return true
+  }
+
+  #if DEBUG
+    /// Test-only: the consume decision the pre-record key tap applies to a key-down.
+    func testShouldConsumePreRecordKeyEvent(_ event: NSEvent) -> Bool {
+      shouldConsumePreRecordKeyEvent(event)
+    }
+  #endif
 
   private func isApplicationToggleEvent(_ event: NSEvent) -> Bool {
     guard recorder.state == .idle, !isStartingRecording else { return false }
@@ -299,6 +326,8 @@ final class RecordingCoordinator: ObservableObject {
       NSEvent.removeMonitor(monitor)
       globalEscapeMonitor = nil
     }
+    shortcutKeyTap.shouldConsume = nil
+    shortcutKeyTap.stop()
   }
 
   func cancel() {

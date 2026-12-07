@@ -11,7 +11,9 @@ struct RecordingCoordinatorLifecycleTests {
   ) async throws {
     let savedArea = UserDefaults.standard.object(forKey: PreferencesKeys.recordingLastAreaRect)
     defer { UserDefaults.standard.set(savedArea, forKey: PreferencesKeys.recordingLastAreaRect) }
-    let coordinator = RecordingCoordinator()
+    let coordinator = RecordingCoordinator(
+      shortcutKeyTap: RecordingShortcutKeyTap(dependencies: .unavailable)
+    )
     let rect = CGRect(x: 100, y: 100, width: 640, height: 480)
     var sessionEnded: CheckedContinuation<Void, Never>?
     var didEnd = false
@@ -71,7 +73,9 @@ struct RecordingCoordinatorLifecycleTests {
       for (key, value) in zip(keys, savedOptions) { defaults.set(value, forKey: key) }
     }
     for key in keys { defaults.set(true, forKey: key) }
-    let coordinator = RecordingCoordinator()
+    let coordinator = RecordingCoordinator(
+      shortcutKeyTap: RecordingShortcutKeyTap(dependencies: .unavailable)
+    )
     let rect = CGRect(x: 100, y: 100, width: 640, height: 480)
     var sessionEnded: CheckedContinuation<Void, Never>?
     coordinator.showToolbar(for: rect, onSessionEnded: { sessionEnded?.resume() })

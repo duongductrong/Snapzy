@@ -1,0 +1,210 @@
+//
+//  RecordingShortcutKeyTap.swift
+//  Snapzy
+//
+//  Consuming key tap for the recording pre-record toolbar.
+//
+//  The toolbar is a non-activating window shown with `orderFrontRegardless()` and
+//  never becomes key while another app is frontmost. Keys therefore reach that
+//  app's first responder before any `NSEvent` monitor sees them: a local monitor
+//  is not called at all, and a global monitor can observe the event but cannot
+//  suppress it. That leaked the application-toggle shortcut (bare `A` by default)
+//  into the focused text field: the selection mode toggled AND "a" was typed.
+//
+//  This tap is the only consume-capable path that does not change key-window
+//  ownership (and so does not dismiss the front app's hover UI). It consumes only
+//  the keys the pre-record session handles; everything else passes through
+//  unchanged. Requires Accessibility trust, the same permission global key
+//  monitors already need to deliver those events at all.
+//
+
+import AppKit
+import Foundation
+
+@MainActor
+final class RecordingShortcutKeyTap {
+  struct Dependencies {
+    typealias TapHandle = AnyObject
+
+    var isAccessibilityTrusted: () -> Bool
+    var createTap: (_ callback: CGEventTapCallBack, _ userInfo: UnsafeMutableRawPointer?) -> TapHandle?
+    var createRunLoopSource: (_ tap: TapHandle) -> CFRunLoopSource?
+    var setTapEnabled: (_ tap: TapHandle, _ enabled: Bool) -> Void
+    var invalidateTap: (_ tap: TapHandle) -> Void
+
+    nonisolated static func live(eventMask: CGEventMask) -> Dependencies {
+      Dependencies(
+        isAccessibilityTrusted: { AXIsProcessTrusted() },
+        createTap: { callback, userInfo in
+          CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: eventMask,
+            callback: callback,
+            userInfo: userInfo
+          )
+        },
+        createRunLoopSource: { tap in
+          CFMachPortCreateRunLoopSource(nil, unsafeDowncast(tap, to: CFMachPort.self), 0)
+        },
+        setTapEnabled: { tap, enabled in
+          CGEvent.tapEnable(tap: unsafeDowncast(tap, to: CFMachPort.self), enable: enabled)
+        },
+        invalidateTap: { tap in
+          CFMachPortInvalidate(unsafeDowncast(tap, to: CFMachPort.self))
+        }
+      )
+    }
+
+    /// Test seam: never creates a real tap.
+    nonisolated static let unavailable = Dependencies(
+      isAccessibilityTrusted: { false },
+      createTap: { _, _ in nil },
+      createRunLoopSource: { _ in nil },
+      setTapEnabled: { _, _ in },
+      invalidateTap: { _ in }
+    )
+  }
+
+  nonisolated static let eventMask: CGEventMask =
+    (CGEventMask(1) << CGEventType.keyDown.rawValue)
+    | (CGEventMask(1) << CGEventType.keyUp.rawValue)
+
+  /// Returns `true` when the session handles the key-down and the app beneath must
+  /// not receive it. Called on the main thread.
+  var shouldConsume: ((NSEvent) -> Bool)?
+
+  private let dependencies: Dependencies
+  private var tap: Dependencies.TapHandle?
+  private var runLoopSource: CFRunLoopSource?
+  /// Key-downs this tap consumed; their key-ups must be consumed too so the app
+  /// beneath does not observe a release without a press.
+  private var consumedKeyCodes = Set<UInt16>()
+
+  private(set) var isRunning = false
+
+  init(dependencies: Dependencies = .live(eventMask: RecordingShortcutKeyTap.eventMask)) {
+    self.dependencies = dependencies
+  }
+
+  /// Install the tap. Returns `false` when Accessibility permission is missing (the
+  /// caller keeps its passive monitors, which cannot consume) or creation failed.
+  @discardableResult
+  func start() -> Bool {
+    guard !isRunning else { return true }
+    guard dependencies.isAccessibilityTrusted() else {
+      DiagnosticLogger.shared.log(
+        .warning,
+        .recording,
+        "Recording shortcut key tap unavailable: accessibility permission not granted"
+      )
+      return false
+    }
+
+    let userInfo = Unmanaged.passUnretained(self).toOpaque()
+    guard let tap = dependencies.createTap(Self.tapCallback, userInfo) else {
+      DiagnosticLogger.shared.log(
+        .error,
+        .recording,
+        "Failed to create recording shortcut key tap"
+      )
+      return false
+    }
+    guard let runLoopSource = dependencies.createRunLoopSource(tap) else {
+      dependencies.invalidateTap(tap)
+      DiagnosticLogger.shared.log(
+        .error,
+        .recording,
+        "Failed to create run-loop source for recording shortcut key tap"
+      )
+      return false
+    }
+
+    CFRunLoopAddSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+    dependencies.setTapEnabled(tap, true)
+
+    self.tap = tap
+    self.runLoopSource = runLoopSource
+    consumedKeyCodes.removeAll()
+    isRunning = true
+    return true
+  }
+
+  /// Disable and unregister the tap. Safe to call repeatedly and from any exit path.
+  func stop() {
+    guard isRunning else { return }
+    if let tap {
+      dependencies.setTapEnabled(tap, false)
+    }
+    if let runLoopSource {
+      CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+      CFRunLoopSourceInvalidate(runLoopSource)
+    }
+    if let tap {
+      dependencies.invalidateTap(tap)
+    }
+    tap = nil
+    runLoopSource = nil
+    consumedKeyCodes.removeAll()
+    isRunning = false
+  }
+
+  // MARK: - Tap Callback
+
+  private static let tapCallback: CGEventTapCallBack = { _, type, event, userInfo in
+    guard let userInfo else { return Unmanaged.passUnretained(event) }
+    let tap = Unmanaged<RecordingShortcutKeyTap>.fromOpaque(userInfo).takeUnretainedValue()
+    return MainActor.assumeIsolated {
+      tap.handleTapEvent(type: type, event: event)
+    }
+  }
+
+  /// Internal so tests can exercise routing without a real (Accessibility-gated) tap.
+  func handleTapEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+    switch type {
+    case .keyDown:
+      guard let keyEvent = NSEvent(cgEvent: event),
+            shouldConsume?(keyEvent) == true else {
+        return Unmanaged.passUnretained(event)
+      }
+      // The handler may end the session (and stop this tap) synchronously; `stop()` and
+      // the next `start()` both clear the set, so tracking the press here is safe.
+      consumedKeyCodes.insert(keyEvent.keyCode)
+      return nil
+
+    case .keyUp:
+      guard let keyEvent = NSEvent(cgEvent: event),
+            consumedKeyCodes.remove(keyEvent.keyCode) != nil else {
+        return Unmanaged.passUnretained(event)
+      }
+      return nil
+
+    case .tapDisabledByTimeout:
+      // The main run loop stopped answering the tap in time. Re-enabling would hand
+      // key delivery back to that stalled thread, so fall back to the passive
+      // monitors and stop consuming (their known limitation is the original leak).
+      DiagnosticLogger.shared.log(
+        .warning,
+        .recording,
+        "Recording shortcut key tap disabled by timeout; falling back to key monitors"
+      )
+      // Tear down outside the callback: invalidating the tap's CFMachPort while it is
+      // delivering this event is not safe.
+      DispatchQueue.main.async { [weak self] in
+        self?.stop()
+      }
+      return Unmanaged.passUnretained(event)
+
+    case .tapDisabledByUserInput:
+      // Not a stall (e.g. Secure Event Input toggling): resume the session.
+      if let tap {
+        dependencies.setTapEnabled(tap, true)
+      }
+      return Unmanaged.passUnretained(event)
+
+    default:
+      return Unmanaged.passUnretained(event)
+    }
+  }
+}
