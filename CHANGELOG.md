@@ -4,6 +4,15 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-beta.18] - 2026-12-08
+
+### Bug Fixes
+- Cut Preferences memory retention and stop leaking a menu bar monitor (#849) (f2baa4a6)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.3.0-beta.17] - 2026-12-05
 
 ### Bug Fixes
