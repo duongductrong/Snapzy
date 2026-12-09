@@ -162,7 +162,7 @@ The Permissions tab reflects unhealthy identity as `grantedButUnavailableDueToAp
 - `NSMicrophoneUsageDescription`, `NSScreenCaptureUsageDescription`.
 - Sparkle keys: `SUFeedURL`, `SUPublicEDKey`, `SUEnableInstallerLauncherService` — see [UPDATES.md](UPDATES.md).
 
-Security-scoped bookmarks persisted in UserDefaults: `exportLocation.bookmark` (save folder), `configuration.fileBookmark` / `configuration.directoryBookmark` (TOML config), `wallpaper.directoryBookmark` / `wallpaper.customBookmarks`.
+Security-scoped bookmarks persisted in UserDefaults: `exportLocation.bookmark` (save folder; sandbox only — unsandboxed builds ignore and delete it, since a bookmark follows the folder inode into the Trash), `configuration.fileBookmark` / `configuration.directoryBookmark` (TOML config), `wallpaper.directoryBookmark` / `wallpaper.customBookmarks`.
 
 ## Deep link dispatch
 
