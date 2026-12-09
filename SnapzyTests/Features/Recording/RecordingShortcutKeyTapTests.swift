@@ -95,6 +95,10 @@ final class RecordingShortcutKeyTapTests: XCTestCase {
   // MARK: - Draining a held key
 
   private final class TapProbe {
+    /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+    /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+    nonisolated deinit {}
+
     var invalidateCount = 0
 
     func dependencies() -> RecordingShortcutKeyTap.Dependencies {

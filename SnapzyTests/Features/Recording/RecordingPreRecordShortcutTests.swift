@@ -81,6 +81,10 @@ final class RecordingPreRecordShortcutTests: XCTestCase {
   /// Fake tap backend that reports Accessibility trust and records enable/invalidate calls,
   /// so the coordinator's tap lifecycle can be asserted without a real CGEventTap.
   private final class FakeTapBackend {
+    /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+    /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+    nonisolated deinit {}
+
     var enableCalls: [Bool] = []
     var invalidateCount = 0
 
