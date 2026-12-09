@@ -25,6 +25,8 @@ import Foundation
 final class RecordingShortcutKeyTap {
   /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
   /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  /// A nonisolated deinit cannot call the main-actor `stop()`, so the owner must stop a
+  /// running tap before releasing it: the callback holds this object unretained.
   nonisolated deinit {}
 
   struct Dependencies {
@@ -87,6 +89,9 @@ final class RecordingShortcutKeyTap {
   private var consumedKeyCodes = Set<UInt16>()
 
   private(set) var isRunning = false
+  /// Bumped by every `start()`. A deferred timeout teardown only applies to the run that
+  /// timed out, never to a newer tap installed before the main queue drained it.
+  private var generation = 0
 
   init(dependencies: Dependencies = .live(eventMask: RecordingShortcutKeyTap.eventMask)) {
     self.dependencies = dependencies
@@ -131,6 +136,7 @@ final class RecordingShortcutKeyTap {
     self.tap = tap
     self.runLoopSource = runLoopSource
     consumedKeyCodes.removeAll()
+    generation += 1
     isRunning = true
     return true
   }
@@ -172,8 +178,8 @@ final class RecordingShortcutKeyTap {
             shouldConsume?(keyEvent) == true else {
         return Unmanaged.passUnretained(event)
       }
-      // The handler may end the session (and stop this tap) synchronously; `stop()` and
-      // the next `start()` both clear the set, so tracking the press here is safe.
+      // `shouldConsume` must only decide: the owner defers any action that can stop this
+      // tap or do slow work, because this callback blocks all keyboard input system-wide.
       consumedKeyCodes.insert(keyEvent.keyCode)
       return nil
 
@@ -195,8 +201,10 @@ final class RecordingShortcutKeyTap {
       )
       // Tear down outside the callback: invalidating the tap's CFMachPort while it is
       // delivering this event is not safe.
+      let timedOutGeneration = generation
       DispatchQueue.main.async { [weak self] in
-        self?.stop()
+        guard let self, generation == timedOutGeneration else { return }
+        stop()
       }
       return Unmanaged.passUnretained(event)
 

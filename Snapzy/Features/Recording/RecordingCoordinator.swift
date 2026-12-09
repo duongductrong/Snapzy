@@ -28,6 +28,13 @@ final class RecordingCoordinator: ObservableObject {
   private var globalEscapeMonitor: Any?
   /// Consumes pre-record shortcut keys before the frontmost app sees them.
   private let shortcutKeyTap: RecordingShortcutKeyTap
+  /// Runs work a key tap decided on, outside the tap callback. The tap sits at the head of
+  /// the session event stream, so anything slow or re-entrant (window creation, another
+  /// tap, tearing down this tap) must not execute inside it. Tests replace this to observe
+  /// the deferral without running the action.
+  var preRecordActionScheduler: (@escaping @MainActor () -> Void) -> Void = { work in
+    DispatchQueue.main.async { work() }
+  }
   private var onSessionEnded: (@MainActor () -> Void)?
   /// `.automation` when an automation started this session; its run gets the file.
   private var routing: PostCaptureRouting = .standard
@@ -221,6 +228,8 @@ final class RecordingCoordinator: ObservableObject {
     }
   }
 
+  private static let escapeKeyCode: UInt16 = 53
+
   private func setupEscapeMonitors() {
     removeEscapeMonitors()
 
@@ -240,9 +249,9 @@ final class RecordingCoordinator: ObservableObject {
 
     // The toolbar never becomes key while another app is frontmost, so local
     // monitors are not called and the global monitor above cannot suppress the
-    // keystroke. Let the tap consume the keys this session handles.
+    // keystroke. Let the tap consume the toggle key so it is not typed into that app.
     shortcutKeyTap.shouldConsume = { [weak self] event in
-      self?.handlePreRecordKeyEvent(event) ?? false
+      self?.consumePreRecordKeyFromTap(event) ?? false
     }
     shortcutKeyTap.start()
   }
@@ -256,7 +265,7 @@ final class RecordingCoordinator: ObservableObject {
   }
 
   private func isPreRecordKeyEvent(_ event: NSEvent) -> Bool {
-    if event.keyCode == 53 { // Escape key — yield to a topmost capture-area overlay
+    if event.keyCode == Self.escapeKeyCode { // Escape key — yield to a topmost capture-area overlay
       return !isCaptureAreaOverlayPresenting
     }
     return isApplicationToggleEvent(event)
@@ -265,7 +274,7 @@ final class RecordingCoordinator: ObservableObject {
   /// Whether the pre-record session handles this key-down — the consume decision the
   /// key tap applies. Side-effect free so it can be evaluated before acting on the key.
   private func shouldConsumePreRecordKeyEvent(_ event: NSEvent) -> Bool {
-    if event.keyCode == 53 { // Escape key
+    if event.keyCode == Self.escapeKeyCode { // Escape key
       // LIFO: let a topmost capture-area overlay handle Escape first. Do not consume it here.
       return !isCaptureAreaOverlayPresenting
     }
@@ -284,12 +293,42 @@ final class RecordingCoordinator: ObservableObject {
   @discardableResult
   private func handlePreRecordKeyEvent(_ event: NSEvent) -> Bool {
     guard shouldConsumePreRecordKeyEvent(event) else { return false }
-    if event.keyCode == 53 {
+    if event.keyCode == Self.escapeKeyCode {
       handleEscapeKey()
     } else {
       toggleApplicationCaptureMode()
     }
     return true
+  }
+
+  /// Tap path: decide synchronously (cheap, side-effect free) and defer the action. The
+  /// tap callback blocks every keystroke system-wide until it returns, and the toggle
+  /// action restarts selection and calls `removeEscapeMonitors()`, which stops the very
+  /// tap that is delivering this event.
+  ///
+  /// The tap consumes only the application toggle. Escape is deliberately left alone: it
+  /// types nothing into the app beneath (so it is not the leak this tap fixes), and
+  /// swallowing it would silently break Esc in the frontmost app (leave fullscreen, close a
+  /// sheet) for the whole pre-record phase. The monitors still receive Escape and cancel
+  /// the session exactly as before.
+  private func consumePreRecordKeyFromTap(_ event: NSEvent) -> Bool {
+    guard event.keyCode != Self.escapeKeyCode, shouldConsumePreRecordKeyEvent(event) else {
+      return false
+    }
+    let isRepeat = event.isARepeat
+    preRecordActionScheduler { [weak self] in
+      self?.performPreRecordToggle(isRepeat: isRepeat)
+    }
+    return true
+  }
+
+  /// Deferred counterpart of `consumePreRecordKeyFromTap`. State may have moved on since
+  /// the key was consumed, so the guards are re-checked. Auto-repeats are swallowed by the
+  /// tap (no stray characters) but must not re-toggle the mode.
+  private func performPreRecordToggle(isRepeat: Bool) {
+    guard !isRepeat, isActive else { return }
+    guard recorder.state == .idle, !isStartingRecording, toolbarWindow != nil else { return }
+    toggleApplicationCaptureMode()
   }
 
   #if DEBUG

@@ -78,6 +78,106 @@ final class RecordingPreRecordShortcutTests: XCTestCase {
     }
   }
 
+  /// Fake tap backend that reports Accessibility trust and records enable/invalidate calls,
+  /// so the coordinator's tap lifecycle can be asserted without a real CGEventTap.
+  private final class FakeTapBackend {
+    var enableCalls: [Bool] = []
+    var invalidateCount = 0
+
+    var dependencies: RecordingShortcutKeyTap.Dependencies {
+      RecordingShortcutKeyTap.Dependencies(
+        isAccessibilityTrusted: { true },
+        createTap: { _, _ in NSObject() },
+        createRunLoopSource: { _ in
+          var context = CFRunLoopSourceContext()
+          return CFRunLoopSourceCreate(nil, 0, &context)
+        },
+        setTapEnabled: { [self] _, enabled in enableCalls.append(enabled) },
+        invalidateTap: { [self] _ in invalidateCount += 1 }
+      )
+    }
+  }
+
+  func testCoordinatorRunsTapForPreRecordSessionAndStopsItOnCancel() async throws {
+    let backend = FakeTapBackend()
+    let tap = RecordingShortcutKeyTap(dependencies: backend.dependencies)
+    let coordinator = RecordingCoordinator(shortcutKeyTap: tap)
+    var sessionEnded: CheckedContinuation<Void, Never>?
+    coordinator.showToolbar(
+      for: CGRect(x: 100, y: 100, width: 640, height: 480),
+      onSessionEnded: { sessionEnded?.resume() }
+    )
+
+    XCTAssertTrue(tap.isRunning)
+    XCTAssertNotNil(tap.shouldConsume)
+
+    await withCheckedContinuation { continuation in
+      sessionEnded = continuation
+      coordinator.cancel()
+    }
+
+    XCTAssertFalse(tap.isRunning)
+    XCTAssertNil(tap.shouldConsume)
+    XCTAssertEqual(backend.invalidateCount, 1)
+  }
+
+  func testTapConsumesToggleWithoutRunningItsActionInsideTheCallback() async throws {
+    let backend = FakeTapBackend()
+    let tap = RecordingShortcutKeyTap(dependencies: backend.dependencies)
+    let coordinator = RecordingCoordinator(shortcutKeyTap: tap)
+    var deferred: [@MainActor () -> Void] = []
+    coordinator.preRecordActionScheduler = { deferred.append($0) }
+    var sessionEnded: CheckedContinuation<Void, Never>?
+    coordinator.showToolbar(
+      for: CGRect(x: 100, y: 100, width: 640, height: 480),
+      onSessionEnded: { sessionEnded?.resume() }
+    )
+    let toolbar = try XCTUnwrap(coordinator.toolbarWindow)
+
+    let consumed = tap.shouldConsume?(try makeKeyEvent(kVK_ANSI_A, characters: "a"))
+
+    // Consumed, but nothing ran yet: the tap, the toolbar and the mode are untouched.
+    XCTAssertEqual(consumed, true)
+    XCTAssertEqual(deferred.count, 1)
+    XCTAssertTrue(tap.isRunning)
+    XCTAssertEqual(toolbar.captureMode, .area)
+
+    let unrelated = tap.shouldConsume?(try makeKeyEvent(kVK_ANSI_B, characters: "b"))
+    XCTAssertEqual(unrelated, false)
+    XCTAssertEqual(deferred.count, 1)
+
+    await withCheckedContinuation { continuation in
+      sessionEnded = continuation
+      coordinator.cancel()
+    }
+  }
+
+  func testTapLeavesEscapeForTheAppBeneathWhileMonitorsStillHandleIt() async throws {
+    let backend = FakeTapBackend()
+    let tap = RecordingShortcutKeyTap(dependencies: backend.dependencies)
+    let coordinator = RecordingCoordinator(shortcutKeyTap: tap)
+    var deferred: [@MainActor () -> Void] = []
+    coordinator.preRecordActionScheduler = { deferred.append($0) }
+    var sessionEnded: CheckedContinuation<Void, Never>?
+    coordinator.showToolbar(
+      for: CGRect(x: 100, y: 100, width: 640, height: 480),
+      onSessionEnded: { sessionEnded?.resume() }
+    )
+
+    let escape = try makeKeyEvent(kVK_Escape, characters: "\u{1B}")
+
+    // The tap must not swallow Escape: it types nothing, and the app beneath keeps it.
+    XCTAssertEqual(tap.shouldConsume?(escape), false)
+    XCTAssertTrue(deferred.isEmpty)
+    // The session itself still treats Escape as handled (monitor path).
+    XCTAssertTrue(coordinator.testShouldConsumePreRecordKeyEvent(escape))
+
+    await withCheckedContinuation { continuation in
+      sessionEnded = continuation
+      coordinator.cancel()
+    }
+  }
+
   private func makeKeyEvent(_ keyCode: Int, characters: String) throws -> NSEvent {
     try XCTUnwrap(
       NSEvent.keyEvent(

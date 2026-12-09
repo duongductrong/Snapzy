@@ -63,4 +63,32 @@ final class RecordingShortcutKeyTapTests: XCTestCase {
     XCTAssertFalse(tap.start())
     XCTAssertFalse(tap.isRunning)
   }
+
+  func testStartAfterTimeoutRestartIsNotStoppedByStaleDeferredStop() async throws {
+    var trusted = true
+    let dependencies = RecordingShortcutKeyTap.Dependencies(
+      isAccessibilityTrusted: { trusted },
+      createTap: { _, _ in NSObject() },
+      createRunLoopSource: { _ in
+        var context = CFRunLoopSourceContext()
+        return CFRunLoopSourceCreate(nil, 0, &context)
+      },
+      setTapEnabled: { _, _ in },
+      invalidateTap: { _ in }
+    )
+    let tap = RecordingShortcutKeyTap(dependencies: dependencies)
+    XCTAssertTrue(tap.start())
+
+    // Timeout queues a deferred stop; the session restarts before the queue drains.
+    _ = tap.handleTapEvent(type: .tapDisabledByTimeout, event: try makeKeyEvent(kVK_ANSI_A, keyDown: true))
+    tap.stop()
+    XCTAssertTrue(tap.start())
+    trusted = false
+
+    await MainActor.run {}
+    try await Task.sleep(nanoseconds: 50_000_000)
+
+    XCTAssertTrue(tap.isRunning, "a stale timeout teardown must not stop the newer tap")
+    tap.stop()
+  }
 }
