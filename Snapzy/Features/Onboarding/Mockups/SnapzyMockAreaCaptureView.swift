@@ -217,16 +217,18 @@ struct SnapzyMockAreaCaptureView: View {
   }
 
   private func toastChip(_ message: String) -> some View {
-    HStack(spacing: 7) {
+    // Mirrors AppToastManager's compact toast: palette symbol, 12pt medium, 11×7 padding.
+    HStack(spacing: 6) {
       Image(systemName: "checkmark.circle.fill")
-        .font(.system(size: 12))
-        .foregroundStyle(Color(red: 0.35, green: 0.78, blue: 0.40))
+        .font(.system(size: 13, weight: .semibold))
+        .symbolRenderingMode(.palette)
+        .foregroundStyle(Color.white, Color(nsColor: .systemGreen))
 
       Text(message)
         .font(.system(size: 12, weight: .medium))
         .foregroundStyle(Color.white)
     }
-    .padding(.horizontal, 12)
+    .padding(.horizontal, 11)
     .padding(.vertical, 7)
     .background {
       SnapzyGlassSurface(
