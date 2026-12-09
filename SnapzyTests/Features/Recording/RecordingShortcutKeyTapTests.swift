@@ -91,4 +91,104 @@ final class RecordingShortcutKeyTapTests: XCTestCase {
     XCTAssertTrue(tap.isRunning, "a stale timeout teardown must not stop the newer tap")
     tap.stop()
   }
+
+  // MARK: - Draining a held key
+
+  private final class TapProbe {
+    var invalidateCount = 0
+
+    func dependencies() -> RecordingShortcutKeyTap.Dependencies {
+      RecordingShortcutKeyTap.Dependencies(
+        isAccessibilityTrusted: { true },
+        createTap: { _, _ in NSObject() },
+        createRunLoopSource: { _ in
+          var context = CFRunLoopSourceContext()
+          return CFRunLoopSourceCreate(nil, 0, &context)
+        },
+        setTapEnabled: { _, _ in },
+        invalidateTap: { [self] _ in invalidateCount += 1 }
+      )
+    }
+  }
+
+  private func makeRepeatKeyDown(_ keyCode: Int) throws -> CGEvent {
+    let event = try makeKeyEvent(keyCode, keyDown: true)
+    event.setIntegerValueField(.keyboardEventAutorepeat, value: 1)
+    return event
+  }
+
+  func testStopWhileKeyHeldKeepsTapUntilItsKeyUpIsConsumed() async throws {
+    let probe = TapProbe()
+    let tap = RecordingShortcutKeyTap(dependencies: probe.dependencies(), drainTimeout: 5)
+    tap.shouldConsume = { $0.keyCode == UInt16(kVK_ANSI_A) }
+    XCTAssertTrue(tap.start())
+    XCTAssertNil(tap.handleTapEvent(type: .keyDown, event: try makeKeyEvent(kVK_ANSI_A, keyDown: true)))
+
+    tap.stop()
+
+    XCTAssertFalse(tap.isRunning)
+    XCTAssertTrue(tap.isDraining)
+    XCTAssertEqual(probe.invalidateCount, 0, "the tap must outlive stop() while a consumed key is held")
+    // The held key's repeats and release are still swallowed; a new key is not.
+    XCTAssertNil(tap.handleTapEvent(type: .keyDown, event: try makeRepeatKeyDown(kVK_ANSI_A)))
+    XCTAssertNotNil(tap.handleTapEvent(type: .keyDown, event: try makeKeyEvent(kVK_ANSI_B, keyDown: true)))
+    XCTAssertNil(tap.handleTapEvent(type: .keyUp, event: try makeKeyEvent(kVK_ANSI_A, keyDown: false)))
+
+    try await Task.sleep(nanoseconds: 50_000_000)
+    XCTAssertFalse(tap.isDraining)
+    XCTAssertEqual(probe.invalidateCount, 1)
+  }
+
+  func testDrainingTapDoesNotConsumeNewKeyDowns() throws {
+    let tap = RecordingShortcutKeyTap(dependencies: TapProbe().dependencies(), drainTimeout: 5)
+    tap.shouldConsume = { $0.keyCode == UInt16(kVK_ANSI_A) || $0.keyCode == UInt16(kVK_ANSI_B) }
+    XCTAssertTrue(tap.start())
+    XCTAssertNil(tap.handleTapEvent(type: .keyDown, event: try makeKeyEvent(kVK_ANSI_A, keyDown: true)))
+    tap.stop()
+
+    XCTAssertNotNil(tap.handleTapEvent(type: .keyDown, event: try makeKeyEvent(kVK_ANSI_B, keyDown: true)))
+    tap.start()
+  }
+
+  func testStopWithNoHeldKeyTearsDownImmediately() throws {
+    let probe = TapProbe()
+    let tap = RecordingShortcutKeyTap(dependencies: probe.dependencies())
+    XCTAssertTrue(tap.start())
+
+    tap.stop()
+
+    XCTAssertFalse(tap.isDraining)
+    XCTAssertEqual(probe.invalidateCount, 1)
+  }
+
+  func testDrainTimeoutTearsDownWhenKeyUpNeverArrives() async throws {
+    let probe = TapProbe()
+    let tap = RecordingShortcutKeyTap(dependencies: probe.dependencies(), drainTimeout: 0.05)
+    tap.shouldConsume = { _ in true }
+    XCTAssertTrue(tap.start())
+    XCTAssertNil(tap.handleTapEvent(type: .keyDown, event: try makeKeyEvent(kVK_ANSI_A, keyDown: true)))
+    tap.stop()
+    XCTAssertTrue(tap.isDraining)
+
+    try await Task.sleep(nanoseconds: 200_000_000)
+
+    XCTAssertFalse(tap.isDraining)
+    XCTAssertEqual(probe.invalidateCount, 1)
+  }
+
+  func testStartRetiresADrainingTapBeforeInstallingANewOne() throws {
+    let probe = TapProbe()
+    let tap = RecordingShortcutKeyTap(dependencies: probe.dependencies(), drainTimeout: 5)
+    tap.shouldConsume = { _ in true }
+    XCTAssertTrue(tap.start())
+    XCTAssertNil(tap.handleTapEvent(type: .keyDown, event: try makeKeyEvent(kVK_ANSI_A, keyDown: true)))
+    tap.stop()
+
+    XCTAssertTrue(tap.start())
+
+    XCTAssertTrue(tap.isRunning)
+    XCTAssertFalse(tap.isDraining)
+    XCTAssertEqual(probe.invalidateCount, 1)
+    tap.stop()
+  }
 }

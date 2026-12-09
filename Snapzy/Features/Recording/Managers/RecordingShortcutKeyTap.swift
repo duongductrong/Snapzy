@@ -88,13 +88,23 @@ final class RecordingShortcutKeyTap {
   /// beneath does not observe a release without a press.
   private var consumedKeyCodes = Set<UInt16>()
 
+  /// The tap is installed and may consume new key-downs.
   private(set) var isRunning = false
+  /// `stop()` ran while a consumed key was still held. The tap stays installed, consuming
+  /// nothing new, until that key's release is swallowed (or `drainTimeout` passes), so the
+  /// app beneath never sees a release without its press or the held key's auto-repeats.
+  private(set) var isDraining = false
+  private let drainTimeout: TimeInterval
   /// Bumped by every `start()`. A deferred timeout teardown only applies to the run that
   /// timed out, never to a newer tap installed before the main queue drained it.
   private var generation = 0
 
-  init(dependencies: Dependencies = .live(eventMask: RecordingShortcutKeyTap.eventMask)) {
+  init(
+    dependencies: Dependencies = .live(eventMask: RecordingShortcutKeyTap.eventMask),
+    drainTimeout: TimeInterval = 1
+  ) {
     self.dependencies = dependencies
+    self.drainTimeout = drainTimeout
   }
 
   /// Install the tap. Returns `false` when Accessibility permission is missing (the
@@ -102,6 +112,8 @@ final class RecordingShortcutKeyTap {
   @discardableResult
   func start() -> Bool {
     guard !isRunning else { return true }
+    // A tap still draining a held key belongs to the previous session; retire it first.
+    teardown()
     guard dependencies.isAccessibilityTrusted() else {
       DiagnosticLogger.shared.log(
         .warning,
@@ -141,9 +153,27 @@ final class RecordingShortcutKeyTap {
     return true
   }
 
-  /// Disable and unregister the tap. Safe to call repeatedly and from any exit path.
+  /// End the session. Safe to call repeatedly and from any exit path. When a consumed key
+  /// is still held the tap lingers in a draining state (see `isDraining`) instead of
+  /// disappearing mid-keystroke; it never consumes new keys after this call.
   func stop() {
     guard isRunning else { return }
+    isRunning = false
+    guard tap != nil, !consumedKeyCodes.isEmpty else {
+      teardown()
+      return
+    }
+    isDraining = true
+    let drainingGeneration = generation
+    DispatchQueue.main.asyncAfter(deadline: .now() + drainTimeout) { [weak self] in
+      guard let self, generation == drainingGeneration else { return }
+      teardown()
+    }
+  }
+
+  /// Disable and unregister the tap now. Never call from inside the tap callback:
+  /// invalidating the tap's mach port while it delivers an event is not safe.
+  private func teardown() {
     if let tap {
       dependencies.setTapEnabled(tap, false)
     }
@@ -158,6 +188,7 @@ final class RecordingShortcutKeyTap {
     runLoopSource = nil
     consumedKeyCodes.removeAll()
     isRunning = false
+    isDraining = false
   }
 
   // MARK: - Tap Callback
@@ -174,8 +205,14 @@ final class RecordingShortcutKeyTap {
   func handleTapEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
     switch type {
     case .keyDown:
-      guard let keyEvent = NSEvent(cgEvent: event),
-            shouldConsume?(keyEvent) == true else {
+      guard let keyEvent = NSEvent(cgEvent: event) else {
+        return Unmanaged.passUnretained(event)
+      }
+      // Auto-repeats of a key we already consumed stay consumed, even while draining.
+      if keyEvent.isARepeat, consumedKeyCodes.contains(keyEvent.keyCode) {
+        return nil
+      }
+      guard !isDraining, shouldConsume?(keyEvent) == true else {
         return Unmanaged.passUnretained(event)
       }
       // `shouldConsume` must only decide: the owner defers any action that can stop this
@@ -187,6 +224,14 @@ final class RecordingShortcutKeyTap {
       guard let keyEvent = NSEvent(cgEvent: event),
             consumedKeyCodes.remove(keyEvent.keyCode) != nil else {
         return Unmanaged.passUnretained(event)
+      }
+      if isDraining, consumedKeyCodes.isEmpty {
+        // Last held key released: retire the tap, outside this callback.
+        let drainingGeneration = generation
+        DispatchQueue.main.async { [weak self] in
+          guard let self, isDraining, generation == drainingGeneration else { return }
+          teardown()
+        }
       }
       return nil
 
@@ -204,7 +249,7 @@ final class RecordingShortcutKeyTap {
       let timedOutGeneration = generation
       DispatchQueue.main.async { [weak self] in
         guard let self, generation == timedOutGeneration else { return }
-        stop()
+        teardown()
       }
       return Unmanaged.passUnretained(event)
 
