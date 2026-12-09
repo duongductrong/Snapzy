@@ -4,6 +4,20 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-beta.19] - 2026-12-09
+
+### Features
+- Restyle toasts as native Liquid Glass capsules (#855) (a26fbb63)
+
+### Bug Fixes
+- consume recording pre-record shortcut key before the focused app (#850) (4258db31)
+- stop export bookmark from following a deleted folder into the Trash (#854) (a7282ef4)
+
+### Contributors
+- @bignosecss
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.3.0-beta.18] - 2026-12-08
 
 ### Bug Fixes
