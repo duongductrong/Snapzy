@@ -15,11 +15,54 @@ private let logger = Logger(subsystem: "Snapzy", category: "SandboxFileAccess")
 final class SandboxFileAccessManager {
   static let shared = SandboxFileAccessManager()
 
-  private let defaults = UserDefaults.standard
+  private let defaults: UserDefaults
+  private let isSandboxedOverride: Bool?
+  private let exportLocationResetHandler: ((URL) -> Void)?
   private var didPromptForMissingExportPermissionThisSession = false
   private var didAttemptLegacyMigrationThisSession = false
 
-  private init() {}
+  private convenience init() {
+    self.init(defaults: .standard)
+  }
+
+  /// - Parameters:
+  ///   - isSandboxed: overrides the runtime sandbox check (tests).
+  ///   - onExportLocationReset: replaces the default "folder reset" toast (tests).
+  init(
+    defaults: UserDefaults,
+    isSandboxed: Bool? = nil,
+    onExportLocationReset: ((URL) -> Void)? = nil
+  ) {
+    self.defaults = defaults
+    self.isSandboxedOverride = isSandboxed
+    self.exportLocationResetHandler = onExportLocationReset
+  }
+
+  // MARK: - Trash detection
+
+  /// True when `url` lives in a Trash folder (`~/.Trash`, `/Volumes/X/.Trashes/<uid>`).
+  /// Path components are checked first because `getRelationship` can throw without
+  /// Trash access; it is only a secondary signal.
+  nonisolated static func isInsideTrash(_ url: URL, fileManager: FileManager = .default) -> Bool {
+    let candidates = [url.standardizedFileURL, url.standardizedFileURL.resolvingSymlinksInPath()]
+    for candidate in candidates {
+      let components = candidate.pathComponents
+      if components.contains(".Trash") || components.contains(".Trashes") {
+        return true
+      }
+    }
+
+    var relationship: FileManager.URLRelationship = .other
+    if (try? fileManager.getRelationship(
+      &relationship,
+      of: .trashDirectory,
+      in: .userDomainMask,
+      toItemAt: url.standardizedFileURL
+    )) != nil {
+      return relationship == .contains || relationship == .same
+    }
+    return false
+  }
 
   struct ScopedAccess: Sendable {
     let url: URL
@@ -47,7 +90,8 @@ final class SandboxFileAccessManager {
   }
 
   func ensureExportLocationInitialized() {
-    if defaults.string(forKey: PreferencesKeys.exportLocation)?.isEmpty != false {
+    let storedPath = defaults.string(forKey: PreferencesKeys.exportLocation) ?? ""
+    if storedPath.isEmpty {
       defaults.set(defaultExportDirectory.path, forKey: PreferencesKeys.exportLocation)
       DiagnosticLogger.shared.log(
         .info,
@@ -55,8 +99,45 @@ final class SandboxFileAccessManager {
         "Default export location initialized",
         context: ["directory": defaultExportDirectory.lastPathComponent]
       )
+    } else if Self.isInsideTrash(URL(fileURLWithPath: storedPath, isDirectory: true)) {
+      // Heals installs where a stale bookmark already persisted a Trash path.
+      resetExportLocationToDefault(reason: "persisted path is inside the Trash")
+    }
+
+    if !isRunningSandboxed {
+      // Unsandboxed: the path is the source of truth. A leftover bookmark follows the
+      // folder inode (e.g. into the Trash) and would override the path.
+      if defaults.data(forKey: PreferencesKeys.exportLocationBookmark) != nil {
+        defaults.removeObject(forKey: PreferencesKeys.exportLocationBookmark)
+      }
+      return
     }
     migrateLegacyPathBookmarkIfPossible()
+  }
+
+  /// Resets the export folder to the default and tells the user. Never persists a Trash path.
+  private func resetExportLocationToDefault(reason: String) {
+    let directory = defaultExportDirectory
+    defaults.set(directory.path, forKey: PreferencesKeys.exportLocation)
+    defaults.removeObject(forKey: PreferencesKeys.exportLocationBookmark)
+    didPromptForMissingExportPermissionThisSession = false
+    DiagnosticLogger.shared.log(
+      .warning,
+      .fileAccess,
+      "Export directory reset to default",
+      context: ["reason": reason, "directory": directory.lastPathComponent]
+    )
+
+    if let exportLocationResetHandler {
+      exportLocationResetHandler(directory)
+    } else {
+      AppToastManager.shared.show(
+        message: L10n.FileAccess.exportFolderResetToast,
+        style: .warning,
+        position: .bottomCenter,
+        duration: 5
+      )
+    }
   }
 
   var exportLocationPath: String {
@@ -90,6 +171,9 @@ final class SandboxFileAccessManager {
   }
 
   func resolvedExportDirectoryURL() -> URL {
+    guard isRunningSandboxed else {
+      return exportLocationURL
+    }
     if let bookmarkURL = resolveExportBookmarkURL(removeInvalidBookmark: true) {
       return bookmarkURL
     }
@@ -100,25 +184,21 @@ final class SandboxFileAccessManager {
   func setExportDirectory(_ url: URL) -> Bool {
     let normalizedURL = url.standardizedFileURL
 
-    guard isRunningSandboxed else {
-      defaults.set(normalizedURL.path, forKey: PreferencesKeys.exportLocation)
-      do {
-        let bookmarkData = try normalizedURL.bookmarkData(
-          options: .withSecurityScope,
-          includingResourceValuesForKeys: nil,
-          relativeTo: nil
-        )
-        defaults.set(bookmarkData, forKey: PreferencesKeys.exportLocationBookmark)
-      } catch {
-        defaults.removeObject(forKey: PreferencesKeys.exportLocationBookmark)
-        DiagnosticLogger.shared.log(
-          .debug,
-          .fileAccess,
-          "Export directory bookmark skipped outside sandbox",
-          context: ["directory": normalizedURL.lastPathComponent]
-        )
-      }
+    guard !Self.isInsideTrash(normalizedURL) else {
+      DiagnosticLogger.shared.log(
+        .warning,
+        .fileAccess,
+        "Export directory rejected; folder is inside the Trash",
+        context: ["directory": normalizedURL.lastPathComponent]
+      )
+      return false
+    }
 
+    guard isRunningSandboxed else {
+      // Unsandboxed: persist the path only. A bookmark would track the folder inode
+      // and override this path if the folder is moved or trashed.
+      defaults.set(normalizedURL.path, forKey: PreferencesKeys.exportLocation)
+      defaults.removeObject(forKey: PreferencesKeys.exportLocationBookmark)
       didPromptForMissingExportPermissionThisSession = false
       DiagnosticLogger.shared.log(
         .info,
@@ -267,7 +347,10 @@ final class SandboxFileAccessManager {
   }
 
   private func resolveExportBookmarkURL(removeInvalidBookmark: Bool) -> URL? {
-    guard let bookmarkData = defaults.data(forKey: PreferencesKeys.exportLocationBookmark) else {
+    // Bookmarks are only meaningful (and trusted) inside the sandbox.
+    guard isRunningSandboxed,
+      let bookmarkData = defaults.data(forKey: PreferencesKeys.exportLocationBookmark)
+    else {
       return nil
     }
 
@@ -279,6 +362,12 @@ final class SandboxFileAccessManager {
         relativeTo: nil,
         bookmarkDataIsStale: &isStale
       ).standardizedFileURL
+
+      // The bookmark follows the folder inode, so a deleted folder resolves into the Trash.
+      if Self.isInsideTrash(url) {
+        resetExportLocationToDefault(reason: "bookmark resolved inside the Trash")
+        return nil
+      }
 
       if isStale {
         _ = setExportDirectory(url)
@@ -346,6 +435,6 @@ final class SandboxFileAccessManager {
   }
 
   private var isRunningSandboxed: Bool {
-    ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
+    isSandboxedOverride ?? (ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil)
   }
 }

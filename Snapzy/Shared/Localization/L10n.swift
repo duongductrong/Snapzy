@@ -9237,6 +9237,11 @@ nonisolated enum L10n {
       defaultValue: "Choose Folder",
       comment: "Open panel prompt shown when Snapzy asks the user to choose a folder"
     )
+    static let exportFolderResetToast = string(
+      "file-access.export-folder-reset-toast",
+      defaultValue: "Your save folder was deleted or is in the Trash. Snapzy reset it to the default folder.",
+      comment: "Toast shown when the saved export folder is invalid (deleted or in the Trash) and Snapzy resets it to the default folder"
+    )
     static let bookmarkSaveFailedTitle = string(
       "file-access.bookmark-save-failed-title",
       defaultValue: "Folder Access Not Granted",
