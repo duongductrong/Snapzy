@@ -323,14 +323,17 @@ struct SnapzyMockQuickAccessView: View {
   private func toastOverlay(_ feedback: String) -> some View {
     VStack {
       Spacer()
-      HStack(spacing: SnapzySpace.sm) {
+      // Mirrors AppToastManager's compact toast: palette symbol, 12pt medium, 11×7 padding.
+      HStack(spacing: 6) {
         Image(systemName: "checkmark.circle.fill")
-          .foregroundStyle(Color.green)
+          .font(.system(size: 13, weight: .semibold))
+          .symbolRenderingMode(.palette)
+          .foregroundStyle(Color.white, Color(nsColor: .systemGreen))
         Text(feedback)
-          .font(.system(size: 11.5, weight: .semibold))
+          .font(.system(size: 12, weight: .medium))
           .foregroundStyle(Color.white)
       }
-      .padding(.horizontal, 12)
+      .padding(.horizontal, 11)
       .padding(.vertical, 7)
       .background {
         SnapzyGlassSurface(
