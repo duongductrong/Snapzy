@@ -38,6 +38,11 @@ final class SandboxFileAccessManager {
     self.exportLocationResetHandler = onExportLocationReset
   }
 
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  /// Matters now that tests create and release instances (the singleton never deallocates).
+  nonisolated deinit {}
+
   // MARK: - Trash detection
 
   /// True when `url` lives in a Trash folder (`~/.Trash`, `/Volumes/X/.Trashes/<uid>`).
