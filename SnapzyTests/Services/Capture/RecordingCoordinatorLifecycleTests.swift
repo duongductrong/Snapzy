@@ -66,13 +66,21 @@ struct RecordingCoordinatorLifecycleTests {
   func completedSetupRegistersRetainedOverlaysAgain() async throws {
     let defaults = UserDefaults.standard
     let savedArea = defaults.object(forKey: PreferencesKeys.recordingLastAreaRect)
-    let keys = [PreferencesKeys.recordingHighlightClicks, PreferencesKeys.recordingShowKeystrokes]
+    let keys = [
+      PreferencesKeys.recordingHighlightClicks,
+      PreferencesKeys.recordingShowKeystrokes,
+      PreferencesKeys.recordingStudioMode,
+    ]
     let savedOptions = keys.map { defaults.object(forKey: $0) }
     defer {
       defaults.set(savedArea, forKey: PreferencesKeys.recordingLastAreaRect)
       for (key, value) in zip(keys, savedOptions) { defaults.set(value, forKey: key) }
     }
-    for key in keys { defaults.set(true, forKey: key) }
+    defaults.set(true, forKey: PreferencesKeys.recordingHighlightClicks)
+    defaults.set(true, forKey: PreferencesKeys.recordingShowKeystrokes)
+    // Studio recordings skip the click-highlight overlay; pin it off so the expected
+    // overlay count does not depend on the machine's saved preference.
+    defaults.set(false, forKey: PreferencesKeys.recordingStudioMode)
     let coordinator = RecordingCoordinator(
       shortcutKeyTap: RecordingShortcutKeyTap(dependencies: .unavailable)
     )
