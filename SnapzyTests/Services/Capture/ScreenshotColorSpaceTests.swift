@@ -57,12 +57,34 @@ final class ScreenshotColorSpaceTests: XCTestCase {
     ))
   }
 
+  /// Compares what two color spaces mean rather than their serialized ICC bytes.
+  /// ImageIO re-serializes CalRGB spaces as ICC data, and newer macOS releases emit
+  /// a different (but equivalent) profile size, so byte equality is OS-dependent.
+  private func assertSameColorimetry(
+    _ actual: CGColorSpace?, _ expected: CGColorSpace?,
+    file: StaticString = #filePath, line: UInt = #line
+  ) throws {
+    let actual = try XCTUnwrap(actual, file: file, line: line)
+    let expected = try XCTUnwrap(expected, file: file, line: line)
+    XCTAssertEqual(actual.model, expected.model, file: file, line: line)
+    let reference = try XCTUnwrap(CGColorSpace(name: CGColorSpace.extendedLinearSRGB))
+    // Primaries, white and mid-gray catch both gamut and transfer-curve changes.
+    let probes: [[CGFloat]] = expected.model == .monochrome
+      ? [[0, 1], [0.5, 1], [1, 1]]
+      : [[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1], [1, 1, 1, 1], [0.5, 0.5, 0.5, 1]]
+    for probe in probes {
+      let a = try XCTUnwrap(CGColor(colorSpace: actual, components: probe)?
+        .converted(to: reference, intent: .relativeColorimetric, options: nil)?.components, file: file, line: line)
+      let e = try XCTUnwrap(CGColor(colorSpace: expected, components: probe)?
+        .converted(to: reference, intent: .relativeColorimetric, options: nil)?.components, file: file, line: line)
+      for (av, ev) in zip(a.prefix(3), e.prefix(3)) {
+        XCTAssertEqual(av, ev, accuracy: 0.002, "probe \(probe)", file: file, line: line)
+      }
+    }
+  }
+
   private func assertOriginalImagePreserved(_ output: CGImage, from source: CGImage) throws {
-    // ImageIO serializes CalRGB spaces as ICC spaces, so CFEqual can be false
-    // even when the embedded profile bytes are unchanged.
-    let expectedICC = try XCTUnwrap(source.colorSpace?.copyICCData())
-    let actualICC = try XCTUnwrap(output.colorSpace?.copyICCData())
-    XCTAssertEqual(actualICC as Data, expectedICC as Data)
+    try assertSameColorimetry(output.colorSpace, source.colorSpace)
     XCTAssertEqual(output.bitsPerComponent, source.bitsPerComponent)
     XCTAssertEqual(output.colorSpace?.model, source.colorSpace?.model)
     XCTAssertEqual(output.width, source.width)
