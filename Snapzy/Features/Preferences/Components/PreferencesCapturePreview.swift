@@ -2,10 +2,12 @@
 //  PreferencesCapturePreview.swift
 //  Snapzy
 //
-//  Animated preview above the Capture tab's segmented control. Shows the
-//  top-right corner of a display and plays a short, looping simulation of the
-//  active pane (area selection, screenshot, recording, OCR) using the live
-//  preference values.
+//  Preview above the Capture tab's segmented control. Shows the top-right
+//  corner of a display and plays one short simulation of the active pane (area
+//  selection, screenshot, recording, OCR) using the live preference values,
+//  then rests on a still frame. It replays once whenever the pane or a setting
+//  changes, so an idle Capture tab costs no CPU (a continuous loop used ~19%
+//  app CPU plus ~14% WindowServer, Debug build, while the tab was visible).
 //
 
 import SwiftUI
@@ -72,6 +74,8 @@ struct CaptureSettingsPreview: View {
   @State private var elapsed = 0
   /// Bumped on each simulated click so ripples restart.
   @State private var clickCount = 0
+  /// False once the single pass has settled on the resting frame.
+  @State private var isPlaying = false
 
   // MARK: - Canvas
 
@@ -113,7 +117,7 @@ struct CaptureSettingsPreview: View {
 
   private var sceneCanvas: some View {
     ZStack(alignment: .topLeading) {
-      PaintedSkyBackdrop()
+      CloudSkyBackdrop()
 
       notesWindow
       // Capture overlays sit above the menu bar, so dimming covers the whole display.
@@ -133,9 +137,19 @@ struct CaptureSettingsPreview: View {
 
   // MARK: - Script
 
-  /// Restarts the loop whenever the pane or a timing-relevant value changes.
+  /// Replays the pass whenever the pane or any previewed setting changes, so a
+  /// toggle that only shows mid-script (window detection, click ripples) still
+  /// gives visible feedback.
   private var scriptID: String {
-    "\(scene)-\(keystrokeDuration)-\(reduceMotion)"
+    let settings: [Any] = [
+      showSelectionAreaOverlay, autoDetectWindow, autoDetectElement, showMagnifier,
+      showMagnifierColorPanel, magnifierSize, screenshotShowCursor, includeWindowShadow,
+      recordingShowCursor, dimNonSelectedArea, showAreaBorder, hoverBarVisible,
+      showTimeOnMenuBar, highlightSize, highlightDuration, rippleCount, highlightOpacity,
+      highlightColorData?.hashValue ?? 0, keystrokeFontSize, keystrokePosition,
+      keystrokeDuration, ocrNotification, ocrLinkDetection,
+    ]
+    return "\(scene)-\(reduceMotion)-" + settings.map { "\($0)" }.joined(separator: ",")
   }
 
   private var stepDurations: [Double] {
@@ -159,23 +173,28 @@ struct CaptureSettingsPreview: View {
     withTransaction(transaction) { step = 0 }
 
     guard !reduceMotion else {
-      withTransaction(transaction) { step = restingStep }
+      withTransaction(transaction) {
+        isPlaying = false
+        step = restingStep
+      }
       return
     }
 
-    // State changes only a few times a second; SwiftUI interpolates the rest
-    // on the render server, so the loop itself costs almost nothing.
-    let durations = stepDurations
-    while !Task.isCancelled {
-      for (index, duration) in durations.enumerated() {
-        withAnimation(.easeInOut(duration: min(duration, 0.8))) { step = index }
-        if scene == .recording {
-          elapsed += 1
-          if index == 1 || index == 4 { clickCount += 1 }
-        }
-        try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
-        if Task.isCancelled { return }
+    // One pass, then rest. A forever loop kept SwiftUI re-rendering the whole
+    // scene and WindowServer compositing it for as long as the tab was open.
+    isPlaying = true
+    for (index, duration) in stepDurations.enumerated() {
+      withAnimation(.easeInOut(duration: min(duration, 0.8))) { step = index }
+      if scene == .recording {
+        elapsed += 1
+        if index == 1 || index == 4 { clickCount += 1 }
       }
+      try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+      if Task.isCancelled { return }
+    }
+    withAnimation(.easeInOut(duration: 0.5)) {
+      isPlaying = false
+      step = restingStep
     }
   }
 
@@ -540,6 +559,19 @@ struct CaptureSettingsPreview: View {
       .id(clickCount)
       .position(Self.recordingCursorPath[isClickStep ? step : 1])
       .opacity(isClickStep ? 1 : 0)
+
+      // The resting frame keeps the click highlight visible as frozen rings, so the
+      // mouse-highlight settings stay readable without animating.
+      if !isPlaying {
+        FrozenClickRipples(
+          color: highlightColor,
+          diameter: highlightSize * 0.7,
+          opacity: highlightOpacity,
+          count: max(1, min(rippleCount, 5))
+        )
+        .position(recordingCursor)
+        .transition(.opacity)
+      }
 
       if showsKeystroke {
         keystrokeBadge
@@ -1015,6 +1047,28 @@ private struct ClickRipple: View {
       .onAppear {
         withAnimation(.easeOut(duration: duration).delay(delay)) { progress = 1 }
       }
+  }
+}
+
+/// Still version of a ripple burst: rings spread across the animation's range.
+private struct FrozenClickRipples: View {
+  let color: Color
+  let diameter: CGFloat
+  let opacity: Double
+  let count: Int
+
+  var body: some View {
+    ZStack {
+      ForEach(0..<count, id: \.self) { index in
+        let progress = CGFloat(index + 1) / CGFloat(count + 1)
+        Circle()
+          .stroke(color, lineWidth: 2)
+          .background(Circle().fill(color.opacity(index == 0 ? 0.35 : 0)))
+          .frame(width: diameter, height: diameter)
+          .scaleEffect(0.2 + progress * 0.8)
+          .opacity(opacity * Double(1 - progress * 0.6))
+      }
+    }
   }
 }
 

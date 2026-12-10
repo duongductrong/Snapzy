@@ -6,6 +6,91 @@
     <description>Snapzy application updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.3.0-beta.20</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>253</sparkle:version>
+      <sparkle:shortVersionString>2.3.0-beta.20</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 10 Dec 2026 06:29:21 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>keep first OCR fast when Vision's model cache is cold (abf5081f)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.0-beta.20/Snapzy-v2.3.0-beta.20.dmg"
+        sparkle:edSignature="OOVVVZu6wCxJbaAtD9qtR1bdGeO4MEYzhlHgqy18W7eDRY3JK3MmZtVF9IeL48izNzly7LKVHrNf4I+5GGy9CQ=="
+        length="62983100"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.0-beta.19</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>252</sparkle:version>
+      <sparkle:shortVersionString>2.3.0-beta.19</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Wed, 09 Dec 2026 19:08:52 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>Restyle toasts as native Liquid Glass capsules (a26fbb63)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>consume recording pre-record shortcut key before the focused app (4258db31)</li><li>stop export bookmark from following a deleted folder into the Trash (a7282ef4)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.0-beta.19/Snapzy-v2.3.0-beta.19.dmg"
+        sparkle:edSignature="1J+ty0KEM583oZqYvjtlgL8xY7iFvlJuUoNZRmMsfwfWr4rV0I10d6m0VMFgW1WMg1TW43xqWqUgQrkTK7kKCA=="
+        length="62918656"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.0-beta.18</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>251</sparkle:version>
+      <sparkle:shortVersionString>2.3.0-beta.18</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 08 Dec 2026 04:04:09 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Cut Preferences memory retention and stop leaking a menu bar monitor (f2baa4a6)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.0-beta.18/Snapzy-v2.3.0-beta.18.dmg"
+        sparkle:edSignature="4fq47pweAQ5Uq43UHKfX/csS9S0nK5j/8GQ7bQrm4P5ZZLXNocOutO65y22J/RtrarO9I08iU60McoFQ5JFsDg=="
+        length="63090785"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.0-beta.17</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>250</sparkle:version>
+      <sparkle:shortVersionString>2.3.0-beta.17</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sat, 05 Dec 2026 03:07:41 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>report OCR engine failures and slow runs instead of "no text found" (436910a9)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.0-beta.17/Snapzy-v2.3.0-beta.17.dmg"
+        sparkle:edSignature="QD/9G7aavj4zsz1e8jwCmcB1+53yefgPiTs6GJa1MQOpBOCo6UFU4YRghYBcoU3T6YF7bhQt8MTHV1Qu1qZHAg=="
+        length="62604140"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.0-beta.16</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>249</sparkle:version>
+      <sparkle:shortVersionString>2.3.0-beta.16</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Fri, 04 Dec 2026 16:56:32 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>stop area capture freezing when the system has thousands of off-screen windows (074af933)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.0-beta.16/Snapzy-v2.3.0-beta.16.dmg"
+        sparkle:edSignature="owuNUgYUWFUxAcUbIzz6/VEWJZ7IBFExLke7cx85QvKkQ1r/QtjQ0ZtMHwdr/kKuUkKAF3In7Ive8OLbCLMFBw=="
+        length="62531890"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.3.0-beta.15</title>
       <sparkle:channel>beta</sparkle:channel>
       <sparkle:version>248</sparkle:version>

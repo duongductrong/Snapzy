@@ -345,7 +345,7 @@ enum WindowSelectionQueryService {
         )
       }
 
-      let refreshedContent = try await SCShareableContent.current
+      let refreshedContent = try await ShareableContentQuery.onScreen()
       return refreshedContent.windows.first { $0.windowID == windowID && $0.isOnScreen }
     } catch {
       DiagnosticLogger.shared.logError(
@@ -389,7 +389,7 @@ enum WindowSelectionQueryService {
     if let prefetchedContentTask {
       return try await prefetchedContentTask.value
     }
-    return try await SCShareableContent.current
+    return try await ShareableContentQuery.onScreen()
   }
 
   private static func displayID(for frame: CGRect) -> CGDirectDisplayID? {

@@ -14,7 +14,7 @@ struct QuickAccessActionCustomizationView: View {
   @ObservedObject private var swipeActionStore = QuickAccessSwipeActionStore.shared
   @State private var draggedAction: QuickAccessActionKind? = nil
   @State private var activeDragID: UUID? = nil
-  @State private var mouseUpMonitor: Any?
+  @StateObject private var dragEndMonitor = PreferencesDragEndMouseUpMonitor()
 
   var body: some View {
     Section(L10n.PreferencesQuickAccess.previewSection) {
@@ -62,22 +62,14 @@ struct QuickAccessActionCustomizationView: View {
           // Authoritative drag-end signal: leftMouseUp always fires on the main thread
           // at the end of every drag, even when performDrop is skipped because SwiftUI
           // replaced a List row's drop delegate mid-reorder.
-          mouseUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { event in
-            if self.draggedAction != nil {
-              self.draggedAction = nil
-            }
-            if self.activeDragID != nil {
-              self.activeDragID = nil
-            }
-            return event
+          let dragged = $draggedAction
+          let active = $activeDragID
+          dragEndMonitor.start {
+            if dragged.wrappedValue != nil { dragged.wrappedValue = nil }
+            if active.wrappedValue != nil { active.wrappedValue = nil }
           }
         }
-        .onDisappear {
-          if let monitor = mouseUpMonitor {
-            NSEvent.removeMonitor(monitor)
-            mouseUpMonitor = nil
-          }
-        }
+        .onDisappear { dragEndMonitor.stop() }
 
         HStack {
           Spacer()

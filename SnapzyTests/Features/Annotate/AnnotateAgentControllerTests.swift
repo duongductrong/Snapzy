@@ -60,7 +60,9 @@ final class AnnotateAgentControllerTests: XCTestCase {
   }
 
   private func waitUntilIdle(_ controller: AnnotateAgentController, file: StaticString = #filePath, line: UInt = #line) async {
-    for _ in 0 ..< 400 where controller.isRunning {
+    // A run first awaits the Vision image analysis started in submit(). On a cold CI
+    // runner that can take several seconds, so allow up to 30s; idle runs return at once.
+    for _ in 0 ..< 3000 where controller.isRunning {
       try? await Task.sleep(nanoseconds: 10_000_000)
     }
     XCTAssertFalse(controller.isRunning, "run did not finish", file: file, line: line)

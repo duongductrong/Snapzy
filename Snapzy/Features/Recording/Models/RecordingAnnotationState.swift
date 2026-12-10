@@ -44,6 +44,10 @@ struct RecordingAnnotationEntry: Identifiable, Equatable {
 
 @MainActor
 final class RecordingAnnotationState: ObservableObject {
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   @Published var annotations: [RecordingAnnotationEntry] = []
   @Published var selectedTool: AnnotationToolType = .selection
   @Published var selectedAnnotationId: UUID?

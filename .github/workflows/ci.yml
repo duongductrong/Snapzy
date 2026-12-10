@@ -86,6 +86,8 @@ jobs:
             SnapzyTests/QuickAccessCoreTests/testQuickAccessTrackpadSwipeModeStore_persistsMode
             SnapzyTests/QuickAccessCoreTests/testQuickAccessTrackpadSwipeModeStore_resetToDefault
             SnapzyTests/OCRRecognitionTests
+            SnapzyTests/OCRWarmUpServiceTests
+            SnapzyTests/OCRFastHelperTests/testEmbeddedHelper_readsTextOutOfProcess
             SnapzyTests/CustomOCRModelStoreTests
             SnapzyTests/OCRModelSelectionTests
             SnapzyTests/PreferencesOCRModelSelectionTests

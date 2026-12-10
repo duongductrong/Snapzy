@@ -1,6 +1,6 @@
 # Preferences
 
-Reference for the Settings window: tab structure, every section, and how preferences are stored. Verified against `Snapzy/Features/Preferences/` at HEAD (`v2.3.0-beta.15`).
+Reference for the Settings window: tab structure, every section, and how preferences are stored. Verified against `Snapzy/Features/Preferences/` at HEAD (`v2.3.0-beta.20`).
 
 ## Root
 
@@ -14,6 +14,15 @@ Reference for the Settings window: tab structure, every section, and how prefere
 - `PreferencesWindowController` (`Snapzy/Features/Preferences/PreferencesWindowController.swift`) — Dedicated `NSWindowController` directly managing window lifecycle, activation policy transitions (`.regular` ↔ `.accessory`), fullSizeContentView, and titlebar transparency.
 - Selection driven by `PreferencesNavigationState.shared.selectedTab` (`Models/PreferencesNavigationState.swift`, `PreferencesTab` enum) — supports back/forward history stacks (`⌘[` and `⌘]`), last-visited tab persistence, and programmatical routing from menu bar, deep links (`snapzy://settings?tab=`, see [SHORTCUTS.md](SHORTCUTS.md)), and the shortcut overlay.
 
+## Memory rules for settings views
+
+- Never decode full-resolution bundled art in a settings view or a `static let`: bundled wallpapers are 6016 px (~52 MB decoded). Use `CGImageSourceCreateThumbnailAtIndex` sized to the view (see `QuickAccessSettingsPreviewThumbnail`) held in an `NSCache`.
+- Don't use `Image("MenubarIcon")` (3714 px) in chrome; use `MenuBarIconRenderer.shared.bundledGlyphImage()`. `statusImage(for:)` is cached per style and custom-file stamp.
+- `NSEvent` monitors in settings views go through `PreferencesDragEndMouseUpMonitor` in a `@StateObject`; `onDisappear` does not fire when `PreferencesWindowController` releases the hosting view, so `deinit` is the guarantee.
+- Preview backdrops use `CloudSkyBackdrop` (`Snapzy/Shared/Components/`): `Resources/Backdrops/cloud-sky.webp` decoded once via ImageIO into one shared ~2.2 MB cropped bitmap. Don't move it into the asset catalog (CoreUI keeps an IOSurface copy).
+- No forever-looping animation in settings previews: a looping Capture preview cost ~19% app CPU + ~14% WindowServer (Debug, warm) while visible; one pass + still frame idles at ~0.1%. `CaptureSettingsPreview` plays one pass on appear / setting change, then rests on a still frame.
+- Verify with `plans/261206-2310-preferences-memory-retention/measure-prefs-memory.sh` (footprint, IOSurface, `leaks`).
+
 ## Storage pattern
 
 - Simple prefs: `@AppStorage(PreferencesKeys.*)` directly in views; keys centralized in `Snapzy/Features/Preferences/Models/PreferencesKeys.swift`.
@@ -26,7 +35,7 @@ Reference for the Settings window: tab structure, every section, and how prefere
 
 - **Startup**: Start at Login (`LoginItemManager` / SMAppService), Play Sounds (`playSounds`), Show Menu Bar Icon (`showMenuBarIcon`).
 - **Appearance**: Language row (`PreferencesLanguageSettingRow`), theme picker (`AppearanceModePicker` → `appearanceMode`).
-- **Storage**: Save Location (`exportLocation` + `exportLocation.bookmark`, via `SandboxFileAccessManager`).
+- **Storage**: Save Location (`exportLocation`, via `SandboxFileAccessManager`). Unsandboxed builds (the shipped config) store the path only and drop any `exportLocation.bookmark`; the path is the source of truth. A saved path inside the Trash (`.Trash` / `.Trashes`) is invalid: it is reset to `~/Desktop/Snapzy` on the next read with a warning toast, and picking a Trash folder is rejected. The `.bookmark` key is only written/trusted when sandboxed.
 - **Updates**: Check Automatically / Download Automatically (bound to `SPUUpdater`), Last Checked — see [UPDATES.md](UPDATES.md).
 - **Help**: Restart Onboarding (`OnboardingFlowView.resetOnboarding()` + `.showOnboarding`), Report Issue (opens bug-report page; full bundle flow in [UPDATES.md](UPDATES.md)).
 

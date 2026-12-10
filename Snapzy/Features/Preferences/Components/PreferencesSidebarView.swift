@@ -397,11 +397,15 @@ struct PreferencesSidebarIcon: View {
     } else if tab == .about {
       PreferencesIconTile(size: size, tint: tab.iconTint) {
         // MenubarIcon's visible mark fills ~75% of its canvas; scale so it matches symbol weight.
-        Image("MenubarIcon")
-          .renderingMode(.template)
-          .resizable()
-          .scaledToFit()
-          .frame(width: size * 0.78, height: size * 0.78)
+        // Pre-rendered small bitmap, not `Image("MenubarIcon")`: the 3714 px asset would keep a
+        // 26 MB decoded CoreUI surface resident for as long as the app runs.
+        if let glyph = MenuBarIconRenderer.shared.bundledGlyphImage() {
+          Image(nsImage: glyph)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size * 0.78, height: size * 0.78)
+        }
       }
     } else {
       PreferencesSymbolTile(symbol: tab.symbol, size: size, tint: tab.iconTint, duotone: duotone)

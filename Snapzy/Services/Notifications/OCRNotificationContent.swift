@@ -19,6 +19,13 @@ enum OCRCaptureOutcome {
   /// error description, used by the in-app fallback toast; the notification itself keeps
   /// the generic wording.
   case failed(errorDescription: String)
+  /// The recognition engine could not run; the notification says what to try.
+  case engineUnavailable
+
+  static func failure(for error: Error) -> OCRCaptureOutcome {
+    if case OCRError.engineUnavailable = error { return .engineUnavailable }
+    return .failed(errorDescription: error.localizedDescription)
+  }
 }
 
 /// Pure formatting for OCR notifications. Kept free of AppKit so it stays unit-testable.
@@ -33,7 +40,7 @@ enum OCRNotificationContent {
       return L10n.OCR.notificationCopiedTitle
     case .noText, .qrTextOnlyUnsupported:
       return L10n.OCR.notificationNoTextTitle
-    case .failed:
+    case .failed, .engineUnavailable:
       return L10n.OCR.notificationFailedTitle
     }
   }
@@ -48,6 +55,8 @@ enum OCRNotificationContent {
       return L10n.OCR.qrTextOnlyUnsupported
     case .failed:
       return L10n.OCR.notificationFailedBody
+    case .engineUnavailable:
+      return L10n.OCR.engineUnavailable
     }
   }
 

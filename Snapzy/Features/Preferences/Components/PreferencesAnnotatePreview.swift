@@ -75,7 +75,7 @@ struct AnnotateSettingsPreview: View {
 
   private var sceneCanvas: some View {
     ZStack(alignment: .topLeading) {
-      PaintedSkyBackdrop()
+      CloudSkyBackdrop()
 
       annotateWindow
         .frame(width: Self.windowSize.width, height: Self.windowSize.height, alignment: .topLeading)
@@ -369,7 +369,7 @@ struct AnnotateSettingsPreview: View {
 
       // Selected wallpaper framing the screenshot.
       ZStack(alignment: .topLeading) {
-        Y2KSkyBackdrop()
+        CloudSkyBackdrop()
           .clipShape(RoundedRectangle(cornerRadius: Radius.controlS, style: .continuous))
 
         annotatedScreenshot
@@ -439,98 +439,6 @@ struct AnnotateSettingsPreview: View {
       .frame(width: 16, height: 16)
       .background(Circle().fill(Self.accent))
       .overlay(Circle().strokeBorder(Self.paper, lineWidth: 1.25))
-  }
-}
-
-// MARK: - Y2K Backdrop
-
-/// Blue-and-white sky in a Y2K graphic style: the brand cloud backdrop with a
-/// receding grid floor, an orbit ring, a glossy chrome orb and sparkles.
-private struct Y2KSkyBackdrop: View {
-  /// (x, y, size, opacity) in unit space.
-  private static let sparkles: [(CGFloat, CGFloat, CGFloat, Double)] = [
-    (0.95, 0.10, 18, 0.95), (0.86, 0.24, 9, 0.8), (0.04, 0.12, 12, 0.85),
-    (0.97, 0.52, 11, 0.75), (0.02, 0.62, 8, 0.7), (0.6, 0.04, 7, 0.7),
-  ]
-
-  var body: some View {
-    GeometryReader { proxy in
-      let size = proxy.size
-
-      ZStack(alignment: .topLeading) {
-        PaintedSkyBackdrop()
-
-        Y2KGridFloor()
-          .stroke(Color.white.opacity(0.35), lineWidth: 0.6)
-          .frame(width: size.width, height: size.height * 0.42)
-          .offset(y: size.height * 0.58)
-
-        Ellipse()
-          .stroke(Color.white.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
-          .frame(width: size.width * 0.5, height: size.height * 0.22)
-          .rotationEffect(.degrees(-14))
-          .position(x: size.width * 0.86, y: size.height * 0.2)
-
-        Circle()
-          .fill(
-            RadialGradient(
-              colors: [Color.white, Color(red: 0.72, green: 0.84, blue: 1.0), Color(red: 0.2, green: 0.4, blue: 0.95)],
-              center: UnitPoint(x: 0.32, y: 0.28),
-              startRadius: 1,
-              endRadius: 26
-            )
-          )
-          .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 0.75))
-          .frame(width: 34, height: 34)
-          .position(x: size.width * 0.92, y: size.height * 0.2)
-
-        ForEach(Self.sparkles.indices, id: \.self) { index in
-          let sparkle = Self.sparkles[index]
-          Y2KSparkle()
-            .fill(Color.white)
-            .frame(width: sparkle.2, height: sparkle.2)
-            .opacity(sparkle.3)
-            .position(x: size.width * sparkle.0, y: size.height * sparkle.1)
-        }
-      }
-      .frame(width: size.width, height: size.height)
-    }
-  }
-}
-
-/// Four-point star with concave sides.
-private struct Y2KSparkle: Shape {
-  func path(in rect: CGRect) -> Path {
-    let c = CGPoint(x: rect.midX, y: rect.midY)
-    var path = Path()
-    path.move(to: CGPoint(x: c.x, y: rect.minY))
-    path.addQuadCurve(to: CGPoint(x: rect.maxX, y: c.y), control: c)
-    path.addQuadCurve(to: CGPoint(x: c.x, y: rect.maxY), control: c)
-    path.addQuadCurve(to: CGPoint(x: rect.minX, y: c.y), control: c)
-    path.addQuadCurve(to: CGPoint(x: c.x, y: rect.minY), control: c)
-    path.closeSubpath()
-    return path
-  }
-}
-
-/// Perspective grid receding toward a horizon at the top of its frame.
-private struct Y2KGridFloor: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    let vanishing = CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.6)
-    for index in -8...8 {
-      let x = rect.midX + CGFloat(index) * rect.width / 8
-      let t = rect.height * 0.6 / (rect.height * 1.6)
-      path.move(to: CGPoint(x: vanishing.x + (x - vanishing.x) * t, y: rect.minY))
-      path.addLine(to: CGPoint(x: x, y: rect.maxY))
-    }
-    for row in 0..<7 {
-      let progress = pow(CGFloat(row) / 6, 1.8)
-      let y = rect.minY + rect.height * progress
-      path.move(to: CGPoint(x: rect.minX, y: y))
-      path.addLine(to: CGPoint(x: rect.maxX, y: y))
-    }
-    return path
   }
 }
 

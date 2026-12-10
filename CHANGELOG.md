@@ -4,6 +4,56 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-beta.20] - 2026-12-10
+
+### Bug Fixes
+- keep first OCR fast when Vision's model cache is cold (#858) (abf5081f)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
+## [2.3.0-beta.19] - 2026-12-09
+
+### Features
+- Restyle toasts as native Liquid Glass capsules (#855) (a26fbb63)
+
+### Bug Fixes
+- consume recording pre-record shortcut key before the focused app (#850) (4258db31)
+- stop export bookmark from following a deleted folder into the Trash (#854) (a7282ef4)
+
+### Contributors
+- @bignosecss
+- @duongductrong
+- @github-actions[bot]
+
+## [2.3.0-beta.18] - 2026-12-08
+
+### Bug Fixes
+- Cut Preferences memory retention and stop leaking a menu bar monitor (#849) (f2baa4a6)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
+## [2.3.0-beta.17] - 2026-12-05
+
+### Bug Fixes
+- report OCR engine failures and slow runs instead of "no text found" (#843) (436910a9)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
+## [2.3.0-beta.16] - 2026-12-04
+
+### Bug Fixes
+- stop area capture freezing when the system has thousands of off-screen windows (#839) (074af933)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.3.0-beta.15] - 2026-12-01
 
 ### Bug Fixes
