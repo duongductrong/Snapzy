@@ -25,13 +25,48 @@ final class OCREngineFailureTests: XCTestCase {
     XCTAssertFalse(OCREngineFailure.matches(Self.profileError))
   }
 
-  func testPersistentEngineFailure_retriesOnceThenThrowsWithoutFallbacks() async {
+  func testPersistentEngineFailure_retriesOnceThenFastThenThrowsWithoutFallbacks() async {
     let recognizer = ScriptedRecognizer([.failure(Self.engineError)])
 
     await assertThrows(recognizer) { error in
       guard case OCRError.engineUnavailable = error else { return XCTFail("\(error)") }
     }
-    XCTAssertEqual(recognizer.callCount, 2)
+    XCTAssertEqual(recognizer.fastCalls, [false, false, true], "accurate, retry, then one fast attempt")
+  }
+
+  func testPersistentEngineFailure_fallsBackToFastRecognition() async throws {
+    let recognizer = ScriptedRecognizer([
+      .failure(Self.engineError),
+      .failure(Self.engineError),
+      .success(Self.lines("Hello Snapzy", 0.9)),
+    ])
+
+    let result = try await recognize(recognizer)
+
+    XCTAssertEqual(result.text, "Hello Snapzy")
+    XCTAssertEqual(recognizer.fastCalls, [false, false, true])
+  }
+
+  func testEngineFailure_doesNotFallBackToFastForLanguagesFastCannotRead() async {
+    let recognizer = ScriptedRecognizer([.failure(Self.engineError)])
+
+    for language in ["vi", "ja", "zh-Hans"] {
+      do {
+        let result = try await recognize(recognizer, language: language)
+        XCTFail("expected an error, got \(result.text)")
+      } catch {
+        guard case OCRError.engineUnavailable = error else { return XCTFail("\(language): \(error)") }
+      }
+    }
+    XCTAssertFalse(recognizer.fastCalls.contains(true), "fast would drop diacritics or misread CJK")
+  }
+
+  func testFastRecognitionConfiguration_keepsOnlyLanguagesFastReads() throws {
+    XCTAssertTrue(VisionOCRWorker.fastRecognitionLanguages.contains("en-US"))
+    XCTAssertFalse(VisionOCRWorker.fastRecognitionLanguages.contains("vi-VT"))
+    let configuration = try VisionOCRProfile.resolve(for: Self.request(language: "vi")).recognitionConfiguration
+    XCTAssertFalse(configuration.usesFastRecognition)
+    XCTAssertTrue(configuration.fastFallback.usesFastRecognition)
   }
 
   func testTransientEngineFailure_succeedsOnRetry() async throws {
@@ -131,15 +166,15 @@ final class OCREngineFailureTests: XCTestCase {
     )]
   }
 
-  private static func request() throws -> OCRRequest {
-    try OCRRequest(image: OCRTestImageRenderer.renderImage(text: "Snapzy"), preferredLanguageIdentifier: "en")
+  private static func request(language: String = "en") throws -> OCRRequest {
+    try OCRRequest(image: OCRTestImageRenderer.renderImage(text: "Snapzy"), preferredLanguageIdentifier: language)
   }
 
-  private func recognize(_ recognizer: ScriptedRecognizer) async throws -> OCRResult {
+  private func recognize(_ recognizer: ScriptedRecognizer, language: String = "en") async throws -> OCRResult {
     var tuning = OCRService.Tuning()
     tuning.engineRetryDelay = 0
     let service = OCRService(visionRecognizer: recognizer.recognizer, tuning: tuning, clock: { 0 })
-    return try await service.recognizeWithVision(Self.request())
+    return try await service.recognizeWithVision(Self.request(language: language))
   }
 
   private func assertThrows(_ recognizer: ScriptedRecognizer, _ verify: (Error) -> Void) async {
@@ -170,6 +205,7 @@ private final nonisolated class ScriptedRecognizer: @unchecked Sendable {
   private let lock = NSLock()
   private let script: [Result<[VisionTextObservation], Error>]
   private var calls = 0
+  private var levels: [Bool] = []
 
   private let onCall: @Sendable (Int) -> Void
 
@@ -182,11 +218,17 @@ private final nonisolated class ScriptedRecognizer: @unchecked Sendable {
     lock.withLock { calls }
   }
 
+  /// `usesFastRecognition` of each call, in order.
+  var fastCalls: [Bool] {
+    lock.withLock { levels }
+  }
+
   var recognizer: OCRService.VisionRecognizer {
-    { [self] _, _ in
+    { [self] _, configuration in
       onCall(callCount)
       return try lock.withLock {
         defer { calls += 1 }
+        levels.append(configuration.usesFastRecognition)
         return script[min(calls, script.count - 1)]
       }.get()
     }

@@ -16,8 +16,8 @@ nonisolated final class QRCodeService: Sendable {
 
   /// Runs barcode detection on the OCR work queue so the synchronous Vision
   /// call never blocks the main thread or a Swift cooperative-pool thread.
-  func detect(in image: CGImage) async throws -> QRCodeDetectionResult {
-    try await OCRWorkQueue.run { try Self.detectSynchronously(in: image) }
+  func detect(in image: CGImage, qos: DispatchQoS = .unspecified) async throws -> QRCodeDetectionResult {
+    try await OCRWorkQueue.run(qos: qos) { try Self.detectSynchronously(in: image) }
   }
 
   private static func detectSynchronously(in image: CGImage) throws -> QRCodeDetectionResult {
