@@ -1,5 +1,6 @@
 import AppKit
 import ImageIO
+import SwiftUI
 import XCTest
 @testable import Snapzy
 
@@ -320,6 +321,106 @@ final class ScreenshotColorSpaceTests: XCTestCase {
     let source = try image(in: namelessP3ColorSpace(), rgb: [1, 0, 0])
     for output in try annotationOutputs(from: source) {
       try assertOriginalImagePreserved(output, from: source)
+    }
+  }
+
+  private func inlineCaptureState(from source: CGImage) throws -> AnnotateState {
+    // Exercise the production crop without a live screen capture or real display cursor.
+    let displayID: CGDirectDisplayID = 999_999_999
+    let frame = CGRect(x: 0, y: 0, width: source.width, height: source.height)
+    let suite = "ScreenshotColorSpaceTests.inline.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defaults.set(false, forKey: PreferencesKeys.screenshotAutoDetectWindowUnderCursor)
+    defaults.set(false, forKey: PreferencesKeys.screenshotAutoDetectElementUnderCursor)
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let session = InlineAreaAnnotateSession(
+      primaryDisplayID: displayID,
+      desktopFrame: frame,
+      displays: [InlineAreaAnnotateDisplay(
+        displayID: displayID, screenFrame: frame, localFrame: frame, controlInsets: .zero,
+        backdropImage: NSImage(cgImage: source, size: frame.size), backdropCGImage: source
+      )],
+      frozenSession: FrozenAreaCaptureSession.fromSnapshot(FrozenDisplaySnapshot(
+        displayID: displayID, screenFrame: frame, scaleFactor: 1, colorSpaceName: nil, image: source
+      )),
+      saveDirectory: FileManager.default.temporaryDirectory,
+      outputFormat: .png,
+      defaults: defaults,
+      onComplete: { _ in }
+    )
+    defer { session.cancel() }
+    session.beginAnnotating(with: frame)
+    XCTAssertEqual(session.phase, .annotating)
+    Self.retainedStates.append(session.state)
+    return session.state
+  }
+
+  private func reopenedInlineCaptureOutputs(from source: CGImage) async throws -> [CGImage] {
+    let state = try inlineCaptureState(from: source)
+    let original = try XCTUnwrap(state.sourceImage)
+    let cropped = try XCTUnwrap(AnnotateExporter.bestCGImage(from: original))
+    state.annotations = [AnnotationItem(
+      type: .rectangle, bounds: CGRect(x: 6, y: 1, width: 1, height: 1),
+      properties: AnnotationProperties(strokeColor: .white, strokeWidth: 1)
+    )]
+    let rendered = try XCTUnwrap(AnnotateExporter.renderFinalImage(state: state))
+    let renderedCG = try XCTUnwrap(AnnotateExporter.bestCGImage(from: rendered))
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      renderedCG, to: directory, fileName: "inline-capture", format: .png, emitCompletion: false
+    )
+    let url: URL
+    switch result {
+    case .success(let savedURL): url = savedURL
+    case .failure(let error): throw error
+    }
+    let firstData = try Data(contentsOf: url)
+    let firstDecoder = try XCTUnwrap(CGImageSourceCreateWithData(firstData as CFData, nil))
+    let firstSave = try XCTUnwrap(CGImageSourceCreateImageAtIndex(firstDecoder, 0, nil))
+
+    // Persist the actual crop state, just like persistCommittedSession, then reload
+    // its original pixels rather than reopening the already-normalized output file.
+    let originalData = try XCTUnwrap(AnnotateExporter.imageData(from: original, for: "png"))
+    let store = AnnotationSessionStore(rootDirectory: directory.appendingPathComponent("sessions"))
+    XCTAssertTrue(store.persist(AnnotationSessionData.snapshot(from: state, originalImageData: originalData), for: url))
+    let loaded = try XCTUnwrap(store.load(for: url))
+    let restoredImage = try XCTUnwrap(NSImage(data: loaded.originalImageData))
+    restoredImage.size = try XCTUnwrap(loaded.sourceLogicalSize)
+    let restored = AnnotateState(appliesDefaultCanvasPresetOnNewImages: false)
+    Self.retainedStates.append(restored)
+    restored.loadImage(restoredImage, url: url)
+    restored.annotations = loaded.annotations
+    restored.applyCanvasEffects(loaded.canvasEffects)
+    XCTAssertEqual(restored.annotations.count, 1)
+    XCTAssertEqual(restored.sourceImage?.size, original.size)
+    let snapshot = try XCTUnwrap(restored.makeRenderSnapshot())
+    let reopened = try XCTUnwrap(AnnotateExporter.renderFlatFinalImage(snapshot: snapshot))
+    let encoded = try XCTUnwrap(AnnotateExporter.imageData(from: reopened, for: "png"))
+    let decoder = try XCTUnwrap(CGImageSourceCreateWithData(encoded as CFData, nil))
+    let tiff = try XCTUnwrap(reopened.tiffRepresentation)
+    let tiffDecoder = try XCTUnwrap(CGImageSourceCreateWithData(tiff as CFData, nil))
+    return [
+      cropped, firstSave,
+      try XCTUnwrap(AnnotateExporter.bestCGImage(from: restoredImage)),
+      try XCTUnwrap(CGImageSourceCreateImageAtIndex(decoder, 0, nil)),
+      try XCTUnwrap(CGImageSourceCreateImageAtIndex(tiffDecoder, 0, nil))
+    ]
+  }
+
+  func testInlineCaptureSessionReopenPreservesConvertedSRGBPixels() async throws {
+    let source = try image(in: customColorSpace())
+    for output in try await reopenedInlineCaptureOutputs(from: source) {
+      try assertConverted(output, from: source)
+    }
+  }
+
+  func testInlineCaptureSessionReopenPreservesP3ProfilesAndPixels() async throws {
+    for profile in try [XCTUnwrap(CGColorSpace(name: CGColorSpace.displayP3)), namelessP3ColorSpace()] {
+      let source = try image(in: profile, rgb: [1, 0, 0])
+      for output in try await reopenedInlineCaptureOutputs(from: source) {
+        try assertOriginalImagePreserved(output, from: source)
+      }
     }
   }
 
