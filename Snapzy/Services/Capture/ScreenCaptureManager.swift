@@ -668,9 +668,7 @@ final class ScreenCaptureManager: ObservableObject {
       config.height = max(1, Int((captureFrame.height * nativeScaleFactor).rounded()))
       config.pixelFormat = kCVPixelFormatType_32BGRA
       config.showsCursor = showCursor
-      if let matchedScreen, let colorSpaceName = preferredCaptureColorSpaceName(for: matchedScreen) {
-        config.colorSpaceName = colorSpaceName
-      }
+      config.colorSpaceName = matchedScreen.map(preferredCaptureColorSpaceName(for:)) ?? CGColorSpace.sRGB
 
       // Capture the image (compat: SCScreenshotManager requires macOS 14+)
       let capturedImage = try await Self.captureImageCompat(
@@ -1481,6 +1479,10 @@ final class ScreenCaptureManager: ObservableObject {
         return .failure(.saveFailed(L10n.ScreenCapture.couldNotCreateDirectory(error.localizedDescription)))
       }
 
+      guard let image = ScreenshotColorSpace.normalizedForExport(image) else {
+        return .failure(.saveFailed(L10n.ScreenCapture.failedToCreateImageFromFrame))
+      }
+
       if isWebP {
         // WebP: use WebPEncoder (cwebp CLI) since ImageIO doesn't support WebP encoding
         guard WebPEncoderService.write(image, to: fileURL) else {
@@ -2124,9 +2126,7 @@ final class ScreenCaptureManager: ObservableObject {
     config.height = fullCaptureHeight
     config.pixelFormat = kCVPixelFormatType_32BGRA
     config.showsCursor = showCursor
-    if let colorSpaceName = preferredCaptureColorSpaceName(for: matchingScreen) {
-      config.colorSpaceName = colorSpaceName
-    }
+    config.colorSpaceName = preferredCaptureColorSpaceName(for: matchingScreen)
 
     let pixelCropRect = CGRect(
       x: (sourceRect.origin.x * captureScale).rounded(),
@@ -2219,10 +2219,8 @@ final class ScreenCaptureManager: ObservableObject {
     configuration.pixelFormat = kCVPixelFormatType_32BGRA
     configuration.showsCursor = showCursor
 
-    if let screen = screenContainingWindow(window, fallbackDisplayID: fallbackTarget.displayID),
-       let colorSpaceName = preferredCaptureColorSpaceName(for: screen) {
-      configuration.colorSpaceName = colorSpaceName
-    }
+    configuration.colorSpaceName = screenContainingWindow(window, fallbackDisplayID: fallbackTarget.displayID)
+      .map(preferredCaptureColorSpaceName(for:)) ?? CGColorSpace.sRGB
 
     let image = try await Self.captureImageCompat(
       contentFilter: contentFilter,
@@ -2681,26 +2679,12 @@ final class ScreenCaptureManager: ObservableObject {
     configuration.height = max(1, Int((screen.frame.height * scaleFactor).rounded()))
     configuration.pixelFormat = kCVPixelFormatType_32BGRA
     configuration.showsCursor = showsCursor
-    if let colorSpaceName = preferredCaptureColorSpaceName(for: screen) {
-      configuration.colorSpaceName = colorSpaceName
-    }
+    configuration.colorSpaceName = preferredCaptureColorSpaceName(for: screen)
     return configuration
   }
 
-  func preferredCaptureColorSpaceName(for screen: NSScreen) -> CFString? {
-    guard let colorSpaceName = screen.colorSpace?.cgColorSpace?.name else {
-      return nil
-    }
-
-    if CFEqual(colorSpaceName, CGColorSpace.displayP3) {
-      return CGColorSpace.displayP3
-    }
-
-    if CFEqual(colorSpaceName, CGColorSpace.sRGB) {
-      return CGColorSpace.sRGB
-    }
-
-    return nil
+  func preferredCaptureColorSpaceName(for screen: NSScreen) -> CFString {
+    ScreenshotColorSpace.captureColorSpaceName(for: screen.colorSpace?.cgColorSpace)
   }
 
   // MARK: - Filter Builder

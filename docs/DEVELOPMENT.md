@@ -84,6 +84,32 @@ Microphone access first, then run:
 SNAPZY_RUN_MICROPHONE_INTEGRATION=1 xcodebuild test -project Snapzy.xcodeproj -scheme Snapzy -configuration Debug -only-testing:SnapzyTests/MicrophoneAudioCapturerTests/testMicrophoneAudioCapturerStartStopRealMicrophoneIntegration
 ```
 
+## Verify screenshot color management
+
+Capture output chooses Display P3 when the display profile's primaries and white
+point match P3 colorimetrically, including native profiles without a color-space name.
+Other display profiles request sRGB from ScreenCaptureKit. At save/copy time,
+non-P3 custom 8-bit RGB capture images are converted to sRGB with their source ICC
+profile while preserving opacity. Native P3, device RGB, grayscale, and higher-precision
+images pass through without a full-frame redraw.
+
+Generic annotation encoding preserves the input ICC profile, gray/RGB model, and bit
+depth. RGB annotation rendering inherits the source profile and precision rather than
+forcing opened AdobeRGB, ProPhoto, or 16-bit images into 8-bit sRGB. Inline capture
+crops are normalized before entering the editing state, so clipboard output and
+persisted session originals retain the same color space when reopened.
+
+Run `ScreenshotColorSpaceTests` for nameless P3 classification, non-P3 negative cases,
+profile/precision preservation, opacity, DPI, and capture/annotation regression coverage.
+For a hardware check, record the monitor model, selected ICC profile, and macOS version.
+On a custom-profile display, capture the same content using Snapzy and macOS, convert
+the macOS screenshot to sRGB with a color-managed tool, and compare both in Figma.
+Report results separately for fullscreen (SCK), area, window (SCK), annotated save,
+and clipboard paste. Finish an inline annotation, reopen its saved editing session,
+and save/copy again to check that the conversion persists. Also identify which mode
+produced the original washed-out file.
+Check a native P3 display separately to confirm that its gamut is preserved.
+
 ## Render SwiftUI components to a PNG
 
 `PermissionRowSnapshotRenderTests` renders the real `PermissionRow` states through
