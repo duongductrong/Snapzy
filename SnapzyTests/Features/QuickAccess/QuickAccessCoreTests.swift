@@ -1400,6 +1400,83 @@ final class QuickAccessCoreTests: XCTestCase {
     XCTAssertEqual(state.zoomFactor, 1.2, accuracy: 0.001)
   }
 
+  func testQuickAccessPinPinchTracker_ownsGestureOnlyWhenAPinTakesItsStart() {
+    typealias Tracker = QuickAccessPinPinchEventTap.Tracker
+    let began = QuickAccessPinPinchEventTap.Phase.began.rawValue
+    let changed = QuickAccessPinPinchEventTap.Phase.changed.rawValue
+    let ended = QuickAccessPinPinchEventTap.Phase.ended.rawValue
+    let cancelled = QuickAccessPinPinchEventTap.Phase.cancelled.rawValue
+
+    // A pinch that starts over a pin is swallowed from start to end, and its
+    // steps are applied.
+    var tracker = Tracker()
+    XCTAssertEqual(tracker.handle(phase: began, delta: 0) { true }, .swallow)
+    XCTAssertEqual(tracker.handle(phase: changed, delta: 0.05) { XCTFail("re-acquired"); return false }, .apply(delta: 0.05))
+    XCTAssertEqual(tracker.handle(phase: changed, delta: .nan) { false }, .swallow)
+    XCTAssertEqual(tracker.handle(phase: ended, delta: 0) { false }, .swallow)
+    XCTAssertFalse(tracker.isOwningGesture)
+
+    // A pinch elsewhere passes through untouched, end included.
+    XCTAssertEqual(tracker.handle(phase: began, delta: 0) { false }, .pass)
+    XCTAssertEqual(tracker.handle(phase: changed, delta: 0.05) { false }, .pass)
+    XCTAssertEqual(tracker.handle(phase: ended, delta: 0) { false }, .pass)
+
+    // A gesture whose start was missed is taken on its next step over a pin.
+    XCTAssertEqual(tracker.handle(phase: changed, delta: -0.02) { true }, .apply(delta: -0.02))
+    XCTAssertEqual(tracker.handle(phase: cancelled, delta: 0) { false }, .swallow)
+    XCTAssertFalse(tracker.isOwningGesture)
+  }
+
+  func testQuickAccessPinWindow_externalMagnifyRespectsLockAndAppliesOutsideImage() throws {
+    let image = NSImage(size: CGSize(width: 400, height: 300))
+    let baseSize = CGSize(width: 400, height: 300)
+    let state = QuickAccessPinWindowState(
+      id: UUID(),
+      url: URL(fileURLWithPath: "/tmp/pinned-external.png"),
+      image: image,
+      thumbnail: image,
+      baseSize: baseSize,
+      zoomMode: .fixedViewport
+    )
+    Self.retainedPinWindowStates.append(state)
+    let scrollView = QuickAccessPinImageScrollView(frame: NSRect(origin: .zero, size: baseSize))
+    scrollView.isLockedProvider = { state.isLocked }
+    scrollView.onViewportChange = { magnification, panOffset in
+      state.updateViewport(magnification: magnification, panOffset: panOffset)
+    }
+    scrollView.update(
+      image: image,
+      viewportSize: baseSize,
+      imageSize: baseSize,
+      zoomMode: .fixedViewport,
+      magnification: 1,
+      panOffset: .zero
+    )
+    let window = QuickAccessPinWindow(
+      contentRect: NSRect(origin: CGPoint(x: 100, y: 100), size: baseSize),
+      state: state
+    )
+    defer {
+      window.contentView = nil
+      window.close()
+    }
+    window.contentView = scrollView
+    window.contentView?.layoutSubtreeIfNeeded()
+
+    // The window is never ordered in, so it does not accept new gestures.
+    XCTAssertFalse(window.acceptsExternalMagnify(atScreenPoint: NSPoint(x: 300, y: 250)))
+
+    // A step of an owned gesture applies even with the pointer off the image.
+    window.applyExternalMagnify(delta: 0.5, atScreenPoint: NSPoint(x: 300, y: 250))
+    XCTAssertEqual(state.zoomFactor, 1.5, accuracy: 0.001)
+    window.applyExternalMagnify(delta: -0.2, atScreenPoint: NSPoint(x: 5_000, y: 5_000))
+    XCTAssertEqual(state.zoomFactor, 1.2, accuracy: 0.001)
+
+    state.isLocked = true
+    window.applyExternalMagnify(delta: 0.5, atScreenPoint: NSPoint(x: 300, y: 250))
+    XCTAssertEqual(state.zoomFactor, 1.2, accuracy: 0.001)
+  }
+
   func testQuickAccessPinWindow_routesMagnifyDeltaAtWindowPointRespectsStateAndBounds() throws {
     let image = NSImage(size: CGSize(width: 400, height: 300))
     let baseSize = CGSize(width: 400, height: 300)
