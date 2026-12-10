@@ -105,6 +105,8 @@ final class AppCoordinator {
     )
 
     CLIServer.shared.startIfEnabled()
+    // Compile Vision's OCR models off the user's path (cold after every macOS update).
+    OCRWarmUpService.shared.start()
     // Shortcuts / Spotlight list automations by name; refresh when they change.
     automationShortcutsSubscription = AutomationStore.shared.$automations
       .map { automations in automations.map { [$0.id.uuidString, $0.displayName, "\($0.externalInvocation)", "\($0.isEnabled)"] } }
