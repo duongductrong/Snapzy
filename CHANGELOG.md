@@ -4,6 +4,15 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-beta.20] - 2026-12-10
+
+### Bug Fixes
+- keep first OCR fast when Vision's model cache is cold (#858) (abf5081f)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.3.0-beta.19] - 2026-12-09
 
 ### Features
