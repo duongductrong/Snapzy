@@ -19,14 +19,14 @@ nonisolated struct VideoEditorCaptionSettings: Codable, Hashable, Sendable {
 
   /// Legacy weight-tier enum retained for backward compatibility with older session manifests.
   enum FontFamily: String, Codable, CaseIterable, Hashable, Sendable {
-    case montserratMedium
-    case montserratSemiBold
-    case montserratBold
-    case montserratExtraBold
-    case montserratBlack
-    case montserratItalic
-    case montserratBoldItalic
-    case montserratBlackItalic
+    case medium
+    case semiBold
+    case bold
+    case extraBold
+    case black
+    case italic
+    case boldItalic
+    case blackItalic
 
     init(from decoder: Decoder) throws {
       let raw = try decoder.singleValueContainer().decode(String.self)
@@ -36,31 +36,31 @@ nonisolated struct VideoEditorCaptionSettings: Codable, Hashable, Sendable {
       }
       switch raw {
       case "sfHeavy", "condensedImpact":
-        self = .montserratExtraBold
+        self = .extraBold
       case "serifItalic", "playfairItalic":
-        self = .montserratBoldItalic
+        self = .boldItalic
       case "cinemaClassic":
-        self = .montserratMedium
+        self = .medium
       case "editorialSerif":
-        self = .montserratSemiBold
+        self = .semiBold
       default:
-        self = .montserratBold
+        self = .bold
       }
     }
 
     var baseWeight: Int {
       switch self {
-      case .montserratMedium, .montserratItalic: 500
-      case .montserratSemiBold: 600
-      case .montserratBold, .montserratBoldItalic: 700
-      case .montserratExtraBold: 800
-      case .montserratBlack, .montserratBlackItalic: 900
+      case .medium, .italic: 500
+      case .semiBold: 600
+      case .bold, .boldItalic: 700
+      case .extraBold: 800
+      case .black, .blackItalic: 900
       }
     }
 
     var isIntrinsicItalic: Bool {
       switch self {
-      case .montserratItalic, .montserratBoldItalic, .montserratBlackItalic:
+      case .italic, .boldItalic, .blackItalic:
         true
       default:
         false
@@ -216,7 +216,7 @@ nonisolated struct VideoEditorCaptionSettings: Codable, Hashable, Sendable {
   var fontSize: CGFloat = 0.045
   var isBold: Bool = true
   var isItalic: Bool = false
-  var fontFamily: FontFamily = .montserratBold
+  var fontFamily: FontFamily = .bold
   var textTreatment: TextTreatment = .solid
   var surfaceStyle: SurfaceStyle = .classicPill
   var textCase: TextCase = .standard
@@ -286,22 +286,22 @@ nonisolated struct VideoEditorCaptionSettings: Codable, Hashable, Sendable {
   mutating func toggleItalic() {
     isItalic.toggle()
     if !isItalic, fontFamily.isIntrinsicItalic {
-      fontFamily = isBold ? .montserratBold : .montserratMedium
+      fontFamily = isBold ? .bold : .medium
     }
     syncLegacyFontFamilyEnum()
   }
 
   mutating func syncLegacyFontFamilyEnum() {
     if isItalic {
-      fontFamily = fontWeight >= 850 ? .montserratBlackItalic :
-        (fontWeight >= 650 ? .montserratBoldItalic : .montserratItalic)
+      fontFamily = fontWeight >= 850 ? .blackItalic :
+        (fontWeight >= 650 ? .boldItalic : .italic)
     } else {
       switch fontWeight {
-      case 850...: fontFamily = .montserratBlack
-      case 750 ..< 850: fontFamily = .montserratExtraBold
-      case 650 ..< 750: fontFamily = .montserratBold
-      case 550 ..< 650: fontFamily = .montserratSemiBold
-      default: fontFamily = .montserratMedium
+      case 850...: fontFamily = .black
+      case 750 ..< 850: fontFamily = .extraBold
+      case 650 ..< 750: fontFamily = .bold
+      case 550 ..< 650: fontFamily = .semiBold
+      default: fontFamily = .medium
       }
     }
   }

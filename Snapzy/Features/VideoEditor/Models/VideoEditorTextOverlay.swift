@@ -162,7 +162,7 @@ nonisolated struct VideoEditorTextOverlay: Identifiable, Equatable, Hashable, Co
       self.backgroundColorHex = Self.hexString(from: explicitStyle.backgroundColor)
     } else {
       var built = VideoEditorCaptionSettings.default
-      built.fontFamily = isBold ? .montserratBold : .montserratMedium
+      built.fontFamily = isBold ? .bold : .medium
       built.isBold = isBold
       built.fontSize = clampedSize / 720.0
       let tRGB = Self.rgbComponents(from: textColorHex)

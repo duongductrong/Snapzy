@@ -437,7 +437,7 @@ nonisolated struct VideoEditorCaptionLayout: Equatable, Sendable {
     size: CGFloat,
     bold: Bool,
     italic: Bool = false,
-    family: VideoEditorCaptionSettings.FontFamily = .montserratBold,
+    family: VideoEditorCaptionSettings.FontFamily = .bold,
     customFontId: String = VideoEditorFontResolver.defaultFamilyId,
     explicitWeight: Int? = nil
   ) -> CTFont {
