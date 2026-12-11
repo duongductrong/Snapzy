@@ -7,6 +7,7 @@
 
 import AppKit
 import QuartzCore
+import SwiftUI
 import XCTest
 @testable import Snapzy
 
@@ -1333,6 +1334,286 @@ final class QuickAccessCoreTests: XCTestCase {
     state.isLocked = true
     window.sendEvent(QuickAccessPinMockMagnifyEvent(delta: 0.5, location: NSPoint(x: 200, y: 150)))
     XCTAssertEqual(state.zoomFactor, 1.5, accuracy: 0.001)
+  }
+
+  func testQuickAccessPinWindow_routesMagnifyThroughNestedHostingAndOverlayHierarchy() {
+    let image = NSImage(size: CGSize(width: 400, height: 300))
+    let baseSize = CGSize(width: 400, height: 300)
+    let state = QuickAccessPinWindowState(
+      id: UUID(),
+      url: URL(fileURLWithPath: "/tmp/pinned-nested.png"),
+      image: image,
+      thumbnail: image,
+      baseSize: baseSize,
+      zoomMode: .fixedViewport
+    )
+    Self.retainedPinWindowStates.append(state)
+    state.isMouseInside = true
+
+    let restingBounds = NSRect(origin: .zero, size: baseSize)
+    let contentHost = NSView(frame: restingBounds)
+    contentHost.wantsLayer = true
+    let contentContainer = NSView(frame: restingBounds)
+    contentContainer.wantsLayer = true
+    let hostingView = NSHostingView(
+      rootView: QuickAccessPinWindowView(
+        state: state,
+        onClose: {},
+        onLockChanged: {}
+      )
+    )
+    hostingView.sizingOptions = []
+    hostingView.frame = restingBounds
+    let interceptingOverlay = NSView(frame: restingBounds)
+    contentContainer.addSubview(hostingView)
+    contentContainer.addSubview(interceptingOverlay)
+    contentHost.addSubview(contentContainer)
+
+    let window = QuickAccessPinWindow(
+      contentRect: restingBounds,
+      state: state
+    )
+    defer {
+      window.contentView = nil
+      window.close()
+    }
+    window.contentView = contentHost
+    window.layoutIfNeeded()
+    window.contentView?.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    window.contentView?.layoutSubtreeIfNeeded()
+
+    let pinchLocation = NSPoint(x: 200, y: 150)
+    XCTAssertTrue(contentHost.hitTest(pinchLocation) === interceptingOverlay)
+
+    window.sendEvent(QuickAccessPinMockMagnifyEvent(delta: 0.5, location: pinchLocation))
+    XCTAssertEqual(state.zoomFactor, 1.5, accuracy: 0.001)
+
+    window.sendEvent(QuickAccessPinMockMagnifyEvent(delta: 0, location: pinchLocation))
+    XCTAssertEqual(state.zoomFactor, 1.5, accuracy: 0.001)
+
+    window.sendEvent(QuickAccessPinMockMagnifyEvent(delta: -0.2, location: pinchLocation))
+    XCTAssertEqual(state.zoomFactor, 1.2, accuracy: 0.001)
+
+    state.isLocked = true
+    window.sendEvent(QuickAccessPinMockMagnifyEvent(delta: 0.5, location: pinchLocation))
+    XCTAssertEqual(state.zoomFactor, 1.2, accuracy: 0.001)
+  }
+
+  func testQuickAccessPinPinchTracker_ownsGestureOnlyWhenAPinTakesItsStart() {
+    typealias Tracker = QuickAccessPinPinchEventTap.Tracker
+    let began = QuickAccessPinPinchEventTap.Phase.began.rawValue
+    let changed = QuickAccessPinPinchEventTap.Phase.changed.rawValue
+    let ended = QuickAccessPinPinchEventTap.Phase.ended.rawValue
+    let cancelled = QuickAccessPinPinchEventTap.Phase.cancelled.rawValue
+
+    // A pinch that starts over a pin is swallowed from start to end, and its
+    // steps are applied.
+    var tracker = Tracker()
+    XCTAssertEqual(tracker.handle(phase: began, delta: 0) { true }, .swallow)
+    XCTAssertEqual(tracker.handle(phase: changed, delta: 0.05) { XCTFail("re-acquired"); return false }, .apply(delta: 0.05))
+    XCTAssertEqual(tracker.handle(phase: changed, delta: .nan) { false }, .swallow)
+    XCTAssertEqual(tracker.handle(phase: ended, delta: 0) { false }, .swallow)
+    XCTAssertFalse(tracker.isOwningGesture)
+
+    // A pinch elsewhere passes through untouched, end included.
+    XCTAssertEqual(tracker.handle(phase: began, delta: 0) { false }, .pass)
+    XCTAssertEqual(tracker.handle(phase: changed, delta: 0.05) { false }, .pass)
+    XCTAssertEqual(tracker.handle(phase: ended, delta: 0) { false }, .pass)
+
+    // A gesture whose start was missed is taken on its next step over a pin.
+    XCTAssertEqual(tracker.handle(phase: changed, delta: -0.02) { true }, .apply(delta: -0.02))
+    XCTAssertEqual(tracker.handle(phase: cancelled, delta: 0) { false }, .swallow)
+    XCTAssertFalse(tracker.isOwningGesture)
+  }
+
+  func testQuickAccessPinWindow_externalMagnifyRespectsLockAndAppliesOutsideImage() throws {
+    let image = NSImage(size: CGSize(width: 400, height: 300))
+    let baseSize = CGSize(width: 400, height: 300)
+    let state = QuickAccessPinWindowState(
+      id: UUID(),
+      url: URL(fileURLWithPath: "/tmp/pinned-external.png"),
+      image: image,
+      thumbnail: image,
+      baseSize: baseSize,
+      zoomMode: .fixedViewport
+    )
+    Self.retainedPinWindowStates.append(state)
+    let scrollView = QuickAccessPinImageScrollView(frame: NSRect(origin: .zero, size: baseSize))
+    scrollView.isLockedProvider = { state.isLocked }
+    scrollView.onViewportChange = { magnification, panOffset in
+      state.updateViewport(magnification: magnification, panOffset: panOffset)
+    }
+    scrollView.update(
+      image: image,
+      viewportSize: baseSize,
+      imageSize: baseSize,
+      zoomMode: .fixedViewport,
+      magnification: 1,
+      panOffset: .zero
+    )
+    let window = QuickAccessPinWindow(
+      contentRect: NSRect(origin: CGPoint(x: 100, y: 100), size: baseSize),
+      state: state
+    )
+    defer {
+      window.contentView = nil
+      window.close()
+    }
+    window.contentView = scrollView
+    window.contentView?.layoutSubtreeIfNeeded()
+
+    // The window is never ordered in, so it does not accept new gestures.
+    XCTAssertFalse(window.acceptsExternalMagnify(atScreenPoint: NSPoint(x: 300, y: 250)))
+
+    // A step of an owned gesture applies even with the pointer off the image.
+    window.applyExternalMagnify(delta: 0.5, atScreenPoint: NSPoint(x: 300, y: 250))
+    XCTAssertEqual(state.zoomFactor, 1.5, accuracy: 0.001)
+    window.applyExternalMagnify(delta: -0.2, atScreenPoint: NSPoint(x: 5_000, y: 5_000))
+    XCTAssertEqual(state.zoomFactor, 1.2, accuracy: 0.001)
+
+    state.isLocked = true
+    window.applyExternalMagnify(delta: 0.5, atScreenPoint: NSPoint(x: 300, y: 250))
+    XCTAssertEqual(state.zoomFactor, 1.2, accuracy: 0.001)
+  }
+
+  func testQuickAccessPinWindow_routesMagnifyDeltaAtWindowPointRespectsStateAndBounds() throws {
+    let image = NSImage(size: CGSize(width: 400, height: 300))
+    let baseSize = CGSize(width: 400, height: 300)
+
+    let fixedState = QuickAccessPinWindowState(
+      id: UUID(),
+      url: URL(fileURLWithPath: "/tmp/pinned-fixed-delta.png"),
+      image: image,
+      thumbnail: image,
+      baseSize: baseSize,
+      zoomMode: .fixedViewport
+    )
+    Self.retainedPinWindowStates.append(fixedState)
+    let fixedScrollView = QuickAccessPinImageScrollView(frame: NSRect(origin: .zero, size: baseSize))
+    fixedScrollView.isLockedProvider = { fixedState.isLocked }
+    fixedScrollView.onViewportChange = { magnification, panOffset in
+      fixedState.updateViewport(magnification: magnification, panOffset: panOffset)
+    }
+    fixedScrollView.update(
+      image: image,
+      viewportSize: baseSize,
+      imageSize: baseSize,
+      zoomMode: .fixedViewport,
+      magnification: 1,
+      panOffset: .zero
+    )
+    let fixedHost = NSView(frame: NSRect(origin: .zero, size: baseSize))
+    let fixedContainer = NSView(frame: NSRect(origin: .zero, size: baseSize))
+    fixedContainer.addSubview(fixedScrollView)
+    fixedHost.addSubview(fixedContainer)
+    let fixedWindow = QuickAccessPinWindow(
+      contentRect: NSRect(origin: .zero, size: baseSize),
+      state: fixedState
+    )
+    defer {
+      fixedWindow.contentView = nil
+      fixedWindow.close()
+    }
+    fixedWindow.contentView = fixedHost
+    fixedWindow.contentView?.layoutSubtreeIfNeeded()
+
+    let centerPoint = NSPoint(x: 200, y: 150)
+    XCTAssertTrue(fixedWindow.routeMagnifyToImageScrollView(delta: 0.5, atWindowPoint: centerPoint))
+    XCTAssertEqual(fixedScrollView.magnification, 1.5, accuracy: 0.001)
+    XCTAssertEqual(fixedState.zoomFactor, 1.5, accuracy: 0.001)
+
+    XCTAssertTrue(fixedWindow.routeMagnifyToImageScrollView(delta: -0.2, atWindowPoint: centerPoint))
+    XCTAssertEqual(fixedScrollView.magnification, 1.2, accuracy: 0.001)
+    XCTAssertEqual(fixedState.zoomFactor, 1.2, accuracy: 0.001)
+
+    // Zero delta is a no-op; non-finite deltas and out-of-bounds points are rejected.
+    XCTAssertTrue(fixedWindow.routeMagnifyToImageScrollView(delta: 0, atWindowPoint: centerPoint))
+    XCTAssertEqual(fixedState.zoomFactor, 1.2, accuracy: 0.001)
+    XCTAssertFalse(fixedWindow.routeMagnifyToImageScrollView(delta: .nan, atWindowPoint: centerPoint))
+    XCTAssertFalse(fixedWindow.routeMagnifyToImageScrollView(delta: .infinity, atWindowPoint: centerPoint))
+    XCTAssertFalse(fixedWindow.routeMagnifyToImageScrollView(delta: 0.5, atWindowPoint: NSPoint(x: -10, y: 150)))
+    XCTAssertFalse(fixedWindow.routeMagnifyToImageScrollView(delta: 0.5, atWindowPoint: NSPoint(x: 450, y: 150)))
+    XCTAssertEqual(fixedState.zoomFactor, 1.2, accuracy: 0.001)
+
+    // Flight and lock guards reject magnification without mutating state.
+    fixedWindow.isInFlight = true
+    XCTAssertFalse(fixedWindow.routeMagnifyToImageScrollView(delta: 0.5, atWindowPoint: centerPoint))
+    XCTAssertEqual(fixedState.zoomFactor, 1.2, accuracy: 0.001)
+    fixedWindow.isInFlight = false
+
+    fixedState.isLocked = true
+    XCTAssertFalse(fixedWindow.routeMagnifyToImageScrollView(delta: 0.5, atWindowPoint: centerPoint))
+    XCTAssertEqual(fixedState.zoomFactor, 1.2, accuracy: 0.001)
+    fixedState.isLocked = false
+
+    // Clamps to configured magnification bounds.
+    XCTAssertTrue(fixedWindow.routeMagnifyToImageScrollView(delta: 20, atWindowPoint: centerPoint))
+    XCTAssertEqual(fixedState.zoomFactor, QuickAccessPinWindowState.maximumZoomFactor, accuracy: 0.001)
+    XCTAssertTrue(fixedWindow.routeMagnifyToImageScrollView(delta: -20, atWindowPoint: centerPoint))
+    XCTAssertEqual(fixedState.zoomFactor, QuickAccessPinWindowState.minimumZoomFactor, accuracy: 0.001)
+
+    // Also verifies .windowFollowsImage pinch zoom-in and zoom-out with anchored resize requests.
+    let followsState = QuickAccessPinWindowState(
+      id: UUID(),
+      url: URL(fileURLWithPath: "/tmp/pinned-follows-delta.png"),
+      image: image,
+      thumbnail: image,
+      baseSize: baseSize,
+      zoomMode: .windowFollowsImage
+    )
+    Self.retainedPinWindowStates.append(followsState)
+    let followsScrollView = QuickAccessPinImageScrollView(frame: NSRect(origin: .zero, size: baseSize))
+    followsScrollView.isLockedProvider = { followsState.isLocked }
+    followsScrollView.onViewportChange = { magnification, panOffset in
+      followsState.updateViewport(magnification: magnification, panOffset: panOffset)
+    }
+    var requestedResizeSize: CGSize?
+    var requestedAnchorFraction: CGPoint?
+    followsScrollView.stateResizeRequest = { size, fraction in
+      requestedResizeSize = size
+      requestedAnchorFraction = fraction
+    }
+    followsScrollView.update(
+      image: image,
+      viewportSize: baseSize,
+      imageSize: baseSize,
+      zoomMode: .windowFollowsImage,
+      magnification: 1,
+      panOffset: .zero
+    )
+    let followsHost = NSView(frame: NSRect(origin: .zero, size: baseSize))
+    let followsContainer = NSView(frame: NSRect(origin: .zero, size: baseSize))
+    followsContainer.addSubview(followsScrollView)
+    followsHost.addSubview(followsContainer)
+    let followsWindow = QuickAccessPinWindow(
+      contentRect: NSRect(origin: .zero, size: baseSize),
+      state: followsState
+    )
+    defer {
+      followsWindow.contentView = nil
+      followsWindow.close()
+    }
+    followsWindow.contentView = followsHost
+    followsWindow.contentView?.layoutSubtreeIfNeeded()
+
+    let anchorPoint = NSPoint(x: 100, y: 75)
+    XCTAssertTrue(followsWindow.routeMagnifyToImageScrollView(delta: 0.5, atWindowPoint: anchorPoint))
+    XCTAssertEqual(followsScrollView.magnification, 1.5, accuracy: 0.001)
+    XCTAssertEqual(followsState.zoomFactor, 1.5, accuracy: 0.001)
+    let zoomedInSize = try XCTUnwrap(requestedResizeSize)
+    let zoomedInAnchor = try XCTUnwrap(requestedAnchorFraction)
+    XCTAssertEqual(zoomedInSize.width, baseSize.width * 1.5, accuracy: 0.001)
+    XCTAssertEqual(zoomedInSize.height, baseSize.height * 1.5, accuracy: 0.001)
+    XCTAssertEqual(zoomedInAnchor.x, 0.25, accuracy: 0.001)
+    XCTAssertEqual(zoomedInAnchor.y, 0.25, accuracy: 0.001)
+
+    XCTAssertTrue(followsWindow.routeMagnifyToImageScrollView(delta: -0.2, atWindowPoint: anchorPoint))
+    XCTAssertEqual(followsScrollView.magnification, 1.2, accuracy: 0.001)
+    XCTAssertEqual(followsState.zoomFactor, 1.2, accuracy: 0.001)
+    let zoomedOutSize = try XCTUnwrap(requestedResizeSize)
+    XCTAssertEqual(zoomedOutSize.width, baseSize.width * 1.2, accuracy: 0.001)
+    XCTAssertEqual(zoomedOutSize.height, baseSize.height * 1.2, accuracy: 0.001)
   }
 
   func testQuickAccessPinWindow_lockedModeIsClickThroughExceptUnlockButton() {
