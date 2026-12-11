@@ -97,6 +97,10 @@ final class QuickAccessPinPinchEventTap {
   }
 
   private final class WeakPinWindow {
+    /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+    /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+    nonisolated deinit {}
+
     weak var window: QuickAccessPinWindow?
     init(_ window: QuickAccessPinWindow) { self.window = window }
   }
