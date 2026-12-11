@@ -48,7 +48,9 @@ struct VideoEditorTextSettingsPanel: View {
 
   var body: some View {
     ScrollView(.vertical, showsIndicators: true) {
-      VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        VideoSidebarSectionHeader(title: L10n.Common.text)
+
         headerSection
 
         if state.selectedTextOverlayIds.count > 1 {
@@ -93,9 +95,10 @@ struct VideoEditorTextSettingsPanel: View {
           )
         }
 
-        Spacer(minLength: 10)
+        Spacer(minLength: Spacing.lg)
       }
-      .padding(12)
+      .padding(Spacing.md)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .frame(maxHeight: .infinity)
     .onAppear {
@@ -169,29 +172,21 @@ struct VideoEditorTextSettingsPanel: View {
         HStack(spacing: 5) {
           Image(systemName: "plus")
             .font(.system(size: 10, weight: .bold))
-            .foregroundColor(.accentColor)
           Text(L10n.VideoEditor.addTitle)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundColor(SidebarColors.labelPrimary)
+            .font(Typography.labelMedium.weight(.semibold))
             .lineLimit(1)
           Text("T")
             .font(.system(size: 9, weight: .semibold, design: .monospaced))
-            .foregroundColor(SidebarColors.labelSecondary)
+            .foregroundColor(.white.opacity(0.85))
             .padding(.horizontal, 4)
-            .padding(.vertical, 1.5)
-            .background(Color.primary.opacity(0.08), in: Radius.rect(Radius.ornament))
+            .padding(.vertical, 1)
+            .background(Color.white.opacity(0.18), in: Radius.rect(Radius.ornament))
         }
-        .padding(.horizontal, 10)
+        .foregroundColor(.white)
+        .padding(.horizontal, Spacing.sm)
         .frame(maxWidth: .infinity)
         .frame(height: 28)
-        .background(
-          Radius.controlRect(forHeight: 28)
-            .fill(Color.accentColor.opacity(0.12))
-            .overlay(
-              Radius.controlRect(forHeight: 28)
-                .strokeBorder(Color.accentColor.opacity(0.34), lineWidth: 0.75)
-            )
-        )
+        .background(Color.accentColor, in: Radius.controlRect(forHeight: 28))
         .contentShape(Radius.controlRect(forHeight: 28))
       }
       .buttonStyle(.plain)
@@ -242,7 +237,7 @@ struct VideoEditorTextSettingsPanel: View {
         } label: {
           HStack(spacing: 3) {
             Text(tabTitle(for: tab))
-              .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+              .font(Typography.labelMedium.weight(isSelected ? .semibold : .medium))
               .lineLimit(1)
               .minimumScaleFactor(0.82)
 
@@ -274,14 +269,7 @@ struct VideoEditorTextSettingsPanel: View {
       }
     }
     .padding(2)
-    .background(
-      Radius.controlRect(forHeight: 28)
-        .fill(Color.primary.opacity(0.05))
-        .overlay(
-          Radius.controlRect(forHeight: 28)
-            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-        )
-    )
+    .background(SidebarColors.itemDefault, in: Radius.controlRect(forHeight: 28))
   }
 
   private func tabTitle(for tab: VideoEditorTextStudioTab) -> String {
@@ -435,112 +423,157 @@ struct VideoEditorTextSettingsPanel: View {
 enum VideoEditorTextInspectorUI {
   static let stageMatteColor = Color(red: 12.0 / 255.0, green: 15.0 / 255.0, blue: 22.0 / 255.0)
 
-  static func card(@ViewBuilder content: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: 9) {
-      content()
+  /// Nominal `View` primitives returned with concrete types (instead of cross-file `-> some View`
+  /// opaque return types) so editing shared chrome never triggers Swift incremental-build opaque
+  /// type layout mismatches in sibling Text Studio tab files.
+  struct Card<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+      self.content = content()
     }
-    .padding(10)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(
-      Radius.rect(Radius.card)
-        .fill(Color.primary.opacity(0.035))
-        .overlay(
-          Radius.rect(Radius.card)
-            .strokeBorder(Color.primary.opacity(0.075), lineWidth: 0.5)
-        )
-    )
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        content
+      }
+      .padding(Spacing.sm + 2)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(SidebarColors.itemDefault, in: Radius.rect(Radius.card))
+    }
   }
 
-  static func cardHeader(_ title: String) -> some View {
-    Text(title)
-      .font(.system(size: 11, weight: .semibold))
-      .foregroundColor(SidebarColors.labelPrimary)
-  }
+  struct RowLabel: View {
+    let title: String
 
-  static func rowLabel(_ title: String) -> some View {
-    Text(title)
-      .font(.system(size: 10.5, weight: .medium))
-      .foregroundColor(SidebarColors.labelSecondary)
-      .lineLimit(1)
-  }
-
-  static func labeledColorWell(title: String, selection: Binding<Color>) -> some View {
-    HStack(spacing: 5) {
+    var body: some View {
       Text(title)
-        .font(.system(size: 10, weight: .medium))
+        .font(Typography.labelSmall)
         .foregroundColor(SidebarColors.labelSecondary)
         .lineLimit(1)
-      ColorPicker("", selection: selection, supportsOpacity: false)
-        .labelsHidden()
     }
-    .padding(.leading, 7)
-    .padding(.trailing, 4)
-    .padding(.vertical, 2.5)
-    .background(
-      Radius.rect(Radius.ornament)
-        .fill(Color.primary.opacity(0.05))
-        .overlay(
-          Radius.rect(Radius.ornament)
-            .strokeBorder(Color.primary.opacity(0.09), lineWidth: 0.5)
-        )
-    )
   }
 
-  static func noSelectionPromptCard(state: VideoEditorState) -> some View {
-    card {
-      VStack(alignment: .leading, spacing: 8) {
-        Text(L10n.VideoEditor.textSelectOrCreateHint)
+  struct LabeledColorWell: View {
+    let title: String
+    @Binding var selection: Color
+
+    var body: some View {
+      HStack(spacing: 5) {
+        Text(title)
+          .font(.system(size: 10, weight: .medium))
+          .foregroundColor(SidebarColors.labelSecondary)
+          .lineLimit(1)
+        ColorPicker("", selection: $selection, supportsOpacity: false)
+          .labelsHidden()
+      }
+      .padding(.leading, 7)
+      .padding(.trailing, 4)
+      .padding(.vertical, 2.5)
+      .background(
+        Radius.rect(Radius.ornament)
+          .fill(Color.primary.opacity(0.05))
+          .overlay(
+            Radius.rect(Radius.ornament)
+              .strokeBorder(Color.primary.opacity(0.09), lineWidth: 0.5)
+          )
+      )
+    }
+  }
+
+  struct NoSelectionPromptCard: View {
+    @ObservedObject var state: VideoEditorState
+
+    var body: some View {
+      Card {
+        VStack(alignment: .leading, spacing: 8) {
+          Text(L10n.VideoEditor.textSelectOrCreateHint)
+            .font(.system(size: 10.5))
+            .foregroundColor(SidebarColors.labelSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+          if let latest = state.textOverlays.last {
+            Button {
+              state.selectTextOverlay(id: latest.id)
+            } label: {
+              HStack(spacing: 5) {
+                Image(systemName: "cursorarrow.click")
+                  .font(.system(size: 10, weight: .semibold))
+                Text(latest.text.isEmpty ? L10n.VideoEditor.defaultTitleText : latest.text)
+                  .font(.system(size: 10.5, weight: .semibold))
+                  .lineLimit(1)
+              }
+              .foregroundColor(.accentColor)
+              .frame(maxWidth: .infinity)
+              .frame(height: 26)
+              .background(Color.accentColor.opacity(0.11), in: Radius.rect(Radius.ornament))
+            }
+            .buttonStyle(.plain)
+          }
+        }
+      }
+    }
+  }
+
+  struct CaptionsQuickImportBanner: View {
+    let state: VideoEditorState
+    let onCommitTextFocus: () -> Void
+
+    var body: some View {
+      Card {
+        Text(L10n.VideoEditor.captionsTextRelationshipHint)
           .font(.system(size: 10.5))
           .foregroundColor(SidebarColors.labelSecondary)
           .fixedSize(horizontal: false, vertical: true)
 
-        if let latest = state.textOverlays.last {
-          Button {
-            state.selectTextOverlay(id: latest.id)
-          } label: {
-            HStack(spacing: 5) {
-              Image(systemName: "cursorarrow.click")
-                .font(.system(size: 10, weight: .semibold))
-              Text(latest.text.isEmpty ? L10n.VideoEditor.defaultTitleText : latest.text)
-                .font(.system(size: 10.5, weight: .semibold))
-                .lineLimit(1)
-            }
-            .foregroundColor(.accentColor)
-            .frame(maxWidth: .infinity)
-            .frame(height: 26)
-            .background(Color.accentColor.opacity(0.11), in: Radius.rect(Radius.ornament))
+        Button {
+          onCommitTextFocus()
+          _ = state.convertAllCaptionsToTextOverlays()
+        } label: {
+          HStack(spacing: 5) {
+            Image(systemName: "arrow.triangle.branch")
+              .font(.system(size: 10, weight: .semibold))
+            Text(L10n.VideoEditor.captionsConvertAllToText)
+              .font(.system(size: 10.5, weight: .semibold))
+              .lineLimit(1)
           }
-          .buttonStyle(.plain)
+          .foregroundColor(.accentColor)
+          .frame(maxWidth: .infinity)
+          .frame(height: 27)
+          .background(Color.accentColor.opacity(0.11), in: Radius.rect(Radius.ornament))
         }
+        .buttonStyle(.plain)
       }
     }
   }
 
-  static func captionsQuickImportBanner(state: VideoEditorState, onCommitTextFocus: @escaping () -> Void) -> some View {
-    card {
-      Text(L10n.VideoEditor.captionsTextRelationshipHint)
-        .font(.system(size: 10.5))
-        .foregroundColor(SidebarColors.labelSecondary)
-        .fixedSize(horizontal: false, vertical: true)
+  /// A titled group of controls, matching the background, cursor and captions panels:
+  /// a soft fill with no hairline, on the panel's spacing grid.
+  static func card<Content: View>(@ViewBuilder content: () -> Content) -> Card<Content> {
+    Card(content: content)
+  }
 
-      Button {
-        onCommitTextFocus()
-        _ = state.convertAllCaptionsToTextOverlays()
-      } label: {
-        HStack(spacing: 5) {
-          Image(systemName: "arrow.triangle.branch")
-            .font(.system(size: 10, weight: .semibold))
-          Text(L10n.VideoEditor.captionsConvertAllToText)
-            .font(.system(size: 10.5, weight: .semibold))
-            .lineLimit(1)
-        }
-        .foregroundColor(.accentColor)
-        .frame(maxWidth: .infinity)
-        .frame(height: 27)
-        .background(Color.accentColor.opacity(0.11), in: Radius.rect(Radius.ornament))
-      }
-      .buttonStyle(.plain)
-    }
+  static func cardHeader(_ title: String) -> VideoSidebarSectionHeader {
+    VideoSidebarSectionHeader(title: title)
+  }
+
+  static func rowLabel(_ title: String) -> RowLabel {
+    RowLabel(title: title)
+  }
+
+  static func labeledColorWell(title: String, selection: Binding<Color>) -> LabeledColorWell {
+    LabeledColorWell(title: title, selection: selection)
+  }
+
+  static func noSelectionPromptCard(state: VideoEditorState) -> NoSelectionPromptCard {
+    NoSelectionPromptCard(state: state)
+  }
+
+  static func captionsQuickImportBanner(
+    state: VideoEditorState,
+    onCommitTextFocus: @escaping () -> Void
+  ) -> CaptionsQuickImportBanner {
+    CaptionsQuickImportBanner(state: state, onCommitTextFocus: onCommitTextFocus)
   }
 
   static func presetDisplayName(_ preset: VideoEditorCaptionSettings.EditorialPreset) -> String {

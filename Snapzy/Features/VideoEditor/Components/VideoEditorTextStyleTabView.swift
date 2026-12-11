@@ -115,27 +115,27 @@ struct VideoEditorTextStyleTabView: View {
         .background(Color.orange.opacity(0.10), in: Radius.rect(Radius.ornament))
       }
 
-      HStack(spacing: 6) {
-        Picker(
-          "",
-          selection: Binding(
-            get: { nearestWeightTier(for: s.fontWeight) },
-            set: { tier in
-              mutateStyle(id: overlay.id) { $0.setWeightTier(tier) }
-            }
-          )
-        ) {
-          Text(L10n.VideoEditor.fontWeightRegular).tag(VideoEditorCaptionSettings.WeightTier.regular)
-          Text(L10n.VideoEditor.fontWeightMedium).tag(VideoEditorCaptionSettings.WeightTier.medium)
-          Text(L10n.VideoEditor.fontWeightSemiBold).tag(VideoEditorCaptionSettings.WeightTier.semiBold)
-          Text(L10n.VideoEditor.fontWeightBold).tag(VideoEditorCaptionSettings.WeightTier.bold)
-          Text(L10n.VideoEditor.fontWeightExtraBold).tag(VideoEditorCaptionSettings.WeightTier.extraBold)
-          Text(L10n.VideoEditor.fontWeightBlack).tag(VideoEditorCaptionSettings.WeightTier.black)
-        }
-        .labelsHidden()
-        .controlSize(.small)
-        .frame(maxWidth: .infinity)
+      Picker(
+        "",
+        selection: Binding(
+          get: { nearestWeightTier(for: s.fontWeight) },
+          set: { tier in
+            mutateStyle(id: overlay.id) { $0.setWeightTier(tier) }
+          }
+        )
+      ) {
+        Text(L10n.VideoEditor.fontWeightRegular).tag(VideoEditorCaptionSettings.WeightTier.regular)
+        Text(L10n.VideoEditor.fontWeightMedium).tag(VideoEditorCaptionSettings.WeightTier.medium)
+        Text(L10n.VideoEditor.fontWeightSemiBold).tag(VideoEditorCaptionSettings.WeightTier.semiBold)
+        Text(L10n.VideoEditor.fontWeightBold).tag(VideoEditorCaptionSettings.WeightTier.bold)
+        Text(L10n.VideoEditor.fontWeightExtraBold).tag(VideoEditorCaptionSettings.WeightTier.extraBold)
+        Text(L10n.VideoEditor.fontWeightBlack).tag(VideoEditorCaptionSettings.WeightTier.black)
+      }
+      .labelsHidden()
+      .controlSize(.small)
+      .frame(maxWidth: .infinity)
 
+      HStack(spacing: 6) {
         Button {
           mutateStyle(id: overlay.id) { $0.toggleBold() }
         } label: {
@@ -168,13 +168,15 @@ struct VideoEditorTextStyleTabView: View {
         .help(L10n.VideoEditor.captionsItalic)
         .accessibilityIdentifier("video-editor.text-italic-toggle")
 
+        Spacer(minLength: 4)
+
         HStack(spacing: 2) {
           casePill(.standard, label: "Aa", overlay: overlay)
           casePill(.uppercase, label: "AA", overlay: overlay)
           casePill(.lowercase, label: "aa", overlay: overlay)
         }
         .padding(2)
-        .background(Color.primary.opacity(0.05), in: Radius.rect(Radius.ornament))
+        .background(SidebarColors.itemDefault, in: Radius.rect(Radius.ornament))
       }
     }
   }
@@ -398,6 +400,13 @@ struct VideoEditorTextStyleTabView: View {
     return VideoEditorTextInspectorUI.card {
       VideoEditorTextInspectorUI.cardHeader(L10n.VideoEditor.textSectionColorSurface)
 
+      Toggle(isOn: styleBinding(for: overlay.id, \.useGradientText)) {
+        VideoEditorTextInspectorUI.rowLabel(L10n.VideoEditor.captionsGradientText)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .toggleStyle(.switch)
+      .controlSize(.mini)
+
       HStack(spacing: 5) {
         VideoEditorTextInspectorUI.labeledColorWell(
           title: L10n.VideoEditor.textColorInk,
@@ -415,15 +424,7 @@ struct VideoEditorTextStyleTabView: View {
           )
         }
 
-        Spacer(minLength: 2)
-
-        Toggle(L10n.VideoEditor.captionsGradientText, isOn: styleBinding(for: overlay.id, \.useGradientText))
-          .font(.system(size: 10, weight: .medium))
-          .foregroundColor(SidebarColors.labelSecondary)
-          .lineLimit(1)
-          .fixedSize(horizontal: true, vertical: false)
-          .toggleStyle(.switch)
-          .controlSize(.mini)
+        Spacer(minLength: 0)
       }
 
       Divider().opacity(0.5)
@@ -444,7 +445,7 @@ struct VideoEditorTextStyleTabView: View {
           treatmentPill(.hollowHero, title: L10n.VideoEditor.captionsTreatmentHollow, overlay: overlay)
         }
         .padding(2)
-        .background(Color.primary.opacity(0.05), in: Radius.controlRect(forHeight: 26))
+        .background(SidebarColors.itemDefault, in: Radius.controlRect(forHeight: 26))
       }
 
       Divider().opacity(0.5)
@@ -544,7 +545,7 @@ struct VideoEditorTextStyleTabView: View {
           trackingPill(.cinema, title: L10n.VideoEditor.captionsTrackingCinema, overlay: overlay)
         }
         .padding(2)
-        .background(Color.primary.opacity(0.05), in: Radius.controlRect(forHeight: 25))
+        .background(SidebarColors.itemDefault, in: Radius.controlRect(forHeight: 25))
       }
 
       VStack(alignment: .leading, spacing: 4) {
@@ -558,11 +559,12 @@ struct VideoEditorTextStyleTabView: View {
 
       Divider().opacity(0.5)
 
-      Toggle(L10n.VideoEditor.textDualLineHeroFull, isOn: styleBinding(for: overlay.id, \.dualLineHero))
-        .font(.system(size: 10.5, weight: .medium))
-        .lineLimit(1)
-        .toggleStyle(.switch)
-        .controlSize(.small)
+      Toggle(isOn: styleBinding(for: overlay.id, \.dualLineHero)) {
+        VideoEditorTextInspectorUI.rowLabel(L10n.VideoEditor.textDualLineHeroFull)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .toggleStyle(.switch)
+      .controlSize(.mini)
 
       if state.textOverlays.count > 1 {
         HStack(spacing: 6) {

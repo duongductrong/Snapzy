@@ -13,6 +13,7 @@ import AVFoundation
 import CoreImage
 import CoreText
 @testable import Snapzy
+import SwiftUI
 import XCTest
 
 @MainActor
@@ -352,6 +353,149 @@ final class VideoEditorSubtitleStudioAndSharpnessTests: XCTestCase {
     XCTAssertTrue(state.textOverlays.isEmpty)
     XCTAssertEqual(state.captions.segments.count, 3)
     XCTAssertEqual(state.leftSidebarPanel, .captions)
+  }
+
+  func testTextAndTitlesSidebarSwitchingAndAllTabsRenderWithoutCrashing() async throws {
+    let url = try await make1080pTestMovie(name: "text_sidebar_switch.mov", durationSeconds: 4.0)
+    let state = VideoEditorState(url: url)
+    defer { state.cancelPendingPerformanceWork() }
+    await state.loadMetadata()
+
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800),
+      styleMask: [.titled, .resizable],
+      backing: .buffered,
+      defer: false
+    )
+    window.isReleasedWhenClosed = false
+    let host = NSHostingView(rootView: VideoEditorMainView(state: state))
+    host.frame = NSRect(x: 0, y: 0, width: 1200, height: 800)
+    window.contentView = host
+    defer {
+      window.contentView = nil
+      state.pause()
+    }
+
+    func pump(_ ms: UInt64 = 100) async throws {
+      host.layoutSubtreeIfNeeded()
+      host.displayIfNeeded()
+      try await Task.sleep(nanoseconds: ms * 1_000_000)
+      host.layoutSubtreeIfNeeded()
+      host.displayIfNeeded()
+    }
+
+    func hostAndRender(_ view: some View) async throws {
+      let tabHost = NSHostingView(rootView: view)
+      tabHost.frame = NSRect(x: 0, y: 0, width: 300, height: 700)
+      let tabWin = NSWindow(
+        contentRect: tabHost.frame,
+        styleMask: [.borderless],
+        backing: .buffered,
+        defer: false
+      )
+      tabWin.isReleasedWhenClosed = false
+      tabWin.contentView = tabHost
+      tabHost.layoutSubtreeIfNeeded()
+      tabHost.displayIfNeeded()
+      await Task.yield()
+      tabHost.layoutSubtreeIfNeeded()
+      tabWin.contentView = nil
+    }
+
+    try await pump(150)
+
+    // 1. Open background panel first, then switch directly to .text (no overlay yet)
+    state.selectLeftSidebarPanel(.background)
+    try await pump(120)
+
+    state.selectLeftSidebarPanel(.text)
+    try await pump(150)
+
+    // 2. Switch across all left sidebar panels back and forth with .text
+    for panel: VideoEditorLeftSidebarPanel in [.zoom, .text, .cursor, .text, .camera, .text, .captions, .text] {
+      state.selectLeftSidebarPanel(panel)
+      try await pump(80)
+    }
+
+    // 3. Render every Text Studio tab in empty (no overlay) state, including captions import banner
+    state.captions.segments = [
+      CaptionSegment(sourceRange: 0.2 ... 1.5, text: "Sample caption"),
+    ]
+    try await hostAndRender(VideoEditorTextPresetsTabView(
+      state: state,
+      selectedOverlayId: nil,
+      selectedPreset: nil,
+      fontId: VideoEditorFontResolver.defaultFamilyId,
+      hasCaptions: true,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+    try await hostAndRender(VideoEditorTextStyleTabView(
+      state: state,
+      overlay: nil,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+    try await hostAndRender(VideoEditorTextMotionTabView(
+      state: state,
+      overlay: nil,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+    try await hostAndRender(VideoEditorTextItemsTabView(
+      state: state,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+
+    // 4. Add text overlays (also exercises bulk selection and apply-to-all rows)
+    state.addTextOverlayAtPlayheadAndOpenPanel(preset: .cyberCyan)
+    _ = state.addTextOverlay(text: "Second Title", at: 2.0, duration: 1.5, preset: .goldSlide)
+    try await pump(150)
+
+    // 5. Toggle sidebar closed and reopen directly on .text WITH a selected overlay (onAppear -> .style)
+    state.selectLeftSidebarPanel(.text)
+    try await pump(100)
+    state.selectLeftSidebarPanel(.text)
+    try await pump(150)
+
+    // 6. Switch from .background -> .text WITH a selected overlay
+    state.selectLeftSidebarPanel(.background)
+    try await pump(100)
+    state.selectLeftSidebarPanel(.text)
+    try await pump(150)
+
+    // 7. Render every Text Studio tab with an active overlay (including gradient, dual-line, backdrop)
+    let overlay = try XCTUnwrap(state.selectedTextOverlay)
+    state.updateTextOverlay(id: overlay.id) { item in
+      item.style.useGradientText = true
+      item.style.dualLineHero = true
+      item.style.surfaceStyle = .classicPill
+    }
+    let updatedOverlay = try XCTUnwrap(state.selectedTextOverlay)
+
+    try await hostAndRender(VideoEditorTextSettingsPanel(state: state).frame(width: 300, height: 700))
+    try await hostAndRender(VideoEditorTextPresetsTabView(
+      state: state,
+      selectedOverlayId: updatedOverlay.id,
+      selectedPreset: updatedOverlay.style.matchingPreset,
+      fontId: updatedOverlay.style.customFontId,
+      hasCaptions: true,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+    try await hostAndRender(VideoEditorTextStyleTabView(
+      state: state,
+      overlay: updatedOverlay,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+    try await hostAndRender(VideoEditorTextMotionTabView(
+      state: state,
+      overlay: updatedOverlay,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+    try await hostAndRender(VideoEditorTextItemsTabView(
+      state: state,
+      onCommitTextFocus: {}
+    ).frame(width: 300, height: 700))
+
+    XCTAssertEqual(state.leftSidebarPanel, .text)
+    XCTAssertTrue(state.isLeftSidebarVisible)
   }
 
   // MARK: - Fixture Helper
