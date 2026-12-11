@@ -19,9 +19,15 @@ import UniformTypeIdentifiers
 enum VideoEditorSaveTarget: Equatable {
   case quickAccessTemp
   case destination
+  /// The source is a private copy deleted with the window (a drop from Photos), so there
+  /// is no original to replace.
+  case copyOnly
 
-  static func resolve(isTempCapture: Bool) -> Self {
-    isTempCapture ? .quickAccessTemp : .destination
+  static func resolve(isTempCapture: Bool, isTemporaryDrop: Bool = false) -> Self {
+    if isTempCapture {
+      return .quickAccessTemp
+    }
+    return isTemporaryDrop ? .copyOnly : .destination
   }
 }
 
@@ -270,7 +276,10 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private var saveTarget: VideoEditorSaveTarget {
-    VideoEditorSaveTarget.resolve(isTempCapture: isTempCaptureSource)
+    VideoEditorSaveTarget.resolve(
+      isTempCapture: isTempCaptureSource,
+      isTemporaryDrop: ownedTempDropDirectoryURL != nil
+    )
   }
 
   private var primaryActionTitle: String {
@@ -369,6 +378,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       return
     }
 
+    if saveTarget == .copyOnly {
+      performSaveAsCopy()
+      return
+    }
+
     let alert = NSAlert()
     alert.messageText = L10n.VideoEditor.saveEditedVideoTitle
     alert.informativeText = L10n.VideoEditor.saveEditedVideoMessage(state.filename)
@@ -417,6 +431,10 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     // videos: resize into staging, then replace the current temp file.
     if saveTarget == .quickAccessTemp {
       performGIFReplaceOriginal()
+      return
+    }
+    if saveTarget == .copyOnly {
+      performGIFSaveAsCopy()
       return
     }
 
