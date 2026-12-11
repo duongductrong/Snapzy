@@ -4,162 +4,16 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2.3.0-beta.21] - 2026-12-11
-
-### Bug Fixes
-- Fixed two-finger pinch-to-zoom on pinned windows (#829) (ac968546)
-- Preserve screenshot colors on displays with custom ICC profiles (#848) (068c505a)
-
-### Contributors
-- @Cople
-- @github-actions[bot]
-- @mvanhorn
-
-## [2.3.0-beta.20] - 2026-12-10
-
-### Bug Fixes
-- keep first OCR fast when Vision's model cache is cold (#858) (abf5081f)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.19] - 2026-12-09
+## [2.3.0] - 2026-12-11
 
 ### Features
 - Restyle toasts as native Liquid Glass capsules (#855) (a26fbb63)
-
-### Bug Fixes
-- consume recording pre-record shortcut key before the focused app (#850) (4258db31)
-- stop export bookmark from following a deleted folder into the Trash (#854) (a7282ef4)
-
-### Contributors
-- @bignosecss
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.18] - 2026-12-08
-
-### Bug Fixes
-- Cut Preferences memory retention and stop leaking a menu bar monitor (#849) (f2baa4a6)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.17] - 2026-12-05
-
-### Bug Fixes
-- report OCR engine failures and slow runs instead of "no text found" (#843) (436910a9)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.16] - 2026-12-04
-
-### Bug Fixes
-- stop area capture freezing when the system has thousands of off-screen windows (#839) (074af933)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.15] - 2026-12-01
-
-### Bug Fixes
-- Preserved symlinks when writing config.toml (#828) (4a34bde2)
-
-### Contributors
-- @github-actions[bot]
-- @harshit97
-
-## [2.3.0-beta.14] - 2026-11-28
-
-### Features
 - Added agent CLI translation engine and a dedicated Translate settings tab (#824) (ee8308b6)
-
-### Chore
-- refactor: remove capture toolbar (304dfcf1)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.13] - 2026-11-26
-
-### Features
 - Added Universal Automations and custom HTTP uploader (#813) (1f8348af)
-
-### Bug Fixes
-- Improved Light Mode contrast and inline slider layout across UI components (#809) (193d9422)
-- normalize S3 endpoint trailing slashes across all cloud requests (8eff1e8a)
-- preserve custom S3 ports in SigV4, trim trailing URL slashes, and encode continuation tokens (#811) (1e43e64e)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.12] - 2026-11-24
-
-### Bug Fixes
-- avoid back-deployed isolated deinit crash in MenuBarIconRenderer (60e22922)
-- Record undo snapshots for Video Editor background/transition edits and Annotate crop/mockup (#810) (6a88437d)
-- center off-center custom menu bar icons and isolate icon tests (1aa36e53)
-- scale transparent custom PNG icons into 18pt canvas (#808) (5ae5830e)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.11] - 2026-11-23
-
-### Features
 - Added snapzy record command for CLI screen recording (#806) (9031878a)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.10] - 2026-11-23
-
-### Features
 - add Smart Auto-Zoom and physical Metal motion blur to Video Editor (#800) (7f51c2b9)
 - Improved smooth onboarding step transitions (#803) (7c7f41c5)
-
-### Bug Fixes
-- stop cursor shape flicker in Studio recordings and keep smart zooms on fill-gaps no-op (#804) (2f789dfe)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.9] - 2026-11-22
-
-### Features
 - Added welcome screen, step transitions, and shortcuts/completion UI polish (#798) (ecc53f3a)
-
-### Contributors
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.8] - 2026-11-22
-
-### Bug Fixes
-- keep the camera preview controller off the isolated deinit shim (efa0f5d1)
-- stop the status badges from painting over the duration readout (#783) (b96a6091)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.7] - 2026-11-22
-
-### Features
 - Enhance zoom functionality and toolbar performance with new zoom display model (99bdde2f)
 - Added image adjustments and filter presets in Annotate (#793) (620bdbac)
 - add Stamp tool with sticker badges, emoji and image stamps (#794) (71558237)
@@ -170,82 +24,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Auto-redact faces and people with on-device Vision (#790) (1d6fe506)
 - Collapse Quick Access cards to the screen edge (#591) (#782) (1bc88796)
 - fly pins out of and back into where they came from (#781) (550e7a19)
-
-### Bug Fixes
-- stop pin window crashing on update constraints loop during flight (76dbe423)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.6] - 2026-11-21
-
-### Bug Fixes
-- re-check app identity when a capture is blocked by it (#778) (2ee3e982)
-- stop re-checking app identity before every capture (#771) (876f8b13)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.5] - 2026-11-21
-
-### Features
 - Include menu icon visibility in TOML config (#776) (905e6757)
-
-### Bug Fixes
-- Restore menu item icons on macOS 27 (#773) (af30c722)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-- @williamcachamwri
-
-## [2.3.0-beta.4] - 2026-11-21
-
-### Features
 - rotate individual annotations (#772) (ad995855)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.3] - 2026-11-20
-
-### Features
 - Added recording area border shown during recording, independent of dim (#545) (#768) (494f494b)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.2] - 2026-11-20
-
-### Features
 - Added auto-expanding canvas to the Annotate editor (#492) (#766) (3f52d5a2)
-
-### Contributors
-- @duongductrong
-- @github-actions[bot]
-
-## [2.3.0-beta.1] - 2026-11-20
-
-### Features
 - Added Quick Access Optimize action to shrink screenshots (#763) (49ddfbdc)
 - Added Video Editor Studio recording, editable layers, captions and Studio-aware agent (#760) (ad07e833)
 - Added AI agent for Annotate and Video Editor (#755) (837947f4)
 
 ### Bug Fixes
+- Fixed two-finger pinch-to-zoom on pinned windows (#829) (ac968546)
+- Preserve screenshot colors on displays with custom ICC profiles (#848) (068c505a)
+- keep first OCR fast when Vision's model cache is cold (#858) (abf5081f)
+- consume recording pre-record shortcut key before the focused app (#850) (4258db31)
+- stop export bookmark from following a deleted folder into the Trash (#854) (a7282ef4)
+- Cut Preferences memory retention and stop leaking a menu bar monitor (#849) (f2baa4a6)
+- report OCR engine failures and slow runs instead of "no text found" (#843) (436910a9)
+- stop area capture freezing when the system has thousands of off-screen windows (#839) (074af933)
+- Preserved symlinks when writing config.toml (#828) (4a34bde2)
+- Improved Light Mode contrast and inline slider layout across UI components (#809) (193d9422)
+- normalize S3 endpoint trailing slashes across all cloud requests (8eff1e8a)
+- preserve custom S3 ports in SigV4, trim trailing URL slashes, and encode continuation tokens (#811) (1e43e64e)
+- avoid back-deployed isolated deinit crash in MenuBarIconRenderer (60e22922)
+- Record undo snapshots for Video Editor background/transition edits and Annotate crop/mockup (#810) (6a88437d)
+- center off-center custom menu bar icons and isolate icon tests (1aa36e53)
+- scale transparent custom PNG icons into 18pt canvas (#808) (5ae5830e)
+- stop cursor shape flicker in Studio recordings and keep smart zooms on fill-gaps no-op (#804) (2f789dfe)
+- keep the camera preview controller off the isolated deinit shim (efa0f5d1)
+- stop the status badges from painting over the duration readout (#783) (b96a6091)
+- stop pin window crashing on update constraints loop during flight (76dbe423)
+- re-check app identity when a capture is blocked by it (#778) (2ee3e982)
+- stop re-checking app identity before every capture (#771) (876f8b13)
+- Restore menu item icons on macOS 27 (#773) (af30c722)
 - Stop the video fixture from hanging CI and collect test-host crash reports (#764) (22ea076c)
 
 ### Chore
+- refactor: remove capture toolbar (304dfcf1)
 - ci: split CI into parallel checks, test and release-build jobs (#759) (4a61039c)
 
 ### Contributors
+- @Cople
+- @bignosecss
 - @duongductrong
 - @github-actions[bot]
+- @harshit97
+- @mvanhorn
+- @williamcachamwri
 
 ## [2.2.0] - 2026-11-18
 
