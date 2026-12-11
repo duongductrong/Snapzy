@@ -4,6 +4,17 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-beta.21] - 2026-12-11
+
+### Bug Fixes
+- Fixed two-finger pinch-to-zoom on pinned windows (#829) (ac968546)
+- Preserve screenshot colors on displays with custom ICC profiles (#848) (068c505a)
+
+### Contributors
+- @Cople
+- @github-actions[bot]
+- @mvanhorn
+
 ## [2.3.0-beta.20] - 2026-12-10
 
 ### Bug Fixes
