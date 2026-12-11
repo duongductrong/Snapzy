@@ -1473,9 +1473,9 @@ enum VideoEditorExporter {
       let audioAsset = AVURLAsset(url: clipURL)
       let loadedTracks = try await audioAsset.loadTracks(withMediaType: .audio)
       guard !loadedTracks.isEmpty else { continue }
-      let tracksToMix: [AVAssetTrack] = clip.isPrimary ? loadedTracks : [loadedTracks[0]]
-
-      for (trackIdx, sourceTrack) in tracksToMix.enumerated() {
+      for (trackIdx, sourceTrack) in loadedTracks.enumerated() {
+        // Imported files play their first track; the recording plays the clip's track, or all.
+        if let wanted = clip.isPrimary ? clip.sourceTrack : 0, wanted != trackIdx { continue }
         guard let compTrack = composition.addMutableTrack(
           withMediaType: .audio,
           preferredTrackID: kCMPersistentTrackID_Invalid

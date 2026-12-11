@@ -787,7 +787,7 @@ private struct AudioEditor: View {
     Binding(
       get: {
         let live = state.audioClips.first(where: { $0.id == clip.id }) ?? clip
-        if live.isPrimary, !state.usesIndependentAudioPlayback {
+        if state.usesSharedRecordingFade(live) {
           return state.exportSettings.clampedAudioFadeIn
         }
         return live.fadeIn
@@ -802,7 +802,7 @@ private struct AudioEditor: View {
     Binding(
       get: {
         let live = state.audioClips.first(where: { $0.id == clip.id }) ?? clip
-        if live.isPrimary, !state.usesIndependentAudioPlayback {
+        if state.usesSharedRecordingFade(live) {
           return state.exportSettings.clampedAudioFadeOut
         }
         return live.fadeOut

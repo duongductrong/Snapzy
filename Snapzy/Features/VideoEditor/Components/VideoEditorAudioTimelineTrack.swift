@@ -218,7 +218,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
               .padding(.leading, 68)
               .allowsHitTesting(false)
             } else if !state.audioClips.contains(where: { $0.trackIndex == lane }) {
-              Text(L10n.VideoEditor.audioLaneDropHint(L10n.VideoEditor.additionalAudioTrackShort(lane + 1)))
+              Text(L10n.VideoEditor.audioLaneDropHint(state.audioLaneLabel(lane)))
                 .font(.system(size: 9.5, weight: .medium))
                 .foregroundColor(.secondary.opacity(0.65))
                 .padding(.leading, 68)
@@ -237,7 +237,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
       ForEach(0 ..< lanes, id: \.self) { lane in
         laneBadgeOverlay(lane: lane, totalLanes: lanes)
           .offset(
-            x: max(4, min(stickyLeadingX + 4, max(4, timelineWidth - 74))),
+            x: max(4, min(stickyLeadingX + 4, max(4, timelineWidth - badgeInset(forLane: lane) - 4))),
             y: laneTopY(for: lane) + (singleLaneHeight - 20) / 2
           )
           .zIndex(10)
@@ -247,12 +247,26 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
     .coordinateSpace(name: Self.coordinateSpace)
   }
 
+  /// Room a lane's badge needs; recording lanes also show an icon and their volume.
+  private func badgeInset(forLane lane: Int) -> CGFloat {
+    state.recordingRole(forAudioLane: lane) == nil ? 70 : 122
+  }
+
   @ViewBuilder
   private func laneBadgeOverlay(lane: Int, totalLanes: Int) -> some View {
     let isLaneMuted = state.mutedAudioLanes.contains(lane)
-    let laneLabel = L10n.VideoEditor.additionalAudioTrackShort(lane + 1)
-    let nextLaneLabel = L10n.VideoEditor.additionalAudioTrackShort(totalLanes + 1)
+    let laneLabel = state.audioLaneLabel(lane)
+    let nextLaneLabel = state.audioLaneLabel(totalLanes)
+    let role = state.recordingRole(forAudioLane: lane)
     HStack(spacing: 3) {
+      if let role {
+        Image(systemName: role.icon)
+          .font(.system(size: 8.5, weight: .semibold))
+          .foregroundColor(isLaneMuted ? .secondary : .white.opacity(0.9))
+          .frame(width: 12)
+          .help(role.localizedLabel)
+      }
+
       Text(laneLabel)
         .font(.system(size: 8.5, weight: .bold, design: .rounded).monospacedDigit())
         .foregroundColor(isLaneMuted ? .secondary : .white.opacity(0.9))
@@ -277,6 +291,14 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
           ? L10n.VideoEditor.unmuteTrack(laneLabel)
           : L10n.VideoEditor.muteTrack(laneLabel)
       )
+
+      if let role {
+        RecordingVolumeButton(
+          state: state,
+          role: role,
+          percent: Int((state.exportSettings.effectiveVolume(for: role) * 100).rounded())
+        )
+      }
 
       if lane == totalLanes - 1, totalLanes < AudioTimelineClip.maxTrackCount {
         Button {
@@ -306,8 +328,8 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
 
   @ViewBuilder
   private func laneContextMenu(lane: Int, totalLanes: Int) -> some View {
-    let laneLabel = L10n.VideoEditor.additionalAudioTrackShort(lane + 1)
-    let nextLaneLabel = L10n.VideoEditor.additionalAudioTrackShort(totalLanes + 1)
+    let laneLabel = state.audioLaneLabel(lane)
+    let nextLaneLabel = state.audioLaneLabel(totalLanes)
     Button {
       state.promptAddAudioClip(preferredTrack: lane)
     } label: {
@@ -347,14 +369,15 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
   // MARK: - Audio Clip Block
 
   private func laneAccentColor(for clip: AudioTimelineClip) -> (fill: Color, topWave: Color, bottomWave: Color) {
-    if clip.isPrimary {
+    // The second recording source uses the green below, so the two lanes read apart.
+    if clip.isPrimary, (clip.sourceTrack ?? 0) % 2 == 0 {
       return (
         Color(red: 0.16, green: 0.68, blue: 0.88),
         Color(red: 0.52, green: 0.92, blue: 1.0),
         Color(red: 0.22, green: 0.68, blue: 0.96)
       )
     }
-    switch clip.trackIndex % 3 {
+    switch clip.isPrimary ? 1 : clip.trackIndex % 3 {
     case 0:
       return (
         Color(red: 0.34, green: 0.56, blue: 0.96),
@@ -387,7 +410,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
     let offsetX = x(for: clip.timelineStart) + Self.clipGap / 2
     let offsetY = laneTopY(for: clip.trackIndex) + (singleLaneHeight - Self.blockHeight) / 2
 
-    let usesSinglePrimaryFade = clip.isPrimary && !state.usesIndependentAudioPlayback
+    let usesSinglePrimaryFade = state.usesSharedRecordingFade(clip)
     let effectiveFadeIn = usesSinglePrimaryFade ? state.exportSettings.clampedAudioFadeIn : clip.fadeIn
     let effectiveFadeOut = usesSinglePrimaryFade ? state.exportSettings.clampedAudioFadeOut : clip.fadeOut
     let fades = isMuted
@@ -416,7 +439,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
       Radius.rect(Radius.tile)
         .fill(isMuted ? Color.primary.opacity(0.06) : palette.fill.opacity(0.22))
 
-      if let waveform = waveformCache.waveform(for: state.waveformSourceURL(for: clip)),
+      if let waveform = waveformCache.waveform(for: state.waveformSourceURL(for: clip), track: clip.sourceTrack),
          !waveform.isEmpty,
          clip.duration > 0,
          localVisEnd > localVisStart {
@@ -447,9 +470,10 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
       // Shift title right when the clip starts near the sticky A1/A2 badge so text never collides.
       let showsFadeInDot = !isMuted && width > 32 &&
         (isSelected || isHovered || fades.fadeIn > 0.01 || activeDrag?.clipId == clip.id)
-      let collidesWithBadge = offsetX < stickyLeadingX + 72
-      let leadingTitleInset: CGFloat = collidesWithBadge ? 70 : (showsFadeInDot ? 18 : 6)
-      if width > (collidesWithBadge ? 104 : 56) {
+      let badgeInset = badgeInset(forLane: clip.trackIndex)
+      let collidesWithBadge = offsetX < stickyLeadingX + badgeInset + 2
+      let leadingTitleInset: CGFloat = collidesWithBadge ? badgeInset : (showsFadeInDot ? 18 : 6)
+      if width > (collidesWithBadge ? badgeInset + 34 : 56) {
         VStack {
           HStack(spacing: 4) {
             Image(systemName: isMuted ? "speaker.slash" : (clip.isPrimary ? "waveform" : "music.note"))
@@ -561,7 +585,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
       } label: {
         Label(
           L10n.VideoEditor.moveAudioTrackAbove(
-            L10n.VideoEditor.additionalAudioTrackShort(max(1, clip.trackIndex))
+            state.audioLaneLabel(max(0, clip.trackIndex - 1))
           ),
           systemImage: "arrow.up"
         )
@@ -573,7 +597,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
       } label: {
         Label(
           L10n.VideoEditor.moveAudioTrackBelow(
-            L10n.VideoEditor.additionalAudioTrackShort(min(AudioTimelineClip.maxTrackCount, clip.trackIndex + 2))
+            state.audioLaneLabel(min(AudioTimelineClip.maxTrackCount - 1, clip.trackIndex + 1))
           ),
           systemImage: "arrow.down"
         )
@@ -793,7 +817,8 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
                 isMuted: clip.isMuted,
                 fadeIn: clip.fadeIn,
                 fadeOut: clip.fadeOut,
-                trackIndex: clip.trackIndex
+                trackIndex: clip.trackIndex,
+                sourceTrack: clip.sourceTrack
               )
               if let idx = state.audioClips.firstIndex(where: { $0.id == clip.id }) {
                 state.audioClips[idx] = base.trimmedLeading(by: effectiveDelta)
@@ -821,7 +846,8 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
                 isMuted: clip.isMuted,
                 fadeIn: clip.fadeIn,
                 fadeOut: clip.fadeOut,
-                trackIndex: clip.trackIndex
+                trackIndex: clip.trackIndex,
+                sourceTrack: clip.sourceTrack
               )
               if let idx = state.audioClips.firstIndex(where: { $0.id == clip.id }) {
                 state.audioClips[idx] = base.trimmedTrailing(by: effectiveDelta)
@@ -878,7 +904,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
         .onChanged { value in
           if activeDrag == nil {
             state.selectAudioClip(id: clip.id)
-            let initialFade: TimeInterval = if clip.isPrimary, !state.usesIndependentAudioPlayback {
+            let initialFade: TimeInterval = if state.usesSharedRecordingFade(clip) {
               kind == .fadeIn ? state.exportSettings.clampedAudioFadeIn : state.exportSettings.clampedAudioFadeOut
             } else {
               kind == .fadeIn ? clip.fadeIn : clip.fadeOut
@@ -1022,10 +1048,91 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
 
   private func preloadWaveforms() {
     for clip in state.audioClips {
-      waveformCache.ensureLoaded(for: state.waveformSourceURL(for: clip))
+      waveformCache.ensureLoaded(for: state.waveformSourceURL(for: clip), track: clip.sourceTrack)
     }
     for clip in state.clips {
       waveformCache.ensureLoaded(for: state.waveformSourceURL(for: clip))
     }
+  }
+}
+
+// MARK: - Recording Volume
+
+/// Volume of one recording source: a percentage that opens a slider.
+private struct RecordingVolumeButton: View {
+  let state: VideoEditorState
+  let role: VideoEditorAudioTrackRole
+  let percent: Int
+
+  @State private var isPresented = false
+
+  var body: some View {
+    Button {
+      isPresented.toggle()
+    } label: {
+      Text("\(percent)%")
+        .font(.system(size: 8.5, weight: .semibold, design: .rounded).monospacedDigit())
+        .foregroundColor(percent == 0 ? .orange : .white.opacity(0.75))
+        .frame(width: 30, height: 14)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .help(role.localizedLabel)
+    .accessibilityLabel(role.localizedLabel)
+    .accessibilityValue("\(percent)%")
+    .accessibilityIdentifier("video-editor.recording-volume.\(role.id)")
+    .popover(isPresented: $isPresented, arrowEdge: .top) {
+      RecordingVolumePopover(state: state, role: role)
+    }
+  }
+}
+
+private struct RecordingVolumePopover: View {
+  @ObservedObject var state: VideoEditorState
+  let role: VideoEditorAudioTrackRole
+
+  @State private var settingsBeforeDrag: ExportSettings?
+
+  private var volume: Binding<Float> {
+    Binding(
+      get: { state.exportSettings.effectiveVolume(for: role) },
+      set: { newValue in
+        if settingsBeforeDrag == nil {
+          settingsBeforeDrag = state.exportSettings
+        }
+        state.setRecordingVolume(newValue, for: role)
+      }
+    )
+  }
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Label(role.localizedLabel, systemImage: role.icon)
+        .font(.system(size: 11))
+        .lineLimit(1)
+        .fixedSize()
+
+      Slider(value: volume.stepped(by: 0.05, in: 0 ... 2), in: 0 ... 2) { isEditing in
+        if !isEditing {
+          commit()
+        }
+      }
+      .controlSize(.small)
+      .frame(width: 150)
+
+      Text("\(Int((volume.wrappedValue * 100).rounded()))%")
+        .font(.system(size: 11, weight: .medium))
+        .monospacedDigit()
+        .frame(width: 40, alignment: .trailing)
+    }
+    .padding(12)
+    // Keyboard steps have no drag to end.
+    .onDisappear(perform: commit)
+  }
+
+  private func commit() {
+    guard let before = settingsBeforeDrag else { return }
+    settingsBeforeDrag = nil
+    state.commitRecordingVolume(from: before)
   }
 }

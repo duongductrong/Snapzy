@@ -11,40 +11,43 @@ import Foundation
 
 @MainActor
 final class VideoEditorAudioWaveformCache: ObservableObject {
-  @Published private(set) var waveforms: [URL: VideoEditorAudioWaveform] = [:]
+  private struct Key: Hashable {
+    let url: URL
+    /// One audio track of the file, or all of them mixed.
+    let track: Int?
+  }
 
-  private var inFlightTokens: [URL: UUID] = [:]
+  @Published private var waveforms: [Key: VideoEditorAudioWaveform] = [:]
+
+  private var inFlightTokens: [Key: UUID] = [:]
 
   /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
   nonisolated deinit {}
 
-  func waveform(for url: URL) -> VideoEditorAudioWaveform? {
-    waveforms[url]
-  }
-
-  func isLoading(for url: URL) -> Bool {
-    inFlightTokens[url] != nil
+  func waveform(for url: URL, track: Int? = nil) -> VideoEditorAudioWaveform? {
+    waveforms[Key(url: url, track: track)]
   }
 
   /// Decode and cache a downsampled waveform for `url` unless already cached or in progress.
-  func ensureLoaded(for url: URL) {
-    guard waveforms[url] == nil, inFlightTokens[url] == nil else { return }
+  func ensureLoaded(for url: URL, track: Int? = nil) {
+    let key = Key(url: url, track: track)
+    guard waveforms[key] == nil, inFlightTokens[key] == nil else { return }
     let token = UUID()
-    inFlightTokens[url] = token
+    inFlightTokens[key] = token
 
     Task { [weak self] in
-      let extracted = await Self.extractWaveform(for: url)
+      let extracted = await Self.extractWaveform(for: url, track: track)
       guard let self else { return }
       // Respect cache invalidation & prevent ABA stale writes if `forget(url:)` + reload raced.
-      guard inFlightTokens[url] == token else { return }
-      waveforms[url] = extracted
-      inFlightTokens[url] = nil
+      guard inFlightTokens[key] == token else { return }
+      waveforms[key] = extracted
+      inFlightTokens[key] = nil
     }
   }
 
   func forget(url: URL) {
-    waveforms[url] = nil
-    inFlightTokens[url] = nil
+    waveforms = waveforms.filter { $0.key.url != url }
+    inFlightTokens = inFlightTokens.filter { $0.key.url != url }
   }
 
   func clearAll() {
@@ -56,18 +59,18 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
 
   private nonisolated static let sampleRate: Double = 8000
 
-  nonisolated static func extractWaveform(for url: URL) async -> VideoEditorAudioWaveform {
+  nonisolated static func extractWaveform(for url: URL, track: Int? = nil) async -> VideoEditorAudioWaveform {
     let asset = AVURLAsset(url: url)
     guard let duration = try? await asset.load(.duration) else { return .empty }
     let rawSeconds = CMTimeGetSeconds(duration)
     guard rawSeconds.isFinite, rawSeconds > 0 else { return .empty }
     let seconds = min(rawSeconds, VideoEditorAudioWaveform.maxSupportedDuration)
 
-    guard let audioTracks = try? await asset.loadTracks(withMediaType: .audio),
-          !audioTracks.isEmpty
-    else {
-      return .empty
+    guard var audioTracks = try? await asset.loadTracks(withMediaType: .audio) else { return .empty }
+    if let track {
+      audioTracks = audioTracks.indices.contains(track) ? [audioTracks[track]] : []
     }
+    guard !audioTracks.isEmpty else { return .empty }
 
     let targetBuckets = VideoEditorAudioWaveform.recommendedBucketCount(for: seconds)
     return await withCheckedContinuation { continuation in

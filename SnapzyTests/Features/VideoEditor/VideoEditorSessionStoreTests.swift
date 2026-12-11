@@ -1745,12 +1745,12 @@ final class VideoEditorSessionStoreTests: XCTestCase {
     XCTAssertNil(state.selectedAudioClipId)
 
     // Re-select audio and delete via unified action: video clips remain untouched,
-    // and one Cmd+Z restores BOTH the deleted audio clip AND unmuted export audioMode.
+    // export audio mode is not changed (added music must survive), and one Cmd+Z restores the clip.
     state.selectAudioClip(id: audioClip.id)
     state.deleteSelectedTimelineItem()
     XCTAssertTrue(state.audioClips.isEmpty)
     XCTAssertEqual(state.clips.count, 2)
-    XCTAssertEqual(state.exportSettings.audioMode, .mute)
+    XCTAssertEqual(state.exportSettings.audioMode, .keep)
 
     state.undo()
     XCTAssertEqual(state.audioClips.count, 1)
@@ -1766,8 +1766,8 @@ final class VideoEditorSessionStoreTests: XCTestCase {
   func testCleanup_quarantinesOversizedManifestWithoutDeletingSourceSnapshotOrAllowingSilentReplacement() async throws {
     XCTAssertGreaterThanOrEqual(
       VideoEditorSessionStore.maxManifestBytes,
-      33_554_432,
-      "Manifest cap must exceed the 16 MiB RecordingMetadata cap with comfortable headroom"
+      RecordingMetadataStore.maxMetadataFileBytes,
+      "Manifest cap must exceed the RecordingMetadata cap it embeds"
     )
 
     let targetURL = try writeFile(named: "long-recording.mov", contents: "already rendered output")
@@ -1783,8 +1783,9 @@ final class VideoEditorSessionStoreTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: liveDir.appendingPathComponent("source.mov").path))
 
     // Simulate an oversized manifest (> maxManifestBytes) sitting inside the session directory.
-    let oversizedBytes = Data(repeating: 0x20, count: VideoEditorSessionStore.maxManifestBytes + 4_096)
-    try oversizedBytes.write(to: manifestURL, options: .atomic)
+    let oversized = try FileHandle(forWritingTo: manifestURL)
+    try oversized.truncate(atOffset: UInt64(VideoEditorSessionStore.maxManifestBytes + 4_096))
+    try oversized.close()
 
     // 1. Cleanup (even with an empty keep-set, run multiple times) MUST quarantine rather than delete.
     store.cleanup(keepingMediaFilePaths: [])

@@ -213,7 +213,8 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
           isMuted: item.isMuted,
           fadeIn: item.fadeIn,
           fadeOut: item.fadeOut,
-          trackIndex: item.trackIndex
+          trackIndex: item.trackIndex,
+          sourceTrack: item.sourceTrack
         )
       }
       seen.insert(item.id)

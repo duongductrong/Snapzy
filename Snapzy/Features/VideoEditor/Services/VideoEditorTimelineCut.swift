@@ -166,7 +166,8 @@ nonisolated enum VideoEditorTimelineCut {
           isMuted: clip.isMuted,
           fadeIn: newFadeIn,
           fadeOut: newFadeOut,
-          trackIndex: clip.trackIndex
+          trackIndex: clip.trackIndex,
+          sourceTrack: clip.sourceTrack
         ))
         keptOriginalID = true
       }

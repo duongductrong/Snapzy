@@ -579,6 +579,8 @@ final class VideoEditorState: ObservableObject {
 
   /// Companion live-preview player for imported external `.file` audio clips.
   let addedAudioPlayer = VideoEditorAddedAudioPlayer()
+  /// Per-track copies of the recording's audio, for previewing it outside `AVPlayer`.
+  let recordingAudioTracks = VideoEditorRecordingAudioTracks()
   var audioTailPlaybackTimer: Timer?
   var reverseShuttleTimer: Timer?
   var reverseShuttleLastTick: TimeInterval = 0
@@ -1027,6 +1029,7 @@ final class VideoEditorState: ObservableObject {
       updateHasUnsavedChanges()
     }
   }
+
   private var initialZoomTransitionDuration: TimeInterval = ZoomCalculator.defaultTransitionDuration
   private var pendingFrameEditStart: VideoEditorFrameSettings?
 
@@ -1599,12 +1602,20 @@ final class VideoEditorState: ObservableObject {
         }
         audioClips = AudioTimelineLaneLayout.deduplicatingOverlaps(existingClips)
         for clip in audioClips {
-          audioWaveformCache.ensureLoaded(for: waveformSourceURL(for: clip))
+          audioWaveformCache.ensureLoaded(for: waveformSourceURL(for: clip), track: clip.sourceTrack)
         }
+      } else if !audioTrackRoles.isEmpty {
+        // Sessions saved before audio lanes existed play audio straight from their clips.
+        audioClips = VideoEditorAudioTimelineRemapper.primaryLanes(
+          for: placements,
+          name: sourceURL.deletingPathExtension().lastPathComponent,
+          trackCount: audioTrackRoles.count
+        )
       }
       if let savedMutedLanes = sessionData.mutedAudioLanes {
         mutedAudioLanes = savedMutedLanes
       }
+      separateCombinedRecordingAudio()
       if let savedBookmarks = sessionData.timelineBookmarks {
         timelineBookmarks = savedBookmarks.filter { $0.isFinite && $0 >= 0 }.sorted()
       }
@@ -3624,6 +3635,7 @@ final class VideoEditorState: ObservableObject {
   func duplicateClip(id: UUID) {
     guard !isGIF, let idx = clips.firstIndex(where: { $0.id == id }) else { return }
     let oldClips = clips
+    let oldPlacements = placements
     let original = clips[idx]
     let copy = TimelineClip(
       id: UUID(),
@@ -3633,7 +3645,8 @@ final class VideoEditorState: ObservableObject {
       sourceEnd: original.sourceEnd,
       slotStart: original.sourceStart,
       slotEnd: original.sourceEnd,
-      leadingGap: 0
+      leadingGap: 0,
+      isAudioDetached: original.isAudioDetached
     )
     var updated = clips
     // Compact trailing unused slot on the original so the copy lands flush after its visible edge.
@@ -3652,9 +3665,12 @@ final class VideoEditorState: ObservableObject {
       )
     }
     updated.insert(copy, at: idx + 1)
+    beginUndoGroup()
+    defer { endUndoGroup() }
     clips = updated
     selectedClipId = copy.id
     recordAction(.replaceClips(old: oldClips, new: updated))
+    moveRecordingAudio(from: oldPlacements, copies: [copy.id: original.id])
     syncPlayerAudioWithExportSettings()
     updateClipActionAvailability()
     updateHasUnsavedChanges()
@@ -3796,6 +3812,9 @@ final class VideoEditorState: ObservableObject {
     let target = max(0, min(toIndex, clips.count - 1))
     guard target != from else { return }
 
+    let oldPlacements = placements
+    beginUndoGroup()
+    defer { endUndoGroup() }
     if hasVideoGaps {
       let oldClips = clips
       var updated = clips
@@ -3809,6 +3828,7 @@ final class VideoEditorState: ObservableObject {
       clips.insert(clip, at: target)
       recordAction(.moveClip(id: id, fromIndex: from, toIndex: target))
     }
+    moveRecordingAudio(from: oldPlacements)
     syncPlayerAudioWithExportSettings()
     updateClipActionAvailability()
   }
@@ -4040,8 +4060,12 @@ final class VideoEditorState: ObservableObject {
       clipAssets[url] = loaded
       let clip = TimelineClip(source: .file(url: url), sourceDuration: seconds)
       let target = max(0, min(index ?? insertionIndexAtPlayhead, clips.count))
+      let oldPlacements = placements
+      beginUndoGroup()
+      defer { endUndoGroup() }
       clips.insert(clip, at: target)
       recordAction(.addClip(clip: clip, index: target))
+      moveRecordingAudio(from: oldPlacements)
       selectedClipId = clip.id
 
       DiagnosticLogger.shared.log(.info, .editor, "Inserted clip", context: [
@@ -4049,6 +4073,7 @@ final class VideoEditorState: ObservableObject {
         "index": "\(target)",
         "duration": String(format: "%.1fs", seconds),
       ])
+      syncPlayerAudioWithExportSettings()
       updateClipActionAvailability()
       return clip.id
     } catch {
@@ -5422,6 +5447,7 @@ final class VideoEditorState: ObservableObject {
     stopReverseShuttleTimer()
     stopAudioTailPlayback()
     addedAudioPlayer.stopAll()
+    recordingAudioTracks.discard()
     clickSoundPlayer.shutdown()
     cameraPreview?.stop()
     cancelCaptionGeneration()

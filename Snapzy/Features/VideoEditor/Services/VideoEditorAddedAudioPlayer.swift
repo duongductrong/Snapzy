@@ -73,6 +73,9 @@ final class VideoEditorAddedAudioPlayer {
   private var playerURLs: [UUID: URL] = [:]
   private var boostEngine: AVAudioEngine?
   private var boostEngineHasRun = false
+  /// Hardware format of an engine `pause()` put to sleep, nil while it runs. Such an engine
+  /// resumes with its chains intact; one that stopped on its own (device change) is rebuilt.
+  private var pausedBoostEngineFormat: AVAudioFormat?
   private var boostEngineIsOfflineForTesting = false
   private var boostedChains: [UUID: BoostedClipChain] = [:]
   private var syncTimer: Timer?
@@ -146,7 +149,8 @@ final class VideoEditorAddedAudioPlayer {
       // Pre-prepare `AVAudioEngine` + `AVAudioFile` here during configuration rather than
       // lazily inside the 30 Hz sync timer when `clip.volume > 1.0`.
       if prefersBoostedEngine {
-        _ = prepareBoostedChainIfNeeded(id: clip.id, url: url)
+        // A running engine keeps the Mac awake, so it only starts once playback does.
+        _ = prepareBoostedChainIfNeeded(id: clip.id, url: url, startEngine: isPlaying)
       }
     }
 
@@ -174,6 +178,10 @@ final class VideoEditorAddedAudioPlayer {
     for chain in boostedChains.values where chain.isScheduledPlaying {
       chain.node.stop()
       chain.isScheduledPlaying = false
+    }
+    if let boostEngine, boostEngine.isRunning {
+      boostEngine.pause()
+      pausedBoostEngineFormat = boostEngine.outputNode.outputFormat(forBus: 0)
     }
   }
 
@@ -299,11 +307,18 @@ final class VideoEditorAddedAudioPlayer {
 
   // MARK: - Boosted `AVAudioEngine` Path (`clip.volume > 100%`)
 
-  private func ensureBoostEngineRunning(preferredFormat: AVAudioFormat? = nil) -> AVAudioEngine? {
+  private func ensureBoostEngine(start: Bool, preferredFormat: AVAudioFormat? = nil) -> AVAudioEngine? {
     if let boostEngine, boostEngine.isRunning {
       return boostEngine
     }
-    if boostEngineHasRun {
+    if boostEngineHasRun, let boostEngine {
+      if let pausedBoostEngineFormat, pausedBoostEngineFormat == boostEngine.outputNode.outputFormat(forBus: 0) {
+        guard start else { return boostEngine }
+        if (try? boostEngine.start()) != nil {
+          self.pausedBoostEngineFormat = nil
+          return boostEngine
+        }
+      }
       shutdownBoostEngine()
     }
     let engine = boostEngine ?? AVAudioEngine()
@@ -321,6 +336,7 @@ final class VideoEditorAddedAudioPlayer {
           boostEngineIsOfflineForTesting = true
         }
         boostEngine = engine
+        guard start else { return engine }
         try engine.start()
         boostEngineHasRun = true
         return engine
@@ -333,6 +349,7 @@ final class VideoEditorAddedAudioPlayer {
     if boostEngine == nil {
       boostEngine = engine
     }
+    guard start else { return engine }
     do {
       try engine.start()
       boostEngineHasRun = true
@@ -343,14 +360,18 @@ final class VideoEditorAddedAudioPlayer {
     }
   }
 
-  private func prepareBoostedChainIfNeeded(id: UUID, url: URL) -> BoostedClipChain? {
+  private func prepareBoostedChainIfNeeded(id: UUID, url: URL, startEngine: Bool = true) -> BoostedClipChain? {
     if let existing = boostedChains[id], existing.url == url, let boostEngine, boostEngine.isRunning {
+      return existing
+    }
+    if let existing = boostedChains[id], existing.url == url,
+       ensureBoostEngine(start: startEngine) != nil, boostedChains[id] === existing {
       return existing
     }
     guard let file = try? AVAudioFile(forReading: url),
           file.length > 0,
           file.processingFormat.sampleRate > 0,
-          let engine = ensureBoostEngineRunning(preferredFormat: file.processingFormat)
+          let engine = ensureBoostEngine(start: startEngine, preferredFormat: file.processingFormat)
     else {
       return nil
     }
@@ -364,7 +385,9 @@ final class VideoEditorAddedAudioPlayer {
     engine.attach(timePitch)
     engine.connect(node, to: timePitch, format: file.processingFormat)
     engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
-    engine.prepare()
+    if !engine.isRunning {
+      engine.prepare()
+    }
     let chain = BoostedClipChain(url: url, file: file, node: node, timePitch: timePitch)
     boostedChains[id] = chain
     return chain
@@ -429,6 +452,7 @@ final class VideoEditorAddedAudioPlayer {
     boostEngine?.stop()
     boostEngine = nil
     boostEngineHasRun = false
+    pausedBoostEngineFormat = nil
     boostEngineIsOfflineForTesting = false
   }
 
@@ -470,6 +494,14 @@ final class VideoEditorAddedAudioPlayer {
       engineScheduleCount: boostedChains[clipId]?.scheduleCount ?? 0,
       isAudioPlayerPlaying: audioPlayerPlaying
     )
+  }
+
+  var playerVolumesForTesting: [Float] {
+    players.values.map(\.volume).sorted()
+  }
+
+  var isBoostEngineRunningForTesting: Bool {
+    boostEngine?.isRunning ?? false
   }
 
   func hasPreparedBoostedChainForTesting(clipId: UUID) -> Bool {

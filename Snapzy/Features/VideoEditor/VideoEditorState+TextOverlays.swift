@@ -300,22 +300,13 @@ extension VideoEditorState {
     guard !idsToRemove.isEmpty else { return false }
     let before = audioClips
     let beforeSel = selectedAudioClipId
-    let removedPrimary = audioClips.contains { idsToRemove.contains($0.id) && $0.isPrimary }
     let remaining = audioClips.filter { !idsToRemove.contains($0.id) }
     guard remaining != before else { return false }
-
-    beginUndoGroup()
-    defer { endUndoGroup() }
 
     audioClips = remaining
     selectedAudioClipId = nil
     selectedAudioClipIds = []
     recordAudioClipsUndo(previousClips: before, previousSelected: beforeSel)
-    if removedPrimary, !audioClips.contains(where: \.isPrimary) {
-      var settings = exportSettings
-      settings.audioMode = .mute
-      updateExportSettingsRecordingUndo(settings)
-    }
     syncPlayerAudioWithExportSettings()
     updateClipActionAvailability()
     updateHasUnsavedChanges()

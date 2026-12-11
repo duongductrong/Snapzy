@@ -42,6 +42,9 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
   var fadeOut: TimeInterval
   /// Zero-based audio track lane index (`0 = A1`, `1 = A2`, ...).
   var trackIndex: Int
+  /// Which of the recording's audio tracks a `.primary` clip plays (index into the editor's
+  /// `audioTrackRoles`). `nil` plays all of them together.
+  var sourceTrack: Int?
 
   init(
     id: UUID = UUID(),
@@ -55,7 +58,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
     isMuted: Bool = false,
     fadeIn: TimeInterval = 0,
     fadeOut: TimeInterval = 0,
-    trackIndex: Int = 0
+    trackIndex: Int = 0,
+    sourceTrack: Int? = nil
   ) {
     self.id = id
     self.source = source
@@ -77,6 +81,7 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
     self.fadeIn = ExportSettings.clampedAudioFade(fadeIn)
     self.fadeOut = ExportSettings.clampedAudioFade(fadeOut)
     self.trackIndex = max(0, min(trackIndex, Self.maxTrackCount - 1))
+    self.sourceTrack = sourceTrack.map { max(0, min($0, Self.maxTrackCount - 1)) }
   }
 
   init(from decoder: Decoder) throws {
@@ -93,6 +98,7 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
     let rawFadeIn = (try? c.decode(TimeInterval.self, forKey: .fadeIn)) ?? 0
     let rawFadeOut = (try? c.decode(TimeInterval.self, forKey: .fadeOut)) ?? 0
     let rawTrack = (try? c.decodeIfPresent(Int.self, forKey: .trackIndex)) ?? 0
+    let rawSourceTrack = try? c.decodeIfPresent(Int.self, forKey: .sourceTrack)
     self.init(
       id: decodedId,
       source: decodedSource,
@@ -105,7 +111,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
       isMuted: rawMuted,
       fadeIn: rawFadeIn,
       fadeOut: rawFadeOut,
-      trackIndex: rawTrack
+      trackIndex: rawTrack,
+      sourceTrack: rawSourceTrack
     )
   }
 
@@ -185,7 +192,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
       isMuted: isMuted,
       fadeIn: min(fadeIn, offset),
       fadeOut: 0,
-      trackIndex: trackIndex
+      trackIndex: trackIndex,
+      sourceTrack: sourceTrack
     )
     let right = AudioTimelineClip(
       id: UUID(),
@@ -199,7 +207,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
       isMuted: isMuted,
       fadeIn: 0,
       fadeOut: min(fadeOut, duration - offset),
-      trackIndex: trackIndex
+      trackIndex: trackIndex,
+      sourceTrack: sourceTrack
     )
     return (left, right)
   }
@@ -258,7 +267,8 @@ nonisolated enum AudioTimelineLaneLayout {
     duration: TimeInterval,
     excludingClipId: UUID? = nil,
     in existing: [AudioTimelineClip],
-    preferredTrack: Int? = nil
+    preferredTrack: Int? = nil,
+    avoidingTracks: Set<Int> = []
   ) -> (timelineStart: TimeInterval, trackIndex: Int) {
     let safeDuration = max(AudioTimelineClip.minDuration, duration)
     var candidateStart = max(0, requestedStart)
@@ -272,7 +282,7 @@ nonisolated enum AudioTimelineLaneLayout {
           return (candidateStart, clamped)
         }
       }
-      for lane in 0 ..< AudioTimelineClip.maxTrackCount {
+      for lane in 0 ..< AudioTimelineClip.maxTrackCount where !avoidingTracks.contains(lane) {
         if isLaneFree(lane, timelineStart: candidateStart, timelineEnd: candidateEnd, in: others) {
           return (candidateStart, lane)
         }

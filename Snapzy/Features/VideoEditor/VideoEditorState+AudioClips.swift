@@ -43,6 +43,90 @@ extension VideoEditorState {
     }
   }
 
+  // MARK: - Recording lanes
+
+  /// True when the recording kept its sources apart (system audio + microphone), so each
+  /// gets its own lane.
+  var hasSeparateRecordingAudio: Bool {
+    audioTrackRoles.count > 1
+  }
+
+  /// The recording source a lane holds, if any.
+  func recordingRole(forAudioLane lane: Int) -> VideoEditorAudioTrackRole? {
+    let track = audioClips.first { $0.isPrimary && $0.sourceTrack != nil && $0.trackIndex == lane }?.sourceTrack
+    guard let track, audioTrackRoles.indices.contains(track) else { return nil }
+    return audioTrackRoles[track]
+  }
+
+  private var recordingAudioLanes: Set<Int> {
+    Set(audioClips.filter { $0.isPrimary && $0.sourceTrack != nil }.map(\.trackIndex))
+  }
+
+  /// `Sys` / `Mic` for the recording's own lanes, `A1`, `A2`, ... for the rest.
+  func audioLaneLabel(_ lane: Int) -> String {
+    if let role = recordingRole(forAudioLane: lane) {
+      return role.compactLabel
+    }
+    let recordingLanesAbove = recordingAudioLanes.filter { $0 < lane }.count
+    return L10n.VideoEditor.additionalAudioTrackShort(lane + 1 - recordingLanesAbove)
+  }
+
+  /// Set the volume of one recording source: the same value the export settings show.
+  func setRecordingVolume(_ volume: Float, for role: VideoEditorAudioTrackRole) {
+    var settings = exportSettings
+    if settings.audioMode != .custom {
+      // Start from what is heard now, then change the one source.
+      for role in audioTrackRoles {
+        settings.setAudioVolume(settings.effectiveVolume(for: role), for: role)
+      }
+      settings.audioMode = .custom
+    }
+    settings.setAudioVolume(volume, for: role)
+    guard settings != exportSettings else { return }
+    updateExportSettings(settings)
+    updateHasUnsavedChanges()
+  }
+
+  /// Turn a volume drag into one undo step.
+  func commitRecordingVolume(from previous: ExportSettings) {
+    guard previous != exportSettings else { return }
+    recordAction(.updateExportSettings(old: previous, new: exportSettings))
+    updateHasUnsavedChanges()
+  }
+
+  /// Sessions saved before recording sources had their own lanes hold one clip for all of them.
+  func separateCombinedRecordingAudio() {
+    guard hasSeparateRecordingAudio else { return }
+    var combined = audioClips
+    if !usesIndependentAudioPlayback {
+      // The export settings already carry an untouched recording's fades.
+      for index in combined.indices where combined[index].isPrimary {
+        combined[index].fadeIn = 0
+        combined[index].fadeOut = 0
+      }
+    }
+    let known = Set(combined.map(\.id))
+    var separated = VideoEditorAudioTimelineRemapper.separated(combined, trackCount: audioTrackRoles.count)
+    guard separated.count != audioClips.count else { return }
+    for index in separated.indices where !known.contains(separated[index].id) {
+      // A muted lane muted every source; the new clips leave that lane.
+      let original = combined.first {
+        $0.isPrimary && $0.sourceTrack == nil
+          && $0.timelineStart == separated[index].timelineStart && $0.sourceStart == separated[index].sourceStart
+      }
+      if let original, mutedAudioLanes.contains(original.trackIndex) {
+        separated[index].isMuted = true
+      }
+    }
+    audioClips = separated
+  }
+
+  /// True when a clip's fades are the export settings' fades: an untouched recording that
+  /// has no separate sources.
+  func usesSharedRecordingFade(_ clip: AudioTimelineClip) -> Bool {
+    clip.isPrimary && clip.sourceTrack == nil && !usesIndependentAudioPlayback
+  }
+
   func toggleAudioLaneMute(_ lane: Int) {
     guard lane >= 0, lane < AudioTimelineClip.maxTrackCount else { return }
     let before = mutedAudioLanes
@@ -58,7 +142,7 @@ extension VideoEditorState {
 
   func isAudioClipEffectivelyMuted(_ clip: AudioTimelineClip) -> Bool {
     isMuted
-      || (clip.isPrimary && exportSettings.audioMode == .mute)
+      || exportSettings.audioMode == .mute
       || clip.isMuted
       || mutedAudioLanes.contains(clip.trackIndex)
   }
@@ -68,7 +152,13 @@ extension VideoEditorState {
   func seedPrimaryAudioClipIfNeeded(duration primaryDuration: TimeInterval) {
     guard !isGIF, primaryDuration > 0 else { return }
     let primaryURL = Self.editorAssetURL(for: sourceURL, metadata: recordingMetadata)
-    audioWaveformCache.ensureLoaded(for: primaryURL)
+    if hasSeparateRecordingAudio {
+      for track in audioTrackRoles.indices {
+        audioWaveformCache.ensureLoaded(for: primaryURL, track: track)
+      }
+    } else {
+      audioWaveformCache.ensureLoaded(for: primaryURL)
+    }
 
     guard audioClips.isEmpty, !audioTrackRoles.isEmpty else { return }
     let primaryClip = AudioTimelineClip(
@@ -79,12 +169,12 @@ extension VideoEditorState {
       sourceStart: 0,
       sourceEnd: primaryDuration,
       volume: exportSettings.audioVolume,
-      isMuted: exportSettings.audioMode == .mute,
       fadeIn: exportSettings.clampedAudioFadeIn,
       fadeOut: exportSettings.clampedAudioFadeOut,
       trackIndex: 0
     )
     audioClips = [primaryClip]
+    separateCombinedRecordingAudio()
     syncAddedAudioPlayer()
   }
 
@@ -125,7 +215,8 @@ extension VideoEditorState {
       requestedStart: clampedStart,
       duration: seconds,
       in: audioClips,
-      preferredTrack: preferredTrack
+      preferredTrack: preferredTrack,
+      avoidingTracks: recordingAudioLanes
     )
 
     let clip = AudioTimelineClip(
@@ -194,25 +285,17 @@ extension VideoEditorState {
     let liveClip = clips[liveIdx]
     let timelineStart = livePlacement.activeStart
     let timelineEnd = livePlacement.activeEnd
-    let resolvedLane = AudioTimelineLaneLayout.resolvedTrackIndex(
-      timelineStart: timelineStart,
-      timelineEnd: timelineEnd,
-      in: audioClips
-    )
-
-    let detached = AudioTimelineClip(
-      source: audioSource,
-      name: audioName,
-      timelineStart: timelineStart,
-      sourceDuration: liveClip.sourceDuration,
-      sourceStart: liveClip.sourceStart,
-      sourceEnd: liveClip.sourceEnd,
-      volume: 1.0,
-      isMuted: false,
-      fadeIn: 0,
-      fadeOut: 0,
-      trackIndex: resolvedLane
-    )
+    // Sources the user already removed under this clip stay removed.
+    var sourceTracks: [Int?] = [nil]
+    if audioSource == .primary, hasSeparateRecordingAudio {
+      let remaining = audioTrackRoles.indices.filter { track in
+        audioClips.contains {
+          $0.isPrimary && ($0.sourceTrack ?? track) == track
+            && $0.timelineStart < timelineEnd - 0.02 && $0.timelineEnd > timelineStart + 0.02
+        }
+      }
+      sourceTracks = remaining.isEmpty ? audioTrackRoles.indices.map { $0 } : remaining
+    }
 
     let beforeAudio = audioClips
     var updatedVideoClips = clips
@@ -223,94 +306,123 @@ extension VideoEditorState {
 
     applyClipsReplacing(updatedVideoClips, recordUndo: true)
 
-    // For a primary clip, avoid duplicating an identical auto-seeded primary audio clip
-    // covering the exact same span; instead ensure the detached span exists cleanly.
-    let alreadyCoveredByPrimary = audioSource == .primary && audioClips.contains { existing in
-      existing.isPrimary
-        && abs(existing.timelineStart - timelineStart) < 0.05
-        && abs(existing.sourceStart - liveClip.sourceStart) < 0.05
-        && abs(existing.sourceEnd - liveClip.sourceEnd) < 0.05
-    }
+    var results: [AudioTimelineClip] = []
+    for sourceTrack in sourceTracks {
+      // For a primary clip, avoid duplicating an identical auto-seeded primary audio clip
+      // covering the exact same span; instead ensure the detached span exists cleanly.
+      if audioSource == .primary,
+         let existing = audioClips.first(where: {
+           $0.isPrimary
+             && $0.sourceTrack == sourceTrack
+             && abs($0.timelineStart - timelineStart) < 0.05
+             && abs($0.sourceStart - liveClip.sourceStart) < 0.05
+             && abs($0.sourceEnd - liveClip.sourceEnd) < 0.05
+         }) {
+        results.append(existing)
+        continue
+      }
 
-    let resultClip: AudioTimelineClip
-    if alreadyCoveredByPrimary,
-       let existing = audioClips.first(where: {
-         $0.isPrimary
-           && abs($0.timelineStart - timelineStart) < 0.05
-           && abs($0.sourceStart - liveClip.sourceStart) < 0.05
-           && abs($0.sourceEnd - liveClip.sourceEnd) < 0.05
-       }) {
-      resultClip = existing
-      selectedAudioClipId = existing.id
-      selectClip(id: nil)
-    } else {
+      var lane = AudioTimelineLaneLayout.resolvedTrackIndex(
+        timelineStart: timelineStart,
+        timelineEnd: timelineEnd,
+        in: beforeAudio
+      )
       // If detaching a split `.primary` clip while a broader auto-seeded `.primary` audio clip
       // already spans this range, carve out the overlapping span so primary audio is never
       // mixed twice in preview or export.
       if audioSource == .primary {
-        let detachStart = detached.timelineStart
-        let detachEnd = detached.timelineEnd
-        var carved: [AudioTimelineClip] = []
-        for existing in audioClips {
-          guard existing.isPrimary,
-                existing.timelineStart < detachEnd - 0.02,
-                existing.timelineEnd > detachStart + 0.02
-          else {
-            carved.append(existing)
-            continue
-          }
-          // Left remainder before detached span
-          if existing.timelineStart < detachStart - AudioTimelineClip.minDuration {
-            let leftDur = detachStart - existing.timelineStart
-            carved.append(AudioTimelineClip(
-              id: UUID(),
-              source: existing.source,
-              name: existing.name,
-              timelineStart: existing.timelineStart,
-              sourceDuration: existing.sourceDuration,
-              sourceStart: existing.sourceStart,
-              sourceEnd: min(existing.sourceEnd, existing.sourceStart + leftDur),
-              volume: existing.volume,
-              isMuted: existing.isMuted,
-              fadeIn: min(existing.fadeIn, leftDur * 0.5),
-              fadeOut: 0,
-              trackIndex: existing.trackIndex
-            ))
-          }
-          // Right remainder after detached span
-          if existing.timelineEnd > detachEnd + AudioTimelineClip.minDuration {
-            let rightOffset = detachEnd - existing.timelineStart
-            let rightDur = existing.timelineEnd - detachEnd
-            carved.append(AudioTimelineClip(
-              id: UUID(),
-              source: existing.source,
-              name: existing.name,
-              timelineStart: detachEnd,
-              sourceDuration: existing.sourceDuration,
-              sourceStart: min(existing.sourceEnd, existing.sourceStart + rightOffset),
-              sourceEnd: existing.sourceEnd,
-              volume: existing.volume,
-              isMuted: existing.isMuted,
-              fadeIn: 0,
-              fadeOut: min(existing.fadeOut, rightDur * 0.5),
-              trackIndex: existing.trackIndex
-            ))
-          }
+        carvePrimaryAudio(from: timelineStart, to: timelineEnd, sourceTrack: sourceTrack)
+        if sourceTrack != nil {
+          lane = AudioTimelineLaneLayout.resolvedTrackIndex(
+            timelineStart: timelineStart,
+            timelineEnd: timelineEnd,
+            in: audioClips,
+            preferredTrack: beforeAudio.first { $0.isPrimary && $0.sourceTrack == sourceTrack }?.trackIndex
+          )
         }
-        audioClips = carved
       }
+      let detached = AudioTimelineClip(
+        source: audioSource,
+        name: audioName,
+        timelineStart: timelineStart,
+        sourceDuration: liveClip.sourceDuration,
+        sourceStart: liveClip.sourceStart,
+        sourceEnd: liveClip.sourceEnd,
+        volume: 1.0,
+        isMuted: false,
+        fadeIn: 0,
+        fadeOut: 0,
+        trackIndex: lane,
+        sourceTrack: sourceTrack
+      )
       audioClips.append(detached)
-      recordAudioClipsUndo(previousClips: beforeAudio, previousSelected: selectedAudioClipId)
-      selectedAudioClipId = detached.id
-      selectClip(id: nil)
-      resultClip = detached
+      results.append(detached)
     }
+    recordAudioClipsUndo(previousClips: beforeAudio, previousSelected: selectedAudioClipId)
+    let resultClip = results[0]
+    selectedAudioClipId = resultClip.id
+    selectClip(id: nil)
 
     audioWaveformCache.ensureLoaded(for: waveformURL)
     syncPlayerAudioWithExportSettings()
     updateClipActionAvailability()
     updateHasUnsavedChanges()
     return resultClip
+  }
+
+  /// Cut the recording's own audio (one source of it, or all) out of a timeline span.
+  private func carvePrimaryAudio(from detachStart: TimeInterval, to detachEnd: TimeInterval, sourceTrack: Int?) {
+    var carved: [AudioTimelineClip] = []
+    for existing in audioClips {
+      guard existing.isPrimary,
+            sourceTrack == nil || existing.sourceTrack == nil || existing.sourceTrack == sourceTrack,
+            existing.timelineStart < detachEnd - 0.02,
+            existing.timelineEnd > detachStart + 0.02
+      else {
+        carved.append(existing)
+        continue
+      }
+      // Left remainder before detached span
+      if existing.timelineStart < detachStart - AudioTimelineClip.minDuration {
+        let leftDur = detachStart - existing.timelineStart
+        carved.append(AudioTimelineClip(
+          id: UUID(),
+          source: existing.source,
+          name: existing.name,
+          timelineStart: existing.timelineStart,
+          sourceDuration: existing.sourceDuration,
+          sourceStart: existing.sourceStart,
+          sourceEnd: min(existing.sourceEnd, existing.sourceStart + leftDur),
+          volume: existing.volume,
+          isMuted: existing.isMuted,
+          fadeIn: min(existing.fadeIn, leftDur * 0.5),
+          fadeOut: 0,
+          trackIndex: existing.trackIndex,
+          sourceTrack: existing.sourceTrack
+        ))
+      }
+      // Right remainder after detached span
+      if existing.timelineEnd > detachEnd + AudioTimelineClip.minDuration {
+        let rightOffset = detachEnd - existing.timelineStart
+        let rightDur = existing.timelineEnd - detachEnd
+        carved.append(AudioTimelineClip(
+          id: UUID(),
+          source: existing.source,
+          name: existing.name,
+          timelineStart: detachEnd,
+          sourceDuration: existing.sourceDuration,
+          sourceStart: min(existing.sourceEnd, existing.sourceStart + rightOffset),
+          sourceEnd: existing.sourceEnd,
+          volume: existing.volume,
+          isMuted: existing.isMuted,
+          fadeIn: 0,
+          fadeOut: min(existing.fadeOut, rightDur * 0.5),
+          trackIndex: existing.trackIndex,
+          sourceTrack: existing.sourceTrack
+        ))
+      }
+    }
+    audioClips = carved
   }
 
   /// True when a video clip can still have its embedded audio detached.
@@ -346,6 +458,19 @@ extension VideoEditorState {
   func recordAudioClipsUndo(previousClips: [AudioTimelineClip], previousSelected _: UUID?) {
     guard previousClips != audioClips else { return }
     recordAction(.replaceAudioClips(old: previousClips, new: audioClips))
+  }
+
+  /// Carry the recording's audio along after clips moved, as part of the caller's undo step.
+  func moveRecordingAudio(from oldPlacements: [TimelineSequence.Placement], copies: [UUID: UUID] = [:]) {
+    let before = audioClips
+    let moved = VideoEditorAudioTimelineRemapper.remap(before, from: oldPlacements, to: placements, copies: copies)
+    guard moved != before else { return }
+    audioClips = moved
+    if let selected = selectedAudioClipId, !moved.contains(where: { $0.id == selected }) {
+      selectedAudioClipId = nil
+    }
+    selectedAudioClipIds.formIntersection(moved.map(\.id))
+    recordAudioClipsUndo(previousClips: before, previousSelected: selectedAudioClipId)
   }
 
   func moveAudioClip(id: UUID, to newStart: TimeInterval, trackIndex: Int? = nil) {
@@ -425,7 +550,7 @@ extension VideoEditorState {
     if let fadeOut {
       audioClips[idx].fadeOut = ExportSettings.clampedAudioFade(fadeOut)
     }
-    if audioClips[idx].isPrimary, !usesIndependentAudioPlayback {
+    if usesSharedRecordingFade(audioClips[idx]) {
       var settings = exportSettings
       if let fadeIn {
         settings.setAudioFadeIn(fadeIn)
@@ -470,21 +595,19 @@ extension VideoEditorState {
     beginUndoGroup()
     defer { endUndoGroup() }
 
-    audioClips[idx].isMuted.toggle()
-    recordAudioClipsUndo(previousClips: before, previousSelected: selectedAudioClipId)
-
-    if audioClips[idx].isPrimary, audioClips.filter(\.isPrimary).allSatisfy(\.isMuted) {
-      var settings = exportSettings
-      settings.audioMode = .mute
-      updateExportSettingsRecordingUndo(settings)
-    } else if audioClips[idx].isPrimary, exportSettings.audioMode == .mute {
+    if exportSettings.audioMode == .mute {
+      // Every clip already sounds muted, so toggling one means "let me hear it again".
+      audioClips[idx].isMuted = false
       var settings = exportSettings
       settings.audioMode = .keep
+      settings.resetMutedAudioVolumesToDefault()
       updateExportSettingsRecordingUndo(settings)
     } else {
-      syncAddedAudioPlayer()
-      updateHasUnsavedChanges()
+      audioClips[idx].isMuted.toggle()
     }
+    recordAudioClipsUndo(previousClips: before, previousSelected: selectedAudioClipId)
+    syncPlayerAudioWithExportSettings()
+    updateHasUnsavedChanges()
   }
 
   @discardableResult
@@ -528,21 +651,11 @@ extension VideoEditorState {
     guard let idx = audioClips.firstIndex(where: { $0.id == id }) else { return }
     let before = audioClips
     let beforeSel = selectedAudioClipId
-    beginUndoGroup()
-    defer { endUndoGroup() }
-
-    let removed = audioClips.remove(at: idx)
+    audioClips.remove(at: idx)
     if selectedAudioClipId == id {
       selectedAudioClipId = nil
     }
     recordAudioClipsUndo(previousClips: before, previousSelected: beforeSel)
-    // If the user deleted the last primary audio clip, mute the underlying recording track
-    // inside the same Undo group so one Cmd+Z restores both the clip and active audio mode.
-    if removed.isPrimary, !audioClips.contains(where: \.isPrimary) {
-      var settings = exportSettings
-      settings.audioMode = .mute
-      updateExportSettingsRecordingUndo(settings)
-    }
     syncPlayerAudioWithExportSettings()
     updateClipActionAvailability()
     updateHasUnsavedChanges()
@@ -567,22 +680,31 @@ extension VideoEditorState {
       return true
     }
     let primaryAudio = audioClips.filter(\.isPrimary)
-    if primaryAudio.count != 1 {
+    let isOneCombinedClip = primaryAudio.count == 1 && primaryAudio[0].sourceTrack == nil
+    let isOneClipPerSource = hasSeparateRecordingAudio
+      && primaryAudio.count == audioTrackRoles.count
+      && Set(primaryAudio.map(\.sourceTrack)) == Set(audioTrackRoles.indices.map { $0 })
+    guard isOneCombinedClip || isOneClipPerSource else {
       return !audioTrackRoles.isEmpty
     }
     if hasVideoGaps {
       return true
     }
-    guard let onlyPrimary = primaryAudio.first,
-          clips.count == 1,
+    guard clips.count == 1,
           let videoClip = clips.first,
           let videoPlacement = placements.first
     else {
       return true
     }
-    return abs(onlyPrimary.timelineStart - videoPlacement.activeStart) > 0.02
-      || abs(onlyPrimary.sourceStart - videoClip.sourceStart) > 0.02
-      || abs(onlyPrimary.sourceEnd - videoClip.sourceEnd) > 0.02
+    return primaryAudio.contains { clip in
+      clip.isMuted
+        || abs(clip.volume - 1) >= 0.001
+        || abs(clip.timelineStart - videoPlacement.activeStart) > 0.02
+        || abs(clip.sourceStart - videoClip.sourceStart) > 0.02
+        || abs(clip.sourceEnd - videoClip.sourceEnd) > 0.02
+        // Export settings fades reach every source, so one source's fade needs its own mix.
+        || (clip.sourceTrack != nil && max(clip.fadeIn, clip.fadeOut) > 0.001)
+    }
   }
 
   /// Effective preview playback rate for companion `addedAudioPlayer` (`segmentRate * shuttle`).
@@ -600,20 +722,18 @@ extension VideoEditorState {
   /// (and `.primary` clips whenever primary audio is edited independently or runs past video).
   func syncAddedAudioPlayer() {
     let includePrimary = usesIndependentAudioPlayback || isPlayheadInVideoGap
-    let configuredClips: [AudioTimelineClip] = exportSettings.audioMode == .mute
-      ? audioClips.map { clip in
-        guard clip.isPrimary else { return clip }
-        var mutedCopy = clip
-        mutedCopy.isMuted = true
-        return mutedCopy
+    if includePrimary, !audioTrackRoles.isEmpty {
+      recordingAudioTracks.prepare(asset: asset) { [weak self] in
+        self?.syncAddedAudioPlayer()
       }
-      : audioClips
+    }
+    let resolvedClips = audioClips.flatMap(previewClips(for:))
+    let urls = Dictionary(resolvedClips.map { ($0.clip.id, $0.url) }, uniquingKeysWith: { first, _ in first })
     addedAudioPlayer.configure(
-      clips: configuredClips,
+      clips: resolvedClips.map(\.clip),
       includePrimary: includePrimary,
       urlProvider: { [weak self] clip in
-        guard let self else { return clip.fileURL ?? URL(fileURLWithPath: "/") }
-        return waveformSourceURL(for: clip)
+        urls[clip.id] ?? self?.waveformSourceURL(for: clip) ?? URL(fileURLWithPath: "/")
       },
       isMasterMuted: isMuted,
       mutedLanes: mutedAudioLanes,
@@ -627,6 +747,46 @@ extension VideoEditorState {
       }
     )
     player.isMuted = shouldMutePreviewPlayer
+  }
+
+  /// What the companion player plays for one audio clip: the recording's audio becomes one
+  /// clip per track, carrying that track's export volume.
+  private func previewClips(for clip: AudioTimelineClip) -> [(clip: AudioTimelineClip, url: URL)] {
+    var clip = clip
+    if exportSettings.audioMode == .mute {
+      clip.isMuted = true
+    }
+    let sourceURL = waveformSourceURL(for: clip)
+    guard clip.isPrimary else { return [(clip, sourceURL)] }
+
+    let tracks = recordingAudioTracks.tracks
+    guard !tracks.isEmpty, tracks.count == audioTrackRoles.count else {
+      // The recording itself only plays its first track.
+      guard (clip.sourceTrack ?? 0) == 0 else { return [] }
+      clip.volume *= audioTrackRoles.first.map(exportSettings.effectiveVolume(for:)) ?? 1
+      return [(clip, sourceURL)]
+    }
+    return tracks.enumerated().compactMap { index, track in
+      guard clip.sourceTrack == nil || clip.sourceTrack == index else { return nil }
+      // A track that starts late shifts its own file earlier by the same amount.
+      let sourceStart = max(clip.sourceStart, track.startOffset)
+      var trackClip = AudioTimelineClip(
+        id: clip.sourceTrack == nil ? clip.id.offset(by: index) : clip.id,
+        source: clip.source,
+        name: clip.name,
+        timelineStart: clip.timelineStart + sourceStart - clip.sourceStart,
+        sourceDuration: clip.sourceDuration,
+        sourceStart: sourceStart - track.startOffset,
+        sourceEnd: max(sourceStart, clip.sourceEnd) - track.startOffset,
+        volume: clip.volume,
+        isMuted: clip.isMuted,
+        fadeIn: clip.fadeIn,
+        fadeOut: clip.fadeOut,
+        trackIndex: clip.trackIndex
+      )
+      trackClip.volume *= exportSettings.effectiveVolume(for: audioTrackRoles[index])
+      return (trackClip, track.url)
+    }
   }
 
   // MARK: - Close Gap (Video Timeline)
@@ -821,7 +981,8 @@ extension VideoEditorState {
         isMuted: clip.isMuted,
         fadeIn: clip.fadeIn,
         fadeOut: clip.fadeOut,
-        trackIndex: placement.trackIndex
+        trackIndex: placement.trackIndex,
+        sourceTrack: clip.sourceTrack
       )
       audioClips.append(copy)
       selectedAudioClipId = copy.id
@@ -938,5 +1099,14 @@ extension VideoEditorState {
   func stopAudioTailPlayback() {
     audioTailPlaybackTimer?.invalidate()
     audioTailPlaybackTimer = nil
+  }
+}
+
+private extension UUID {
+  /// A stable id derived from this one; `offset(by: 0)` is the id itself.
+  func offset(by index: Int) -> UUID {
+    var bytes = uuid
+    bytes.15 ^= UInt8(truncatingIfNeeded: index)
+    return UUID(uuid: bytes)
   }
 }

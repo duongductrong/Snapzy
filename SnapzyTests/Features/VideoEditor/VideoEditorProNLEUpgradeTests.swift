@@ -982,6 +982,11 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
       "Boosted clip must prepare AVAudioEngine + AVAudioFile during configure, not lazily in the 30 Hz timer"
     )
 
+    XCTAssertFalse(
+      state.addedAudioPlayer.isBoostEngineRunningForTesting,
+      "The engine keeps the Mac awake, so it must not run before playback"
+    )
+
     // 2. Fade-in below 1.0 (`t = 0.48s` -> `1.5 * 0.48 / 0.80 = 0.90 < 1.0`) -> crosses 1.0 (`t = 0.56s` -> `1.05 >
     // 1.0`)
     //    must stay on `AVAudioEngine` the entire time without switching from `AVAudioPlayer` or re-scheduling.
@@ -1024,9 +1029,18 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
     XCTAssertEqual(fadeOutBelowUnity.engineScheduleCount, scheduleBeforeFadeOutCross)
 
     // Verify recovery alert strings explicitly warn about deleting the preserved backup.
-    XCTAssertTrue(L10n.VideoEditor.discardBackupAndReplace.localizedCaseInsensitiveContains("Discard")
-      || !L10n.VideoEditor.discardBackupAndReplace.isEmpty)
+    XCTAssertFalse(L10n.VideoEditor.discardBackupAndReplace.isEmpty)
     XCTAssertFalse(L10n.VideoEditor.quarantinedSessionRecoveryMessage.isEmpty)
+
+    // 4. Pausing puts the engine to sleep without dropping the chain; playing wakes it.
+    state.addedAudioPlayer.pause()
+    XCTAssertFalse(state.addedAudioPlayer.isBoostEngineRunningForTesting)
+    state.syncAddedAudioPlayer()
+    XCTAssertFalse(state.addedAudioPlayer.isBoostEngineRunningForTesting)
+    state.addedAudioPlayer.play(at: 1.0, forceSeek: true)
+    let resumed = try XCTUnwrap(state.addedAudioPlayer.playbackDiagnosticsForTesting(clipId: clip.id))
+    XCTAssertEqual(resumed.backend, .audioEngine)
+    XCTAssertEqual(resumed.engineScheduleCount, scheduleBeforeFadeOutCross + 1)
     state.addedAudioPlayer.pause()
   }
 
