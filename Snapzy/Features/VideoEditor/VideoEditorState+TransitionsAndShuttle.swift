@@ -241,14 +241,31 @@ extension VideoEditorState {
 
     let currentSec = CMTimeGetSeconds(playbackState.currentTime)
     let speed = Double(abs(playbackState.shuttleRate))
-    let nextSec = max(0, currentSec - dt * speed)
+    var nextSec = max(0, currentSec - dt * speed)
+    var reachedStart = nextSec <= 0.001
+    // Cross trimmed-out footage to the clip before it, like forward playback does.
+    if TimelineSequence.activePlacement(at: nextSec, in: placements) == nil, !allowsGapPlayhead(at: nextSec) {
+      let playable = placements.filter { $0.activeEnd > $0.activeStart }
+      let gapEnd = placements.last { $0.gap != nil && $0.start <= nextSec + 0.0001 }?.start
+      let previousEnd = playable.last { $0.activeEnd <= nextSec + 0.0001 }?.activeEnd ?? 0
+      if let gapEnd, gapEnd > previousEnd {
+        nextSec = gapEnd - 1.0 / 60.0
+      } else if let previous = playable.last(where: { $0.activeEnd <= nextSec + 0.0001 }) {
+        nextSec = max(previous.activeStart, previous.activeEnd - 1.0 / 60.0)
+      } else if let first = playable.first {
+        nextSec = CMTimeGetSeconds(
+          normalizedTimelineTime(CMTime(seconds: first.activeStart, preferredTimescale: 600))
+        )
+        reachedStart = true
+      }
+    }
 
     let target = CMTime(seconds: nextSec, preferredTimescale: 600)
     playbackState.setCurrentTime(target)
     seekPlayerForReverseShuttle(to: nextSec)
     updateClipActionAvailability()
 
-    if nextSec <= 0.001 {
+    if reachedStart {
       shuttlePause()
     }
   }

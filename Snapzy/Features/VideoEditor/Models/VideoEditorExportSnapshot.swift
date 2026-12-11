@@ -54,10 +54,7 @@ struct VideoEditorExportSnapshot {
     clips = state.clips
     usesIndependentAudioPlayback = state.usesIndependentAudioPlayback
     primaryAudioSourceURL = VideoEditorState.editorAssetURL(for: state.sourceURL, metadata: state.recordingMetadata)
-    let mutedLanes = state.mutedAudioLanes
-    addedAudioClips = usesIndependentAudioPlayback
-      ? state.audioClips.filter { !$0.isMuted && !mutedLanes.contains($0.trackIndex) }
-      : state.audioClips.filter { !$0.isPrimary && !$0.isMuted && !mutedLanes.contains($0.trackIndex) }
+    addedAudioClips = state.exportedAudioClips
     textOverlays = state.textOverlays.filter {
       $0.isEnabled && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -73,30 +70,8 @@ struct VideoEditorExportSnapshot {
     backgroundCornerRadius = state.backgroundCornerRadius
     let laid = TimelineSequence.layout(clips)
     placements = laid
-    let preserveGaps = clips.contains { $0.leadingGap > 0.01 }
-    if preserveGaps {
-      let gapAware = laid.map { placement in
-        TimelineSequence.Placement(
-          clip: placement.clip,
-          index: placement.index,
-          start: placement.activeStart,
-          end: placement.activeEnd,
-          sourceAxisStart: placement.clip.sourceStart,
-          sourceAxisEnd: placement.clip.sourceEnd
-        )
-      }
-      let gapDuration = gapAware.last?.end ?? 0
-      playbackPlacements = gapAware
-      sequenceMap = TimelineSequenceMap(
-        timelinePlacements: laid,
-        playablePlacements: gapAware,
-        sequenceDuration: gapDuration,
-        speedSegments: speedSegments
-      )
-    } else {
-      playbackPlacements = TimelineSequence.playableLayout(clips)
-      sequenceMap = TimelineSequenceMap(clips: clips, speedSegments: speedSegments)
-    }
+    playbackPlacements = TimelineSequence.playableLayout(clips)
+    sequenceMap = TimelineSequenceMap(clips: clips, speedSegments: speedSegments)
     clipAssets = Dictionary(
       clips.map { ($0.id, state.clipAsset(for: $0)) },
       uniquingKeysWith: { first, _ in first }
@@ -116,7 +91,7 @@ struct VideoEditorExportSnapshot {
   }
 
   var hasVideoGaps: Bool {
-    clips.contains { $0.leadingGap > 0.01 }
+    clips.contains { $0.blackGap > 0 }
   }
 
   var hasTextOverlays: Bool {
@@ -140,8 +115,13 @@ struct VideoEditorExportSnapshot {
     clipAssets[clip.id] ?? asset
   }
 
-  func projectToPlaybackSequence(timelineRange: ClosedRange<TimeInterval>) -> [ClosedRange<TimeInterval>] {
-    TimelineSequence.project(timelineRange: timelineRange, from: placements, to: playbackPlacements)
+  func projectToPlaybackSequence(
+    timelineRange: ClosedRange<TimeInterval>,
+    includingGaps: Bool = false
+  ) -> [ClosedRange<TimeInterval>] {
+    TimelineSequence.project(
+      timelineRange: timelineRange, from: placements, to: playbackPlacements, includingGaps: includingGaps
+    )
   }
 
   func autoFocusPath(for segment: ZoomSegment) -> [AutoFocusCameraSample] {

@@ -655,7 +655,10 @@ struct VideoControlsView: View {
     }
 
     if state.hasUnsavedChanges {
-      statusBadge(systemName: "scissors", text: state.formattedTrimmedDuration)
+      statusBadge(
+        systemName: "scissors",
+        text: state.hasVideoGaps || state.hasAudioTail ? state.formattedOutputDuration : state.formattedTrimmedDuration
+      )
     }
 
     // Output length reflects per-segment speed scaling (timelapse).

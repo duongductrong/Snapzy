@@ -84,8 +84,10 @@ nonisolated enum VideoEditorAudioTimelineRemapper {
     guard audioClips.contains(where: \.isPrimary) else { return audioClips }
 
     let spans = movedSpans(from: old, to: new, copies: copies)
-    let remapped = audioClips.flatMap { $0.isPrimary ? move($0, along: spans) : [$0] }
+    return settlingLanes(audioClips.flatMap { $0.isPrimary ? move($0, along: spans) : [$0] })
+  }
 
+  private static func settlingLanes(_ remapped: [AudioTimelineClip]) -> [AudioTimelineClip] {
     // Audio the user placed by hand keeps its lane; only moved pieces change lanes.
     var placed = remapped.filter { !$0.isPrimary }
     return remapped.map { clip in
@@ -99,6 +101,79 @@ nonisolated enum VideoEditorAudioTimelineRemapper {
       placed.append(resolved)
       return resolved
     }
+  }
+
+  // MARK: - Linked audio
+
+  /// True while a recording audio clip still lines up with the picture of `placement`.
+  static func isInSync(_ clip: AudioTimelineClip, with placement: TimelineSequence.Placement) -> Bool {
+    clip.isPrimary && placement.clip.isPrimary && !placement.clip.isAudioDetached
+      && abs((clip.timelineStart - clip.sourceStart) - (placement.start - placement.sourceAxisStart)) <= 0.02
+  }
+
+  /// Move audio that is in sync with a clip along with that clip after it was dragged on the
+  /// timeline. Audio the user detached or moved by hand stays where it is.
+  static func following(
+    _ audioClips: [AudioTimelineClip],
+    from old: [TimelineSequence.Placement],
+    to new: [TimelineSequence.Placement]
+  ) -> [AudioTimelineClip] {
+    let moved = audioClips.flatMap { clip -> [AudioTimelineClip] in
+      var spans: [MovedSpan] = []
+      var cursor: TimeInterval = 0
+      for placement in old where isInSync(clip, with: placement) {
+        guard let target = new.first(where: { $0.clip.id == placement.clip.id }) else { continue }
+        let offset = (target.start - target.sourceAxisStart) - (placement.start - placement.sourceAxisStart)
+        if placement.start > cursor {
+          spans.append(MovedSpan(start: cursor, end: placement.start, offset: 0))
+        }
+        // A slot that shrank gave up its trimmed footage.
+        spans.append(MovedSpan(
+          start: max(placement.start, target.start - offset),
+          end: min(placement.end, target.end - offset),
+          offset: offset
+        ))
+        cursor = placement.end
+      }
+      guard !spans.isEmpty else { return [clip] }
+      spans.append(MovedSpan(start: cursor, end: .infinity, offset: 0))
+      return move(clip, along: spans)
+    }
+    return moved == audioClips ? audioClips : settlingLanes(moved)
+  }
+
+  /// Extend audio that reached the edge of its clip's slot when the clip grew past it.
+  static func extending(
+    _ audioClips: [AudioTimelineClip],
+    from old: [TimelineSequence.Placement],
+    to new: [TimelineSequence.Placement]
+  ) -> [AudioTimelineClip] {
+    var result = audioClips
+    for index in result.indices {
+      let clip = result[index]
+      for placement in old where isInSync(clip, with: placement) {
+        guard let target = new.first(where: { $0.clip.id == placement.clip.id }) else { continue }
+        var grown = clip
+        if target.sourceAxisStart < placement.sourceAxisStart - 0.001,
+           abs(clip.sourceStart - placement.sourceAxisStart) < 0.05 {
+          grown.timelineStart -= clip.sourceStart - target.sourceAxisStart
+          grown.sourceStart = target.sourceAxisStart
+        }
+        if target.sourceAxisEnd > placement.sourceAxisEnd + 0.001,
+           abs(clip.sourceEnd - placement.sourceAxisEnd) < 0.05 {
+          grown.sourceEnd = min(clip.sourceDuration, target.sourceAxisEnd)
+        }
+        guard grown != clip, grown.timelineStart >= 0, AudioTimelineLaneLayout.isLaneFree(
+          clip.trackIndex,
+          timelineStart: grown.timelineStart,
+          timelineEnd: grown.timelineEnd,
+          excludingClipId: clip.id,
+          in: result
+        ) else { continue }
+        result[index] = grown
+      }
+    }
+    return result
   }
 
   // MARK: - Spans

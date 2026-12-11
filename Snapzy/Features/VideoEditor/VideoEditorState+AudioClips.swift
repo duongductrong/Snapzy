@@ -462,8 +462,21 @@ extension VideoEditorState {
 
   /// Carry the recording's audio along after clips moved, as part of the caller's undo step.
   func moveRecordingAudio(from oldPlacements: [TimelineSequence.Placement], copies: [UUID: UUID] = [:]) {
+    updateRecordingAudio(
+      VideoEditorAudioTimelineRemapper.remap(audioClips, from: oldPlacements, to: placements, copies: copies)
+    )
+  }
+
+  /// Dragging a clip's edge past its slot brings its sound along with its picture.
+  func extendRecordingAudio(from oldClips: [TimelineClip]) {
+    updateRecordingAudio(
+      VideoEditorAudioTimelineRemapper.extending(audioClips, from: TimelineSequence.layout(oldClips), to: placements)
+    )
+  }
+
+  /// Replace the audio clips after a clip edit, as part of the caller's undo step.
+  func updateRecordingAudio(_ moved: [AudioTimelineClip]) {
     let before = audioClips
-    let moved = VideoEditorAudioTimelineRemapper.remap(before, from: oldPlacements, to: placements, copies: copies)
     guard moved != before else { return }
     audioClips = moved
     if let selected = selectedAudioClipId, !moved.contains(where: { $0.id == selected }) {
@@ -671,9 +684,25 @@ extension VideoEditorState {
     }
   }
 
+  /// The audio clips the export mixes in, over or instead of the video's embedded audio.
+  var exportedAudioClips: [AudioTimelineClip] {
+    let includesPrimary = usesIndependentAudioPlayback
+    return audioClips.filter {
+      (includesPrimary || !$0.isPrimary) && !$0.isMuted && !mutedAudioLanes.contains($0.trackIndex)
+    }
+  }
+
+  /// Where the last exported audio ends. The recording's own audio ends with the video;
+  /// only imported audio runs past it.
+  var exportedAudioEnd: TimeInterval {
+    guard exportSettings.shouldIncludeAudio, !audioClips.isEmpty else { return 0 }
+    return exportedAudioClips.filter { !$0.isPrimary }.map(\.timelineEnd).max() ?? 0
+  }
+
   /// True when the primary recording's audio has been edited independently of the video
-  /// (moved, trimmed differently from video, split, duplicated, deleted, detached, muted per-lane,
+  /// (moved, cut short of the video, split, duplicated, deleted, detached, muted per-lane,
   /// or when video clips have black-screen gaps so audio plays linearly across them).
+  /// Trimming the video is not an audio edit: its embedded audio is trimmed with it.
   var usesIndependentAudioPlayback: Bool {
     guard !isGIF else { return false }
     if hasDetachedAudioClips || !mutedAudioLanes.isEmpty {
@@ -699,9 +728,9 @@ extension VideoEditorState {
     return primaryAudio.contains { clip in
       clip.isMuted
         || abs(clip.volume - 1) >= 0.001
-        || abs(clip.timelineStart - videoPlacement.activeStart) > 0.02
-        || abs(clip.sourceStart - videoClip.sourceStart) > 0.02
-        || abs(clip.sourceEnd - videoClip.sourceEnd) > 0.02
+        || !VideoEditorAudioTimelineRemapper.isInSync(clip, with: videoPlacement)
+        || clip.sourceStart > videoClip.sourceStart + 0.02
+        || clip.sourceEnd < videoClip.sourceEnd - 0.02
         // Export settings fades reach every source, so one source's fade needs its own mix.
         || (clip.sourceTrack != nil && max(clip.fadeIn, clip.fadeOut) > 0.001)
     }

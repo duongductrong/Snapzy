@@ -514,7 +514,7 @@ final class VideoEditorTimelineSequenceTests: XCTestCase {
     XCTAssertEqual(placements[1].activeStart, 12, accuracy: eps)
     XCTAssertEqual(placements[1].activeEnd, 18, accuracy: eps)
     XCTAssertEqual(TimelineSequence.duration([first, second]), 18, accuracy: eps)
-    XCTAssertEqual(TimelineSequence.playableDuration([first, second]), 12, accuracy: eps)
+    XCTAssertEqual(TimelineSequence.playableDuration([first, second]), 18, accuracy: eps)
 
     XCTAssertNil(TimelineSequence.activePlacement(at: 1.0, in: placements))
     XCTAssertEqual(TimelineSequence.activePlacement(at: 5.0, in: placements)?.clip.id, first.id)

@@ -28,6 +28,7 @@ nonisolated class ZoomCompositor {
   private let motionBlur: VideoEditorMotionBlurSettings
   let textOverlays: [VideoEditorTextOverlay]
   private let exportTransitions: [VideoEditorExportTransition]
+  private let blackRanges: [Range<TimeInterval>]
   let paddedRenderSize: CGSize
 
   // MARK: - Initialization
@@ -44,7 +45,8 @@ nonisolated class ZoomCompositor {
     studioRecipe: VideoEditorStudioRecipe = .empty,
     motionBlur: VideoEditorMotionBlurSettings = .disabled,
     textOverlays: [VideoEditorTextOverlay] = [],
-    exportTransitions: [VideoEditorExportTransition] = []
+    exportTransitions: [VideoEditorExportTransition] = [],
+    blackRanges: [Range<TimeInterval>] = []
   ) {
     self.zooms = zooms.filter(\.isEnabled)
     self.autoFocusPaths = autoFocusPaths
@@ -65,6 +67,7 @@ nonisolated class ZoomCompositor {
         return lhs.startTime < rhs.startTime
       }
     self.exportTransitions = exportTransitions
+    self.blackRanges = blackRanges
 
     // Calculate padded render size
     if backgroundStyle != .none, backgroundPadding > 0 {
@@ -132,7 +135,8 @@ nonisolated class ZoomCompositor {
       motionBlur: motionBlur,
       frameDurationSeconds: resolvedFrameDuration,
       textOverlays: textOverlays,
-      exportTransitions: exportTransitions
+      exportTransitions: exportTransitions,
+      blackRanges: blackRanges
     )
     print("🎬 [ZoomCompositor] Created instruction with trackID: \(resolvedScreenTrackID)")
 
@@ -217,6 +221,9 @@ nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionI
   let frameDurationSeconds: TimeInterval
   let textOverlays: [VideoEditorTextOverlay]
   let exportTransitions: [VideoEditorExportTransition]
+  /// Output times without video: gaps between clips and audio past the last frame. A track
+  /// holds its last frame there, so these cannot be told from the source frames.
+  let blackRanges: [Range<TimeInterval>]
 
   var enablePostProcessing: Bool {
     true
@@ -274,7 +281,8 @@ nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionI
     motionBlur: VideoEditorMotionBlurSettings = .disabled,
     frameDurationSeconds: TimeInterval = 1.0 / 30.0,
     textOverlays: [VideoEditorTextOverlay] = [],
-    exportTransitions: [VideoEditorExportTransition] = []
+    exportTransitions: [VideoEditorExportTransition] = [],
+    blackRanges: [Range<TimeInterval>] = []
   ) {
     self.timeRange = timeRange
     self.zooms = zooms
@@ -299,6 +307,7 @@ nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionI
     self.frameDurationSeconds = frameDurationSeconds
     self.textOverlays = textOverlays
     self.exportTransitions = exportTransitions
+    self.blackRanges = blackRanges
     super.init()
   }
 }
@@ -307,6 +316,28 @@ nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionI
 
 nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   private let minimumRenderableZoomLevel: CGFloat = 1.0001
+  private var cachedBlackFrame: CVPixelBuffer?
+
+  private func blackFrame(size: CGSize) -> CVPixelBuffer? {
+    let width = Int(size.width.rounded())
+    let height = Int(size.height.rounded())
+    if let cachedBlackFrame, CVPixelBufferGetWidth(cachedBlackFrame) == width,
+       CVPixelBufferGetHeight(cachedBlackFrame) == height {
+      return cachedBlackFrame
+    }
+    var buffer: CVPixelBuffer?
+    CVPixelBufferCreate(
+      nil, width, height, kCVPixelFormatType_32BGRA,
+      requiredPixelBufferAttributesForRenderContext as CFDictionary, &buffer
+    )
+    guard let buffer else { return nil }
+    ciContext.render(
+      CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: width, height: height)),
+      to: buffer
+    )
+    cachedBlackFrame = buffer
+    return buffer
+  }
 
   /// Required properties
   var sourcePixelBufferAttributes: [String: any Sendable]? {
@@ -345,8 +376,8 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   private var cachedBlurredSize: CGSize?
   private var cachedBlurredWallpaper: CIImage?
 
-  // Precomputed CoreText layouts + byte-budgeted LRU cache of rasterized text overlay pills so
-  // export evaluates `VideoEditorCaptionLayout.make` once per overlay and bounds RGBA memory.
+  /// Precomputed CoreText layouts + byte-budgeted LRU cache of rasterized text overlay pills so
+  /// export evaluates `VideoEditorCaptionLayout.make` once per overlay and bounds RGBA memory.
   private var cachedTextOverlayLayouts: [
     VideoEditorTextOverlayRenderer.LayoutCacheKey: (layout: VideoEditorCaptionLayout, generation: UInt64)
   ] = [:]
@@ -409,7 +440,10 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
     var sourceBuffer: CVPixelBuffer?
     var crossfadeIncomingBuffer: CVPixelBuffer?
 
-    if let activeTransition, activeTransition.style == .crossfade {
+    let isBlack = instruction.blackRanges.contains { $0.contains(currentTime) }
+    if isBlack {
+      sourceBuffer = blackFrame(size: instruction.renderSize)
+    } else if let activeTransition, activeTransition.style == .crossfade {
       let outgoing = request.sourceFrame(byTrackID: activeTransition.outgoingTrackID)
       let incoming = request.sourceFrame(byTrackID: activeTransition.incomingTrackID)
       if let outgoing, let incoming {
@@ -506,6 +540,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
     // If no zoom, no active shutter motion blur, no background, no Studio layer,
     // no active transition, and no active text overlay, pass through original frame.
     if zoomLevel <= minimumRenderableZoomLevel,
+       !isBlack,
        !shutterPlan.isActive,
        !instruction.hasBackground,
        !needsCanvasFit,
@@ -772,7 +807,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
         ) else { continue }
         if cachedTextOverlayLayouts.count >= maxCachedTextOverlayImages,
            let oldestLayoutKey = cachedTextOverlayLayouts
-             .min(by: { $0.value.generation < $1.value.generation })?.key {
+           .min(by: { $0.value.generation < $1.value.generation })?.key {
           cachedTextOverlayLayouts.removeValue(forKey: oldestLayoutKey)
         }
         textOverlayCacheGeneration &+= 1

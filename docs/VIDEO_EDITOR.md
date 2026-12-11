@@ -14,6 +14,7 @@ uses three related time bases:
   a trim handle moves.
 - **Playable sequence time** — `Σ clip.duration`. Active clip material is packed here for
   preview playback, speed lookup, and composition export; inactive trim slots are skipped.
+  Black-screen gaps (`leadingGap`) the user opened stay in both.
 - **Output time** — playable sequence time with speed segments applied.
 
 `TimelineSequenceMap` converts playable sequence time to/from output time
@@ -104,11 +105,12 @@ edge footage inactive, so the handles and neighboring clips stay aligned.
 | --- | --- | --- |
 | Split | `S`, timeline scissors, or clip context menu | clip under the playhead becomes two clips at that frame; both halves must clear `minDuration` |
 | Delete | `⌫`, timeline trash, or context menu | clip removed, everything after it ripples left; never leaves the timeline empty |
-| Move | drag a clip body past its neighbour | reorder; gaps always close, so the export can never contain black frames |
+| Reorder | drag a clip body past its neighbour's midpoint | clips swap order |
+| Move | drag a clip body into empty timeline space | leaves a black-screen gap that preview and export both render; its in-sync recording audio moves along. Close Gap removes it |
 | Trim | drag a selected clip's yellow edge handle | non-destructive in/out change inside its fixed slot; unused edge footage stays visible and inactive |
 | Insert | timeline `+` | `.file` clip inserted at `state.insertionIndexAtPlayhead` — on a clip boundary if the playhead sits on one, otherwise after the clip on screen |
 
-All five are undoable: `EditorAction.addClip` / `removeClip` / `updateClip` / `moveClip` /
+All of them are undoable: `EditorAction.addClip` / `removeClip` / `updateClip` / `moveClip` /
 `splitClip`. A trim drag collapses into one entry via `beginClipTrim` / `endClipTrim`.
 
 ### UI
@@ -121,9 +123,7 @@ filename badge for inserted clips.
   system never reports as a drag. Travel under 6 px is a plain **click**: it parks the
   playhead where you clicked. Past that it becomes a **reorder** drag; the drop index is
   whichever clip the dragged block's centre lands on.
-- While the sequence is a single clip there is nothing to reorder, so a drag on the strip
-  **scrubs the playhead** instead. The ruler above remains the always-available scrub
-  surface; the clip strip becomes a scrub surface as well until the first cut.
+- A drag on the empty part of the lane **scrubs the playhead**, as does the ruler above.
 - A selected clip's chevron trim handles grab only inside their own clip — the reach
   extends inward, never across the seam into the neighbour, and a 3 px travel minimum
   keeps jittery clicks from nudging the in/out point.
@@ -137,7 +137,9 @@ filename badge for inserted clips.
 
 The player holds one item per *source asset*, keyed on `TimelineClip.Source` — consecutive
 clips cut from the same asset share an item, so an ordinary split costs a seek, not a reload.
-The structural playhead snaps across inactive trim slots (`normalizedTimelineTime`). Snapped
+The structural playhead snaps across inactive trim slots (`normalizedTimelineTime`). It only
+rests where the export renders black (`allowsGapPlayhead`): in a gap the user opened, or over
+imported audio running past the last frame. Snapped
 times are quantized to the 600 timescale *inward* (`activeTimelineTime`): trim points are
 arbitrary doubles, and rounding an off-grid in/out point to the nearest tick can land on
 trimmed-out footage, where the internal seek finds no clip and silently leaves the transport
@@ -230,7 +232,8 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 - Multitrack recordings load the sidecar asset (see State above). Track roles come from stored metadata keyed by `AVAssetTrack.trackID`, falling back to `ScreenRecordingManager` writer order for older metadata.
 - `VideoEditorAudioTrackRole` (`Models/VideoEditorExportSettings.swift`): `mixed`, `systemAudio`, `microphone`, `additional(Int)`. Per-role volume sliders in the export settings panel; `VideoEditorAudioMixFactory.makeAudioMix` builds the role-aware `AVAudioMix` shared by preview and export, so volume changes are audible before saving.
 - Recordings made before the sidecar existed contain one mixed track and expose a single volume control; separated sources cannot be recovered from them.
-- The recording's audio follows its clips: reorder, insert and duplicate move the matching pieces of the audio lanes in the same undo step (`VideoEditorAudioTimelineRemapper`). Imported audio is placed by hand and stays where it is on those edits; deleting a clip or cutting a range still ripples every lane.
+- Trimming the video is not an audio edit: an uncut recording stays on its embedded audio (`usesIndependentAudioPlayback` is false), so a trim-only export still takes `exportStandard`.
+- The recording's audio follows its clips: reorder, move, insert and duplicate move the matching pieces of the audio lanes in the same undo step (`VideoEditorAudioTimelineRemapper`). Audio the user moved by hand or detached stays put when a clip is dragged into a gap. Imported audio is placed by hand and stays where it is on those edits; deleting a clip or cutting a range still ripples every lane.
 - Muting or deleting the recording's audio clip affects only that clip. Export settings → Mute (`audioMode == .mute`) silences everything, in preview and export.
 - A recording with separate sources opens as one lane per source (`Sys`, `Mic`): `AudioTimelineClip.sourceTrack` is the index into `audioTrackRoles`, `nil` means all tracks together (single-track recordings). The lane badge mutes the source and sets its volume; that volume is the one in the export settings (`setRecordingVolume`). Fades on these clips belong to the clip, not to the export settings. Sessions saved with one combined clip are split on open (`separateCombinedRecordingAudio`). Imported audio avoids these lanes unless dropped there, and is numbered `A1`, `A2`, … from its own first lane.
 - Once the timeline is cut or an audio clip is edited, preview plays the lanes through `VideoEditorAddedAudioPlayer` instead of `AVPlayer`. `AVAudioPlayer` reads only a movie's first audio track, so `VideoEditorRecordingAudioTracks` copies each track into a temporary file (deleted when the window closes), and each plays at its export volume. Those players also skip the silence before a track that starts late, so it is kept as `Track.startOffset`.

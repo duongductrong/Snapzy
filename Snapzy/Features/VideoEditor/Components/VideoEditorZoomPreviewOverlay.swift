@@ -85,7 +85,7 @@ struct ZoomableVideoPlayerSection: View {
     .onReceive(playbackState.$currentTime) { time in
       let seconds = CMTimeGetSeconds(time)
       updateZoomState(at: seconds)
-      let gap = state.isInVideoGap(at: seconds)
+      let gap = state.showsBlackScreen(at: seconds)
       if isInVideoGap != gap {
         isInVideoGap = gap
       }
@@ -95,7 +95,7 @@ struct ZoomableVideoPlayerSection: View {
       }
     }
     .onChange(of: state.clips) { _ in
-      let gap = state.isPlayheadInVideoGap
+      let gap = state.showsBlackScreen(at: CMTimeGetSeconds(playbackState.currentTime))
       if isInVideoGap != gap {
         isInVideoGap = gap
       }
@@ -238,35 +238,35 @@ struct ZoomableVideoPlayerSection: View {
     }
     .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
     .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-      // The shadow is cast by a static shape of the same rounded frame behind the video,
-      // not by the video itself: a shadow on the player's content is re-derived from its
-      // alpha offscreen on every video frame. The video is opaque across this rect, so
-      // the result looks the same.
-      .background {
-        if state.backgroundShadowIntensity > 0 {
-          // Inset a hair so the opaque fill never shows through the video's
-          // anti-aliased rounded edge as a dark fringe.
-          RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .inset(by: 0.5)
-            .fill(Color.black)
-            .shadow(
-              color: .black.opacity(Double(state.backgroundShadowIntensity) * 0.5),
-              radius: shadowRadius,
-              x: 0,
-              y: shadowY
-            )
-        }
+    // The shadow is cast by a static shape of the same rounded frame behind the video,
+    // not by the video itself: a shadow on the player's content is re-derived from its
+    // alpha offscreen on every video frame. The video is opaque across this rect, so
+    // the result looks the same.
+    .background {
+      if state.backgroundShadowIntensity > 0 {
+        // Inset a hair so the opaque fill never shows through the video's
+        // anti-aliased rounded edge as a dark fringe.
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+          .inset(by: 0.5)
+          .fill(Color.black)
+          .shadow(
+            color: .black.opacity(Double(state.backgroundShadowIntensity) * 0.5),
+            radius: shadowRadius,
+            x: 0,
+            y: shadowY
+          )
       }
-      .overlay(alignment: .topLeading) {
-        VideoEditorShuttleIndicator(playbackState: playbackState)
-          .allowsHitTesting(false)
-      }
-      .overlay(alignment: .topTrailing) {
-        zoomIndicator
-          .allowsHitTesting(false)
-      }
-      .contentShape(Rectangle())
-      .frame(width: canvasSize.width, height: canvasSize.height)
+    }
+    .overlay(alignment: .topLeading) {
+      VideoEditorShuttleIndicator(playbackState: playbackState)
+        .allowsHitTesting(false)
+    }
+    .overlay(alignment: .topTrailing) {
+      zoomIndicator
+        .allowsHitTesting(false)
+    }
+    .contentShape(Rectangle())
+    .frame(width: canvasSize.width, height: canvasSize.height)
   }
 
   // MARK: - Alignment
@@ -426,8 +426,8 @@ struct ZoomableVideoPlayerSection: View {
     let isCameraBlurEnabled = state.motionBlurSettings.effectiveCameraStrength > 0.001
     let shutterPlan: VideoEditorMotionBlurEngine.ShutterPlan =
       (playbackState.isPlaying && isCameraBlurEnabled)
-      ? state.previewShutterPlan(at: time)
-      : .inactive
+        ? state.previewShutterPlan(at: time)
+        : .inactive
 
     // Called every tick; write only real changes so a tick outside a zoom block is free.
     if currentZoomLevel != cameraState.zoomLevel { currentZoomLevel = cameraState.zoomLevel }

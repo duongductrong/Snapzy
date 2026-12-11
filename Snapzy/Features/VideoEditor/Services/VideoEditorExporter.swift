@@ -88,25 +88,11 @@ enum VideoEditorExporter {
       }
     }
 
-    let hasCameraEffects = state.zoomSegments.contains { $0.isEnabled }
-    let hasBackground = state.backgroundStyle != .none && state.backgroundPadding > 0
-    let hasCustomAudio = state.exportSettings.requiresAudioMix
-      || state.usesIndependentAudioPlayback
-      || !state.addedAudioClips.isEmpty
-    let hasSpeed = state.hasSpeedSegments
-    // Anything beyond a single untouched primary clip needs the composition path.
-    let hasSequenceEdits = state.hasSequenceEdits
-    // Studio layers (cursor, camera, captions) and text overlays only render through the compositor.
-    let hasStudioLayers = state.studioRecipe.hasActiveLayers
-      || !state.clickSoundTimes.isEmpty
-      || state.hasTextOverlays
-      || state.hasActiveTransitions
-
     // If visual effects, custom audio, speed scaling, or a multi-clip sequence are in
     // play, use composition-based export. Speed scaling requires the composition path
     // even with no other effects (and even when muted — audio is simply dropped while
     // the video is still time-scaled).
-    if hasCameraEffects || hasBackground || hasCustomAudio || hasSpeed || hasSequenceEdits || hasStudioLayers {
+    if needsComposition(state) {
       try await exportWithZooms(state: state, to: renderURL, progress: progress)
       try await normalizeExportAudioForCompatibilityIfNeeded(
         at: renderURL,
@@ -127,6 +113,24 @@ enum VideoEditorExporter {
     if needsTempStaging {
       _ = try FileManager.default.replaceItemAt(scopedOutputURL, withItemAt: renderURL)
     }
+  }
+
+  /// True when the export has to be re-rendered; a plain trim copies the source instead.
+  static func needsComposition(_ state: VideoEditorExportSnapshot) -> Bool {
+    let hasCameraEffects = state.zoomSegments.contains { $0.isEnabled }
+    let hasBackground = state.backgroundStyle != .none && state.backgroundPadding > 0
+    let hasCustomAudio = state.exportSettings.requiresAudioMix
+      || state.usesIndependentAudioPlayback
+      || !state.addedAudioClips.isEmpty
+    let hasSpeed = state.hasSpeedSegments
+    // Anything beyond a single untouched primary clip needs the composition path.
+    let hasSequenceEdits = state.hasSequenceEdits
+    // Studio layers (cursor, camera, captions) and text overlays only render through the compositor.
+    let hasStudioLayers = state.studioRecipe.hasActiveLayers
+      || !state.clickSoundTimes.isEmpty
+      || state.hasTextOverlays
+      || state.hasActiveTransitions
+    return hasCameraEffects || hasBackground || hasCustomAudio || hasSpeed || hasSequenceEdits || hasStudioLayers
   }
 
   /// Standard export without zoom effects
@@ -376,7 +380,6 @@ enum VideoEditorExporter {
     compositionVideoTrack.preferredTransform = transform
     print("🔍 [ZoomExport] Applied video transform: \(transform)")
 
-    let preserveVideoGaps = state.hasVideoGaps
     let usesDualTrackCrossfade = state.placements.indices.dropFirst().contains { idx in
       let prev = state.placements[idx - 1]
       let curr = state.placements[idx]
@@ -418,13 +421,8 @@ enum VideoEditorExporter {
 
       var spans: [ClipSpan] = []
       var cursorSeconds: TimeInterval = 0
-      var prevActiveEnd: TimeInterval = 0
       for (idx, placement) in state.placements.enumerated() {
-        if preserveVideoGaps {
-          let gapSeconds = max(0, placement.activeStart - prevActiveEnd)
-          cursorSeconds += gapSeconds
-          prevActiveEnd = placement.activeEnd
-        }
+        cursorSeconds += placement.clip.blackGap
         let targetTrack: AVMutableCompositionTrack = if let trackB = secondaryVideoTrack, idx % 2 == 1 {
           trackB
         } else {
@@ -445,19 +443,15 @@ enum VideoEditorExporter {
       if !usesDualTrackCrossfade {
         // Classic single-track insertion path (unchanged for non-crossfade exports).
         var cursor = CMTime.zero
-        var prevEnd: TimeInterval = 0
         for (idx, placement) in state.placements.enumerated() {
           let clip = placement.clip
-          if preserveVideoGaps {
-            let gapSeconds = max(0, placement.activeStart - prevEnd)
-            if gapSeconds > 0.001 {
-              let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
-              compositionVideoTrack.insertEmptyTimeRange(
-                CMTimeRange(start: cursor, duration: gapDuration)
-              )
-              cursor = CMTimeAdd(cursor, gapDuration)
-            }
-            prevEnd = placement.activeEnd
+          let gapSeconds = placement.clip.blackGap
+          if gapSeconds > 0.001 {
+            let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
+            compositionVideoTrack.insertEmptyTimeRange(
+              CMTimeRange(start: cursor, duration: gapDuration)
+            )
+            cursor = CMTimeAdd(cursor, gapDuration)
           }
 
           let clipDuration = CMTime(seconds: clip.duration, preferredTimescale: 600)
@@ -485,10 +479,11 @@ enum VideoEditorExporter {
           if idx > 0 {
             let prevSpan = spans[idx - 1]
             let currSpan = spans[idx]
-            if abs(currSpan.placement.activeStart - prevSpan.placement.activeEnd) <= TimelineClipTransition.abuttingGapTolerance,
-               let transition = clip.leadingTransition,
-               transition.style == .dipToBlack,
-               transition.isActive {
+            if abs(currSpan.placement.activeStart - prevSpan.placement.activeEnd) <= TimelineClipTransition
+              .abuttingGapTolerance,
+              let transition = clip.leadingTransition,
+              transition.style == .dipToBlack,
+              transition.isActive {
               let eff = TimelineClipTransition.effectiveDuration(
                 requested: transition.duration,
                 outgoingClipDuration: prevSpan.placement.clip.duration,
@@ -524,9 +519,10 @@ enum VideoEditorExporter {
 
           if idx > 0 {
             let prev = spans[idx - 1]
-            if abs(span.placement.activeStart - prev.placement.activeEnd) <= TimelineClipTransition.abuttingGapTolerance,
-               let transition = clip.leadingTransition,
-               transition.isActive {
+            if abs(span.placement.activeStart - prev.placement.activeEnd) <= TimelineClipTransition
+              .abuttingGapTolerance,
+              let transition = clip.leadingTransition,
+              transition.isActive {
               let eff = TimelineClipTransition.effectiveDuration(
                 requested: transition.duration,
                 outgoingClipDuration: prev.placement.clip.duration,
@@ -555,10 +551,11 @@ enum VideoEditorExporter {
 
           if idx + 1 < spans.count {
             let next = spans[idx + 1]
-            if abs(next.placement.activeStart - span.placement.activeEnd) <= TimelineClipTransition.abuttingGapTolerance,
-               let nextTransition = next.placement.clip.leadingTransition,
-               nextTransition.style == .crossfade,
-               nextTransition.isActive {
+            if abs(next.placement.activeStart - span.placement.activeEnd) <= TimelineClipTransition
+              .abuttingGapTolerance,
+              let nextTransition = next.placement.clip.leadingTransition,
+              nextTransition.style == .crossfade,
+              nextTransition.isActive {
               let eff = TimelineClipTransition.effectiveDuration(
                 requested: nextTransition.duration,
                 outgoingClipDuration: clip.duration,
@@ -721,36 +718,42 @@ enum VideoEditorExporter {
     }
 
     // Project timeline Text / Title overlays onto output time (preserving overlays placed
-    // over black-screen gaps or audio tails when gaps are preserved).
+    // over black-screen gaps or audio tails).
     let finalOutputSeconds = max(CMTimeGetSeconds(composition.duration), CMTimeGetSeconds(extendedDuration))
-    let mapTailAwareOutputTime: (TimeInterval) -> TimeInterval = { seqTime in
-      if seqTime > sequenceMap.sequenceDuration {
-        return sequenceMap.outputDuration + (seqTime - sequenceMap.sequenceDuration)
-      }
-      return sequenceMap.toOutput(seqTime)
-    }
     let adjustedTextOverlays: [VideoEditorTextOverlay] = state.textOverlays.compactMap { overlay in
-      if preserveVideoGaps {
-        let outStart = mapTailAwareOutputTime(overlay.startTime)
-        let outEnd = mapTailAwareOutputTime(overlay.endTime)
-        guard outEnd > 0.001, outStart < finalOutputSeconds else { return nil }
-        var copy = overlay
-        copy.startTime = max(0, outStart)
-        copy.duration = max(VideoEditorTextOverlay.minDuration, min(finalOutputSeconds, outEnd) - copy.startTime)
-        return copy
-      } else {
-        let pieces = state.projectToPlaybackSequence(
-          timelineRange: overlay.startTime ... overlay.endTime
-        )
-        guard let firstPiece = pieces.first, let lastPiece = pieces.last else { return nil }
-        let outStart = sequenceMap.toOutput(firstPiece.lowerBound)
-        let outEnd = sequenceMap.toOutput(lastPiece.upperBound)
-        guard outEnd - outStart >= 0.05 else { return nil }
-        var copy = overlay
-        copy.startTime = max(0, outStart)
-        copy.duration = max(VideoEditorTextOverlay.minDuration, outEnd - copy.startTime)
-        return copy
+      let pieces = state.projectToPlaybackSequence(
+        timelineRange: overlay.startTime ... overlay.endTime,
+        includingGaps: true
+      )
+      var outStart = pieces.first.map { sequenceMap.toOutput($0.lowerBound) }
+      var outEnd = pieces.last.map { sequenceMap.toOutput($0.upperBound) }
+      // Audio running past the video keeps the overlays above it.
+      let videoEnd = state.placements.map(\.activeEnd).max() ?? 0
+      let tailEnd = min(finalOutputSeconds, sequenceMap.outputDuration + overlay.endTime - videoEnd)
+      if tailEnd > sequenceMap.outputDuration + 0.05 {
+        outStart = outStart ?? sequenceMap.outputDuration + max(0, overlay.startTime - videoEnd)
+        outEnd = tailEnd
       }
+      guard let outStart, let outEnd else { return nil }
+      guard outEnd - outStart >= 0.05 else { return nil }
+      var copy = overlay
+      copy.startTime = max(0, outStart)
+      copy.duration = max(VideoEditorTextOverlay.minDuration, outEnd - copy.startTime)
+      return copy
+    }
+
+    // Output times without video. Half a millisecond keeps a frame on a boundary with its clip.
+    var blackRanges: [Range<TimeInterval>] = []
+    var videoCursor: TimeInterval = 0
+    for placement in state.playbackPlacements {
+      let start = sequenceMap.toOutput(placement.start) - 0.0005
+      if start - videoCursor > 0.005 {
+        blackRanges.append(videoCursor ..< start)
+      }
+      videoCursor = sequenceMap.toOutput(placement.end) - 0.0005
+    }
+    if CMTimeGetSeconds(composition.duration) - videoCursor > 0.05 {
+      blackRanges.append(videoCursor ..< .infinity)
     }
 
     // Create zoom compositor with correct render size from the start
@@ -767,7 +770,8 @@ enum VideoEditorExporter {
       studioRecipe: state.studioRecipe,
       motionBlur: state.motionBlurSettings,
       textOverlays: adjustedTextOverlays,
-      exportTransitions: exportTransitions
+      exportTransitions: exportTransitions,
+      blackRanges: blackRanges
     )
 
     // Use actual composition duration to prevent frame boundary issues
@@ -1115,9 +1119,9 @@ enum VideoEditorExporter {
       return nil
     }
 
-    let sourceAudioTracks: [AVAssetTrack] = state.usesIndependentAudioPlayback
+    let sourceAudioTracks: [AVAssetTrack] = try await state.usesIndependentAudioPlayback
       ? []
-      : (try await asset.loadTracks(withMediaType: .audio))
+      : (asset.loadTracks(withMediaType: .audio))
     let attachedInsertedPlacements = state.placements.filter {
       !$0.clip.isPrimary && !$0.clip.isAudioDetached
     }
@@ -1126,7 +1130,6 @@ enum VideoEditorExporter {
       return nil
     }
 
-    let preserveVideoGaps = state.hasVideoGaps
     var primaryCompositionTracks: [AVMutableCompositionTrack] = []
 
     // 1. Primary recording embedded audio lanes (one per mic/system role when not detached/independent).
@@ -1140,20 +1143,16 @@ enum VideoEditorExporter {
       }
 
       var cursor = CMTime.zero
-      var prevActiveEnd: TimeInterval = 0
       var insertedAnySample = false
       for placement in state.placements {
         let clip = placement.clip
-        if preserveVideoGaps {
-          let gapSeconds = max(0, placement.activeStart - prevActiveEnd)
-          if gapSeconds > 0.001 {
-            let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
-            compositionAudioTrack.insertEmptyTimeRange(
-              CMTimeRange(start: cursor, duration: gapDuration)
-            )
-            cursor = CMTimeAdd(cursor, gapDuration)
-          }
-          prevActiveEnd = placement.activeEnd
+        let gapSeconds = placement.clip.blackGap
+        if gapSeconds > 0.001 {
+          let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
+          compositionAudioTrack.insertEmptyTimeRange(
+            CMTimeRange(start: cursor, duration: gapDuration)
+          )
+          cursor = CMTimeAdd(cursor, gapDuration)
         }
 
         let clipDuration = CMTime(seconds: clip.duration, preferredTimescale: 600)
@@ -1201,20 +1200,16 @@ enum VideoEditorExporter {
         }
 
         var cursor = CMTime.zero
-        var prevActiveEnd: TimeInterval = 0
         var insertedAnySample = false
         for placement in state.placements {
           let clip = placement.clip
-          if preserveVideoGaps {
-            let gapSeconds = max(0, placement.activeStart - prevActiveEnd)
-            if gapSeconds > 0.001 {
-              let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
-              compositionAudioTrack.insertEmptyTimeRange(
-                CMTimeRange(start: cursor, duration: gapDuration)
-              )
-              cursor = CMTimeAdd(cursor, gapDuration)
-            }
-            prevActiveEnd = placement.activeEnd
+          let gapSeconds = placement.clip.blackGap
+          if gapSeconds > 0.001 {
+            let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
+            compositionAudioTrack.insertEmptyTimeRange(
+              CMTimeRange(start: cursor, duration: gapDuration)
+            )
+            cursor = CMTimeAdd(cursor, gapDuration)
           }
 
           let clipDuration = CMTime(seconds: clip.duration, preferredTimescale: 600)
@@ -1320,39 +1315,29 @@ enum VideoEditorExporter {
   /// clips never shift audio out of sync or add an unintended black tail.
   private static func projectAudioClips(for state: VideoEditorExportSnapshot) -> [ProjectedAudioPiece] {
     guard !state.addedAudioClips.isEmpty else { return [] }
-    let preserveVideoGaps = state.hasVideoGaps
     let lastStructuralActiveEnd = state.placements.map(\.activeEnd).max() ?? 0
     let playableEnd = state.playbackPlacements.last?.end ?? 0
 
     var pieces: [ProjectedAudioPiece] = []
     for clip in state.addedAudioClips where clip.duration >= AudioTimelineClip.minDuration {
-      if preserveVideoGaps {
-        pieces.append(
-          ProjectedAudioPiece(
-            clip: clip,
-            playableStart: clip.timelineStart,
-            sourceStart: clip.sourceStart,
-            duration: clip.duration,
-            fadeIn: clip.fadeIn,
-            fadeOut: clip.fadeOut
-          )
-        )
-        continue
-      }
-
       var clipPieces: [ProjectedAudioPiece] = []
-      for placement in state.placements {
-        let overlapStart = max(clip.timelineStart, placement.activeStart)
-        let overlapEnd = min(clip.timelineEnd, placement.activeEnd)
+      // Stretches of the timeline that play, and where each lands in the playable sequence.
+      let stretches = state.placements.flatMap { placement -> [(range: Range<TimeInterval>, start: TimeInterval)] in
+        guard let playable = state.playbackPlacements.first(where: { $0.clip.id == placement.clip.id }) else {
+          return []
+        }
+        let active = (placement.activeStart ..< placement.activeEnd, playable.start)
+        guard let gap = placement.gap else { return [active] }
+        return [(gap, playable.start - placement.clip.blackGap), active]
+      }
+      for stretch in stretches {
+        let overlapStart = max(clip.timelineStart, stretch.range.lowerBound)
+        let overlapEnd = min(clip.timelineEnd, stretch.range.upperBound)
         let overlapDuration = overlapEnd - overlapStart
-        guard overlapDuration >= 0.05,
-              let playable = state.playbackPlacements.first(where: { $0.clip.id == placement.clip.id })
-        else { continue }
+        guard overlapDuration >= 0.05 else { continue }
 
-        let offsetInClip = overlapStart - clip.timelineStart
-        let offsetInActivePlacement = overlapStart - placement.activeStart
-        let piecePlayableStart = playable.start + offsetInActivePlacement
-        let pieceSourceStart = min(clip.sourceEnd, clip.sourceStart + offsetInClip)
+        let piecePlayableStart = stretch.start + overlapStart - stretch.range.lowerBound
+        let pieceSourceStart = min(clip.sourceEnd, clip.sourceStart + overlapStart - clip.timelineStart)
         let pieceDuration = min(overlapDuration, max(0, clip.sourceEnd - pieceSourceStart))
         guard pieceDuration >= 0.05 else { continue }
 
@@ -1616,19 +1601,14 @@ enum VideoEditorExporter {
           let track = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
     else { return nil }
     let cameraDuration = try await asset.load(.duration)
-    let preserveVideoGaps = state.hasVideoGaps
     var cursor = CMTime.zero
-    var prevActiveEnd: TimeInterval = 0
     for placement in state.placements {
       let clip = placement.clip
-      if preserveVideoGaps {
-        let gapSeconds = max(0, placement.activeStart - prevActiveEnd)
-        if gapSeconds > 0.001 {
-          let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
-          track.insertEmptyTimeRange(CMTimeRange(start: cursor, duration: gapDuration))
-          cursor = CMTimeAdd(cursor, gapDuration)
-        }
-        prevActiveEnd = placement.activeEnd
+      let gapSeconds = placement.clip.blackGap
+      if gapSeconds > 0.001 {
+        let gapDuration = CMTime(seconds: gapSeconds, preferredTimescale: 600)
+        track.insertEmptyTimeRange(CMTimeRange(start: cursor, duration: gapDuration))
+        cursor = CMTimeAdd(cursor, gapDuration)
       }
       let clipDuration = CMTime(seconds: clip.duration, preferredTimescale: 600)
       let start = CMTime(seconds: clip.sourceStart, preferredTimescale: 600)

@@ -39,6 +39,9 @@ final class VideoEditorAddedAudioPlayer {
     var isScheduledPlaying = false
     var scheduleCount: Int = 0
 
+    /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
+    nonisolated deinit {}
+
     init(url: URL, file: AVAudioFile, node: AVAudioPlayerNode, timePitch: AVAudioUnitTimePitch) {
       self.url = url
       self.file = file

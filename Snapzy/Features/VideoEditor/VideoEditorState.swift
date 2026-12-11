@@ -737,14 +737,15 @@ final class VideoEditorState: ObservableObject {
     return map
   }
 
-  /// Latest end timestamp across all independent audio clips.
+  /// Latest end timestamp across all independent audio clips, heard or not. Sizes the
+  /// timeline; playback ends at `effectiveTimelinePlaybackEnd`.
   var maxAudioTimelineEnd: TimeInterval {
     audioClips.map(\.timelineEnd).max() ?? 0
   }
 
   /// True when any video clip has an explicit leading black-screen gap before it.
   var hasVideoGaps: Bool {
-    clips.contains { $0.leadingGap > 0.01 }
+    clips.contains { $0.blackGap > 0 }
   }
 
   /// Latest active video timestamp on the structural timeline axis.
@@ -752,25 +753,31 @@ final class VideoEditorState: ObservableObject {
     placements.last(where: { $0.activeEnd > $0.activeStart })?.activeEnd ?? 0
   }
 
-  /// Effective end of playable content across active video clips and independent audio clips.
+  /// Where playback ends: the last video frame, or the audio the export keeps past it.
   var effectiveTimelinePlaybackEnd: TimeInterval {
-    max(lastActiveVideoEnd, maxAudioTimelineEnd)
+    max(lastActiveVideoEnd, exportedAudioEnd)
   }
 
-  /// True when a timeline time outside active video clips is a genuine black-screen gap
-  /// (explicit clip gap, trailing audio past video, or independent audio playing over that gap).
-  /// Classic single-clip trim with no audio and no gaps continues to snap to active in/out points.
+  /// True when playback continues over black after the last video frame.
+  var hasAudioTail: Bool {
+    effectiveTimelinePlaybackEnd > lastActiveVideoEnd + 0.05
+  }
+
+  /// True when a timeline time outside active video clips is a black screen the export also
+  /// renders: a gap the user opened before a clip, or the audio tail. Trimmed-out footage is neither; the playhead
+  /// snaps across it.
   func allowsGapPlayhead(at seconds: TimeInterval) -> Bool {
-    guard !isGIF, seconds.isFinite, seconds >= 0 else { return false }
-    let limit = effectiveTimelinePlaybackEnd
-    guard seconds <= limit + 0.0001 else { return false }
-    if hasVideoGaps {
-      return true
+    guard !isGIF, seconds.isFinite, seconds >= 0,
+          seconds <= effectiveTimelinePlaybackEnd + 0.0001
+    else { return false }
+    return clipAfterGap(at: seconds) != nil || (hasAudioTail && seconds >= lastActiveVideoEnd - 0.0001)
+  }
+
+  /// The clip that follows the black-screen gap at `seconds`.
+  func clipAfterGap(at seconds: TimeInterval) -> TimelineSequence.Placement? {
+    placements.first { placement in
+      placement.gap.map { seconds >= $0.lowerBound - 0.001 && seconds < $0.upperBound } ?? false
     }
-    if maxAudioTimelineEnd > lastActiveVideoEnd + 0.05, seconds > lastActiveVideoEnd {
-      return true
-    }
-    return audioClips.contains { !$0.isMuted && $0.contains(timelineTime: seconds) }
   }
 
   /// True when the playhead sits in a black-screen gap (before/between clips or audio continuing past video).
@@ -782,6 +789,12 @@ final class VideoEditorState: ObservableObject {
   func isInVideoGap(at seconds: TimeInterval) -> Bool {
     guard !isGIF, !placements.isEmpty, seconds.isFinite else { return false }
     return TimelineSequence.activePlacement(at: seconds, in: placements) == nil
+  }
+
+  /// True when the preview covers the video with black, as the export does at `seconds`.
+  /// Trimming past a parked playhead is not a gap: the last frame stays on screen.
+  func showsBlackScreen(at seconds: TimeInterval) -> Bool {
+    isInVideoGap(at: seconds) && allowsGapPlayhead(at: seconds)
   }
 
   /// Structural timeline axis length. Extends automatically when audio clips run past video.
@@ -885,12 +898,13 @@ final class VideoEditorState: ObservableObject {
     speedSegments.contains { $0.isEnabled && $0.rate != 1.0 }
   }
 
-  /// Final exported length: the sequence with speed scaling applied.
+  /// Final exported length: the sequence with its gaps, speed scaling, and audio tail.
   var effectiveOutputDuration: CMTime {
     if isGIF {
       return trimmedDuration
     }
-    return CMTime(seconds: sequenceMap.outputDuration, preferredTimescale: 600)
+    let tail = max(0, effectiveTimelinePlaybackEnd - lastActiveVideoEnd)
+    return CMTime(seconds: sequenceMap.outputDuration + tail, preferredTimescale: 600)
   }
 
   // MARK: - Audio Control
@@ -1222,7 +1236,7 @@ final class VideoEditorState: ObservableObject {
     if isGIF {
       return CMTimeSubtract(trimEnd, trimStart)
     }
-    return CMTime(seconds: sequenceDuration, preferredTimescale: 600)
+    return CMTime(seconds: clips.reduce(0) { $0 + $1.duration }, preferredTimescale: 600)
   }
 
   var hasMouseTrackingData: Bool {
@@ -1734,8 +1748,8 @@ final class VideoEditorState: ObservableObject {
     }
     let playheadNow = CMTimeGetSeconds(playbackState.currentTime)
     if !isGIF, isPlayheadInVideoGap, allowsGapPlayhead(at: playheadNow) {
-      let nextPlacement = placements.first(where: { $0.activeStart > playheadNow + 0.0001 })
-      let targetEnd = nextPlacement?.activeStart ?? effectiveTimelinePlaybackEnd
+      let nextPlacement = clipAfterGap(at: playheadNow)
+      let targetEnd = nextPlacement?.start ?? effectiveTimelinePlaybackEnd
       if playheadNow < targetEnd - 0.02 {
         startGapPlayback(until: targetEnd, resumePlacement: nextPlacement, forceSeek: true)
         return
@@ -1746,8 +1760,8 @@ final class VideoEditorState: ObservableObject {
         seek(to: .zero)
         let rewound = CMTimeGetSeconds(playbackState.currentTime)
         if isPlayheadInVideoGap, allowsGapPlayhead(at: rewound) {
-          let firstNext = placements.first(where: { $0.activeStart > rewound + 0.0001 })
-          let endTarget = firstNext?.activeStart ?? effectiveTimelinePlaybackEnd
+          let firstNext = clipAfterGap(at: rewound)
+          let endTarget = firstNext?.start ?? effectiveTimelinePlaybackEnd
           if rewound < endTarget - 0.02 {
             startGapPlayback(until: endTarget, resumePlacement: firstNext, forceSeek: true)
             return
@@ -1914,11 +1928,20 @@ final class VideoEditorState: ObservableObject {
       if TimelineSequence.activePlacement(at: clamped, in: placements) == nil,
          allowsGapPlayhead(at: clamped) {
         let gapTime = CMTime(seconds: clamped, preferredTimescale: 600)
+        // A seek or handoff still landing would restart the video under the gap.
+        internalSeekToken = nil
+        handoffSeekToken = nil
+        handoffSeekInFlight = false
+        pendingScrubSeekSeconds = nil
+        previewRateController?.setPlaybackIntent(false)
         player.pause()
         player.isMuted = true
         playbackState.setCurrentTime(gapTime)
         addedAudioPlayer.seek(to: clamped)
         updateClipActionAvailability()
+        if isPlaying {
+          play()
+        }
         return
       }
     }
@@ -2022,7 +2045,9 @@ final class VideoEditorState: ObservableObject {
     speedPreviewBuildTask = nil
     speedPreviewBuildFailed = false
 
-    guard !isGIF, hasSpeedSegments, !clips.isEmpty else {
+    // The composition has no room for gaps, so a sequence with gaps plays clip by clip and
+    // changes speed through the rate schedule.
+    guard !isGIF, hasSpeedSegments, !hasVideoGaps, !clips.isEmpty else {
       speedPreviewIsPreparing = false
       if speedPreviewItem != nil {
         speedPreviewItem = nil
@@ -2323,7 +2348,7 @@ final class VideoEditorState: ObservableObject {
 
   /// Snap a structural timeline time to the nearest active clip material. Trimmed
   /// slots remain visible for alignment, but they are not playable or exportable.
-  private func normalizedTimelineTime(_ time: CMTime) -> CMTime {
+  func normalizedTimelineTime(_ time: CMTime) -> CMTime {
     let clamped = CMTimeGetSeconds(clampTimelineTime(time))
     guard sourceContext(atSequence: clamped) == nil else {
       return activeTimelineTime(clamped)
@@ -3925,8 +3950,11 @@ final class VideoEditorState: ObservableObject {
 
     guard updated != clips else { return }
     let oldClips = clips
+    beginUndoGroup()
+    defer { endUndoGroup() }
     clips = updated
     recordAction(.replaceClips(old: oldClips, new: updated))
+    updateRecordingAudio(VideoEditorAudioTimelineRemapper.following(audioClips, from: oldPlacements, to: placements))
     syncPlayerAudioWithExportSettings()
     updateClipActionAvailability()
     updateHasUnsavedChanges()
@@ -3995,6 +4023,9 @@ final class VideoEditorState: ObservableObject {
 
     // A drag records one entry when it ends, not one per gesture tick.
     if clipTrimOriginalClips == nil {
+      beginUndoGroup()
+      defer { endUndoGroup() }
+      extendRecordingAudio(from: oldClips)
       if updated.count == oldClips.count,
          (0 ..< updated.count).filter({ updated[$0] != oldClips[$0] }).count == 1 {
         recordAction(.updateClip(old: old, new: new))
@@ -4022,6 +4053,9 @@ final class VideoEditorState: ObservableObject {
       endSpeedTrackDrag()
     }
     guard let oldClips = clipTrimOriginalClips, clips != oldClips else { return }
+    beginUndoGroup()
+    defer { endUndoGroup() }
+    extendRecordingAudio(from: oldClips)
     let changedIndices = (0 ..< min(oldClips.count, clips.count)).filter { oldClips[$0] != clips[$0] }
     if oldClips.count == clips.count, changedIndices.count == 1, let idx = changedIndices.first {
       recordAction(.updateClip(old: oldClips[idx], new: clips[idx]))
@@ -4864,7 +4898,7 @@ final class VideoEditorState: ObservableObject {
     guard sourceDuration > 0 else { return 0 }
 
     // Whole sequence after trim, deletions, and speed scaling.
-    let outputSeconds = sequenceMap.outputDuration
+    let outputSeconds = CMTimeGetSeconds(effectiveOutputDuration)
     let trimRatio = outputSeconds / sourceDuration
 
     // Calculate dimension ratio (including background padding)
@@ -4978,6 +5012,10 @@ final class VideoEditorState: ObservableObject {
         // speed rate backward after the transport has already crossed a boundary.
         let latestItemTime = self.player.currentTime()
         guard latestItemTime.isNumeric else { return }
+        // Over a black gap the playhead runs on its own; the parked player's time is stale.
+        guard self.audioTailPlaybackTimer == nil,
+              self.player.rate != 0 || !self.isPlayheadInVideoGap
+        else { return }
         // AVPlayer's interval is measured in source time. At 8x, a 30 fps
         // interval can publish the whole editor over 200 times per wall second.
         // Gate below the 1/30 s period: callbacks jitter early by a few ms, and a gate
@@ -4996,6 +5034,11 @@ final class VideoEditorState: ObservableObject {
     guard !speedPreviewIsPreparing, playbackState.shuttleRate >= 0 else { return }
     if speedPreviewItem === player.currentItem {
       if itemTime >= sequenceMap.outputDuration - 0.01 {
+        if hasAudioTail {
+          playbackState.setCurrentTime(CMTime(seconds: lastActiveVideoEnd, preferredTimescale: 600))
+          startGapPlayback(until: effectiveTimelinePlaybackEnd, resumePlacement: nil, forceSeek: false)
+          return
+        }
         pauseAtPendingPosition()
         seek(to: .zero)
         return
@@ -5051,9 +5094,9 @@ final class VideoEditorState: ObservableObject {
     player.pause()
     let nextIndex = placement.index + 1
     guard nextIndex < clips.count else {
-      if maxAudioTimelineEnd > placement.activeEnd + 0.05 {
+      if hasAudioTail {
         playbackState.setCurrentTime(CMTime(seconds: placement.activeEnd, preferredTimescale: 600))
-        startGapPlayback(until: maxAudioTimelineEnd, resumePlacement: nil, forceSeek: false)
+        startGapPlayback(until: effectiveTimelinePlaybackEnd, resumePlacement: nil, forceSeek: false)
         return
       }
       pauseAtPendingPosition()
@@ -5062,11 +5105,13 @@ final class VideoEditorState: ObservableObject {
     }
 
     let next = clips[nextIndex]
-    if let nextPlacement = placementForClip(next.id),
-       nextPlacement.activeStart > placement.activeEnd + 0.04,
-       allowsGapPlayhead(at: placement.activeEnd + 0.02) {
-      playbackState.setCurrentTime(CMTime(seconds: placement.activeEnd, preferredTimescale: 600))
-      startGapPlayback(until: nextPlacement.activeStart, resumePlacement: nextPlacement, forceSeek: false)
+    if let nextPlacement = placementForClip(next.id), let gap = nextPlacement.gap {
+      playbackState.setCurrentTime(CMTime(seconds: gap.lowerBound, preferredTimescale: 600))
+      startGapPlayback(
+        until: gap.upperBound,
+        resumePlacement: nextPlacement,
+        forceSeek: gap.lowerBound > placement.activeEnd + 0.02
+      )
       return
     }
 
@@ -5157,7 +5202,8 @@ final class VideoEditorState: ObservableObject {
         // A transport seek is already repositioning playback — end notifications
         // delivered in this window belong to the previous position or clip.
         guard !self.handoffSeekInFlight,
-              self.internalSeekToken == nil
+              self.internalSeekToken == nil,
+              self.audioTailPlaybackTimer == nil
         else { return }
         guard let item = notification.object as? AVPlayerItem, item === self.player.currentItem else { return }
         if self.speedPreviewItem === item {
@@ -5172,10 +5218,9 @@ final class VideoEditorState: ObservableObject {
                 previewDuration > 0,
                 itemTime >= previewDuration - 0.1
           else { return }
-          let playableVideoEnd = self.placements.last(where: { $0.activeEnd > $0.activeStart })?.activeEnd ?? 0
-          if self.maxAudioTimelineEnd > playableVideoEnd + 0.05 {
-            self.playbackState.setCurrentTime(CMTime(seconds: playableVideoEnd, preferredTimescale: 600))
-            self.startGapPlayback(until: self.maxAudioTimelineEnd, resumePlacement: nil, forceSeek: false)
+          if self.hasAudioTail {
+            self.playbackState.setCurrentTime(CMTime(seconds: self.lastActiveVideoEnd, preferredTimescale: 600))
+            self.startGapPlayback(until: self.effectiveTimelinePlaybackEnd, resumePlacement: nil, forceSeek: false)
             return
           }
           self.pauseAtPendingPosition()

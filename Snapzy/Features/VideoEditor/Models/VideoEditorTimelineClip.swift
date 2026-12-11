@@ -45,6 +45,12 @@ nonisolated struct TimelineClip: Identifiable, Equatable, Hashable, Codable {
   let slotEnd: TimeInterval
   /// Optional empty gap (black frames) placed before this clip on the timeline axis.
   var leadingGap: TimeInterval = 0
+
+  /// `leadingGap` as played and exported; slivers left by rounding do not count.
+  var blackGap: TimeInterval {
+    leadingGap > 0.01 ? leadingGap : 0
+  }
+
   /// True when this clip's embedded audio has been detached onto an independent audio lane.
   var isAudioDetached: Bool = false
   /// Optional video transition applied across the seam entering this clip.
@@ -205,6 +211,11 @@ nonisolated enum TimelineSequence {
       start + max(0, min(clip.sourceEnd - sourceAxisStart, duration))
     }
 
+    /// Black screen right before this clip.
+    var gap: Range<TimeInterval>? {
+      clip.blackGap > 0 ? start - clip.blackGap ..< start : nil
+    }
+
     func contains(_ sequenceTime: TimeInterval) -> Bool {
       sequenceTime >= start && sequenceTime < end
     }
@@ -248,7 +259,7 @@ nonisolated enum TimelineSequence {
     return placements
   }
 
-  /// Lay clips end to end using only their active in/out ranges. This is the
+  /// Lay clips end to end using only their active in/out ranges and black-screen gaps. This is the
   /// playable/export sequence used by the speed map; unlike `layout(_:)`, it
   /// intentionally collapses inactive trim slots.
   static func playableLayout(_ clips: [TimelineClip]) -> [Placement] {
@@ -257,6 +268,7 @@ nonisolated enum TimelineSequence {
     for (index, clip) in clips.enumerated() {
       let duration = clip.duration
       guard duration > 0.0001 else { continue }
+      cursor += clip.blackGap
       placements.append(
         Placement(
           clip: clip,
@@ -277,7 +289,7 @@ nonisolated enum TimelineSequence {
   }
 
   static func playableDuration(_ clips: [TimelineClip]) -> TimeInterval {
-    clips.reduce(0) { $0 + $1.duration }
+    clips.reduce(0) { $0 + $1.blackGap + $1.duration }
   }
 
   /// Placement covering a sequence time; the last placement answers for the exact
@@ -302,11 +314,13 @@ nonisolated enum TimelineSequence {
   /// playable sequence. Structural slots keep trimmed footage visible for stable
   /// editing, while playable placements collapse those inactive edges. The clip ID
   /// is the join key, so cuts, swaps, and inserted clips never reinterpret the
-  /// effect's authored position as source time.
+  /// effect's authored position as source time. Black-screen gaps count as material only
+  /// with `includingGaps`.
   static func project(
     timelineRange: ClosedRange<TimeInterval>,
     from timelinePlacements: [Placement],
-    to playablePlacements: [Placement]
+    to playablePlacements: [Placement],
+    includingGaps: Bool = false
   ) -> [ClosedRange<TimeInterval>] {
     guard timelineRange.upperBound - timelineRange.lowerBound > 0.0001 else {
       return []
@@ -314,6 +328,15 @@ nonisolated enum TimelineSequence {
 
     var projected: [ClosedRange<TimeInterval>] = []
     for placement in timelinePlacements {
+      if includingGaps, let gap = placement.gap,
+         let playable = playablePlacements.first(where: { $0.clip.id == placement.clip.id }) {
+        let start = max(timelineRange.lowerBound, gap.lowerBound)
+        let end = min(timelineRange.upperBound, gap.upperBound)
+        if end - start > 0.0001 {
+          let offset = playable.start - placement.start
+          projected.append(start + offset ... end + offset)
+        }
+      }
       let start = max(timelineRange.lowerBound, placement.activeStart)
       let end = min(timelineRange.upperBound, placement.activeEnd)
       guard end - start > 0.0001,
