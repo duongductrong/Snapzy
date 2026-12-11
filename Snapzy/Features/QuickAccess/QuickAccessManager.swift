@@ -1380,6 +1380,11 @@ final class QuickAccessManager: ObservableObject {
       return
     }
     panelController.moveToActiveScreenIfNeeded()
+    // A card added to a visible panel springs in under a pointer that may not
+    // move again; check hover once the insert animation has settled.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+      self?.panelController.resyncHoverAtPointer()
+    }
   }
 
   private func hidePanel() {
