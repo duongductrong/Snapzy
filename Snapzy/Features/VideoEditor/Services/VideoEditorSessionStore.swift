@@ -52,7 +52,8 @@ final class VideoEditorSessionStore {
     let schemaVersion: Int
   }
 
-  nonisolated static let maxManifestBytes: Int = 33_554_432
+  /// Holds the recording's metadata plus the edit, so it stays above the metadata store's own limit.
+  nonisolated static let maxManifestBytes: Int = 335_544_320
   nonisolated static let stalePendingPackageMaxAge: TimeInterval = 24 * 60 * 60
   nonisolated static let quarantineMaxAge: TimeInterval = 7 * 24 * 60 * 60
   nonisolated static let maxQuarantinedPackages: Int = 8
