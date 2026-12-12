@@ -10,6 +10,8 @@ import SwiftUI
 /// Bottom bar for video editor with Cancel, Cloud Upload, and Convert buttons
 struct VideoEditorBottomBar: View {
   @ObservedObject var state: VideoEditorState
+  /// Project windows render with "Export…"; captures keep "Save" / "Convert".
+  @ObservedObject var projectContext: VideoEditorProjectContext
   var primaryActionTitle: String = L10n.VideoEditor.convert
   var onCancel: () -> Void
   var onConvert: () -> Void
@@ -22,6 +24,10 @@ struct VideoEditorBottomBar: View {
   @State private var showCloudNotConfiguredAlert = false
   @State private var showOverwriteConfirmation = false
   @State private var expandedSettingsTab: VideoEditorExportSettingsTab?
+
+  private var resolvedPrimaryActionTitle: String {
+    projectContext.hasProjectPackage && !state.isGIF ? L10n.VideoEditor.exportEllipsis : primaryActionTitle
+  }
 
   private var shouldShowCloudButton: Bool {
     cloudManager.isConfigured && QuickAccessActionConfigurationStore.shared.isEnabled(.uploadToCloud)
@@ -97,11 +103,11 @@ struct VideoEditorBottomBar: View {
             .disabled(isCloudUploading || alreadyUploadedToCloud)
           }
 
-          // Primary action button (right) — ⌘E renders the video while ⌘S saves the .snapzy
-          // project. GIFs have no project format, so they keep ⌘S here.
-          Button(primaryActionTitle, action: onConvert)
+          // Primary action (right). Shortcuts live in `VideoEditorMainView`: ⌘S runs this
+          // action in capture windows and saves the project in project windows; ⌘E exports.
+          Button(resolvedPrimaryActionTitle, action: onConvert)
             .buttonStyle(.liquidGlass(emphasis: .primary, capsule: true))
-            .keyboardShortcut(state.isGIF ? "s" : "e", modifiers: [.command])
+            .help(projectContext.hasProjectPackage ? "\(resolvedPrimaryActionTitle) (⌘E)" : "\(resolvedPrimaryActionTitle) (⌘S)")
         }
         .padding(.horizontal, WindowSpacingConfiguration.default.toolbarHPadding)
         .padding(.vertical, 12)
@@ -239,6 +245,7 @@ struct VideoEditorBottomBar: View {
 #Preview {
   VideoEditorBottomBar(
     state: VideoEditorState(url: URL(fileURLWithPath: "/tmp/test-video.mp4")),
+    projectContext: VideoEditorProjectContext(),
     onCancel: {},
     onConvert: {}
   )

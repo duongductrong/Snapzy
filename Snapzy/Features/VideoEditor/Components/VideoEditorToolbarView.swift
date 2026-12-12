@@ -330,7 +330,9 @@ struct VideoEditorToolbarView: View {
         .help(
           isInPlaceLocked
             ? L10n.VideoEditor.projectRestoreFailedMessage
-            : "\(L10n.VideoEditor.projectMenuSave) (⌘S)"
+            : (projectContext.hasProjectPackage
+              ? "\(L10n.VideoEditor.projectMenuSave) (⌘S)"
+              : "\(L10n.VideoEditor.projectMenuSaveEllipsis) (⇧⌘S)")
         )
       }
 
@@ -391,7 +393,7 @@ struct VideoEditorToolbarView: View {
     }
 
     let isInPlaceLocked = state.sessionRestoreFailed && projectContext.hasProjectPackage
-    if let onSaveProject, !isInPlaceLocked {
+    if let onSaveProject, !isInPlaceLocked, projectContext.hasProjectPackage {
       let saveItem = ClosureMenuItem(
         title: L10n.VideoEditor.projectMenuSave,
         keyEquivalent: "s"
@@ -405,7 +407,9 @@ struct VideoEditorToolbarView: View {
 
     if let onSaveProjectAs {
       let saveAsItem = ClosureMenuItem(
-        title: L10n.VideoEditor.projectMenuSaveAs,
+        title: projectContext.hasProjectPackage
+          ? L10n.VideoEditor.projectMenuSaveAs
+          : L10n.VideoEditor.projectMenuSaveEllipsis,
         keyEquivalent: "s"
       ) {
         onSaveProjectAs()

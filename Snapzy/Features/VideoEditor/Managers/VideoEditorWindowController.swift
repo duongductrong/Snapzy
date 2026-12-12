@@ -262,6 +262,8 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       initialPlayheadSeconds: initialPlayheadSeconds,
       primaryActionTitle: primaryActionTitle,
       onSave: { [weak self] in self?.showSaveConfirmation() },
+      onSaveShortcut: { [weak self] in self?.performSaveShortcut() },
+      onExportCopy: { [weak self] in self?.performExportCopy() },
       onCancel: { [weak self] in self?.handleCancel() },
       onSaveProject: { [weak self] in self?.saveProject() },
       onSaveProjectAs: { [weak self] in self?.saveProjectAs() },
@@ -428,6 +430,35 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
   private var primaryActionTitle: String {
     isTempCaptureSource ? L10n.VideoEditor.save : L10n.VideoEditor.convert
+  }
+
+  /// What ⌘S does in this window: one meaning of "Save" at a time. A window that already
+  /// belongs to a `.snapzy` project saves the project; a capture or plain video (and any GIF)
+  /// commits the edit like before projects existed. ⇧⌘S promotes a capture into a project.
+  enum SaveShortcutAction: Equatable {
+    case saveProject
+    case commitEdit
+  }
+
+  var saveShortcutAction: SaveShortcutAction {
+    guard let state, !state.isGIF, projectPackageURL != nil else { return .commitEdit }
+    return .saveProject
+  }
+
+  private func performSaveShortcut() {
+    switch saveShortcutAction {
+    case .saveProject:
+      saveProject()
+    case .commitEdit:
+      showSaveConfirmation()
+    }
+  }
+
+  /// ⌘E: always renders a new standalone file and never touches the original or the package.
+  private func performExportCopy() {
+    guard let state, !state.isGIF, !state.isExporting else { return }
+    flushActiveTextEditing()
+    performSaveAsCopy()
   }
 
   var canOverwriteProjectInPlace: Bool {

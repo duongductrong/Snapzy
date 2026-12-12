@@ -16,6 +16,12 @@ extension L10n.VideoEditor {
     comment: "Toolbar button label for saving the current Video Editor session as a .snapzy project package"
   )
 
+  nonisolated static let exportEllipsis = L10n.string(
+    "video-editor.export-ellipsis",
+    defaultValue: "Export…",
+    comment: "Bottom bar primary button in a .snapzy project window: renders a new standalone video (⌘E)"
+  )
+
   nonisolated static let projectToolbarSaved = L10n.string(
     "video-editor.project-toolbar-saved",
     defaultValue: "Saved",

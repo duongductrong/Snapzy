@@ -32,6 +32,10 @@ struct VideoEditorMainView: View {
   var initialPlayheadSeconds: Double?
   var primaryActionTitle: String = "Convert"
   var onSave: (() -> Void)?
+  /// ⌘S — the controller decides between saving the project and committing the edit.
+  var onSaveShortcut: (() -> Void)?
+  /// ⌘E — render a new standalone copy.
+  var onExportCopy: (() -> Void)?
   var onCancel: (() -> Void)?
   var onSaveProject: (() -> Void)?
   var onSaveProjectAs: (() -> Void)?
@@ -44,6 +48,8 @@ struct VideoEditorMainView: View {
     initialPlayheadSeconds: Double? = nil,
     primaryActionTitle: String = "Convert",
     onSave: (() -> Void)? = nil,
+    onSaveShortcut: (() -> Void)? = nil,
+    onExportCopy: (() -> Void)? = nil,
     onCancel: (() -> Void)? = nil,
     onSaveProject: (() -> Void)? = nil,
     onSaveProjectAs: (() -> Void)? = nil,
@@ -56,6 +62,8 @@ struct VideoEditorMainView: View {
     self.initialPlayheadSeconds = initialPlayheadSeconds
     self.primaryActionTitle = primaryActionTitle
     self.onSave = onSave
+    self.onSaveShortcut = onSaveShortcut
+    self.onExportCopy = onExportCopy
     self.onCancel = onCancel
     self.onSaveProject = onSaveProject
     self.onSaveProjectAs = onSaveProjectAs
@@ -64,6 +72,9 @@ struct VideoEditorMainView: View {
   }
 
   private var isAuthoringLocked: Bool { aiChrome.isRunning }
+
+  /// Placeholder for previews / hosts that never attach a project (never becomes a project).
+  private static let standaloneProjectContext = VideoEditorProjectContext()
 
   private var isAIPanelVisible: Bool {
     aiLayout == .sidebar && aiChrome.isPromptPresented && (agent.isAvailable || aiChrome.isRunning)
@@ -124,6 +135,7 @@ struct VideoEditorMainView: View {
           // Bottom bar with Cancel/Save
           VideoEditorBottomBar(
             state: state,
+            projectContext: projectContext ?? Self.standaloneProjectContext,
             primaryActionTitle: primaryActionTitle,
             onCancel: { onCancel?() },
             onConvert: { onSave?() }
@@ -168,9 +180,17 @@ struct VideoEditorMainView: View {
     .onChange(of: isAIPanelVisible) { _ in syncAIPanel(animated: true) }
     // Keyboard shortcuts
     .background {
-      if let onSaveProject, !state.isGIF {
-        Button("", action: onSaveProject)
+      if let saveShortcut = onSaveShortcut ?? onSave {
+        Button("", action: saveShortcut)
           .keyboardShortcut("s", modifiers: [.command])
+          .opacity(0)
+          .frame(width: 0, height: 0)
+          .disabled(isAuthoringLocked || state.isExporting)
+      }
+
+      if let onExportCopy, !state.isGIF {
+        Button("", action: onExportCopy)
+          .keyboardShortcut("e", modifiers: [.command])
           .opacity(0)
           .frame(width: 0, height: 0)
           .disabled(isAuthoringLocked || state.isExporting)
