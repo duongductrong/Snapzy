@@ -147,6 +147,22 @@ nonisolated struct TimelineClip: Identifiable, Equatable, Hashable, Codable {
     }
   }
 
+  /// Same clip pointing at another media source (e.g. a copy inside a `.snapzy` package).
+  func withSource(_ newSource: Source) -> TimelineClip {
+    TimelineClip(
+      id: id,
+      source: newSource,
+      sourceDuration: sourceDuration,
+      sourceStart: sourceStart,
+      sourceEnd: sourceEnd,
+      slotStart: slotStart,
+      slotEnd: slotEnd,
+      leadingGap: leadingGap,
+      isAudioDetached: isAudioDetached,
+      leadingTransition: leadingTransition
+    )
+  }
+
   func contains(sourceTime: TimeInterval) -> Bool {
     sourceTime >= sourceStart && sourceTime < sourceEnd
   }

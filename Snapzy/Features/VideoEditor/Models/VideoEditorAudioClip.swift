@@ -116,6 +116,25 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
     )
   }
 
+  /// Same clip pointing at another media source (e.g. a copy inside a `.snapzy` package).
+  func withSource(_ newSource: Source) -> AudioTimelineClip {
+    AudioTimelineClip(
+      id: id,
+      source: newSource,
+      name: name,
+      timelineStart: timelineStart,
+      sourceDuration: sourceDuration,
+      sourceStart: sourceStart,
+      sourceEnd: sourceEnd,
+      volume: volume,
+      isMuted: isMuted,
+      fadeIn: fadeIn,
+      fadeOut: fadeOut,
+      trackIndex: trackIndex,
+      sourceTrack: sourceTrack
+    )
+  }
+
   var isPrimary: Bool {
     if case .primary = source {
       return true

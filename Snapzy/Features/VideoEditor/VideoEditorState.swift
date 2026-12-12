@@ -707,6 +707,280 @@ final class VideoEditorState: ObservableObject {
     return cachedPlacementLookup?[id]
   }
 
+  /// Rebinds internal media URLs after saving, moving, or renaming a `.snapzy` project package
+  /// so playback, re-saving, undo/redo, and export never reference stale paths in an older package.
+  /// - Parameters:
+  ///   - previousPackageURL: Provided only when the package directory itself was moved/renamed on disk
+  ///     so in-memory baselines, split/duplicated clips, and undo/redo history relocate from the old
+  ///     package prefix to `newPackageURL` without marking an untouched project dirty.
+  ///   - previousBackgroundStyle: Captured from the pre-save snapshot so a live background switch made
+  ///     while an async save was in flight is never overwritten by the older saved package background.
+  func rebindProjectMediaURLs(
+    from reloadedSession: VideoEditorSessionData,
+    newPackageURL: URL? = nil,
+    previousPackageURL: URL? = nil,
+    previousBackgroundStyle: BackgroundStyle? = nil
+  ) {
+    let relocation: (old: URL, new: URL)? = if let previousPackageURL, let newPackageURL {
+      (previousPackageURL, newPackageURL)
+    } else {
+      nil
+    }
+
+    let previousAssetURL = assetURL.standardizedFileURL
+    let nextAssetURL = reloadedSession.sourceSnapshotURL.standardizedFileURL
+    if nextAssetURL != previousAssetURL {
+      assetURL = reloadedSession.sourceSnapshotURL
+      let reboundAsset = AVURLAsset(url: reloadedSession.sourceSnapshotURL)
+      asset = reboundAsset
+      let newItem = AVPlayerItem(asset: reboundAsset)
+      primaryPlayerItem = newItem
+      let wasPlaying = playbackState.isPlaying
+      let savedTime = playbackState.currentTime
+      player.replaceCurrentItem(with: newItem)
+      activeItemSource = .primary
+      seek(to: savedTime)
+      if wasPlaying {
+        play()
+      }
+    }
+    clipAssets.removeAll()
+    if let newPackageURL,
+       SnapzyProjectPackage.isProjectURL(originalURL) || SnapzyProjectPackage.isProjectURL(newPackageURL) {
+      originalURL = newPackageURL
+    }
+
+    let clipsById = Dictionary(
+      reloadedSession.clips.map { ($0.id, $0) },
+      uniquingKeysWith: { first, _ in first }
+    )
+    let remappedClips: [TimelineClip] = clips.map { clip in
+      guard case .file(let currentURL) = clip.source else { return clip }
+      if let updated = clipsById[clip.id], case .file = updated.source {
+        return clip.withSource(updated.source)
+      }
+      if let relocation {
+        let moved = Self.relocatedURL(currentURL, from: relocation.old, to: relocation.new)
+        if moved != currentURL {
+          return clip.withSource(.file(url: moved))
+        }
+      }
+      return clip
+    }
+    if remappedClips != clips {
+      clips = remappedClips
+    }
+
+    let audioById = Dictionary(
+      (reloadedSession.audioClips ?? []).map { ($0.id, $0) },
+      uniquingKeysWith: { first, _ in first }
+    )
+    let remappedAudio: [AudioTimelineClip] = audioClips.map { clip in
+      guard case .file(let currentURL) = clip.source else { return clip }
+      if let updated = audioById[clip.id], case .file = updated.source {
+        return clip.withSource(updated.source)
+      }
+      if let relocation {
+        let moved = Self.relocatedURL(currentURL, from: relocation.old, to: relocation.new)
+        if moved != currentURL {
+          return clip.withSource(.file(url: moved))
+        }
+      }
+      return clip
+    }
+    if remappedAudio != audioClips {
+      audioClips = remappedAudio
+    }
+
+    // Primary-audio lookups (export snapshot, waveforms) derive from `sourceURL` + metadata,
+    // so both must follow the package or they keep reading the pre-save / pre-rename path.
+    sourceURL = reloadedSession.sourceSnapshotURL
+    if recordingMetadata?.audioSourceURL != reloadedSession.recordingMetadata?.audioSourceURL {
+      recordingMetadata = reloadedSession.recordingMetadata
+    }
+    for clip in audioClips {
+      audioWaveformCache.ensureLoaded(for: waveformSourceURL(for: clip), track: clip.sourceTrack)
+    }
+
+    let shouldRebindBackground = previousBackgroundStyle == nil || backgroundStyle == previousBackgroundStyle
+    if shouldRebindBackground {
+      switch (backgroundStyle, reloadedSession.backgroundStyle) {
+      case (.wallpaper, .wallpaper(let newURL)):
+        backgroundStyle = .wallpaper(newURL)
+      case (.blurred, .blurred(let newURL)):
+        backgroundStyle = .blurred(newURL)
+      default:
+        if let relocation {
+          let relocatedStyle = Self.relocatedBackgroundStyle(
+            backgroundStyle,
+            from: relocation.old,
+            to: relocation.new
+          )
+          if relocatedStyle != backgroundStyle {
+            backgroundStyle = relocatedStyle
+          }
+        }
+      }
+    }
+
+    if let relocation {
+      initialClips = initialClips.map { Self.relocatedClip($0, from: relocation.old, to: relocation.new) }
+      initialAudioClips = initialAudioClips.map {
+        Self.relocatedAudioClip($0, from: relocation.old, to: relocation.new)
+      }
+      initialBackgroundStyle = Self.relocatedBackgroundStyle(
+        initialBackgroundStyle,
+        from: relocation.old,
+        to: relocation.new
+      )
+      undoStack = undoStack.map { Self.relocatedEditorAction($0, from: relocation.old, to: relocation.new) }
+      redoStack = redoStack.map { Self.relocatedEditorAction($0, from: relocation.old, to: relocation.new) }
+      undoGroupBuffer = undoGroupBuffer.map {
+        Self.relocatedEditorAction($0, from: relocation.old, to: relocation.new)
+      }
+      if let trimOriginals = clipTrimOriginalClips {
+        clipTrimOriginalClips = trimOriginals.map {
+          Self.relocatedClip($0, from: relocation.old, to: relocation.new)
+        }
+      }
+      if let frameStart = pendingFrameEditStart {
+        pendingFrameEditStart = Self.relocatedFrameSettings(
+          frameStart,
+          from: relocation.old,
+          to: relocation.new
+        )
+      }
+      updateHasUnsavedChanges()
+    }
+  }
+
+  private static func relocatedURL(_ url: URL, from oldPackageURL: URL, to newPackageURL: URL) -> URL {
+    guard url.isFileURL else { return url }
+    let targetRoot = newPackageURL.standardizedFileURL.resolvingSymlinksInPath()
+
+    let oldStd = oldPackageURL.standardizedFileURL.path
+    let oldStdPrefix = oldStd.hasSuffix("/") ? oldStd : oldStd + "/"
+    let candidateStd = url.standardizedFileURL.path
+    if candidateStd.hasPrefix(oldStdPrefix) {
+      let relative = String(candidateStd.dropFirst(oldStdPrefix.count))
+      return targetRoot.appendingPathComponent(relative)
+    }
+
+    let oldCanon = oldPackageURL.standardizedFileURL.resolvingSymlinksInPath().path
+    let oldCanonPrefix = oldCanon.hasSuffix("/") ? oldCanon : oldCanon + "/"
+    let candidateCanon = url.standardizedFileURL.resolvingSymlinksInPath().path
+    if candidateCanon.hasPrefix(oldCanonPrefix) {
+      let relative = String(candidateCanon.dropFirst(oldCanonPrefix.count))
+      return targetRoot.appendingPathComponent(relative)
+    }
+
+    return url
+  }
+
+  private static func relocatedClip(
+    _ clip: TimelineClip,
+    from oldPackageURL: URL,
+    to newPackageURL: URL
+  ) -> TimelineClip {
+    guard case .file(let url) = clip.source else { return clip }
+    let moved = relocatedURL(url, from: oldPackageURL, to: newPackageURL)
+    return moved == url ? clip : clip.withSource(.file(url: moved))
+  }
+
+  private static func relocatedAudioClip(
+    _ clip: AudioTimelineClip,
+    from oldPackageURL: URL,
+    to newPackageURL: URL
+  ) -> AudioTimelineClip {
+    guard case .file(let url) = clip.source else { return clip }
+    let moved = relocatedURL(url, from: oldPackageURL, to: newPackageURL)
+    return moved == url ? clip : clip.withSource(.file(url: moved))
+  }
+
+  private static func relocatedBackgroundStyle(
+    _ style: BackgroundStyle,
+    from oldPackageURL: URL,
+    to newPackageURL: URL
+  ) -> BackgroundStyle {
+    switch style {
+    case .wallpaper(let url):
+      let moved = relocatedURL(url, from: oldPackageURL, to: newPackageURL)
+      return moved == url ? style : .wallpaper(moved)
+    case .blurred(let url):
+      let moved = relocatedURL(url, from: oldPackageURL, to: newPackageURL)
+      return moved == url ? style : .blurred(moved)
+    default:
+      return style
+    }
+  }
+
+  private static func relocatedFrameSettings(
+    _ settings: VideoEditorFrameSettings,
+    from oldPackageURL: URL,
+    to newPackageURL: URL
+  ) -> VideoEditorFrameSettings {
+    var updated = settings
+    updated.style = relocatedBackgroundStyle(settings.style, from: oldPackageURL, to: newPackageURL)
+    return updated
+  }
+
+  private static func relocatedEditorAction(
+    _ action: EditorAction,
+    from oldPackageURL: URL,
+    to newPackageURL: URL
+  ) -> EditorAction {
+    switch action {
+    case .updateBackground(
+      let oldStyle, let newStyle,
+      let oldPadding, let newPadding,
+      let oldShadow, let newShadow,
+      let oldCorner, let newCorner
+    ):
+      return .updateBackground(
+        oldStyle: relocatedBackgroundStyle(oldStyle, from: oldPackageURL, to: newPackageURL),
+        newStyle: relocatedBackgroundStyle(newStyle, from: oldPackageURL, to: newPackageURL),
+        oldPadding: oldPadding, newPadding: newPadding,
+        oldShadow: oldShadow, newShadow: newShadow,
+        oldCorner: oldCorner, newCorner: newCorner
+      )
+    case .addClip(let clip, let index):
+      return .addClip(clip: relocatedClip(clip, from: oldPackageURL, to: newPackageURL), index: index)
+    case .removeClip(let clip, let index):
+      return .removeClip(clip: relocatedClip(clip, from: oldPackageURL, to: newPackageURL), index: index)
+    case .updateClip(let old, let new):
+      return .updateClip(
+        old: relocatedClip(old, from: oldPackageURL, to: newPackageURL),
+        new: relocatedClip(new, from: oldPackageURL, to: newPackageURL)
+      )
+    case .splitClip(let original, let index, let first, let second):
+      return .splitClip(
+        original: relocatedClip(original, from: oldPackageURL, to: newPackageURL),
+        index: index,
+        first: relocatedClip(first, from: oldPackageURL, to: newPackageURL),
+        second: relocatedClip(second, from: oldPackageURL, to: newPackageURL)
+      )
+    case .replaceClips(let old, let new):
+      return .replaceClips(
+        old: old.map { relocatedClip($0, from: oldPackageURL, to: newPackageURL) },
+        new: new.map { relocatedClip($0, from: oldPackageURL, to: newPackageURL) }
+      )
+    case .replaceAudioClips(let old, let new):
+      return .replaceAudioClips(
+        old: old.map { relocatedAudioClip($0, from: oldPackageURL, to: newPackageURL) },
+        new: new.map { relocatedAudioClip($0, from: oldPackageURL, to: newPackageURL) }
+      )
+    case .updateFrame(let old, let new):
+      return .updateFrame(
+        old: relocatedFrameSettings(old, from: oldPackageURL, to: newPackageURL),
+        new: relocatedFrameSettings(new, from: oldPackageURL, to: newPackageURL)
+      )
+    case .group(let actions):
+      return .group(actions.map { relocatedEditorAction($0, from: oldPackageURL, to: newPackageURL) })
+    default:
+      return action
+    }
+  }
+
   /// Clips laid out on the playable/export axis, with inactive trim slots collapsed.
   var playbackPlacements: [TimelineSequence.Placement] {
     if let cachedPlaybackPlacements {
@@ -1229,6 +1503,9 @@ final class VideoEditorState: ObservableObject {
   private var isPerformanceWorkClosed = false
   private let restoredSessionData: VideoEditorSessionData?
   private var didRestoreSession = false
+  /// True when `restoredSessionData` was provided (e.g. from a `.snapzy` package) but timeline
+  /// validation or metadata loading failed, blocking in-place overwrites of the original package.
+  @Published private(set) var sessionRestoreFailed: Bool = false
 
   // MARK: - Computed Properties
 
@@ -1550,6 +1827,9 @@ final class VideoEditorState: ObservableObject {
       // Calculate initial file size estimate after metadata loads
       recalculateEstimatedFileSize()
     } catch {
+      if restoredSessionData != nil {
+        sessionRestoreFailed = true
+      }
       DiagnosticLogger.shared.logError(.editor, error, "Failed to load video metadata")
       print("Failed to load video metadata: \(error)")
     }
@@ -1561,7 +1841,7 @@ final class VideoEditorState: ObservableObject {
   @discardableResult
   private func restoreSessionIfNeeded(primaryDuration: TimeInterval? = nil) -> Bool {
     guard !didRestoreSession else {
-      return restoredSessionData != nil && (!clips.isEmpty || isGIF)
+      return restoredSessionData != nil && !sessionRestoreFailed && (!clips.isEmpty || isGIF)
     }
     didRestoreSession = true
 
@@ -1574,6 +1854,7 @@ final class VideoEditorState: ObservableObject {
             !sessionData.clips.isEmpty,
             sessionData.clips.allSatisfy({ isRestorableClip($0, primaryDuration: primaryDuration) })
       else {
+        sessionRestoreFailed = true
         DiagnosticLogger.shared.log(
           .warning,
           .editor,
@@ -1730,7 +2011,7 @@ final class VideoEditorState: ObservableObject {
   private var clipTrimOriginalClips: [TimelineClip]?
   /// Latest scrub position waiting for the in-flight seek to land (chase seek).
   private var pendingScrubSeekSeconds: TimeInterval?
-  private let primaryPlayerItem: AVPlayerItem
+  private var primaryPlayerItem: AVPlayerItem
 
   /// True when `AVPlayer` is settled on its current item with no speed-preview build or
   /// asynchronous seek/handoff in flight (safe to assign `player.rate` immediately).
@@ -2597,10 +2878,45 @@ final class VideoEditorState: ObservableObject {
     initialBackgroundAlignment = backgroundAlignment
     initialBackgroundAspectRatio = backgroundAspectRatio
     initialExportSettings = exportSettings
+    initialCursorSettings = cursorSettings
+    initialCameraSettings = cameraSettings
     initialMotionBlurSettings = motionBlurSettings
     initialZoomTransitionDuration = zoomTransitionDuration
     initialCaptions = captions
     clearUndoHistory()
+  }
+
+  /// Updates the saved-state baselines to match what was actually written to disk without
+  /// discarding edits or undo entries created while an async project save was in flight.
+  func applySavedBaselines(
+    from savedSession: VideoEditorSessionData,
+    zoomTransitionDuration savedZoomTransitionDuration: TimeInterval
+  ) {
+    initialIsMuted = savedSession.isMuted
+    initialZoomSegments = savedSession.zoomSegments
+    initialSpeedSegments = savedSession.speedSegments
+    initialClips = savedSession.clips
+    initialAudioClips = savedSession.audioClips ?? []
+    initialMutedAudioLanes = savedSession.mutedAudioLanes ?? []
+    initialTimelineBookmarks = savedSession.timelineBookmarks ?? []
+    initialTextOverlays = savedSession.textOverlays ?? []
+    initialBackgroundStyle = savedSession.backgroundStyle
+    initialBackgroundPadding = savedSession.backgroundPadding
+    initialBackgroundShadowIntensity = savedSession.backgroundShadowIntensity
+    initialBackgroundCornerRadius = savedSession.backgroundCornerRadius
+    initialBackgroundAlignment = savedSession.backgroundAlignment
+    initialBackgroundAspectRatio = savedSession.backgroundAspectRatio
+    initialExportSettings = savedSession.exportSettings
+    if let savedCursor = savedSession.cursorSettings {
+      initialCursorSettings = savedCursor
+    }
+    if let savedCamera = savedSession.cameraSettings {
+      initialCameraSettings = savedCamera
+    }
+    initialMotionBlurSettings = savedSession.motionBlurSettings ?? .disabled
+    initialZoomTransitionDuration = savedZoomTransitionDuration
+    initialCaptions = savedSession.captions ?? .empty
+    updateHasUnsavedChanges()
   }
 
   // MARK: - Undo/Redo Actions
