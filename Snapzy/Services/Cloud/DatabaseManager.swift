@@ -241,6 +241,13 @@ final class DatabaseManager: @unchecked Sendable {
       }
     }
 
+    migrator.registerMigration("v4_addCaptureHistoryProjectLink") { db in
+      try db.alter(table: "captureHistoryRecord") { t in
+        t.add(column: "projectPath", .text)
+        t.add(column: "projectBookmarkData", .blob)
+      }
+    }
+
     return migrator
   }
 

@@ -81,7 +81,8 @@ enum VideoEditorSaveTarget: Equatable {
 final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   private let fileAccessManager = SandboxFileAccessManager.shared
   private let tempCaptureManager = TempCaptureManager.shared
-  private let quickAccessItemID: UUID?
+  private var quickAccessItemID: UUID?
+  private let originCaptureURL: URL?
   let projectContext = VideoEditorProjectContext()
   private(set) var projectPackageURL: URL?
   private(set) var didPresentRestoreFailureAlert: Bool = false
@@ -98,8 +99,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   private var sessionData: VideoEditorSessionData?
   private var initialPlayheadSeconds: Double?
   private var documentEditedCancellable: AnyCancellable?
-  private var autoRecoveryCancellable: AnyCancellable?
-  private var autoRecoveryTask: Task<Void, Never>?
   private var activeExportTask: Task<Void, Never>?
   private var activeProjectSaveTask: Task<Void, Never>?
   private var isEmptyState: Bool = false
@@ -110,6 +109,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   /// Initialize with QuickAccessItem (existing behavior)
   init(item: QuickAccessItem, sessionData: VideoEditorSessionData? = nil) {
     quickAccessItemID = item.id
+    originCaptureURL = SnapzyProjectPackage.isInsideProjectPackage(item.url) ? nil : item.url
     sourceFileAccess = fileAccessManager.beginAccessingURL(item.url)
     sourceURL = item.url
     self.sessionData = sessionData
@@ -131,6 +131,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   /// Initialize with URL directly (for drag & drop from external sources)
   init(url: URL, sessionData: VideoEditorSessionData? = nil) {
     quickAccessItemID = nil
+    originCaptureURL = SnapzyProjectPackage.isInsideProjectPackage(url) ? nil : url
     sourceFileAccess = fileAccessManager.beginAccessingURL(url)
     sourceURL = url
     self.sessionData = sessionData
@@ -149,6 +150,8 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     sessionData: VideoEditorSessionData? = nil
   ) {
     quickAccessItemID = nil
+    let resolvedOrigin = originalURL ?? url
+    originCaptureURL = SnapzyProjectPackage.isInsideProjectPackage(resolvedOrigin) ? nil : resolvedOrigin
     sourceFileAccess = fileAccessManager.beginAccessingURL(url)
     if let originalURL, originalURL != url {
       originalFileAccess = fileAccessManager.beginAccessingURL(originalURL)
@@ -183,6 +186,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   /// Initialize directly from a rehydrated `.snapzy` project package.
   init(project: SnapzyProjectPackage.LoadedProject) {
     quickAccessItemID = nil
+    originCaptureURL = nil
     projectPackageURL = project.packageURL
     projectContext.packageURL = project.packageURL
     projectPackageAccess = fileAccessManager.beginAccessingURL(project.packageURL)
@@ -207,6 +211,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   /// Initialize with empty state (for drag & drop workflow)
   override init(window _: NSWindow?) {
     quickAccessItemID = nil
+    originCaptureURL = nil
     sourceURL = nil
     state = nil
     sessionData = nil
@@ -271,7 +276,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       onMetadataLoaded: { [weak self] in self?.handleMetadataLoaded() }
     )
     bindDocumentEditedState(to: state)
-    bindAutoRecovery(to: state)
     (window as? VideoEditorWindow)?.onTogglePlayback = { [weak state] in
       guard state?.isExporting != true else { return }
       state?.togglePlayback()
@@ -326,7 +330,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
   private func setupEmptyContent() {
     bindDocumentEditedState(to: nil)
-    bindAutoRecovery(to: nil)
     (window as? VideoEditorWindow)?.onTogglePlayback = nil
     (window as? VideoEditorWindow)?.onSelectAllTrackItems = nil
     (window as? VideoEditorWindow)?.onTransportKey = nil
@@ -335,25 +338,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       self?.onVideoLoaded?(url, originalURL)
     }
     window?.contentView = NSHostingView(rootView: emptyView)
-  }
-
-  private func bindAutoRecovery(to state: VideoEditorState?) {
-    autoRecoveryCancellable = nil
-    autoRecoveryTask?.cancel()
-    autoRecoveryTask = nil
-    guard let state else { return }
-
-    autoRecoveryCancellable = state.objectWillChange
-      .debounce(for: .milliseconds(1200), scheduler: RunLoop.main)
-      .sink { [weak self] _ in
-        guard let self,
-              let liveState = self.state,
-              projectPackageURL == nil,
-              !liveState.isExporting,
-              liveState.hasUnsavedChanges
-        else { return }
-        scheduleOffMainAutoRecovery()
-      }
   }
 
   private func bindDocumentEditedState(to state: VideoEditorState?) {
@@ -500,7 +484,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     if Self.shouldBypassUnsavedCloseAlert {
-      scheduleOffMainAutoRecovery()
       state.agentIfLoaded?.stop()
       state.pause()
       return true
@@ -517,9 +500,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     activeExportTask = nil
     activeProjectSaveTask?.cancel()
     activeProjectSaveTask = nil
-    autoRecoveryCancellable = nil
-    autoRecoveryTask?.cancel()
-    autoRecoveryTask = nil
     state?.agentIfLoaded?.stop()
     state?.cancelPendingPerformanceWork()
     if let tempDir = ownedTempDropDirectoryURL {
@@ -579,7 +559,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       }
 
     case .alertSecondButtonReturn:
-      scheduleOffMainAutoRecovery()
       forceClose()
 
     default:
@@ -783,16 +762,35 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     )
 
     if previousPackageURL == nil {
-      if !SnapzyProjectPackage.isInsideProjectPackage(preSaveOriginalURL) {
-        VideoEditorSessionStore.shared.deleteSession(for: preSaveOriginalURL)
-        VideoEditorManager.shared.clearSessionData(for: preSaveOriginalURL)
+      detachCaptureOwnershipAfterProjectPromotion(
+        state: state,
+        preSaveOriginalURL: preSaveOriginalURL,
+        preSaveSourceURL: preSaveSourceURL
+      )
+      if let originCaptureURL, !SnapzyProjectPackage.isInsideProjectPackage(originCaptureURL) {
+        CaptureHistoryStore.shared.updateProjectLink(
+          forFilePath: originCaptureURL.path,
+          projectURL: loaded.packageURL
+        )
       }
-      if let preSaveSourceURL,
-         preSaveSourceURL.standardizedFileURL != preSaveOriginalURL.standardizedFileURL,
-         !SnapzyProjectPackage.isInsideProjectPackage(preSaveSourceURL) {
-        VideoEditorSessionStore.shared.deleteSession(for: preSaveSourceURL)
-        VideoEditorManager.shared.clearSessionData(for: preSaveSourceURL)
+    } else if let previousPackageURL,
+              SnapzyProjectPackage.normalizedPackageURL(previousPackageURL) != loaded.packageURL {
+      let updatedLinks = CaptureHistoryStore.shared.updateProjectLink(
+        from: previousPackageURL,
+        to: loaded.packageURL
+      )
+      if updatedLinks == 0,
+         let originCaptureURL,
+         !SnapzyProjectPackage.isInsideProjectPackage(originCaptureURL) {
+        CaptureHistoryStore.shared.updateProjectLink(
+          forFilePath: originCaptureURL.path,
+          projectURL: loaded.packageURL
+        )
       }
+    }
+
+    if !DatabaseManager.isRunningUnderXCTest {
+      NSDocumentController.shared.noteNewRecentDocumentURL(loaded.packageURL)
     }
 
     state.markAsSaved()
@@ -865,6 +863,23 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       packageURL: reloaded.packageURL,
       previousPackageURL: oldPackageURL
     )
+
+    let updatedLinks = CaptureHistoryStore.shared.updateProjectLink(
+      from: oldPackageURL,
+      to: reloaded.packageURL
+    )
+    if updatedLinks == 0,
+       let originCaptureURL,
+       !SnapzyProjectPackage.isInsideProjectPackage(originCaptureURL) {
+      CaptureHistoryStore.shared.updateProjectLink(
+        forFilePath: originCaptureURL.path,
+        projectURL: reloaded.packageURL
+      )
+    }
+
+    if !DatabaseManager.isRunningUnderXCTest {
+      NSDocumentController.shared.noteNewRecentDocumentURL(reloaded.packageURL)
+    }
   }
 
   /// The new package is on disk but could not be reloaded: point ⌘S, the window and the
@@ -879,6 +894,45 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       packageURL: packageURL,
       previousPackageURL: previousPackageURL
     )
+    if previousPackageURL == nil, let state {
+      detachCaptureOwnershipAfterProjectPromotion(
+        state: state,
+        preSaveOriginalURL: state.originalURL,
+        preSaveSourceURL: sourceURL
+      )
+      if let originCaptureURL, !SnapzyProjectPackage.isInsideProjectPackage(originCaptureURL) {
+        CaptureHistoryStore.shared.updateProjectLink(
+          forFilePath: originCaptureURL.path,
+          projectURL: packageURL
+        )
+      }
+    } else if let previousPackageURL,
+              SnapzyProjectPackage.normalizedPackageURL(previousPackageURL)
+                != SnapzyProjectPackage.normalizedPackageURL(packageURL) {
+      CaptureHistoryStore.shared.updateProjectLink(from: previousPackageURL, to: packageURL)
+    }
+  }
+
+  private func detachCaptureOwnershipAfterProjectPromotion(
+    state: VideoEditorState,
+    preSaveOriginalURL: URL,
+    preSaveSourceURL: URL?
+  ) {
+    if let itemID = quickAccessItemID {
+      VideoEditorManager.shared.detachQuickAccessAssociation(for: itemID, matching: self)
+      QuickAccessManager.shared.setWindowOpen(id: itemID, isOpen: false)
+      QuickAccessManager.shared.resumeCountdownForEditingItem(itemID)
+      state.quickAccessItemId = nil
+      quickAccessItemID = nil
+    }
+    if !SnapzyProjectPackage.isInsideProjectPackage(preSaveOriginalURL) {
+      VideoEditorManager.shared.detachURLAssociation(for: preSaveOriginalURL, matching: self)
+    }
+    if let preSaveSourceURL,
+       preSaveSourceURL.standardizedFileURL != preSaveOriginalURL.standardizedFileURL,
+       !SnapzyProjectPackage.isInsideProjectPackage(preSaveSourceURL) {
+      VideoEditorManager.shared.detachURLAssociation(for: preSaveSourceURL, matching: self)
+    }
   }
 
   private func showSaveProjectError(_ error: Error) {
@@ -891,41 +945,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     alert.alertStyle = .critical
     alert.addButton(withTitle: L10n.Common.ok)
     alert.beginSheetModal(for: window)
-  }
-
-  /// Schedules auto-recovery draft persistence off `@MainActor` so large source videos are never
-  /// copied synchronously on the main thread.
-  private func scheduleOffMainAutoRecovery() {
-    guard projectPackageURL == nil,
-          let state,
-          state.isGIF || !state.clips.isEmpty,
-          !SnapzyProjectPackage.isInsideProjectPackage(state.originalURL)
-    else {
-      return
-    }
-    let existingSourceURL = sessionData?.sourceSnapshotURL ?? state.editingSourceURL
-    let targetOriginalURL = state.originalURL
-    let itemID = quickAccessItemID
-    let snapshot = VideoEditorSessionData.snapshot(
-      from: state,
-      sourceSnapshotURL: existingSourceURL
-    )
-
-    autoRecoveryTask?.cancel()
-    autoRecoveryTask = Task { @MainActor [weak self] in
-      let persisted = await VideoEditorSessionStore.shared.persistDraftOffMain(
-        snapshot: snapshot,
-        existingSourceSnapshotURL: self?.sessionData?.sourceSnapshotURL,
-        for: targetOriginalURL
-      )
-      guard !Task.isCancelled, let persisted else { return }
-      self?.sessionData = persisted
-      if let itemID {
-        VideoEditorManager.shared.saveSessionData(persisted, for: itemID)
-      } else {
-        VideoEditorManager.shared.saveSessionData(persisted, for: targetOriginalURL)
-      }
-    }
   }
 
   // MARK: - Save Confirmation
@@ -1316,7 +1335,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         state.isExporting = false
         state.cloudURL = nil
         state.cloudKey = nil
-        scheduleOffMainAutoRecovery()
         if projectPackageURL == nil {
           state.markAsSaved()
         }
@@ -1607,7 +1625,6 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
     if let state, state.hasUnsavedChanges {
       if Self.shouldBypassUnsavedCloseAlert {
-        scheduleOffMainAutoRecovery()
         forceClose()
       } else {
         showUnsavedChangesAlert(for: window)

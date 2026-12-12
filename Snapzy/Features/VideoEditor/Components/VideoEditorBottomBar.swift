@@ -34,7 +34,11 @@ struct VideoEditorBottomBar: View {
   }
 
   private var shouldShowCloudButton: Bool {
-    cloudManager.isConfigured && QuickAccessActionConfigurationStore.shared.isEnabled(.uploadToCloud)
+    // In `.snapzy` project mode, `state.sourceURL` points to the unrendered primary media inside
+    // the package; cloud upload happens on the rendered export via Export… (⌘E) instead.
+    !projectContext.hasProjectPackage
+      && cloudManager.isConfigured
+      && QuickAccessActionConfigurationStore.shared.isEnabled(.uploadToCloud)
   }
 
   private var alreadyUploadedToCloud: Bool {

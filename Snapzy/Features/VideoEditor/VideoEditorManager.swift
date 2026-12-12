@@ -56,8 +56,16 @@ final class VideoEditorManager {
   }
 
   /// Open video editor for a quick access item
-  func openEditor(for item: QuickAccessItem) {
+  func openEditor(for item: QuickAccessItem, preferLinkedProject: Bool = true) {
     guard item.isVideo else { return }
+
+    let isGIF = item.url.pathExtension.lowercased() == "gif"
+    if preferLinkedProject,
+       !isGIF,
+       let linkedProjectURL = CaptureHistoryStore.shared.linkedProjectURL(forFilePath: item.url.path) {
+      openProject(at: linkedProjectURL)
+      return
+    }
 
     // Reuse existing window if open
     if let existing = windowControllers[item.id] {
@@ -182,8 +190,30 @@ final class VideoEditorManager {
     )
     let controller = VideoEditorWindowController(project: loadedProject)
     registerProjectAssociation(controller: controller, packageURL: projectKey)
+    if !DatabaseManager.isRunningUnderXCTest {
+      NSDocumentController.shared.noteNewRecentDocumentURL(projectKey)
+    }
     controller.showWindow()
     return controller
+  }
+
+  /// Detach Quick Access window tracking once a capture window has been promoted to a `.snapzy` project.
+  func detachQuickAccessAssociation(
+    for itemId: UUID,
+    matching controller: VideoEditorWindowController
+  ) {
+    guard windowControllers[itemId] === controller else { return }
+    cleanupWindow(for: itemId)
+  }
+
+  /// Detach plain-URL window tracking once a capture window has been promoted to a `.snapzy` project.
+  func detachURLAssociation(
+    for url: URL,
+    matching controller: VideoEditorWindowController
+  ) {
+    let key = url.standardizedFileURL
+    guard urlWindowControllers[key] === controller else { return }
+    cleanupURLWindow(for: key)
   }
 
   /// Whether `packageURL` is already being edited by a different window (Save As must not
@@ -291,9 +321,10 @@ final class VideoEditorManager {
     guard isVideoFile(url) else { return }
 
     // If Quick Access has this item, reuse it to link the video editor window
+    // while keeping explicit URL opens on the requested video file itself.
     if let existingItem = QuickAccessManager.shared.items
       .first(where: { $0.url.standardizedFileURL.path == url.standardizedFileURL.path }) {
-      openEditor(for: existingItem)
+      openEditor(for: existingItem, preferLinkedProject: false)
       return
     }
 
