@@ -136,6 +136,10 @@ struct GeneralSettingsView: View {
       }
     }
     .formStyle(.grouped)
+    .task {
+      // The cached value can be stale if the login item changed in System Settings.
+      startAtLogin = await LoginItemManager.refreshedStatus()
+    }
     .onAppear {
       startAtLogin = LoginItemManager.isEnabled
       initializeExportLocation()
