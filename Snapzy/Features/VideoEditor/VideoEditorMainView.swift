@@ -168,7 +168,7 @@ struct VideoEditorMainView: View {
     .onChange(of: isAIPanelVisible) { _ in syncAIPanel(animated: true) }
     // Keyboard shortcuts
     .background {
-      if let onSaveProject {
+      if let onSaveProject, !state.isGIF {
         Button("", action: onSaveProject)
           .keyboardShortcut("s", modifiers: [.command])
           .opacity(0)
@@ -176,7 +176,7 @@ struct VideoEditorMainView: View {
           .disabled(isAuthoringLocked || state.isExporting)
       }
 
-      if let onSaveProjectAs {
+      if let onSaveProjectAs, !state.isGIF {
         Button("", action: onSaveProjectAs)
           .keyboardShortcut("s", modifiers: [.command, .shift])
           .opacity(0)

@@ -97,10 +97,11 @@ struct VideoEditorBottomBar: View {
             .disabled(isCloudUploading || alreadyUploadedToCloud)
           }
 
-          // Primary action button (right) — ⌘E exports rendered video while ⌘S saves .snapzy project
+          // Primary action button (right) — ⌘E renders the video while ⌘S saves the .snapzy
+          // project. GIFs have no project format, so they keep ⌘S here.
           Button(primaryActionTitle, action: onConvert)
             .buttonStyle(.liquidGlass(emphasis: .primary, capsule: true))
-            .keyboardShortcut("e", modifiers: [.command])
+            .keyboardShortcut(state.isGIF ? "s" : "e", modifiers: [.command])
         }
         .padding(.horizontal, WindowSpacingConfiguration.default.toolbarHPadding)
         .padding(.vertical, 12)

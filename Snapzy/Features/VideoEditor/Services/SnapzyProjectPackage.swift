@@ -30,6 +30,9 @@ nonisolated enum SnapzyProjectPackageError: LocalizedError, Equatable {
   case audioMediaMissing(URL)
   case restoreFailedSaveBlocked
   case atomicReplaceFailed(String)
+  case savedButReloadFailed(String)
+  case projectOpenInAnotherWindow(URL)
+  case renameWhileSaving
 
   var errorDescription: String? {
     switch self {
@@ -55,6 +58,12 @@ nonisolated enum SnapzyProjectPackageError: LocalizedError, Equatable {
       "Project timeline could not be restored cleanly; overwriting the original .snapzy file is blocked to prevent data loss. Use Save Project As instead."
     case .atomicReplaceFailed(let detail):
       "Could not atomically write .snapzy package: \(detail)"
+    case .projectOpenInAnotherWindow(let url):
+      "\(url.lastPathComponent) is open in another editor window. Close it first or choose another name."
+    case .renameWhileSaving:
+      "The project is being saved. Try renaming again when saving finishes."
+    case .savedButReloadFailed(let detail):
+      "The project was saved, but Snapzy could not reopen it (\(detail)). Close and reopen the project before editing further."
     }
   }
 }
@@ -458,6 +467,26 @@ nonisolated enum SnapzyProjectPackage {
     )
   }
 
+  /// Security-scoped access to every external file a save reads: target folder, primary,
+  /// previous package, secondary video clips, audio clips and a custom background image.
+  @MainActor
+  private static func beginMediaAccesses(for snapshot: SaveInputSnapshot) -> [SandboxFileAccessManager.ScopedAccess] {
+    let session = snapshot.sessionData
+    var urls: [URL] = [snapshot.destinationURL.deletingLastPathComponent(), session.sourceSnapshotURL]
+    if let existingPkg = snapshot.existingPackageURL {
+      urls.append(existingPkg)
+    }
+    urls += session.clips.compactMap(\.url)
+    urls += (session.audioClips ?? []).compactMap(\.fileURL)
+    switch session.backgroundStyle {
+    case .wallpaper(let url), .blurred(let url):
+      urls.append(url)
+    default:
+      break
+    }
+    return urls.map { SandboxFileAccessManager.shared.beginAccessingURL($0) }
+  }
+
   /// Off-main-thread async project save used by interactive UI (`⌘S` / `⇧⌘S`) so copying large
   /// video files never blocks `@MainActor`.
   @MainActor
@@ -474,24 +503,8 @@ nonisolated enum SnapzyProjectPackage {
       to: destinationURL
     )
 
-    let targetDirAccess = SandboxFileAccessManager.shared.beginAccessingURL(
-      snapshot.destinationURL.deletingLastPathComponent()
-    )
-    let primaryAccess = SandboxFileAccessManager.shared.beginAccessingURL(snapshot.sessionData.sourceSnapshotURL)
-    var extraAccesses: [SandboxFileAccessManager.ScopedAccess] = []
-    if let existingPkg = snapshot.existingPackageURL {
-      extraAccesses.append(SandboxFileAccessManager.shared.beginAccessingURL(existingPkg))
-    }
-    for clip in snapshot.sessionData.clips {
-      if let clipURL = clip.url {
-        extraAccesses.append(SandboxFileAccessManager.shared.beginAccessingURL(clipURL))
-      }
-    }
-    defer {
-      targetDirAccess.stop()
-      primaryAccess.stop()
-      extraAccesses.forEach { $0.stop() }
-    }
+    let accesses = beginMediaAccesses(for: snapshot)
+    defer { accesses.forEach { $0.stop() } }
 
     let loaded = try await Task.detached(priority: .userInitiated) {
       try writePackageInternal(
@@ -527,24 +540,8 @@ nonisolated enum SnapzyProjectPackage {
       to: destinationURL
     )
 
-    let targetDirAccess = SandboxFileAccessManager.shared.beginAccessingURL(
-      snapshot.destinationURL.deletingLastPathComponent()
-    )
-    let primaryAccess = SandboxFileAccessManager.shared.beginAccessingURL(snapshot.sessionData.sourceSnapshotURL)
-    var extraAccesses: [SandboxFileAccessManager.ScopedAccess] = []
-    if let existingPkg = snapshot.existingPackageURL {
-      extraAccesses.append(SandboxFileAccessManager.shared.beginAccessingURL(existingPkg))
-    }
-    for clip in snapshot.sessionData.clips {
-      if let clipURL = clip.url {
-        extraAccesses.append(SandboxFileAccessManager.shared.beginAccessingURL(clipURL))
-      }
-    }
-    defer {
-      targetDirAccess.stop()
-      primaryAccess.stop()
-      extraAccesses.forEach { $0.stop() }
-    }
+    let accesses = beginMediaAccesses(for: snapshot)
+    defer { accesses.forEach { $0.stop() } }
 
     let loaded = try writePackageInternal(
       sessionData: snapshot.sessionData,
@@ -575,6 +572,13 @@ nonisolated enum SnapzyProjectPackage {
     var studioCameraURL: URL?
     var studioCursorDirURL: URL?
     var fontNames = referencedFontNames
+    if !Thread.isMainThread {
+      DiagnosticLogger.shared.log(
+        .warning,
+        .editor,
+        "save(sessionData:) called off the main thread; Studio sidecars and font names are skipped"
+      )
+    }
     if Thread.isMainThread {
       MainActor.assumeIsolated {
         if let camName = sessionData.recordingMetadata?.cameraSource?.fileName,
@@ -669,7 +673,9 @@ nonisolated enum SnapzyProjectPackage {
     return loaded
   }
 
-  private static func loadCore(from normalizedURL: URL) throws -> LoadedProject {
+  /// - Parameter restoreSidecars: `false` when only verifying a staged package, so Studio sidecars
+  ///   are not copied into Application Support from a temporary location.
+  private static func loadCore(from normalizedURL: URL, restoreSidecars: Bool = true) throws -> LoadedProject {
     let manifest = try readManifest(from: normalizedURL)
     guard manifest.schemaVersion >= 1 else {
       throw SnapzyProjectPackageError.manifestCorrupted("Invalid schemaVersion \(manifest.schemaVersion)")
@@ -704,7 +710,9 @@ nonisolated enum SnapzyProjectPackage {
         if updatedMeta.audioSourceURL != nil {
           updatedMeta.audioSourceURL = primaryMediaURL
         }
-        restoreStudioSidecarsIfNeeded(manifest: manifest, metadata: updatedMeta, packageURL: normalizedURL)
+        if restoreSidecars {
+          restoreStudioSidecarsIfNeeded(manifest: manifest, metadata: updatedMeta, packageURL: normalizedURL)
+        }
         recordingMetadata = updatedMeta
       }
     }
@@ -732,23 +740,28 @@ nonisolated enum SnapzyProjectPackage {
         guard fm.fileExists(atPath: resolvedClipURL.path) else {
           throw SnapzyProjectPackageError.secondaryMediaMissing(resolvedClipURL)
         }
-        remappedClips.append(
-          TimelineClip(
-            id: clip.id,
-            source: .file(url: resolvedClipURL),
-            sourceDuration: clip.sourceDuration,
-            sourceStart: clip.sourceStart,
-            sourceEnd: clip.sourceEnd,
-            slotStart: clip.slotStart,
-            slotEnd: clip.slotEnd,
-            leadingGap: clip.leadingGap,
-            isAudioDetached: clip.isAudioDetached,
-            leadingTransition: clip.leadingTransition
-          )
-        )
+        remappedClips.append(clip.withSource(.file(url: resolvedClipURL)))
       }
     }
     sessionData.clips = remappedClips
+
+    // 4b. Remap audio clip `.file` URLs the same way; an unmapped, non-file or missing source is
+    // rejected so an untrusted manifest can never point playback outside the package.
+    if let audioClips = sessionData.audioClips {
+      sessionData.audioClips = try audioClips.map { clip in
+        guard case .file = clip.source else { return clip }
+        guard let relPath = manifest.audioClipRelativePaths[clip.id] else {
+          throw SnapzyProjectPackageError.invalidPackageLayout(
+            "Unmapped external audio clip \(clip.id.uuidString) is not allowed outside package boundary"
+          )
+        }
+        let resolvedAudioURL = try resolveRelativePath(relPath, inside: normalizedURL)
+        guard fm.fileExists(atPath: resolvedAudioURL.path) else {
+          throw SnapzyProjectPackageError.audioMediaMissing(resolvedAudioURL)
+        }
+        return clip.withSource(.file(url: resolvedAudioURL))
+      }
+    }
 
     // 5. Remap custom wallpaper / blurred background URL if embedded in package; never allow
     // an unmapped external file URL from an untrusted manifest to escape the package boundary.
@@ -824,7 +837,8 @@ nonisolated enum SnapzyProjectPackage {
     let now = Date()
 
     let stagingDirectory = parentDirectory.appendingPathComponent(
-      ".\(destinationURL.lastPathComponent).tmp-\(UUID().uuidString)",
+      // Keeps the `.snapzy` extension so the staged package can be fully verified by `loadCore`.
+      ".\(destinationURL.deletingPathExtension().lastPathComponent).tmp-\(UUID().uuidString).\(fileExtension)",
       isDirectory: true
     )
     var didCommit = false
@@ -853,64 +867,76 @@ nonisolated enum SnapzyProjectPackage {
     packagedClips.reserveCapacity(sessionData.clips.count)
     var mediaSlotCounter = 1
 
-    for clip in sessionData.clips {
-      switch clip.source {
-      case .primary:
-        packagedClips.append(clip)
-      case .file(let rawClipSourceURL):
-        let clipSourceURL: URL
-        if fm.fileExists(atPath: rawClipSourceURL.path) {
-          clipSourceURL = rawClipSourceURL
-        } else if let fallbackPkgURL,
-                  let prevRel = previousManifest?.secondaryClipRelativePaths[clip.id],
-                  let prevURL = try? resolveRelativePath(prevRel, inside: fallbackPkgURL),
-                  fm.fileExists(atPath: prevURL.path) {
-          clipSourceURL = prevURL
-        } else {
-          throw SnapzyProjectPackageError.secondaryMediaMissing(rawClipSourceURL)
-        }
-        let canon = canonicalPath(for: clipSourceURL)
-        let relPath: String
-        if let existingRel = copiedMediaByCanonicalPath[canon] {
-          relPath = existingRel
-        } else {
-          let ext = sanitizedExtension(for: clipSourceURL, fallback: "mov")
-          let stem = sanitizedFileStem(for: clipSourceURL, fallback: "clip")
-          let hash = shortHash(for: canon)
-          let candidateRel = String(
-            format: "%@/clip-%02d-%@-%@.%@",
-            mediaDirectoryName,
-            mediaSlotCounter,
-            hash,
-            stem,
-            ext
-          )
-          mediaSlotCounter += 1
-          let destFileURL = stagingDirectory.appendingPathComponent(candidateRel, isDirectory: false)
-          try fm.copyItem(at: clipSourceURL, to: destFileURL)
-          copiedMediaByCanonicalPath[canon] = candidateRel
-          relPath = candidateRel
-        }
-        secondaryClipRelativePaths[clip.id] = relPath
-        let targetPackagedURL = destinationURL.appendingPathComponent(relPath, isDirectory: false)
-        packagedClips.append(
-          TimelineClip(
-            id: clip.id,
-            source: .file(url: targetPackagedURL),
-            sourceDuration: clip.sourceDuration,
-            sourceStart: clip.sourceStart,
-            sourceEnd: clip.sourceEnd,
-            slotStart: clip.slotStart,
-            slotEnd: clip.slotEnd,
-            leadingGap: clip.leadingGap,
-            isAudioDetached: clip.isAudioDetached,
-            leadingTransition: clip.leadingTransition
-          )
-        )
+    /// Copies one external media file into `Media/` (once per canonical source path) and
+    /// returns its package-relative path. Falls back to the previous package's copy when the
+    /// live URL is gone (e.g. its original was deleted after the last save).
+    func packageMedia(
+      _ rawURL: URL,
+      previousRelativePath: String?,
+      prefix: String,
+      missing: (URL) -> SnapzyProjectPackageError
+    ) throws -> String {
+      let sourceURL: URL
+      if rawURL.isFileURL, fm.fileExists(atPath: rawURL.path) {
+        sourceURL = rawURL
+      } else if let fallbackPkgURL,
+                let previousRelativePath,
+                let prevURL = try? resolveRelativePath(previousRelativePath, inside: fallbackPkgURL),
+                fm.fileExists(atPath: prevURL.path) {
+        sourceURL = prevURL
+      } else {
+        throw missing(rawURL)
       }
+      let canon = canonicalPath(for: sourceURL)
+      if let existingRel = copiedMediaByCanonicalPath[canon] {
+        return existingRel
+      }
+      let candidateRel = String(
+        format: "%@/%@-%02d-%@-%@.%@",
+        mediaDirectoryName,
+        prefix,
+        mediaSlotCounter,
+        shortHash(for: canon),
+        sanitizedFileStem(for: sourceURL, fallback: prefix),
+        sanitizedExtension(for: sourceURL, fallback: prefix == "audio" ? "m4a" : "mov")
+      )
+      mediaSlotCounter += 1
+      try fm.copyItem(at: sourceURL, to: stagingDirectory.appendingPathComponent(candidateRel, isDirectory: false))
+      copiedMediaByCanonicalPath[canon] = candidateRel
+      return candidateRel
     }
 
-    let audioClipRelativePaths = previousManifest?.audioClipRelativePaths ?? [:]
+    for clip in sessionData.clips {
+      guard case .file(let rawClipSourceURL) = clip.source else {
+        packagedClips.append(clip)
+        continue
+      }
+      let relPath = try packageMedia(
+        rawClipSourceURL,
+        previousRelativePath: previousManifest?.secondaryClipRelativePaths[clip.id],
+        prefix: "clip",
+        missing: SnapzyProjectPackageError.secondaryMediaMissing
+      )
+      secondaryClipRelativePaths[clip.id] = relPath
+      packagedClips.append(clip.withSource(.file(url: destinationURL.appendingPathComponent(relPath, isDirectory: false))))
+    }
+
+    // 2b. Copy imported / detached audio clip `.file` media (shares copies with video clips).
+    var audioClipRelativePaths: [UUID: String] = [:]
+    var packagedAudioClips: [AudioTimelineClip]?
+    if let audioClips = sessionData.audioClips {
+      packagedAudioClips = try audioClips.map { clip in
+        guard case .file(let rawAudioURL) = clip.source else { return clip }
+        let relPath = try packageMedia(
+          rawAudioURL,
+          previousRelativePath: previousManifest?.audioClipRelativePaths[clip.id],
+          prefix: "audio",
+          missing: SnapzyProjectPackageError.audioMediaMissing
+        )
+        audioClipRelativePaths[clip.id] = relPath
+        return clip.withSource(.file(url: destinationURL.appendingPathComponent(relPath, isDirectory: false)))
+      }
+    }
 
     // 3. Write RecordingMetadata & optional Studio sidecars
     var recordingMetadataRelPath: String?
@@ -936,16 +962,18 @@ nonisolated enum SnapzyProjectPackage {
           .appendingPathComponent("CameraSources", isDirectory: true)
         try fm.createDirectory(at: sidecarsDir, withIntermediateDirectories: true)
         let rel = "\(mediaDirectoryName)/Sidecars/CameraSources/\(camName)"
-        try? fm.copyItem(at: camURL, to: stagingDirectory.appendingPathComponent(rel))
-        cameraSidecarRelPath = rel
+        if copyBoundedSidecarFile(from: camURL, to: stagingDirectory.appendingPathComponent(rel)) {
+          cameraSidecarRelPath = rel
+        }
       } else if let fallbackPkgURL,
                 let prevRel = previousManifest?.cameraSidecarRelativePath,
                 let prevURL = try? resolveRelativePath(prevRel, inside: fallbackPkgURL),
                 fm.fileExists(atPath: prevURL.path) {
         let destSidecar = stagingDirectory.appendingPathComponent(prevRel)
         try fm.createDirectory(at: destSidecar.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? fm.copyItem(at: prevURL, to: destSidecar)
-        cameraSidecarRelPath = prevRel
+        if copyBoundedSidecarFile(from: prevURL, to: destSidecar) {
+          cameraSidecarRelPath = prevRel
+        }
       }
 
       if let cursorDir = studioCursorImagesSidecarURL,
@@ -1015,6 +1043,7 @@ nonisolated enum SnapzyProjectPackage {
     // 7. Build clean packaged SessionData -> PersistedVideoEditorEditState
     var packagedSession = sessionData
     packagedSession.clips = packagedClips
+    packagedSession.audioClips = packagedAudioClips
     packagedSession.backgroundStyle = packagedBackgroundStyle
     let persistedEditState = PersistedVideoEditorEditState(sessionData: packagedSession)
 
@@ -1055,6 +1084,10 @@ nonisolated enum SnapzyProjectPackage {
       throw SnapzyProjectPackageError.manifestCorrupted("Post-write staging verification failed")
     }
 
+    // 8b. Verify the whole staged package (media, audio, background remaps) loads before it can
+    // replace anything, so a broken write never costs the user their previous package.
+    _ = try loadCore(from: stagingDirectory, restoreSidecars: false)
+
     // 9. Mark directory as a macOS package before atomic swap
     var stagingResourceURL = stagingDirectory
     var pkgValues = URLResourceValues()
@@ -1075,7 +1108,11 @@ nonisolated enum SnapzyProjectPackage {
     // 10. Assert package bit & asynchronously refresh Finder icon without blocking or deadlocking main thread
     applyPackageIcon(to: destinationURL)
 
-    return try loadCore(from: destinationURL)
+    do {
+      return try loadCore(from: destinationURL)
+    } catch {
+      throw SnapzyProjectPackageError.savedButReloadFailed(error.localizedDescription)
+    }
   }
 
   private static func applyPackageIcon(to packageURL: URL) {
@@ -1103,6 +1140,25 @@ nonisolated enum SnapzyProjectPackage {
       uiWork()
     } else {
       DispatchQueue.main.async(execute: uiWork)
+    }
+  }
+
+  /// Camera sidecars are regular movie files; refuse symlinks and anything past the cap, and
+  /// only report success when the copy actually landed (so the manifest never lies).
+  private static let maxCameraSidecarBytes: Int64 = 4 * 1024 * 1024 * 1024
+
+  private static func copyBoundedSidecarFile(from sourceURL: URL, to destinationURL: URL) -> Bool {
+    guard let values = try? sourceURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+          values.isRegularFile == true,
+          values.isSymbolicLink != true,
+          Int64(values.fileSize ?? 0) <= maxCameraSidecarBytes
+    else { return false }
+    do {
+      try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
+      return true
+    } catch {
+      DiagnosticLogger.shared.logError(.editor, error, "Failed to copy camera sidecar into .snapzy")
+      return false
     }
   }
 

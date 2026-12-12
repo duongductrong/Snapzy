@@ -742,23 +742,37 @@ final class VideoEditorState: ObservableObject {
     let remappedClips: [TimelineClip] = clips.map { clip in
       guard case .file = clip.source,
             let updated = clipsById[clip.id],
-            case .file(let newURL) = updated.source
+            case .file = updated.source
       else { return clip }
-      return TimelineClip(
-        id: clip.id,
-        source: .file(url: newURL),
-        sourceDuration: clip.sourceDuration,
-        sourceStart: clip.sourceStart,
-        sourceEnd: clip.sourceEnd,
-        slotStart: clip.slotStart,
-        slotEnd: clip.slotEnd,
-        leadingGap: clip.leadingGap,
-        isAudioDetached: clip.isAudioDetached,
-        leadingTransition: clip.leadingTransition
-      )
+      return clip.withSource(updated.source)
     }
     if remappedClips != clips {
       clips = remappedClips
+    }
+
+    let audioById = Dictionary(
+      (reloadedSession.audioClips ?? []).map { ($0.id, $0) },
+      uniquingKeysWith: { first, _ in first }
+    )
+    let remappedAudio: [AudioTimelineClip] = audioClips.map { clip in
+      guard case .file = clip.source,
+            let updated = audioById[clip.id],
+            case .file = updated.source
+      else { return clip }
+      return clip.withSource(updated.source)
+    }
+    if remappedAudio != audioClips {
+      audioClips = remappedAudio
+    }
+
+    // Primary-audio lookups (export snapshot, waveforms) derive from `sourceURL` + metadata,
+    // so both must follow the package or they keep reading the pre-save / pre-rename path.
+    sourceURL = reloadedSession.sourceSnapshotURL
+    if recordingMetadata?.audioSourceURL != reloadedSession.recordingMetadata?.audioSourceURL {
+      recordingMetadata = reloadedSession.recordingMetadata
+    }
+    for clip in audioClips {
+      audioWaveformCache.ensureLoaded(for: waveformSourceURL(for: clip), track: clip.sourceTrack)
     }
 
     switch (backgroundStyle, reloadedSession.backgroundStyle) {

@@ -439,9 +439,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
   static var shouldBypassUnsavedCloseAlert: Bool {
     let env = ProcessInfo.processInfo.environment
+    #if DEBUG
     if env["SNAPZY_SKIP_UNSAVED_CLOSE_ALERT"] == "1" {
       return true
     }
+    #endif
     if env["XCTestConfigurationFilePath"] != nil, env["SNAPZY_FORCE_UNSAVED_CLOSE_ALERT"] != "1" {
       return true
     }
@@ -494,16 +496,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       try? FileManager.default.removeItem(at: tempDir)
     }
     window?.alphaValue = 0
-    if let contentView = window?.contentView {
-      window?.contentView = nil
-      // Release `NSHostingView` on a plain C RunLoop turn outside any active Swift
-      // Concurrency `Task` frame so `NSHostingView.deinit` never triggers the macOS 15
-      // `swift_task_deinitOnExecutorMainActorBackDeploy` / `StopLookupScope` malloc abort.
-      CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) {
-        withExtendedLifetime(contentView) {}
-      }
-      CFRunLoopWakeUp(CFRunLoopGetMain())
-    }
+    // `VideoEditorWindow.close()` already releases the hosting view on a plain RunLoop turn.
     if let itemId = quickAccessItemID {
       QuickAccessManager.shared.setWindowOpen(id: itemId, isOpen: false)
     }
@@ -512,38 +505,54 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   // MARK: - Unsaved Changes Alert (.snapzy Zero Data Loss Protection)
 
   private func showUnsavedChangesAlert(for window: NSWindow) {
+    // Only windows that already belong to a `.snapzy` project save a project on close; a plain
+    // capture keeps committing the edit back to the capture like before projects existed.
+    let isProject = projectPackageURL != nil
     let alert = NSAlert()
-    alert.messageText = L10n.VideoEditor.projectUnsavedCloseTitle
-    alert.informativeText = L10n.VideoEditor.projectUnsavedCloseMessage
+    alert.messageText = isProject ? L10n.VideoEditor.projectUnsavedCloseTitle : L10n.VideoEditor.unsavedChangesTitle
+    alert.informativeText = isProject
+      ? L10n.VideoEditor.projectUnsavedCloseMessage
+      : L10n.VideoEditor.unsavedChangesMessage
     alert.alertStyle = .warning
 
-    let saveTitle = canOverwriteProjectInPlace
-      ? L10n.VideoEditor.projectMenuSave
-      : L10n.VideoEditor.projectMenuSaveEllipsis
+    let saveTitle: String = if !isProject {
+      L10n.VideoEditor.save
+    } else if canOverwriteProjectInPlace {
+      L10n.VideoEditor.projectMenuSave
+    } else {
+      L10n.VideoEditor.projectMenuSaveEllipsis
+    }
     alert.addButton(withTitle: saveTitle)
     alert.addButton(withTitle: L10n.VideoEditor.dontSave)
     alert.addButton(withTitle: L10n.Common.cancel)
 
     alert.beginSheetModal(for: window) { [weak self] response in
       guard let self else { return }
+      handleUnsavedChangesResponse(response, isProject: isProject)
+    }
+  }
 
-      switch response {
-      case .alertFirstButtonReturn:
-        state?.agentIfLoaded?.stop()
-        state?.pause()
+  private func handleUnsavedChangesResponse(_ response: NSApplication.ModalResponse, isProject: Bool) {
+    switch response {
+    case .alertFirstButtonReturn:
+      state?.agentIfLoaded?.stop()
+      state?.pause()
+      if isProject {
         saveProject { [weak self] didSave in
           if didSave {
             self?.forceClose()
           }
         }
-
-      case .alertSecondButtonReturn:
-        scheduleOffMainAutoRecovery()
-        forceClose()
-
-      default:
-        break
+      } else {
+        showSaveConfirmation()
       }
+
+    case .alertSecondButtonReturn:
+      scheduleOffMainAutoRecovery()
+      forceClose()
+
+    default:
+      break
     }
   }
 
@@ -632,6 +641,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       completion?(false)
       return
     }
+    if VideoEditorManager.shared.isProjectOpenInAnotherWindow(destinationURL, excluding: self) {
+      showSaveProjectError(SnapzyProjectPackageError.projectOpenInAnotherWindow(destinationURL))
+      completion?(false)
+      return
+    }
 
     let previousPackageURL = projectPackageURL
     let preSaveOriginalURL = state.originalURL
@@ -667,6 +681,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         completion?(true)
       } catch {
         DiagnosticLogger.shared.logError(.editor, error, "Failed to save .snapzy project")
+        if case .savedButReloadFailed = error as? SnapzyProjectPackageError {
+          // The package on disk is the new one; keep ⌘S pointed at it.
+          projectPackageURL = destinationURL
+          projectContext.packageURL = destinationURL
+        }
         showSaveProjectError(error)
         completion?(false)
       }
@@ -679,6 +698,9 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   func performSaveProjectPackageSync(to destinationURL: URL) throws -> SnapzyProjectPackage.LoadedProject {
     guard let state else {
       throw SnapzyProjectPackageError.invalidPackageURL(destinationURL)
+    }
+    if VideoEditorManager.shared.isProjectOpenInAnotherWindow(destinationURL, excluding: self) {
+      throw SnapzyProjectPackageError.projectOpenInAnotherWindow(destinationURL)
     }
     let previousPackageURL = projectPackageURL
     let preSaveOriginalURL = state.originalURL
@@ -749,6 +771,10 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
   private func renameProjectPackage(to rawName: String) throws {
     guard let oldPackageURL = projectPackageURL else { return }
+    // A detached save would otherwise recreate the package at the old path and re-associate it.
+    guard !projectContext.isSavingProject else {
+      throw SnapzyProjectPackageError.renameWhileSaving
+    }
     let sanitized = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !sanitized.isEmpty,
           sanitized != ".",

@@ -116,9 +116,10 @@ class VideoEditorWindow: NSWindow {
   override func close() {
     if let hostedContent = contentView {
       contentView = nil
-      // Defer `NSHostingView.deinit` onto a raw C RunLoop turn outside any active
-      // Swift Concurrency `Task` frame (works even when the window was never ordered front
-      // and AppKit skips `windowWillClose`).
+      // Defer `NSHostingView.deinit` onto a raw C RunLoop turn outside any active Swift
+      // Concurrency `Task` frame: releasing it inside one aborts in the macOS 15
+      // `swift_task_deinitOnExecutorMainActorBackDeploy` path. Lives here (not in
+      // `windowWillClose`) so it also runs when the window was never ordered front.
       CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) {
         withExtendedLifetime(hostedContent) {}
       }
