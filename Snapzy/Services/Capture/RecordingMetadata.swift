@@ -271,7 +271,7 @@ enum RecordingMetadataStore {
     let normalizedMetadata = metadata.canonicalizedForCurrentVersion()
 
     let encoder = JSONEncoder()
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    encoder.outputFormatting = [.sortedKeys]
     let data = try encoder.encode(normalizedMetadata)
     try data.write(to: metadataURL, options: .atomic)
 
@@ -474,9 +474,32 @@ enum RecordingMetadataStore {
     return locations
   }
 
+  /// Metadata grows with the recording: about 20 KB per second at 120 Hz mouse sampling,
+  /// so this leaves room for recordings of several hours.
+  static let maxMetadataFileBytes: Int = 268_435_456
+  private static let maxIndexFileBytes: Int = 16_777_216
+
+  private static func readBoundedMetadataData(
+    from url: URL,
+    maxBytes: Int = maxMetadataFileBytes
+  ) throws -> Data {
+    let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+    guard values.isRegularFile == true else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
+    if let fileSize = values.fileSize, fileSize < 0 || fileSize > maxBytes {
+      throw CocoaError(.fileReadTooLarge)
+    }
+    let data = try Data(contentsOf: url, options: [.mappedIfSafe])
+    guard data.count <= maxBytes else {
+      throw CocoaError(.fileReadTooLarge)
+    }
+    return data
+  }
+
   private static func loadIndex(from location: StoreLocation) -> MetadataIndex {
     guard FileManager.default.fileExists(atPath: location.indexURL.path),
-          let data = try? Data(contentsOf: location.indexURL)
+          let data = try? readBoundedMetadataData(from: location.indexURL, maxBytes: maxIndexFileBytes)
     else {
       return MetadataIndex()
     }
@@ -512,7 +535,7 @@ enum RecordingMetadataStore {
       return nil
     }
 
-    let data = try Data(contentsOf: metadataURL)
+    let data = try readBoundedMetadataData(from: metadataURL)
     let metadata = try JSONDecoder().decode(RecordingMetadata.self, from: data)
 
     if index.entries[resolved.index] != resolved.entry {
@@ -672,7 +695,7 @@ enum RecordingMetadataStore {
   /// outside the store are never touched.
   private static func deleteMetadataFileAndSidecars(at metadataURL: URL, location: StoreLocation) {
     if
-      let data = try? Data(contentsOf: metadataURL),
+      let data = try? readBoundedMetadataData(from: metadataURL),
       let metadata = try? JSONDecoder().decode(RecordingMetadata.self, from: data)
     {
       for reference in metadata.sidecarReferences {
@@ -681,6 +704,8 @@ enum RecordingMetadataStore {
         else { continue }
         try? FileManager.default.removeItem(at: sidecarURL)
       }
+    } else if FileManager.default.fileExists(atPath: metadataURL.path) {
+      recordingMetadataLogger.error("Unreadable recording metadata at \(metadataURL.path, privacy: .public); its sidecars may be left behind")
     }
 
     if FileManager.default.fileExists(atPath: metadataURL.path) {
@@ -700,7 +725,7 @@ enum RecordingMetadataStore {
     let entry = try makeEntry(id: UUID(), for: videoURL)
     let metadataURL = self.metadataURL(for: entry.id, location: location)
     let encoder = JSONEncoder()
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    encoder.outputFormatting = [.sortedKeys]
     let data = try encoder.encode(metadata)
 
     try data.write(to: metadataURL, options: .atomic)
@@ -719,7 +744,7 @@ enum RecordingMetadataStore {
         return nil
       }
 
-      let data = try Data(contentsOf: sidecarURL)
+      let data = try readBoundedMetadataData(from: sidecarURL)
       return try JSONDecoder().decode(RecordingMetadata.self, from: data)
     }
   }

@@ -14,6 +14,7 @@ uses three related time bases:
   a trim handle moves.
 - **Playable sequence time** — `Σ clip.duration`. Active clip material is packed here for
   preview playback, speed lookup, and composition export; inactive trim slots are skipped.
+  Black-screen gaps (`leadingGap`) the user opened stay in both.
 - **Output time** — playable sequence time with speed segments applied.
 
 `TimelineSequenceMap` converts playable sequence time to/from output time
@@ -104,11 +105,12 @@ edge footage inactive, so the handles and neighboring clips stay aligned.
 | --- | --- | --- |
 | Split | `S`, timeline scissors, or clip context menu | clip under the playhead becomes two clips at that frame; both halves must clear `minDuration` |
 | Delete | `⌫`, timeline trash, or context menu | clip removed, everything after it ripples left; never leaves the timeline empty |
-| Move | drag a clip body past its neighbour | reorder; gaps always close, so the export can never contain black frames |
+| Reorder | drag a clip body past its neighbour's midpoint | clips swap order |
+| Move | drag a clip body into empty timeline space | leaves a black-screen gap that preview and export both render; its in-sync recording audio moves along. Close Gap removes it |
 | Trim | drag a selected clip's yellow edge handle | non-destructive in/out change inside its fixed slot; unused edge footage stays visible and inactive |
 | Insert | timeline `+` | `.file` clip inserted at `state.insertionIndexAtPlayhead` — on a clip boundary if the playhead sits on one, otherwise after the clip on screen |
 
-All five are undoable: `EditorAction.addClip` / `removeClip` / `updateClip` / `moveClip` /
+All of them are undoable: `EditorAction.addClip` / `removeClip` / `updateClip` / `moveClip` /
 `splitClip`. A trim drag collapses into one entry via `beginClipTrim` / `endClipTrim`.
 
 ### UI
@@ -118,26 +120,38 @@ its own thumbnails, a yellow border plus chevron trim handles when selected, and
 filename badge for inserted clips.
 
 - Pointer-down **selects** the clip, so activation is deterministic even for clicks the
-  system never reports as a drag. Travel under 6 px is a plain **click**: it parks the
-  playhead where you clicked. Past that it becomes a **reorder** drag; the drop index is
-  whichever clip the dragged block's centre lands on.
-- While the sequence is a single clip there is nothing to reorder, so a drag on the strip
-  **scrubs the playhead** instead. The ruler above remains the always-available scrub
-  surface; the clip strip becomes a scrub surface as well until the first cut.
-- A selected clip's chevron trim handles grab only inside their own clip — the reach
-  extends inward, never across the seam into the neighbour, and a 3 px travel minimum
-  keeps jittery clicks from nudging the in/out point.
+  system never reports as a drag. Travel up to 5 px is a plain **click**: it parks the
+  playhead where you clicked. Past that it becomes a **move / reorder** drag (`VideoEditorClipDragResolver`):
+  moving in open space positions the clip freely with magnetic snapping (opening or closing
+  black-screen gaps), while dragging into an adjacent clip glides smoothly over it and
+  switches into **reorder** mode once the clip's leading edge (dragging left) or trailing
+  edge (dragging right) crosses a neighbour's midpoint. Releasing before crossing the
+  midpoint settles cleanly without mutating trimmed slots. When zoomed in (`contentWidth > viewportWidth`),
+  dragging a clip body or trim handle into the leading/trailing 36 pt viewport edge zone
+  auto-scrolls the timeline smoothly (quadratic ramp 180–1200 pt/s, pausing playhead
+  auto-follow while active and stopping at source/timeline bounds or inward reversal), and
+  an off-screen reorder drop indicator pins to the visible viewport edge.
+- A drag on the empty part of the lane **scrubs the playhead**, as does the ruler above.
+- A selected clip's chevron trim handles stay inside the clip at normal widths (≥ 36 pt,
+  with 4 pt inward reach at ≥ 48 pt and zero outward bleed) and require 2 px of travel so
+  jittery clicks never nudge the in/out point. On narrow clips (< 36 pt — including a clip
+  trimmed down to `minDuration` even at max 20× zoom), the selected handles shift outward into
+  available strip space (clamped to `[0, timelineWidth]`) so the user can always drag a handle
+  to extend the clip back out while keeping a grabbable body span in the center for drag/swap.
+- Clips, gap overlays, and transition seam buttons all cull to `viewport.renderRange`
+  (keeping the selected clip, active drag, hovered gap, and open transition popover mounted).
 - Primary-clip thumbnails are sampled from the existing `frameThumbnails` array (no
-  re-extraction): the full source strip is laid out at the slot's scale then shifted left by
-  `slotStart`, so each frame stays under the moment it belongs to. Dimmed leading/trailing
-  regions represent inactive trim material. Inserted clips get their
+  re-extraction): the full source strip is laid out at the active scale then shifted left by
+  `sourceStart`, so each frame stays under the moment it belongs to. Inserted clips get their
   own strips from `VideoEditorClipThumbnailCache`, keyed by URL so duplicates share one.
 
 ### Preview playback
 
 The player holds one item per *source asset*, keyed on `TimelineClip.Source` — consecutive
 clips cut from the same asset share an item, so an ordinary split costs a seek, not a reload.
-The structural playhead snaps across inactive trim slots (`normalizedTimelineTime`). Snapped
+The structural playhead snaps across inactive trim slots (`normalizedTimelineTime`). It only
+rests where the export renders black (`allowsGapPlayhead`): in a gap the user opened, or over
+imported audio running past the last frame. Snapped
 times are quantized to the 600 timescale *inward* (`activeTimelineTime`): trim points are
 arbitrary doubles, and rounding an off-grid in/out point to the nearest tick can land on
 trimmed-out footage, where the internal seek finds no clip and silently leaves the transport
@@ -158,7 +172,7 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 - Zoom in/out: pinch on the timeline (anchored at the playhead), ⌘+scroll wheel over the timeline (anchored at the cursor), the −/%/+ cluster in the playback controls bar's right section (`TimelineZoomControls`, tap the % to fit), or ⌘= / ⌘- / ⌘0 (fit).
 - Pan: plain scroll inside the timeline — two-finger/trackpad scrolling pans 1:1 (content follows the fingers) and a mouse wheel's vertical notches scroll the timeline forward/back (wheel down reveals later content), with momentum tail events included. Coarse (non-precise) wheel deltas are amplified (`VideoEditorTimelineViewport.pan`).
 - Scroll handling lives in `TimelineScrollCatcher` (`Components/VideoEditorTimelineScrollCatcher.swift`): a non-hit-testable background view running a local `NSEvent` monitor scoped to the timeline bounds. The timeline is an offset-panned container driven by `viewport.scrollOffset` (no `ScrollView`), so zoom anchoring and playhead follow write the offset directly.
-- While playing, the viewport page-scrolls to keep the playhead visible (skipped while scrubbing — the user is in control).
+- While playing, the viewport page-scrolls to keep the playhead visible (skipped while scrubbing or edge auto-scrolling a clip drag/trim — the user is in control).
 
 ## Zoom Segments
 
@@ -230,6 +244,11 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 - Multitrack recordings load the sidecar asset (see State above). Track roles come from stored metadata keyed by `AVAssetTrack.trackID`, falling back to `ScreenRecordingManager` writer order for older metadata.
 - `VideoEditorAudioTrackRole` (`Models/VideoEditorExportSettings.swift`): `mixed`, `systemAudio`, `microphone`, `additional(Int)`. Per-role volume sliders in the export settings panel; `VideoEditorAudioMixFactory.makeAudioMix` builds the role-aware `AVAudioMix` shared by preview and export, so volume changes are audible before saving.
 - Recordings made before the sidecar existed contain one mixed track and expose a single volume control; separated sources cannot be recovered from them.
+- Trimming the video is not an audio edit: an uncut recording stays on its embedded audio (`usesIndependentAudioPlayback` is false), so a trim-only export still takes `exportStandard`.
+- The recording's audio follows its clips: reorder, move, insert and duplicate move the matching linked pieces of the audio lanes (`Sys` / `Mic` or single primary track) in the same undo step (`VideoEditorAudioTimelineRemapper`). Recording audio the user detached (`isAudioDetached`) or moved out of sync by hand stays put on its existing lane, and any moved linked clips settle onto free lanes around it. Imported audio is placed by hand and stays where it is on those edits; deleting a clip or cutting a range still ripples every lane.
+- Muting or deleting the recording's audio clip affects only that clip. Export settings → Mute (`audioMode == .mute`) silences everything, in preview and export.
+- A recording with separate sources opens as one lane per source (`Sys`, `Mic`): `AudioTimelineClip.sourceTrack` is the index into `audioTrackRoles`, `nil` means all tracks together (single-track recordings). The lane badge mutes the source and sets its volume; that volume is the one in the export settings (`setRecordingVolume`). Fades on these clips belong to the clip, not to the export settings. Sessions saved with one combined clip are split on open (`separateCombinedRecordingAudio`). Imported audio avoids these lanes unless dropped there, and is numbered `A1`, `A2`, … from its own first lane.
+- Once the timeline is cut or an audio clip is edited, preview plays the lanes through `VideoEditorAddedAudioPlayer` instead of `AVPlayer`. `AVAudioPlayer` reads only a movie's first audio track, so `VideoEditorRecordingAudioTracks` copies each track into a temporary file (deleted when the window closes), and each plays at its export volume. Those players also skip the silence before a track that starts late, so it is kept as `Track.startOffset`.
 - Exports are re-normalized to one stereo AAC track after multitrack export (`RecordingAudioCompatibilityExporter`), so saved files stay broadly compatible.
 
 ## Export
@@ -282,9 +301,9 @@ These keep playback, scrubbing, sidebar edits and opening ⌘K smooth. Break one
 - **No unguarded `@Published` writes on hot paths.** `@Published` notifies on every assignment, equal or not, and about 20 views observe the whole `VideoEditorState`. Anything called per tick, scrub, seek or drag event writes only real changes (`updateClipActionAvailability`, caption progress, viewport `setScrollOffset` / `setGeometry`). `testPlaybackTicksAndScrubbing_doNotPublishEditorStateWhenNothingChanged` guards this. In Debug, `VideoEditorRenderRateGuard` logs a warning when `VideoEditorMainView` or `VideoControlsView` re-renders more than 5×/s while playing.
 - **Only leaf views follow the playhead.** Views observing the editor state hold `playbackState` as a plain `let` and use `.onReceive`. The controls bar's time label (whole seconds), play glyph and auto-zoom badge are leaves.
 - **The timeline draws a snapped range.** `viewport.renderRange` is the visible window ±1 viewport, snapped to whole viewport widths, so scrolling and auto-follow don't invalidate the equatable tracks. The caption track culls to it too. Zoom and speed tracks ignore trims, which never move clip slots.
-- **Drags preview cheaply and commit once.** Clip trims hold the speed preview rebuild until release (like speed drags), and the auto-focus remap waits 100 ms while trimming. Clip drag sessions are written only when they change.
+- **Drags preview cheaply and commit once.** Clip trims hold the speed preview rebuild until release (like speed drags), and the auto-focus remap waits 100 ms while trimming. Clip drag sessions cache snap candidates once on drag start, skip snap scans when pushing directly across an abutting seam, and write updates only when live drag geometry changes.
 - **No layout animation of the player column.** The left sidebar and the ⌘K panel change width in one non-animated step. The sidebar's content fades in; the AI panel slides by offset one main-queue turn after the editor narrows, and its prompt field takes focus one turn later. The controls bar must stay horizontally compressible, because the hosting view turns its minimum into the window's content minimum. A rigid row made ⌘K widen the window. The AI slot is compressible with layout priority, and the status badges drop out (measured, not `ViewThatFits`) when they don't fit. `testAIPanelOpen_withLeftSidebar_keepsWindowWidth` guards this.
-- **No per-frame offscreen work on live content.** The preview shadow and the AI panel shadow are cast by static shapes, not by the video or glass content. The blurred wallpaper is rendered once into a bitmap (preview off main, export once per size). The AI status shimmer runs at 30 fps and pauses while the panel is parked.
+- **No per-frame offscreen work on live content.** The preview shadow, the AI panel shadow, and the dragged clip shadow are cast by static shapes, not by the video, thumbnails, or glass content. The blurred wallpaper is rendered once into a bitmap (preview off main, export once per size). The AI status shimmer runs at 30 fps and pauses while the panel is parked.
 - **Lookups that run per tick are indexed.** The caption resolver is cached and binary-searches visible segments. The cursor resolver's `updating(settings:)` reuses the smoothed path and activity times.
 
 - Run `scripts/run-video-editor-performance-probe.sh` for the reproducible CPU matrix, or `--quick` for a shorter equality check. The runner can attach Instruments to a running process with `--attach PID --duration 30 --template 'Time Profiler'`. CPU results isolate camera algorithms; they do not measure native pointer-to-frame latency.
