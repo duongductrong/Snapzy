@@ -71,11 +71,28 @@ nonisolated enum VideoEditorFontResolver {
     if let size = values.fileSize, size < 0 || size > maxBytes {
       throw CocoaError(.fileReadTooLarge)
     }
-    let data = try Data(contentsOf: url, options: [.mappedIfSafe])
+    let data = try Data(contentsOf: url)
     guard data.count <= maxBytes else {
       throw CocoaError(.fileReadTooLarge)
     }
     return data
+  }
+
+  /// Lowercase ASCII slug safe as a single directory component under `VideoEditorFonts/`
+  /// (never empty, `.`, `..`, or containing path separators).
+  static func isValidSafeDirectoryComponent(_ id: String) -> Bool {
+    guard !id.isEmpty, id.count <= 255, !id.hasPrefix("-"), !id.hasSuffix("-") else { return false }
+    return id.allSatisfy {
+      ($0 >= "a" && $0 <= "z") || ($0 >= "0" && $0 <= "9") || $0 == "-"
+    }
+  }
+
+  /// Imported font IDs must live under `custom-<slug>` so `imported_fonts.json` can never
+  /// traverse outside `VideoEditorFonts/` or shadow an OFL catalog family ID.
+  static func isValidImportedFamilyId(_ id: String) -> Bool {
+    guard id.hasPrefix("custom-") else { return false }
+    let slug = String(id.dropFirst("custom-".count))
+    return isValidSafeDirectoryComponent(slug)
   }
 
   static func storageRootURL() -> URL {
@@ -157,25 +174,26 @@ nonisolated enum VideoEditorFontResolver {
     lock.unlock()
   }
 
-  /// Registers user-imported families listed in the manifest. Directories not in the manifest
-  /// (or the OFL catalog, verified separately) are never loaded.
+  /// Registers user-imported families listed in the manifest. Only valid `custom-<slug>` IDs
+  /// whose stored files pass bounded font validation are loaded; catalog IDs and paths outside
+  /// the storage root are rejected.
   static func registerManifestFonts(under root: URL) {
     let manifestURL = root.appendingPathComponent("imported_fonts.json")
     if let manifestData = try? readBoundedData(from: manifestURL, maxBytes: maxManifestBytes),
        let records = try? JSONDecoder().decode([VideoEditorImportedFontRecord].self, from: manifestData) {
       for record in records.prefix(500) {
+        guard isValidImportedFamilyId(record.id) else { continue }
         let dir = root.appendingPathComponent(record.id, isDirectory: true)
         let fontFiles = record.filenames
-          .map { dir.appendingPathComponent(URL(fileURLWithPath: $0).lastPathComponent) }
-          .filter { url in
+          .compactMap { rawName -> URL? in
+            let safeName = URL(fileURLWithPath: rawName).lastPathComponent
+            guard !safeName.isEmpty, safeName != ".", safeName != ".." else { return nil }
+            let url = dir.appendingPathComponent(safeName)
             guard ["ttf", "otf", "ttc"].contains(url.pathExtension.lowercased()),
-                  let vals = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-                  vals.isRegularFile == true,
-                  let size = vals.fileSize,
-                  size > 0,
-                  size <= maxImportedFontFileBytes
-            else { return false }
-            return true
+                  let data = try? readBoundedData(from: url, maxBytes: maxImportedFontFileBytes),
+                  (try? VideoEditorFontFileValidator.validateFont(data, fileName: safeName)) != nil
+            else { return nil }
+            return url
           }
         if !fontFiles.isEmpty {
           registerFontFiles(urls: fontFiles, forFamilyId: record.id)
@@ -250,8 +268,12 @@ nonisolated enum VideoEditorFontResolver {
     var detectedFamilyName: String?
 
     for url in urls {
-      if let vals = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-         vals.isRegularFile != true || (vals.fileSize ?? 0) > maxImportedFontFileBytes {
+      guard let vals = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+            vals.isRegularFile == true,
+            let size = vals.fileSize,
+            size > 0,
+            size <= maxImportedFontFileBytes
+      else {
         continue
       }
       CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
@@ -582,7 +604,9 @@ final class VideoEditorFontManager: ObservableObject {
 
     if let data = try? VideoEditorFontResolver.readBoundedData(from: manifestURL, maxBytes: Self.maxManifestBytes),
        let decoded = try? JSONDecoder().decode([VideoEditorImportedFontRecord].self, from: data) {
-      importedFonts = Array(decoded.prefix(500)).filter { VideoEditorFontResolver.isFamilyRegistered($0.id) }
+      importedFonts = Array(decoded.prefix(500)).filter {
+        VideoEditorFontResolver.isValidImportedFamilyId($0.id) && VideoEditorFontResolver.isFamilyRegistered($0.id)
+      }
     } else {
       importedFonts = []
     }
@@ -625,10 +649,9 @@ final class VideoEditorFontManager: ObservableObject {
 
   /// Returns the locally stored `OFL.txt` license text for a downloaded catalog family.
   func licenseText(for familyId: String) -> String? {
-    let safeComponent = URL(fileURLWithPath: familyId).lastPathComponent
-    guard !safeComponent.isEmpty else { return nil }
+    guard VideoEditorFontResolver.isValidSafeDirectoryComponent(familyId) else { return nil }
     let licenseURL = storageRootURL
-      .appendingPathComponent(safeComponent, isDirectory: true)
+      .appendingPathComponent(familyId, isDirectory: true)
       .appendingPathComponent("OFL.txt")
     guard let data = try? VideoEditorFontResolver.readBoundedData(from: licenseURL, maxBytes: Self.maxLicenseBytes)
     else {

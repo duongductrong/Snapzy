@@ -114,22 +114,49 @@ final class VideoEditorFontSecurityTests: XCTestCase {
 
   // MARK: - Download refusals
 
-  func testDownloadRefusesRedirectOffPinnedHost() async throws {
+  func testAllowedSourceRequiresPinnedHTTPSCommitPrefix() {
+    let base = VideoEditorFontManager.pinnedGoogleFontsBaseURL
+    XCTAssertTrue(VideoEditorOFLFontInstaller.isAllowedSource(URL(string: "\(base)oswald/OFL.txt")))
+    XCTAssertFalse(VideoEditorOFLFontInstaller.isAllowedSource(
+      URL(string: "http://raw.githubusercontent.com/google/fonts/\(VideoEditorFontManager.pinnedGoogleFontsCommit)/ofl/oswald/OFL.txt")
+    ))
+    XCTAssertFalse(VideoEditorOFLFontInstaller.isAllowedSource(
+      URL(string: "https://raw.githubusercontent.com:8443/google/fonts/\(VideoEditorFontManager.pinnedGoogleFontsCommit)/ofl/oswald/OFL.txt")
+    ))
+    XCTAssertFalse(VideoEditorOFLFontInstaller.isAllowedSource(
+      URL(string: "https://raw.githubusercontent.com/attacker/repo/main/font.ttf")
+    ))
+    XCTAssertFalse(VideoEditorOFLFontInstaller.isAllowedSource(
+      URL(string: "\(base)../../attacker/repo/main/font.ttf")
+    ))
+    XCTAssertFalse(VideoEditorOFLFontInstaller.isAllowedSource(
+      URL(string: "https://evil.example.com/google/fonts/\(VideoEditorFontManager.pinnedGoogleFontsCommit)/ofl/oswald/OFL.txt")
+    ))
+  }
+
+  func testDownloadRefusesAllRedirectsIncludingSameHost() async throws {
     let fontData = try VideoEditorFontFixtures.systemTrueTypeData()
     let license = Data(VideoEditorFontFixtures.oflLicenseText.utf8)
-    let family = VideoEditorFontFixtures.family(id: newId(), fontData: fontData, licenseData: license)
-    MockOFLFontURLProtocol.redirector = { _ in URL(string: "https://evil.example.com/font.ttf") }
-    MockOFLFontURLProtocol.serve { _ in fontData }
-
     let manager = makeManager()
-    do {
-      try await manager.downloadCatalogFont(family)
-      XCTFail("Expected disallowedHost")
-    } catch let error as VideoEditorFontDownloadError {
-      XCTAssertEqual(error, .disallowedHost("evil.example.com"))
+
+    for (target, expectedHost) in [
+      ("https://evil.example.com/font.ttf", "evil.example.com"),
+      ("https://raw.githubusercontent.com/attacker/repo/main/font.ttf", "raw.githubusercontent.com"),
+    ] {
+      MockOFLFontURLProtocol.reset()
+      let family = VideoEditorFontFixtures.family(id: newId(), fontData: fontData, licenseData: license)
+      MockOFLFontURLProtocol.redirector = { _ in URL(string: target) }
+      MockOFLFontURLProtocol.serve { _ in fontData }
+
+      do {
+        try await manager.downloadCatalogFont(family)
+        XCTFail("Expected redirectRefused for \(target)")
+      } catch let error as VideoEditorFontDownloadError {
+        XCTAssertEqual(error, .redirectRefused(expectedHost))
+      }
+      XCTAssertFalse(MockOFLFontURLProtocol.recordedURLs.contains { $0.absoluteString == target })
+      XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent(family.id).path))
     }
-    XCTAssertFalse(MockOFLFontURLProtocol.recordedURLs.contains { $0.host == "evil.example.com" })
-    XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent(family.id).path))
   }
 
   func testDownloadRejectsNonOFLLicenseAndNonFontBytesEvenWhenHashesMatch() async throws {
@@ -173,12 +200,11 @@ final class VideoEditorFontSecurityTests: XCTestCase {
     XCTAssertEqual(VideoEditorOFLFontInstaller.registerVerifiedCatalogFonts(under: root, catalog: [family]), [])
     XCTAssertTrue(VideoEditorFontResolver.isFamilyRegistered(family.id))
 
-    // Flip one byte in the stored font, as corruption or tampering would.
+    // Flip one byte in the stored font while still registered, as corruption or tampering would.
     let fontURL = root.appendingPathComponent(family.id).appendingPathComponent("TestFamily-Regular.ttf")
     var bytes = try Data(contentsOf: fontURL)
     bytes[bytes.count / 2] ^= 0xFF
     try bytes.write(to: fontURL)
-    VideoEditorFontResolver.unregisterFamily(family.id)
 
     XCTAssertEqual(
       VideoEditorOFLFontInstaller.registerVerifiedCatalogFonts(under: root, catalog: [family]),
@@ -198,6 +224,63 @@ final class VideoEditorFontSecurityTests: XCTestCase {
     let manager = makeManager()
     XCTAssertFalse(VideoEditorFontResolver.isFamilyRegistered(orphanId))
     XCTAssertFalse(manager.isFontAvailable(orphanId))
+  }
+
+  func testManifestRejectsPathTraversalCatalogShadowingAndFakeFonts() throws {
+    let fontData = try VideoEditorFontFixtures.systemTrueTypeData()
+    let outsideDir = root.deletingLastPathComponent()
+      .appendingPathComponent("SnapzyTests_OutsideFonts_\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: outsideDir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: outsideDir) }
+    try fontData.write(to: outsideDir.appendingPathComponent("Escaped.ttf"))
+
+    let traversalId = "../\(outsideDir.lastPathComponent)"
+    registeredIds.append(traversalId)
+
+    let shadowedCatalogId = newId("shadow")
+    let shadowedDir = root.appendingPathComponent(shadowedCatalogId, isDirectory: true)
+    try FileManager.default.createDirectory(at: shadowedDir, withIntermediateDirectories: true)
+    try fontData.write(to: shadowedDir.appendingPathComponent("TestFamily-Regular.ttf"))
+    try Data("tampered license".utf8).write(to: shadowedDir.appendingPathComponent("OFL.txt"))
+
+    let fakeCustomId = newId("custom-fake")
+    let fakeDir = root.appendingPathComponent(fakeCustomId, isDirectory: true)
+    try FileManager.default.createDirectory(at: fakeDir, withIntermediateDirectories: true)
+    try Data([0x89, 0x50, 0x4E, 0x47] + Array(repeating: 0, count: 64))
+      .write(to: fakeDir.appendingPathComponent("Fake.ttf"))
+
+    let validCustomId = newId("custom-valid")
+    let validDir = root.appendingPathComponent(validCustomId, isDirectory: true)
+    try FileManager.default.createDirectory(at: validDir, withIntermediateDirectories: true)
+    try fontData.write(to: validDir.appendingPathComponent("Valid.ttf"))
+
+    let manifestRecords = [
+      VideoEditorImportedFontRecord(id: traversalId, displayName: "Escaped", filenames: ["Escaped.ttf"]),
+      VideoEditorImportedFontRecord(id: shadowedCatalogId, displayName: "Shadow", filenames: ["TestFamily-Regular.ttf"]),
+      VideoEditorImportedFontRecord(id: fakeCustomId, displayName: "Fake", filenames: ["Fake.ttf"]),
+      VideoEditorImportedFontRecord(id: validCustomId, displayName: "Valid Custom", filenames: ["Valid.ttf"]),
+    ]
+    let manifestData = try JSONEncoder().encode(manifestRecords)
+    try manifestData.write(to: root.appendingPathComponent("imported_fonts.json"))
+
+    let expectedFamily = VideoEditorFontFixtures.family(
+      id: shadowedCatalogId,
+      fontData: fontData,
+      licenseData: Data(VideoEditorFontFixtures.oflLicenseText.utf8)
+    )
+    let manager = makeManager()
+    let failed = VideoEditorOFLFontInstaller.registerVerifiedCatalogFonts(under: root, catalog: [expectedFamily])
+    XCTAssertEqual(failed, [shadowedCatalogId])
+    XCTAssertFalse(VideoEditorFontResolver.isFamilyRegistered(traversalId))
+    XCTAssertFalse(VideoEditorFontResolver.isFamilyRegistered(shadowedCatalogId))
+    XCTAssertFalse(VideoEditorFontResolver.isFamilyRegistered(fakeCustomId))
+    XCTAssertTrue(VideoEditorFontResolver.isFamilyRegistered(validCustomId))
+    XCTAssertEqual(manager.importedFonts.map(\.id), [validCustomId])
+
+    try Data("outside license".utf8).write(to: root.deletingLastPathComponent().appendingPathComponent("OFL.txt"))
+    defer { try? FileManager.default.removeItem(at: root.deletingLastPathComponent().appendingPathComponent("OFL.txt")) }
+    XCTAssertNil(manager.licenseText(for: ".."))
+    XCTAssertNil(manager.licenseText(for: traversalId))
   }
 
   // MARK: - Local import

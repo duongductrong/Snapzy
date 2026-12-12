@@ -1,8 +1,9 @@
 #!/bin/bash
 # Verify the pinned Video Editor OFL font catalog against upstream google/fonts.
 #
-# For every asset in VideoEditorOFLFontCatalog.swift: fetch it from the pinned commit
-# into a private temp directory (deleted on exit, never in the repo), compare with the
+# For every asset in VideoEditorOFLFontCatalog.swift: verify that the pinned commit is
+# an ancestor of google/fonts:main (not an unmerged fork commit), fetch each asset into
+# a private temp directory (deleted on exit, never in the repo), and compare with the
 # pinned SHA-256 and the 5 MB cap. Also checks each family's METADATA.pb says OFL and
 # that OFL.txt is the SIL Open Font License 1.1. Snapzy never bundles these files.
 #
@@ -26,6 +27,35 @@ fetch() { curl -fsSL --proto '=https' --max-redirs 0 --max-filesize "$MAX_BYTES"
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+
+# Verify COMMIT belongs to official google/fonts:main (GitHub's raw endpoint also serves
+# unmerged fork commits by SHA, so raw fetches alone do not prove upstream ancestry).
+compare_headers=(-H "Accept: application/vnd.github+json")
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  compare_headers+=(-H "Authorization: Bearer $GITHUB_TOKEN")
+fi
+compare_json="$TMP_DIR/compare.json"
+if ! curl -fsSL --proto '=https' --max-redirs 0 "${compare_headers[@]}" \
+  "https://api.github.com/repos/google/fonts/compare/$COMMIT...main?per_page=1" >"$compare_json"; then
+  echo "FAIL  could not verify commit $COMMIT against google/fonts:main via GitHub API" >&2
+  exit 1
+fi
+/usr/bin/python3 - "$compare_json" "$COMMIT" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    data = json.load(f)
+status = data.get("status")
+behind = data.get("behind_by")
+ahead = data.get("ahead_by")
+if status not in ("ahead", "identical") or behind != 0:
+    print(
+        f"FAIL  commit {sys.argv[2]} is not on google/fonts:main "
+        f"(status={status!r}, behind_by={behind!r})",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+print(f"OK    commit {sys.argv[2]} is on google/fonts:main (status={status}, ahead_by={ahead}, behind_by={behind})")
+PY
 
 failures=0
 count=0

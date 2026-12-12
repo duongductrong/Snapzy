@@ -3,9 +3,10 @@
 //  Snapzy
 //
 //  Fetches, verifies, stages, and registers opt-in OFL catalog fonts, and re-verifies
-//  stored catalog files at launch. Network access only reaches the pinned host over
-//  HTTPS (redirects included); every byte must match the pinned SHA-256 digest, pass
-//  the font content validator, and ship with a genuine SIL OFL 1.1 license text.
+//  stored catalog files at launch. Network access only reaches the pinned commit prefix
+//  on `raw.githubusercontent.com` over HTTPS (no redirects); every byte must match the
+//  pinned SHA-256 digest, pass the font content validator, and ship with a genuine
+//  SIL OFL 1.1 license text.
 //
 
 import CryptoKit
@@ -14,6 +15,7 @@ import Foundation
 nonisolated enum VideoEditorFontDownloadError: LocalizedError, Equatable, Sendable {
   case invalidURL(String)
   case disallowedHost(String)
+  case redirectRefused(String)
   case httpStatus(Int)
   case fileTooLarge(maxBytes: Int)
   case checksumMismatch(fileName: String)
@@ -25,6 +27,8 @@ nonisolated enum VideoEditorFontDownloadError: LocalizedError, Equatable, Sendab
       "Invalid font URL for \(path)."
     case .disallowedHost(let host):
       "Font download refused: \(host) is not the pinned font source."
+    case .redirectRefused(let target):
+      "Font download refused an unexpected redirect to \(target)."
     case .httpStatus(let code):
       "Font download failed with HTTP \(code)."
     case .fileTooLarge(let maxBytes):
@@ -45,9 +49,14 @@ nonisolated enum VideoEditorOFLFontInstaller {
     SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
 
-  /// HTTPS on the pinned host only.
+  /// HTTPS on the pinned host (default port) and exact pinned `google/fonts` commit prefix only.
   static func isAllowedSource(_ url: URL?) -> Bool {
-    url?.scheme?.lowercased() == "https" && url?.host?.lowercased() == VideoEditorFontManager.pinnedGoogleFontsHost
+    guard let url,
+          url.scheme?.lowercased() == "https",
+          url.host?.lowercased() == VideoEditorFontManager.pinnedGoogleFontsHost,
+          url.port == nil
+    else { return false }
+    return url.standardized.absoluteString.hasPrefix(VideoEditorFontManager.pinnedGoogleFontsBaseURL)
   }
 
   /// Ephemeral session: no cookies, no URL cache, no credential storage.
@@ -179,6 +188,7 @@ nonisolated enum VideoEditorOFLFontInstaller {
         return sha256Hex(of: data) == asset.sha256.lowercased()
       }
       guard intact else {
+        VideoEditorFontResolver.unregisterFamily(family.id)
         try? fileManager.removeItem(at: dir)
         failed.append(family.id)
         continue
