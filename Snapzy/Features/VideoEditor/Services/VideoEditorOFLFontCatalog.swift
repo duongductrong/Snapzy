@@ -225,7 +225,7 @@ extension VideoEditorFontManager {
         VideoEditorCatalogFontAsset(
           relativePath: "oswald/Oswald%5Bwght%5D.ttf",
           fileName: "Oswald[wght].ttf",
-          sha256: "5b38c246e255a12f5712d640d56bcced0672466fc68983d2d0410ec0457c2817"
+          sha256: "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817"
         ),
       ],
       licenseAsset: VideoEditorCatalogFontAsset(
