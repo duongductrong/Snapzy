@@ -6,6 +6,7 @@
 //
 
 import AVFoundation
+import Combine
 import SwiftUI
 
 /// Wrapper view that applies zoom transforms and background to the video player
@@ -18,6 +19,9 @@ struct ZoomableVideoPlayerSection: View {
 
   @State private var currentZoomLevel: CGFloat = 1.0
   @State private var currentZoomCenter: CGPoint = .init(x: 0.5, y: 0.5)
+  @State private var currentShutterPlan: VideoEditorMotionBlurEngine.ShutterPlan = .inactive
+  @State private var isInVideoGap: Bool = false
+  @State private var activeTransition: VideoEditorState.TransitionPreviewState? = nil
 
   init(state: VideoEditorState) {
     _state = ObservedObject(wrappedValue: state)
@@ -69,12 +73,41 @@ struct ZoomableVideoPlayerSection: View {
           state: state,
           videoRect: displayedVideoRect.offsetBy(dx: scaledPadding, dy: scaledPadding)
         )
+
+        // Timeline Text / Title overlays (canvas-space, draggable, WYSIWYG with export).
+        if !state.textOverlays.isEmpty {
+          VideoEditorTextOverlayHost(state: state, canvasSize: compositeSize)
+        }
       }
       .frame(width: compositeSize.width, height: compositeSize.height)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignmentValue)
     }
     .onReceive(playbackState.$currentTime) { time in
-      updateZoomState(at: CMTimeGetSeconds(time))
+      let seconds = CMTimeGetSeconds(time)
+      updateZoomState(at: seconds)
+      let gap = state.showsBlackScreen(at: seconds)
+      if isInVideoGap != gap {
+        isInVideoGap = gap
+      }
+      let nextTransition = state.activeTransitionPreview(at: seconds)
+      if activeTransition != nextTransition {
+        activeTransition = nextTransition
+      }
+    }
+    .onChange(of: state.clips) { _ in
+      let gap = state.showsBlackScreen(at: CMTimeGetSeconds(playbackState.currentTime))
+      if isInVideoGap != gap {
+        isInVideoGap = gap
+      }
+      let nextTransition = state.activeTransitionPreview(at: CMTimeGetSeconds(playbackState.currentTime))
+      if activeTransition != nextTransition {
+        activeTransition = nextTransition
+      }
+    }
+    .onReceive(playbackState.$isPlaying) { playing in
+      if !playing, currentShutterPlan != .inactive {
+        currentShutterPlan = .inactive
+      }
     }
     .onChange(of: state.zoomSegments) { _ in
       updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
@@ -83,6 +116,9 @@ struct ZoomableVideoPlayerSection: View {
       updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
     }
     .onChange(of: state.zoomTransitionDuration) { _ in
+      updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
+    }
+    .onChange(of: state.motionBlurSettings) { _ in
       updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
     }
   }
@@ -143,41 +179,94 @@ struct ZoomableVideoPlayerSection: View {
     shadowRadius: CGFloat,
     shadowY: CGFloat
   ) -> some View {
-    VideoPlayerSection(player: state.player)
-      .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
-      // Studio source-space layers (cursor, clicks): zoomed together with the screen.
-      .overlay(alignment: .topLeading) {
-        VideoEditorStudioOverlayHost(space: .source, size: displayedVideoRect.size, state: state)
-      }
-      .scaleEffect(currentZoomLevel)
-      .offset(zoomOffset(in: displayedVideoRect.size))
-      .clipped()
-      .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-      // The shadow is cast by a static shape of the same rounded frame behind the video,
-      // not by the video itself: a shadow on the player's content is re-derived from its
-      // alpha offscreen on every video frame. The video is opaque across this rect, so
-      // the result looks the same.
-      .background {
-        if state.backgroundShadowIntensity > 0 {
-          // Inset a hair so the opaque fill never shows through the video's
-          // anti-aliased rounded edge as a dark fringe.
-          RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .inset(by: 0.5)
-            .fill(Color.black)
-            .shadow(
-              color: .black.opacity(Double(state.backgroundShadowIntensity) * 0.5),
-              radius: shadowRadius,
-              x: 0,
-              y: shadowY
-            )
-        }
-      }
-      .overlay(alignment: .topTrailing) {
-        zoomIndicator
+    ZStack {
+      // Base hardware-decoded AVPlayerView: never carries CALayer.filters so it stays 100% Retina-sharp.
+      VideoPlayerSection(player: state.player)
+        .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
+        .scaleEffect(currentZoomLevel)
+        .offset(zoomOffset(in: displayedVideoRect.size))
+        .clipped()
+
+      // Black frame when playhead runs through an audio-only tail or clip gap.
+      if isInVideoGap {
+        Color.black
+          .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
           .allowsHitTesting(false)
       }
-      .contentShape(Rectangle())
-      .frame(width: canvasSize.width, height: canvasSize.height)
+
+      // Live transition preview (Dip to Black / Crossfade cue) across clip seams.
+      if let transition = activeTransition {
+        if transition.style == .dipToBlack, transition.dipAlpha > 0.001 {
+          Color.black
+            .opacity(transition.dipAlpha)
+            .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
+            .allowsHitTesting(false)
+        } else if transition.style == .crossfade,
+                  let blendImage = transitionCrossfadeImage(for: transition) {
+          let dissolveOpacity = transition.progress < 0.5
+            ? transition.progress * 0.5
+            : max(0, (1.0 - transition.progress) * 1.1)
+          Image(nsImage: blendImage)
+            .resizable()
+            .aspectRatio(contentMode: .fill)
+            .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
+            .clipped()
+            .opacity(dissolveOpacity)
+            .allowsHitTesting(false)
+        }
+      }
+
+      // Full-Retina Metal shutter-angle overlay: mounted ONLY when camera motion blur is active
+      // (so sessions with motion blur off pay zero AVPlayerItemVideoOutput frame-conversion cost).
+      // Unmounting automatically triggers `dismantleNSView` to detach the video output.
+      if state.motionBlurSettings.effectiveCameraStrength > 0.001 {
+        MetalShutterPreviewView(
+          player: state.player,
+          shutterPlan: currentShutterPlan,
+          isPlaying: playbackState.isPlaying
+        )
+        .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
+        .allowsHitTesting(false)
+      }
+
+      // Studio source-space layers (cursor with curved shutter blur, clicks): zoomed on top.
+      VideoEditorStudioOverlayHost(space: .source, size: displayedVideoRect.size, state: state)
+        .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
+        .scaleEffect(currentZoomLevel)
+        .offset(zoomOffset(in: displayedVideoRect.size))
+        .clipped()
+    }
+    .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
+    .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    // The shadow is cast by a static shape of the same rounded frame behind the video,
+    // not by the video itself: a shadow on the player's content is re-derived from its
+    // alpha offscreen on every video frame. The video is opaque across this rect, so
+    // the result looks the same.
+    .background {
+      if state.backgroundShadowIntensity > 0 {
+        // Inset a hair so the opaque fill never shows through the video's
+        // anti-aliased rounded edge as a dark fringe.
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+          .inset(by: 0.5)
+          .fill(Color.black)
+          .shadow(
+            color: .black.opacity(Double(state.backgroundShadowIntensity) * 0.5),
+            radius: shadowRadius,
+            x: 0,
+            y: shadowY
+          )
+      }
+    }
+    .overlay(alignment: .topLeading) {
+      VideoEditorShuttleIndicator(playbackState: playbackState)
+        .allowsHitTesting(false)
+    }
+    .overlay(alignment: .topTrailing) {
+      zoomIndicator
+        .allowsHitTesting(false)
+    }
+    .contentShape(Rectangle())
+    .frame(width: canvasSize.width, height: canvasSize.height)
   }
 
   // MARK: - Alignment
@@ -334,9 +423,76 @@ struct ZoomableVideoPlayerSection: View {
 
   private func updateZoomState(at time: TimeInterval) {
     let cameraState = state.cameraState(at: time)
+    let isCameraBlurEnabled = state.motionBlurSettings.effectiveCameraStrength > 0.001
+    let shutterPlan: VideoEditorMotionBlurEngine.ShutterPlan =
+      (playbackState.isPlaying && isCameraBlurEnabled)
+        ? state.previewShutterPlan(at: time)
+        : .inactive
+
     // Called every tick; write only real changes so a tick outside a zoom block is free.
     if currentZoomLevel != cameraState.zoomLevel { currentZoomLevel = cameraState.zoomLevel }
     if currentZoomCenter != cameraState.center { currentZoomCenter = cameraState.center }
+    if currentShutterPlan != shutterPlan { currentShutterPlan = shutterPlan }
+  }
+
+  /// Reuse already-cached clip strip thumbnails for lightweight live crossfade preview
+  /// (zero extra decoder or memory overhead; export renders true frame-accurate dual-track crossfade).
+  private func transitionCrossfadeImage(for transition: VideoEditorState.TransitionPreviewState) -> NSImage? {
+    guard let clip = state.clips.first(where: { $0.id == transition.outgoingClipId }),
+          clip.sourceDuration > 0
+    else { return nil }
+    let images: [NSImage] = switch clip.source {
+    case .primary:
+      state.frameThumbnails
+    case .file(let url):
+      state.clipThumbnailCache.strip(for: url)
+    }
+    guard !images.isEmpty else { return nil }
+    let progress = max(0, min(1, transition.outgoingSourceEnd / clip.sourceDuration))
+    let idx = max(0, min(images.count - 1, Int(progress * Double(images.count - 1))))
+    return images[idx]
+  }
+}
+
+/// Liquid Glass shuttle HUD pill shown in the top-left of the video preview whenever
+/// the user shuttles with J/K/L (`-4×`, `-2×`, `-1×`, `2×`, `4×`). Observes `playbackState`
+/// locally so rate updates never re-render the parent preview.
+private struct VideoEditorShuttleIndicator: View {
+  let playbackState: VideoEditorPlaybackState
+  @State private var shuttleRate: Float = 0
+
+  var body: some View {
+    Group {
+      if shuttleRate < -0.05 || shuttleRate > 1.05 {
+        HStack(spacing: 4) {
+          Image(systemName: shuttleRate < 0 ? "backward.fill" : "forward.fill")
+            .font(.system(size: 10, weight: .semibold))
+          Text(formattedRate)
+            .font(.system(size: 11, weight: .semibold))
+            .monospacedDigit()
+        }
+        .foregroundStyle(LiquidGlassTokens.inkOverlay)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .liquidGlassChrome(
+          shape: Capsule(style: .continuous),
+          isVisible: true,
+          emphasis: .overlay
+        )
+        .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 2)
+        .padding(8)
+        .accessibilityLabel(L10n.VideoEditor.shuttleSpeedAccessibility(formattedRate))
+        .accessibilityIdentifier("video-editor.shuttle-indicator")
+      }
+    }
+    .onReceive(playbackState.$shuttleRate.removeDuplicates()) { rate in
+      shuttleRate = rate
+    }
+  }
+
+  private var formattedRate: String {
+    let rounded = Int(shuttleRate.rounded())
+    return "\(rounded)×"
   }
 }
 

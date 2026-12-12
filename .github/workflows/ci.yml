@@ -86,6 +86,8 @@ jobs:
             SnapzyTests/QuickAccessCoreTests/testQuickAccessTrackpadSwipeModeStore_persistsMode
             SnapzyTests/QuickAccessCoreTests/testQuickAccessTrackpadSwipeModeStore_resetToDefault
             SnapzyTests/OCRRecognitionTests
+            SnapzyTests/OCRWarmUpServiceTests
+            SnapzyTests/OCRFastHelperTests/testEmbeddedHelper_readsTextOutOfProcess
             SnapzyTests/CustomOCRModelStoreTests
             SnapzyTests/OCRModelSelectionTests
             SnapzyTests/PreferencesOCRModelSelectionTests
@@ -213,7 +215,9 @@ jobs:
 
   release-build:
     runs-on: macos-15
-    timeout-minutes: 60
+    # Universal Release builds on master/beta pushes regularly ran past 60 min on
+    # slow macOS runners and were cancelled; match release-publish headroom.
+    timeout-minutes: 120
     env:
       # Pull requests build arm64 only to keep the Release (WMO) compile short; the
       # SIL optimizer is arch-independent, so optimizer crashes still surface.

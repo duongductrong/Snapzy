@@ -10,6 +10,7 @@ import Foundation
 nonisolated enum L10n {
   private nonisolated static let tableMappings: [(prefix: String, tableName: String)] = [
     ("action.", "Common"),
+    ("automations.", "Automations"),
     ("combine.", "Combine"),
     ("command-line.", "CommandLine"),
     ("menu.", "Menubar"),
@@ -66,6 +67,7 @@ nonisolated enum L10n {
     ("cloud-settings.", "Cloud"),
     ("cloud-transfer.", "Cloud"),
     ("cloud-usage.", "Cloud"),
+    ("cloud.custom-uploader.", "Cloud"),
     ("shortcut-overlay.", "Shortcuts"),
     ("shortcut-recorder.", "Shortcuts"),
     ("shortcut-validation.", "Shortcuts"),
@@ -197,6 +199,11 @@ nonisolated enum L10n {
       "preferences.tab.ai",
       defaultValue: "AI",
       comment: "Preferences tab title for the Annotate AI prompt (Ask) settings"
+    )
+    static let automationsTab = string(
+      "preferences.tab.automations",
+      defaultValue: "Automations",
+      comment: "Settings sidebar tab title for automations"
     )
     static let commandLineTab = string(
       "preferences.tab.command-line",
@@ -1453,6 +1460,11 @@ nonisolated enum L10n {
   }
 
   enum Onboarding {
+    static let welcomeHeadline = string(
+      "onboarding.welcome.headline",
+      defaultValue: "Meet Snapzy.",
+      comment: "Large headline on the welcome bloom screen that opens onboarding"
+    )
     static let welcomeSubtitle = string(
       "onboarding.welcome.subtitle",
       defaultValue: "A powerful screenshot & screen recording app for macOS",
@@ -2451,6 +2463,56 @@ nonisolated enum L10n {
       "onboarding.mock.done",
       defaultValue: "Done",
       comment: "Done button in mock system settings window"
+    )
+    static let mockToastCopied = string(
+      "onboarding.mock.toast-copied",
+      defaultValue: "Copied to Clipboard (⌘C)",
+      comment: "Feedback toast inside the onboarding capture mock"
+    )
+    static let mockToastSaved = string(
+      "onboarding.mock.toast-saved",
+      defaultValue: "Saved to Desktop (⌘S)",
+      comment: "Feedback toast inside the onboarding capture mock"
+    )
+    static let mockToastPinned = string(
+      "onboarding.mock.toast-pinned",
+      defaultValue: "Pinned on Screen (⌘P)",
+      comment: "Feedback toast inside the onboarding capture mock"
+    )
+    static let mockToastUnpinned = string(
+      "onboarding.mock.toast-unpinned",
+      defaultValue: "Unpinned",
+      comment: "Feedback toast inside the onboarding capture mock"
+    )
+    static let mockToastExported = string(
+      "onboarding.mock.toast-exported",
+      defaultValue: "Exported MP4 (⌘S)",
+      comment: "Feedback toast after exporting in the onboarding recording mock"
+    )
+    static let mockPressToRecord = string(
+      "onboarding.mock.press-to-record",
+      defaultValue: "Simulate ⇧⌘5 Area Selection",
+      comment: "Stage banner on Screen Recording mock screen"
+    )
+    static let mockOpenEditorHint = string(
+      "onboarding.mock.open-editor-hint",
+      defaultValue: "Click card to open Video Editor",
+      comment: "Hint arrow text pointing to the video quick access card"
+    )
+    static let mockModeArea = string(
+      "onboarding.mock.mode-area",
+      defaultValue: "Area",
+      comment: "Short HUD label for the area capture mode in mock"
+    )
+    static let mockModeFull = string(
+      "onboarding.mock.mode-full",
+      defaultValue: "Full",
+      comment: "Short HUD label for the fullscreen capture mode in mock"
+    )
+    static let mockModeRecord = string(
+      "onboarding.mock.mode-record",
+      defaultValue: "Record",
+      comment: "Short HUD label for the recording mode in mock"
     )
   }
 
@@ -5358,6 +5420,11 @@ nonisolated enum L10n {
       defaultValue: "imgbb",
       comment: "Cloud provider display name for the imgbb image host"
     )
+    static let customHTTP = string(
+      "cloud-provider.custom-http",
+      defaultValue: "Custom Uploader",
+      comment: "Cloud provider display name for a user-defined HTTP uploader (ShareX-style)"
+    )
   }
 
   enum CloudExpire {
@@ -5413,6 +5480,11 @@ nonisolated enum L10n {
       "cloud-operation.invalid-credentials",
       defaultValue: "Invalid cloud credentials. Please verify your Access Key and Secret Key.",
       comment: "Error shown when cloud credentials are invalid"
+    )
+    static let googleDriveAuthExpired = string(
+      "cloud-operation.google-drive-auth-expired",
+      defaultValue: "Google Drive sign-in expired or was revoked. Reconnect Google Drive in Preferences -> Cloud.",
+      comment: "Error shown when Google rejects the saved Google Drive sign-in and the user must reconnect"
     )
     static func uploadFailed(_ code: Int, message: String) -> String {
       format(
@@ -7707,6 +7779,91 @@ nonisolated enum L10n {
       defaultValue: "Zoom Item",
       comment: "Header title for the selected zoom item in the video editor sidebar"
     )
+    static let smartAutoZoomTitle = string(
+      "video-editor.smart-auto-zoom-title",
+      defaultValue: "Smart Auto-Zoom",
+      comment: "Section header for action- and outcome-aware smart auto-zoom in the video editor zoom sidebar"
+    )
+    static let smartAutoZoomSubtle = string(
+      "video-editor.smart-auto-zoom-subtle",
+      defaultValue: "Subtle",
+      comment: "Subtle intensity preset for Smart Auto-Zoom"
+    )
+    static let smartAutoZoomBalanced = string(
+      "video-editor.smart-auto-zoom-balanced",
+      defaultValue: "Balanced",
+      comment: "Balanced intensity preset for Smart Auto-Zoom"
+    )
+    static let smartAutoZoomDynamic = string(
+      "video-editor.smart-auto-zoom-dynamic",
+      defaultValue: "Dynamic",
+      comment: "Dynamic intensity preset for Smart Auto-Zoom"
+    )
+    static let smartAutoZoomGenerate = string(
+      "video-editor.smart-auto-zoom-generate",
+      defaultValue: "Auto-Generate Zooms",
+      comment: "Button label to generate Smart Auto-Zoom segments"
+    )
+    static let smartAutoZoomRegenerate = string(
+      "video-editor.smart-auto-zoom-regenerate",
+      defaultValue: "Regenerate Smart Zooms",
+      comment: "Button label to regenerate Smart Auto-Zoom segments"
+    )
+    static let smartAutoZoomAnalyzing = string(
+      "video-editor.smart-auto-zoom-analyzing",
+      defaultValue: "Analyzing Actions…",
+      comment: "Status label shown while Smart Auto-Zoom analyzes actions and visual outcomes"
+    )
+    static let smartAutoZoomDescription = string(
+      "video-editor.smart-auto-zoom-description",
+      defaultValue: "Zooms into clicks, drags, and typing, reframes for UI results, and zooms out cleanly on transitions.",
+      comment: "Description of Smart Auto-Zoom behavior in the video editor sidebar"
+    )
+    static let smartAutoZoomNoActionsDetected = string(
+      "video-editor.smart-auto-zoom-no-actions",
+      defaultValue: "No actions detected. Existing zooms were left unchanged.",
+      comment: "Notice shown when Smart Auto-Zoom finds no actions to zoom into"
+    )
+    static let smartAutoZoomConfirmTitle = string(
+      "video-editor.smart-auto-zoom-confirm-title",
+      defaultValue: "Existing Zooms Found",
+      comment: "Alert title when Smart Auto-Zoom is triggered on a timeline with user zooms"
+    )
+    static let smartAutoZoomConfirmMessage = string(
+      "video-editor.smart-auto-zoom-confirm-message",
+      defaultValue: "You already have custom zooms on this timeline. Keep them and fill the open gaps, or replace all zooms?",
+      comment: "Alert message explaining options when user zooms already exist"
+    )
+    static let smartAutoZoomKeepAndFillGaps = string(
+      "video-editor.smart-auto-zoom-keep-fill-gaps",
+      defaultValue: "Keep My Zooms & Fill Gaps",
+      comment: "Default action button that preserves user zooms and adds generated zooms only in non-overlapping gaps"
+    )
+    static let smartAutoZoomReplaceAll = string(
+      "video-editor.smart-auto-zoom-replace-all",
+      defaultValue: "Replace All",
+      comment: "Destructive action button that replaces all zooms on the timeline with generated Smart Auto-Zooms"
+    )
+    static let motionBlurTitle = string(
+      "video-editor.motion-blur-title",
+      defaultValue: "Motion Blur",
+      comment: "Section header for camera and cursor motion blur in the video editor sidebar"
+    )
+    static let motionBlurStrength = string(
+      "video-editor.motion-blur-strength",
+      defaultValue: "Shutter Strength",
+      comment: "Slider label for motion blur shutter strength"
+    )
+    static let motionBlurCursor = string(
+      "video-editor.motion-blur-cursor",
+      defaultValue: "Cursor Motion Blur",
+      comment: "Toggle label for directional cursor motion blur"
+    )
+    static let motionBlurDescription = string(
+      "video-editor.motion-blur-description",
+      defaultValue: "Adds GPU shutter-angle blur during fast zoom transitions, pans, and cursor flicks.",
+      comment: "Description of motion blur in the video editor sidebar"
+    )
     static let followMouse = string(
       "video-editor.follow-mouse",
       defaultValue: "Follow Mouse",
@@ -9080,6 +9237,11 @@ nonisolated enum L10n {
       defaultValue: "Choose Folder",
       comment: "Open panel prompt shown when Snapzy asks the user to choose a folder"
     )
+    static let exportFolderResetToast = string(
+      "file-access.export-folder-reset-toast",
+      defaultValue: "Your save folder was deleted or is in the Trash. Snapzy reset it to the default folder.",
+      comment: "Toast shown when the saved export folder is invalid (deleted or in the Trash) and Snapzy resets it to the default folder"
+    )
     static let bookmarkSaveFailedTitle = string(
       "file-access.bookmark-save-failed-title",
       defaultValue: "Folder Access Not Granted",
@@ -9970,6 +10132,51 @@ nonisolated enum L10n {
       "ocr.already-running",
       defaultValue: "Hang tight, still reading text…",
       comment: "Friendly bubble that follows the pointer when the user triggers OCR capture again while a previous OCR capture is still processing"
+    )
+    static let engineUnavailable = string(
+      "ocr.engine-unavailable",
+      defaultValue: "Text recognition couldn't load. Try again, or quit and reopen Snapzy if it keeps happening.",
+      comment: "Error shown when the system text recognition engine fails to run"
+    )
+    static let preparingModel = string(
+      "ocr.preparing-model",
+      defaultValue: "Still reading text. macOS may be preparing the recognition model, which can take over a minute.",
+      comment: "Progress toast shown when built-in text recognition is taking much longer than usual"
+    )
+    static let takingLonger = string(
+      "ocr.taking-longer",
+      defaultValue: "Still reading text. This is taking longer than usual.",
+      comment: "Progress toast shown when text recognition by a custom model is taking much longer than usual"
+    )
+    static let stillPreparing = string(
+      "ocr.still-preparing",
+      defaultValue: "Still preparing text recognition…",
+      comment: "Bubble at the pointer when OCR capture is triggered again while recognition is slow"
+    )
+    static let pendingTitle = string(
+      "ocr.pending-title",
+      defaultValue: "Text is ready",
+      comment: "Title of the prompt shown when slow text recognition finishes and the result is waiting for the user"
+    )
+    static let pendingCopyMessage = string(
+      "ocr.pending-copy-message",
+      defaultValue: "Your clipboard changed in the meantime, so it wasn't replaced.",
+      comment: "Explanation in the prompt shown when OCR did not overwrite a newer clipboard"
+    )
+    static let pendingCopyAction = string(
+      "ocr.pending-copy-action",
+      defaultValue: "Copy Text",
+      comment: "Button that copies recognized text to the clipboard"
+    )
+    static let pendingTranslateMessage = string(
+      "ocr.pending-translate-message",
+      defaultValue: "Reading took a while. Open the translation when you're ready.",
+      comment: "Explanation in the prompt shown when slow recognition finishes before translating"
+    )
+    static let pendingTranslateAction = string(
+      "ocr.pending-translate-action",
+      defaultValue: "Translate",
+      comment: "Button that opens the translation of recognized text"
     )
     static let extractingContent = string(
       "ocr.extracting-content",

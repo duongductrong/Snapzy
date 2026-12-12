@@ -111,9 +111,7 @@ final class SnapzyConfigurationService {
     let shouldMarkApplied = isSuggestedConfigFile(url)
     let operationID = shouldMarkApplied ? beginManagedConfigOperation() : nil
     try Self.managedConfigFileQueue.sync {
-      let directory = url.deletingLastPathComponent()
-      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-      try toml.write(to: url, atomically: true, encoding: .utf8)
+      try SnapzyConfigurationFileWriter.write(toml, to: url)
     }
 
     if shouldMarkApplied, let operationID {
@@ -247,7 +245,6 @@ final class SnapzyConfigurationService {
 
     try Self.managedConfigFileQueue.sync {
       let fileManager = FileManager.default
-      try fileManager.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
       if let expectedFileSignature {
         guard fileManager.fileExists(atPath: targetURL.path) else {
@@ -260,7 +257,7 @@ final class SnapzyConfigurationService {
         }
       }
 
-      try source.write(to: targetURL, atomically: true, encoding: .utf8)
+      try SnapzyConfigurationFileWriter.write(source, to: targetURL)
     }
 
     markCurrentFileAppliedIfLatest(source, operationID: operationID)
@@ -274,9 +271,7 @@ final class SnapzyConfigurationService {
     defer { access.stop() }
 
     try Self.managedConfigFileQueue.sync {
-      let directory = targetURL.deletingLastPathComponent()
-      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-      try source.write(to: targetURL, atomically: true, encoding: .utf8)
+      try SnapzyConfigurationFileWriter.write(source, to: targetURL)
     }
     return targetURL
   }
@@ -296,11 +291,9 @@ final class SnapzyConfigurationService {
     var didCreateFile = false
     try Self.managedConfigFileQueue.sync {
       let fileManager = FileManager.default
-      let directory = url.deletingLastPathComponent()
-      try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
 
       if !fileManager.fileExists(atPath: url.path) {
-        try toml.write(to: url, atomically: true, encoding: .utf8)
+        try SnapzyConfigurationFileWriter.write(toml, to: url)
         didCreateFile = true
       }
     }
@@ -419,12 +412,10 @@ final class SnapzyConfigurationService {
     lastAppliedSignature: String?
   ) throws -> ManagedConfigFileSyncOutcome {
     let fileManager = FileManager.default
-    let directory = fileURL.deletingLastPathComponent()
-    try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
 
     let currentSignature = SnapzyConfigurationAutoImporter.contentSignature(for: currentSource)
     guard fileManager.fileExists(atPath: fileURL.path) else {
-      try currentSource.write(to: fileURL, atomically: true, encoding: .utf8)
+      try SnapzyConfigurationFileWriter.write(currentSource, to: fileURL)
       return ManagedConfigFileSyncOutcome(
         result: SnapzyConfigurationSyncResult(
           status: .synced,
@@ -451,7 +442,7 @@ final class SnapzyConfigurationService {
     }
 
     if lastAppliedSignature == fileSignature {
-      try currentSource.write(to: fileURL, atomically: true, encoding: .utf8)
+      try SnapzyConfigurationFileWriter.write(currentSource, to: fileURL)
       return ManagedConfigFileSyncOutcome(
         result: SnapzyConfigurationSyncResult(
           status: .synced,

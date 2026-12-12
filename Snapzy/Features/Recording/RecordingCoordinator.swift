@@ -26,7 +26,18 @@ final class RecordingCoordinator: ObservableObject {
   private var recordingGeneration = UUID()
   private var localEscapeMonitor: Any?
   private var globalEscapeMonitor: Any?
+  /// Consumes pre-record shortcut keys before the frontmost app sees them.
+  private let shortcutKeyTap: RecordingShortcutKeyTap
+  /// Runs work a key tap decided on, outside the tap callback. The tap sits at the head of
+  /// the session event stream, so anything slow or re-entrant (window creation, another
+  /// tap, tearing down this tap) must not execute inside it. Tests replace this to observe
+  /// the deferral without running the action.
+  var preRecordActionScheduler: (@escaping @MainActor () -> Void) -> Void = { work in
+    DispatchQueue.main.async { work() }
+  }
   private var onSessionEnded: (@MainActor () -> Void)?
+  /// `.automation` when an automation started this session; its run gets the file.
+  private var routing: PostCaptureRouting = .standard
 
   // Annotation overlay
   private var annotationToolbarWindow: RecordingAnnotationToolbarWindow?
@@ -59,7 +70,8 @@ final class RecordingCoordinator: ObservableObject {
     let dimNonSelectedArea: Bool
   }
 
-  init() {
+  init(shortcutKeyTap: RecordingShortcutKeyTap? = nil) {
+    self.shortcutKeyTap = shortcutKeyTap ?? RecordingShortcutKeyTap()
     // Live-apply the dim preference while recording so toggling it in Settings (or the
     // toolbar options) takes effect immediately, mirroring the hover-bar live toggle.
     NotificationCenter.default.addObserver(
@@ -154,6 +166,11 @@ final class RecordingCoordinator: ObservableObject {
     DiagnosticLogger.shared.log(.debug, .recording, "Stop requested from status item", context: [
       "recorderState": "\(recorder.state)",
     ])
+    // A `snapzy record` recording has no toolbar; it keeps its file for the CLI.
+    if HeadlessRecordingService.shared.isActive {
+      HeadlessRecordingService.shared.stopFromUser()
+      return
+    }
     switch recorder.state {
     case .recording, .paused:
       stopRecording()
@@ -187,22 +204,31 @@ final class RecordingCoordinator: ObservableObject {
     for rect: CGRect,
     captureMode: RecordingCaptureMode = .area,
     windowTarget: WindowCaptureTarget? = nil,
+    routing: PostCaptureRouting = .standard,
     onSessionEnded: (@MainActor () -> Void)? = nil
   ) {
     guard !isActive else {
       DiagnosticLogger.shared.log(.debug, .recording, "Recording toolbar request ignored: coordinator active")
+      AutomationRunner.shared.abandon(routing: routing)
       onSessionEnded?()
       return
     }
     isActive = true
     self.onSessionEnded = onSessionEnded
+    self.routing = routing
     presentToolbar(
       for: rect,
       captureMode: captureMode,
       windowTarget: windowTarget,
       configuration: nil
     )
+    // An automation decides whether it receives a video or a GIF.
+    if let spec = AutomationRunner.shared.pendingAutomation(for: routing)?.captureSpec {
+      toolbarWindow?.outputMode = spec.recordingOutput == .gif ? .gif : .video
+    }
   }
+
+  private static let escapeKeyCode: UInt16 = 53
 
   private func setupEscapeMonitors() {
     removeEscapeMonitors()
@@ -220,6 +246,14 @@ final class RecordingCoordinator: ObservableObject {
         _ = self?.handlePreRecordKeyEvent(event)
       }
     }
+
+    // The toolbar never becomes key while another app is frontmost, so local
+    // monitors are not called and the global monitor above cannot suppress the
+    // keystroke. Let the tap consume the toggle key so it is not typed into that app.
+    shortcutKeyTap.shouldConsume = { [weak self] event in
+      self?.consumePreRecordKeyFromTap(event) ?? false
+    }
+    shortcutKeyTap.start()
   }
 
   /// A capture-area selection overlay (⇧⌘4) can be presented ON TOP of the pre-record toolbar.
@@ -231,19 +265,18 @@ final class RecordingCoordinator: ObservableObject {
   }
 
   private func isPreRecordKeyEvent(_ event: NSEvent) -> Bool {
-    if event.keyCode == 53 { // Escape key — yield to a topmost capture-area overlay
+    if event.keyCode == Self.escapeKeyCode { // Escape key — yield to a topmost capture-area overlay
       return !isCaptureAreaOverlayPresenting
     }
     return isApplicationToggleEvent(event)
   }
 
-  @discardableResult
-  private func handlePreRecordKeyEvent(_ event: NSEvent) -> Bool {
-    if event.keyCode == 53 { // Escape key
+  /// Whether the pre-record session handles this key-down — the consume decision the
+  /// key tap applies. Side-effect free so it can be evaluated before acting on the key.
+  private func shouldConsumePreRecordKeyEvent(_ event: NSEvent) -> Bool {
+    if event.keyCode == Self.escapeKeyCode { // Escape key
       // LIFO: let a topmost capture-area overlay handle Escape first. Do not consume it here.
-      if isCaptureAreaOverlayPresenting { return false }
-      handleEscapeKey()
-      return true
+      return !isCaptureAreaOverlayPresenting
     }
 
     guard isApplicationToggleEvent(event) else { return false }
@@ -254,9 +287,56 @@ final class RecordingCoordinator: ObservableObject {
        AreaSelectionController.shared.selectionMode != .recording {
       return false
     }
-    toggleApplicationCaptureMode()
     return true
   }
+
+  @discardableResult
+  private func handlePreRecordKeyEvent(_ event: NSEvent) -> Bool {
+    guard shouldConsumePreRecordKeyEvent(event) else { return false }
+    if event.keyCode == Self.escapeKeyCode {
+      handleEscapeKey()
+    } else {
+      toggleApplicationCaptureMode()
+    }
+    return true
+  }
+
+  /// Tap path: decide synchronously (cheap, side-effect free) and defer the action. The
+  /// tap callback blocks every keystroke system-wide until it returns, and the toggle
+  /// action restarts selection and calls `removeEscapeMonitors()`, which stops the very
+  /// tap that is delivering this event.
+  ///
+  /// The tap consumes only the application toggle. Escape is deliberately left alone: it
+  /// types nothing into the app beneath (so it is not the leak this tap fixes), and
+  /// swallowing it would silently break Esc in the frontmost app (leave fullscreen, close a
+  /// sheet) for the whole pre-record phase. The monitors still receive Escape and cancel
+  /// the session exactly as before.
+  private func consumePreRecordKeyFromTap(_ event: NSEvent) -> Bool {
+    guard event.keyCode != Self.escapeKeyCode, shouldConsumePreRecordKeyEvent(event) else {
+      return false
+    }
+    let isRepeat = event.isARepeat
+    preRecordActionScheduler { [weak self] in
+      self?.performPreRecordToggle(isRepeat: isRepeat)
+    }
+    return true
+  }
+
+  /// Deferred counterpart of `consumePreRecordKeyFromTap`. State may have moved on since
+  /// the key was consumed, so the guards are re-checked. Auto-repeats are swallowed by the
+  /// tap (no stray characters) but must not re-toggle the mode.
+  private func performPreRecordToggle(isRepeat: Bool) {
+    guard !isRepeat, isActive else { return }
+    guard recorder.state == .idle, !isStartingRecording, toolbarWindow != nil else { return }
+    toggleApplicationCaptureMode()
+  }
+
+  #if DEBUG
+    /// Test-only: the consume decision the pre-record key tap applies to a key-down.
+    func testShouldConsumePreRecordKeyEvent(_ event: NSEvent) -> Bool {
+      shouldConsumePreRecordKeyEvent(event)
+    }
+  #endif
 
   private func isApplicationToggleEvent(_ event: NSEvent) -> Bool {
     guard recorder.state == .idle, !isStartingRecording else { return false }
@@ -285,6 +365,8 @@ final class RecordingCoordinator: ObservableObject {
       NSEvent.removeMonitor(monitor)
       globalEscapeMonitor = nil
     }
+    shortcutKeyTap.shouldConsume = nil
+    shortcutKeyTap.stop()
   }
 
   func cancel() {
@@ -703,7 +785,8 @@ final class RecordingCoordinator: ObservableObject {
         let exclusionConfig = self.recordingCaptureExclusionConfiguration()
 
         let savePlan = try self.tempCaptureManager.makeRecordingSavePlan(
-          exportDirectory: saveDirectory
+          exportDirectory: saveDirectory,
+          saveOverride: AutomationRunner.shared.saveToExportOverride(for: self.routing)
         )
 
         try await recorder.prepareRecording(
@@ -859,7 +942,8 @@ final class RecordingCoordinator: ObservableObject {
         ])
 
         let savePlan = try self.tempCaptureManager.makeRecordingSavePlan(
-          exportDirectory: saveDirectory
+          exportDirectory: saveDirectory,
+          saveOverride: AutomationRunner.shared.saveToExportOverride(for: self.routing)
         )
 
         try await recorder.prepareRecording(
@@ -1004,7 +1088,8 @@ final class RecordingCoordinator: ObservableObject {
         let exclusionConfig = self.recordingCaptureExclusionConfiguration()
 
         let savePlan = try self.tempCaptureManager.makeRecordingSavePlan(
-          exportDirectory: saveDirectory
+          exportDirectory: saveDirectory,
+          saveOverride: AutomationRunner.shared.saveToExportOverride(for: self.routing)
         )
 
         try await recorder.prepareRecording(
@@ -1063,6 +1148,9 @@ final class RecordingCoordinator: ObservableObject {
     recordingGeneration = UUID()
     // Capture output mode before cleanup closes the toolbar
     let outputMode = toolbarWindow?.state.outputMode ?? .video
+    // Taken before cleanup, which abandons a routing still attached to the session.
+    let routing = self.routing
+    self.routing = .standard
 
     if let window = cameraOverlayWindow {
       recorder.updateStudioCameraLayout(window.studioLayout)
@@ -1081,11 +1169,20 @@ final class RecordingCoordinator: ObservableObject {
       // Dismiss recording UI immediately (status bar, area overlay, etc.)
       cleanup()
 
-      if let url {
+      guard let url else {
+        AutomationRunner.shared.abandon(routing: routing)
+        return
+      }
+      // Before GIF conversion / Studio flatten (seconds): a folder watch on the
+      // export folder must never pick up the half-finished file or its GIF.
+      AutomationFileOriginTracker.shared.markWritten([url, url.deletingPathExtension().appendingPathExtension("gif")])
+      do {
         // Play sound
         SoundManager.play("Glass")
 
-        if outputMode == .gif {
+        if case .automation = routing {
+          await completeAutomationRecording(videoURL: url, outputMode: outputMode, routing: routing)
+        } else if outputMode == .gif {
           // GIF mode: add to QuickAccess immediately with processing state
           await handleGIFConversion(videoURL: url)
         } else if RecordingStudioFlattenJob.needsFlatten(RecordingMetadataStore.load(for: url)) {
@@ -1096,6 +1193,34 @@ final class RecordingCoordinator: ObservableObject {
         }
       }
     }
+  }
+
+  /// Automation recordings skip Quick Access and the after-capture actions: the
+  /// automation's steps decide. GIF output and studio flatten still run first.
+  private func completeAutomationRecording(
+    videoURL: URL,
+    outputMode: RecordingOutputMode,
+    routing: PostCaptureRouting
+  ) async {
+    guard case .automation(let runID) = routing else { return }
+    var output = videoURL
+    if outputMode == .gif {
+      do {
+        output = try await GIFConverter.convert(videoURL: videoURL, onProgress: { _ in })
+        SandboxFileAccessManager.shared.withScopedAccess(to: videoURL.deletingLastPathComponent()) {
+          try? FileManager.default.removeItem(at: videoURL)
+          try? RecordingMetadataStore.delete(for: videoURL)
+        }
+      } catch {
+        // Keep the video: the run still gets a file (steps for GIFs skip it).
+        DiagnosticLogger.shared.logError(.recording, error, "Automation GIF conversion failed; delivering video")
+      }
+    } else if RecordingStudioFlattenJob.needsFlatten(RecordingMetadataStore.load(for: videoURL)) {
+      var fps = UserDefaults.standard.integer(forKey: PreferencesKeys.recordingFPS)
+      if fps == 0 { fps = 30 }
+      _ = await RecordingStudioFlattenJob.run(url: videoURL, frameRate: fps) { _ in }
+    }
+    await AutomationRunner.shared.complete(runID: runID, capturedURLs: [output])
   }
 
   /// Studio recording: show the card as processing while the cursor is burned back
@@ -1324,6 +1449,9 @@ final class RecordingCoordinator: ObservableObject {
     selectedRect = nil
     selectedWindowTarget = nil
     isActive = false
+    // Deleted or cancelled before a file was saved.
+    AutomationRunner.shared.abandon(routing: routing)
+    routing = .standard
     let sessionEndHandler = onSessionEnded
     onSessionEnded = nil
     sessionEndHandler?()

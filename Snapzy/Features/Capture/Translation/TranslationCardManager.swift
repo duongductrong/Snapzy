@@ -296,7 +296,7 @@ final class TranslationCardManager: NSObject, NSWindowDelegate {
 
   private func openSettings() {
     dismiss()
-    AppStatusBarController.shared.openPreferencesWindow(tab: .capture)
+    AppStatusBarController.shared.openPreferencesWindow(tab: .translate)
     PreferencesNavigationState.shared.reveal(
       PreferencesSearchEntry(
         .capture,
@@ -311,9 +311,7 @@ final class TranslationCardManager: NSObject, NSWindowDelegate {
 enum TranslationCardPasteboard {
   @MainActor
   static func copy(_ text: String) {
-    let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
-    pasteboard.setString(text, forType: .string)
+    ClipboardHelper.copyText(text)
   }
 }
 

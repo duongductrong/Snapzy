@@ -11,7 +11,7 @@ import CoreVideo
 import SwiftUI
 
 /// Compositor that applies zoom effects during video export
-class ZoomCompositor {
+nonisolated class ZoomCompositor {
   // MARK: - Properties
 
   private let zooms: [ZoomSegment]
@@ -25,6 +25,10 @@ class ZoomCompositor {
   private let backgroundPadding: CGFloat
   private let cornerRadius: CGFloat
   private let studioRecipe: VideoEditorStudioRecipe
+  private let motionBlur: VideoEditorMotionBlurSettings
+  let textOverlays: [VideoEditorTextOverlay]
+  private let exportTransitions: [VideoEditorExportTransition]
+  private let blackRanges: [Range<TimeInterval>]
   let paddedRenderSize: CGSize
 
   // MARK: - Initialization
@@ -38,7 +42,11 @@ class ZoomCompositor {
     backgroundStyle: BackgroundStyle = .none,
     backgroundPadding: CGFloat = 0,
     cornerRadius: CGFloat = 0,
-    studioRecipe: VideoEditorStudioRecipe = .empty
+    studioRecipe: VideoEditorStudioRecipe = .empty,
+    motionBlur: VideoEditorMotionBlurSettings = .disabled,
+    textOverlays: [VideoEditorTextOverlay] = [],
+    exportTransitions: [VideoEditorExportTransition] = [],
+    blackRanges: [Range<TimeInterval>] = []
   ) {
     self.zooms = zooms.filter(\.isEnabled)
     self.autoFocusPaths = autoFocusPaths
@@ -49,6 +57,17 @@ class ZoomCompositor {
     self.backgroundPadding = backgroundPadding
     self.cornerRadius = cornerRadius
     self.studioRecipe = studioRecipe
+    self.motionBlur = motionBlur
+    self.textOverlays = textOverlays
+      .filter(\.isEnabled)
+      .sorted { lhs, rhs in
+        if lhs.trackIndex != rhs.trackIndex {
+          return lhs.trackIndex < rhs.trackIndex
+        }
+        return lhs.startTime < rhs.startTime
+      }
+    self.exportTransitions = exportTransitions
+    self.blackRanges = blackRanges
 
     // Calculate padded render size
     if backgroundStyle != .none, backgroundPadding > 0 {
@@ -74,6 +93,7 @@ class ZoomCompositor {
     for asset: AVAsset,
     timeRange: CMTimeRange,
     screenTrackID: CMPersistentTrackID? = nil,
+    secondaryVideoTrackID: CMPersistentTrackID? = nil,
     auxiliaryTrackIDs: [VideoEditorStudioAuxiliaryTrack: CMPersistentTrackID] = [:]
   ) async throws -> AVMutableVideoComposition {
     print("🎬 [ZoomCompositor] Creating video composition")
@@ -94,11 +114,16 @@ class ZoomCompositor {
     print("🎬 [ZoomCompositor] Video track ID: \(resolvedScreenTrackID)")
 
     // Create instruction covering the entire time range
+    let frameDurationSeconds = CMTimeGetSeconds(frameDuration)
+    let resolvedFrameDuration = frameDurationSeconds.isFinite && frameDurationSeconds > 0
+      ? frameDurationSeconds
+      : (1.0 / 30.0)
     let instruction = ZoomVideoCompositionInstruction(
       timeRange: timeRange,
       zooms: zooms,
       autoFocusPaths: autoFocusPaths,
       trackID: resolvedScreenTrackID,
+      secondaryVideoTrackID: secondaryVideoTrackID,
       renderSize: renderSize,
       transitionDuration: transitionDuration,
       backgroundStyle: backgroundStyle,
@@ -106,7 +131,12 @@ class ZoomCompositor {
       cornerRadius: cornerRadius,
       paddedRenderSize: paddedRenderSize,
       studioRecipe: studioRecipe,
-      auxiliaryTrackIDs: auxiliaryTrackIDs
+      auxiliaryTrackIDs: auxiliaryTrackIDs,
+      motionBlur: motionBlur,
+      frameDurationSeconds: resolvedFrameDuration,
+      textOverlays: textOverlays,
+      exportTransitions: exportTransitions,
+      blackRanges: blackRanges
     )
     print("🎬 [ZoomCompositor] Created instruction with trackID: \(resolvedScreenTrackID)")
 
@@ -170,11 +200,12 @@ class ZoomCompositor {
 
 // MARK: - Custom Video Composition Instruction
 
-class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionInstructionProtocol {
+nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionInstructionProtocol {
   let timeRange: CMTimeRange
   let zooms: [ZoomSegment]
   let autoFocusPaths: [UUID: [AutoFocusCameraSample]]
   let trackID: CMPersistentTrackID
+  let secondaryVideoTrackID: CMPersistentTrackID?
   let renderSize: CGSize
   let transitionDuration: TimeInterval
   let backgroundStyle: BackgroundStyle
@@ -186,6 +217,13 @@ class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionInstructionPr
   /// Auxiliary video tracks (camera sidecar, ...) Studio layers read. Never used as a
   /// stand-in for the screen track.
   let auxiliaryTrackIDs: [VideoEditorStudioAuxiliaryTrack: CMPersistentTrackID]
+  let motionBlur: VideoEditorMotionBlurSettings
+  let frameDurationSeconds: TimeInterval
+  let textOverlays: [VideoEditorTextOverlay]
+  let exportTransitions: [VideoEditorExportTransition]
+  /// Output times without video: gaps between clips and audio past the last frame. A track
+  /// holds its last frame there, so these cannot be told from the source frames.
+  let blackRanges: [Range<TimeInterval>]
 
   var enablePostProcessing: Bool {
     true
@@ -197,16 +235,30 @@ class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionInstructionPr
 
   var requiredSourceTrackIDs: [NSValue]? {
     // Must return NSNumber (which is a subclass of NSValue) for track IDs
-    // AVFoundation calls intValue on these objects. Screen track first.
+    // AVFoundation calls intValue on these objects. Screen track(s) first.
+    var ids: [CMPersistentTrackID] = [trackID]
+    if let secondaryVideoTrackID, secondaryVideoTrackID != trackID {
+      ids.append(secondaryVideoTrackID)
+    }
     let auxiliary = auxiliaryTrackIDs
       .sorted { $0.key.rawValue < $1.key.rawValue }
       .map(\.value)
-      .filter { $0 != trackID }
-    return ([trackID] + auxiliary).map { NSNumber(value: $0) }
+      .filter { !ids.contains($0) }
+    return (ids + auxiliary).map { NSNumber(value: $0) }
   }
 
   /// Layers draw something, so the compositor must not pass frames through untouched.
-  var hasStudioLayers: Bool { studioRecipe.hasActiveLayers }
+  var hasStudioLayers: Bool {
+    studioRecipe.hasActiveLayers
+  }
+
+  var hasTextOverlays: Bool {
+    !textOverlays.isEmpty
+  }
+
+  var hasTransitions: Bool {
+    !exportTransitions.isEmpty
+  }
 
   var passthroughTrackID: CMPersistentTrackID {
     kCMPersistentTrackID_Invalid
@@ -217,6 +269,7 @@ class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionInstructionPr
     zooms: [ZoomSegment],
     autoFocusPaths: [UUID: [AutoFocusCameraSample]],
     trackID: CMPersistentTrackID,
+    secondaryVideoTrackID: CMPersistentTrackID? = nil,
     renderSize: CGSize,
     transitionDuration: TimeInterval,
     backgroundStyle: BackgroundStyle = .none,
@@ -224,12 +277,18 @@ class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionInstructionPr
     cornerRadius: CGFloat = 0,
     paddedRenderSize: CGSize? = nil,
     studioRecipe: VideoEditorStudioRecipe = .empty,
-    auxiliaryTrackIDs: [VideoEditorStudioAuxiliaryTrack: CMPersistentTrackID] = [:]
+    auxiliaryTrackIDs: [VideoEditorStudioAuxiliaryTrack: CMPersistentTrackID] = [:],
+    motionBlur: VideoEditorMotionBlurSettings = .disabled,
+    frameDurationSeconds: TimeInterval = 1.0 / 30.0,
+    textOverlays: [VideoEditorTextOverlay] = [],
+    exportTransitions: [VideoEditorExportTransition] = [],
+    blackRanges: [Range<TimeInterval>] = []
   ) {
     self.timeRange = timeRange
     self.zooms = zooms
     self.autoFocusPaths = autoFocusPaths
     self.trackID = trackID
+    self.secondaryVideoTrackID = secondaryVideoTrackID
     self.renderSize = renderSize
     self.transitionDuration = transitionDuration
     self.backgroundStyle = backgroundStyle
@@ -244,14 +303,41 @@ class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionInstructionPr
     self.paddedRenderSize = paddedRenderSize ?? renderSize
     self.studioRecipe = studioRecipe
     self.auxiliaryTrackIDs = auxiliaryTrackIDs
+    self.motionBlur = motionBlur
+    self.frameDurationSeconds = frameDurationSeconds
+    self.textOverlays = textOverlays
+    self.exportTransitions = exportTransitions
+    self.blackRanges = blackRanges
     super.init()
   }
 }
 
 // MARK: - Custom Video Compositor
 
-class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
+nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   private let minimumRenderableZoomLevel: CGFloat = 1.0001
+  private var cachedBlackFrame: CVPixelBuffer?
+
+  private func blackFrame(size: CGSize) -> CVPixelBuffer? {
+    let width = Int(size.width.rounded())
+    let height = Int(size.height.rounded())
+    if let cachedBlackFrame, CVPixelBufferGetWidth(cachedBlackFrame) == width,
+       CVPixelBufferGetHeight(cachedBlackFrame) == height {
+      return cachedBlackFrame
+    }
+    var buffer: CVPixelBuffer?
+    CVPixelBufferCreate(
+      nil, width, height, kCVPixelFormatType_32BGRA,
+      requiredPixelBufferAttributesForRenderContext as CFDictionary, &buffer
+    )
+    guard let buffer else { return nil }
+    ciContext.render(
+      CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: width, height: height)),
+      to: buffer
+    )
+    cachedBlackFrame = buffer
+    return buffer
+  }
 
   /// Required properties
   var sourcePixelBufferAttributes: [String: any Sendable]? {
@@ -290,15 +376,31 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   private var cachedBlurredSize: CGSize?
   private var cachedBlurredWallpaper: CIImage?
 
+  /// Precomputed CoreText layouts + byte-budgeted LRU cache of rasterized text overlay pills so
+  /// export evaluates `VideoEditorCaptionLayout.make` once per overlay and bounds RGBA memory.
+  private var cachedTextOverlayLayouts: [
+    VideoEditorTextOverlayRenderer.LayoutCacheKey: (layout: VideoEditorCaptionLayout, generation: UInt64)
+  ] = [:]
+  private var cachedTextOverlayImages: [
+    VideoEditorTextOverlayRenderer.CacheKey: (image: CIImage, byteCost: Int, generation: UInt64)
+  ] = [:]
+  private var cachedTextOverlayTotalBytes: Int = 0
+  private var textOverlayCacheGeneration: UInt64 = 0
+  private let maxCachedTextOverlayImages = 64
+  private let maxCachedTextOverlayBytes = VideoEditorCaptionImageCache.defaultMaxBytes
+
   // MARK: - AVVideoCompositing Protocol
 
   func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {
     queue.sync {
       renderContext = newRenderContext
-      // Clear wallpaper cache if size changed to ensure correct scaling
+      // Clear wallpaper & text overlay caches if size changed to ensure correct scaling
       if cachedWallpaperSize != newRenderContext.size {
         cachedScaledWallpaper = nil
         cachedBlurredWallpaper = nil
+        cachedTextOverlayLayouts.removeAll()
+        cachedTextOverlayImages.removeAll()
+        cachedTextOverlayTotalBytes = 0
       }
       print("🎥 [Compositor] Render context changed - size: \(newRenderContext.size)")
     }
@@ -334,9 +436,57 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       return
     }
 
-    guard let sourceBuffer = request.sourceFrame(byTrackID: instruction.trackID) else {
-      // Try to find any available source frame as fallback
+    let activeTransition = instruction.exportTransitions.first { $0.contains(currentTime) }
+    var sourceBuffer: CVPixelBuffer?
+    var crossfadeIncomingBuffer: CVPixelBuffer?
+
+    let isBlack = instruction.blackRanges.contains { $0.contains(currentTime) }
+    if isBlack {
+      sourceBuffer = blackFrame(size: instruction.renderSize)
+    } else if let activeTransition, activeTransition.style == .crossfade {
+      let outgoing = request.sourceFrame(byTrackID: activeTransition.outgoingTrackID)
+      let incoming = request.sourceFrame(byTrackID: activeTransition.incomingTrackID)
+      if let outgoing, let incoming {
+        sourceBuffer = outgoing
+        crossfadeIncomingBuffer = incoming
+      } else {
+        sourceBuffer = outgoing ?? incoming
+      }
+    } else {
+      sourceBuffer = request.sourceFrame(byTrackID: instruction.trackID)
+      if sourceBuffer == nil, let secondaryID = instruction.secondaryVideoTrackID {
+        sourceBuffer = request.sourceFrame(byTrackID: secondaryID)
+      }
+    }
+
+    guard let sourceBuffer else {
       let availableTrackIDs = request.sourceTrackIDs.map(\.int32Value)
+      let auxiliaryIDs = Set(instruction.auxiliaryTrackIDs.values)
+      if let firstTrackID = availableTrackIDs.first(where: { !auxiliaryIDs.contains($0) }),
+         let fallbackBuffer = request.sourceFrame(byTrackID: firstTrackID) {
+        print("🔄 [Compositor] Frame \(frameCount): Using fallback trackID \(firstTrackID)")
+        request.finish(withComposedVideoFrame: fallbackBuffer)
+        return
+      }
+
+      // Empty video time range (black-screen gap before/between clips or audio extending
+      // past the final video frame): render a clean opaque black frame (plus any active text overlays).
+      if availableTrackIDs.isEmpty || availableTrackIDs.allSatisfy({ auxiliaryIDs.contains($0) }),
+         let outputBuffer = renderContext?.newPixelBuffer() {
+        let canvasRect = CGRect(origin: .zero, size: instruction.paddedRenderSize)
+        var blackImage = CIImage(color: .black).cropped(to: canvasRect)
+        if instruction.hasTextOverlays {
+          blackImage = compositeTextOverlays(
+            blackImage,
+            outputTime: currentTime,
+            instruction: instruction
+          )
+        }
+        ciContext.render(blackImage, to: outputBuffer)
+        request.finish(withComposedVideoFrame: outputBuffer)
+        return
+      }
+
       print("❌ [Compositor] Frame \(frameCount): No source frame for trackID \(instruction.trackID)")
       print("❌ [Compositor] Available track IDs: \(availableTrackIDs)")
       DiagnosticLogger.shared.log(
@@ -349,16 +499,6 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
           "availableTrackCount": "\(availableTrackIDs.count)",
         ]
       )
-
-      // Try fallback: use first available track that is not an auxiliary (camera, ...)
-      // track — passing a camera frame through as the screen would be worse than failing.
-      let auxiliaryIDs = Set(instruction.auxiliaryTrackIDs.values)
-      if let firstTrackID = availableTrackIDs.first(where: { !auxiliaryIDs.contains($0) }),
-         let fallbackBuffer = request.sourceFrame(byTrackID: firstTrackID) {
-        print("🔄 [Compositor] Frame \(frameCount): Using fallback trackID \(firstTrackID)")
-        request.finish(withComposedVideoFrame: fallbackBuffer)
-        return
-      }
 
       request.finish(with: ZoomCompositor.ZoomCompositorError.trackMismatch(
         expected: instruction.trackID,
@@ -383,23 +523,42 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       width: CVPixelBufferGetWidth(sourceBuffer),
       height: CVPixelBufferGetHeight(sourceBuffer)
     )
+    let shutterPlan = VideoEditorMotionBlurEngine.shutterPlan(
+      at: currentTime,
+      frameDuration: instruction.frameDurationSeconds,
+      frameSize: sourceSize,
+      segments: instruction.zooms,
+      autoFocusPaths: instruction.autoFocusPaths,
+      transitionDuration: instruction.transitionDuration,
+      settings: instruction.motionBlur
+    )
     let needsCanvasFit = abs(sourceSize.width - instruction.renderSize.width) > 0.5
       || abs(sourceSize.height - instruction.renderSize.height) > 0.5
+    let hasActiveTextAtTime = instruction.hasTextOverlays
+      && instruction.textOverlays.contains { $0.contains(time: currentTime) }
 
-    // If no zoom, no background and no Studio layer, pass through original frame
+    // If no zoom, no active shutter motion blur, no background, no Studio layer,
+    // no active transition, and no active text overlay, pass through original frame.
     if zoomLevel <= minimumRenderableZoomLevel,
+       !isBlack,
+       !shutterPlan.isActive,
        !instruction.hasBackground,
        !needsCanvasFit,
-       !instruction.hasStudioLayers {
+       !instruction.hasStudioLayers,
+       !hasActiveTextAtTime,
+       activeTransition == nil {
       request.finish(withComposedVideoFrame: sourceBuffer)
       return
     }
 
-    // Apply zoom and/or background effect
+    // Apply transitions, zoom, true shutter-angle motion blur, background, Studio & text layers
     guard let outputBuffer = applyEffects(
       to: sourceBuffer,
+      crossfadeIncomingBuffer: crossfadeIncomingBuffer,
+      activeTransition: activeTransition,
       zoomLevel: zoomLevel,
       center: zoomCenter,
+      shutterPlan: shutterPlan,
       instruction: instruction,
       outputTime: currentTime,
       auxiliaryFrames: auxiliaryFrames(for: instruction, request: request)
@@ -422,8 +581,11 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
 
   private func applyEffects(
     to sourceBuffer: CVPixelBuffer,
+    crossfadeIncomingBuffer: CVPixelBuffer?,
+    activeTransition: VideoEditorExportTransition?,
     zoomLevel: CGFloat,
     center: CGPoint,
+    shutterPlan: VideoEditorMotionBlurEngine.ShutterPlan,
     instruction: ZoomVideoCompositionInstruction,
     outputTime: TimeInterval,
     auxiliaryFrames: [VideoEditorStudioAuxiliaryTrack: CVPixelBuffer]
@@ -431,6 +593,46 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
     // Create CIImage from source buffer
     var processedImage = CIImage(cvPixelBuffer: sourceBuffer)
     let sourceExtent = processedImage.extent
+
+    // Blend dual-track Crossfade transition or apply Dip-to-Black curve on video frames.
+    if let activeTransition {
+      switch activeTransition.style {
+      case .crossfade:
+        if let incomingBuffer = crossfadeIncomingBuffer {
+          let progress = activeTransition.progress(at: outputTime)
+          var incomingImage = CIImage(cvPixelBuffer: incomingBuffer)
+          if incomingImage.extent.size != sourceExtent.size,
+             incomingImage.extent.width > 0,
+             incomingImage.extent.height > 0 {
+            let sx = sourceExtent.width / incomingImage.extent.width
+            let sy = sourceExtent.height / incomingImage.extent.height
+            incomingImage = incomingImage
+              .transformed(by: CGAffineTransform(
+                translationX: -incomingImage.extent.origin.x,
+                y: -incomingImage.extent.origin.y
+              ))
+              .transformed(by: CGAffineTransform(scaleX: sx, y: sy))
+              .transformed(by: CGAffineTransform(translationX: sourceExtent.origin.x, y: sourceExtent.origin.y))
+          }
+          if let alphaFilter = CIFilter(name: "CIColorMatrix") {
+            alphaFilter.setValue(incomingImage, forKey: kCIInputImageKey)
+            alphaFilter.setValue(CIVector(x: 0, y: 0, z: 0, w: CGFloat(progress)), forKey: "inputAVector")
+            if let fadedIncoming = alphaFilter.outputImage {
+              processedImage = fadedIncoming.composited(over: processedImage).cropped(to: sourceExtent)
+            }
+          }
+        }
+      case .dipToBlack:
+        let dipAlpha = activeTransition.dipBlackAlpha(at: outputTime)
+        if dipAlpha > 0.001 {
+          let blackOverlay = CIImage(color: CIColor(red: 0, green: 0, blue: 0, alpha: CGFloat(dipAlpha)))
+            .cropped(to: sourceExtent)
+          processedImage = blackOverlay.composited(over: processedImage).cropped(to: sourceExtent)
+        }
+      case .none:
+        break
+      }
+    }
 
     // Studio source-space layers (cursor, clicks) ride along with the screen into zoom.
     processedImage = compositeSourceSpaceLayers(
@@ -440,8 +642,13 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       auxiliaryFrames: auxiliaryFrames
     )
 
-    // Apply zoom if needed
-    if zoomLevel > minimumRenderableZoomLevel {
+    // True physical shutter-angle motion blur renders zoom + temporal sub-frame accumulation in one GPU pass.
+    if shutterPlan.isActive {
+      processedImage = VideoEditorMotionBlurEngine.renderZoomedWithShutterMotionBlur(
+        sourceImage: processedImage,
+        shutterPlan: shutterPlan
+      )
+    } else if zoomLevel > minimumRenderableZoomLevel {
       let cropRect = ZoomCalculator.calculateCropRect(
         center: center,
         zoomLevel: zoomLevel,
@@ -509,6 +716,15 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       videoRect: fittedRect.offsetBy(dx: padding, dy: padding)
     )
 
+    // Timeline Text / Title overlays (canvas-space, cached pills, GPU-composited).
+    if instruction.hasTextOverlays {
+      processedImage = compositeTextOverlays(
+        processedImage,
+        outputTime: outputTime,
+        instruction: instruction
+      )
+    }
+
     // Create output buffer
     guard let renderContext else { return nil }
     guard let outputBuffer = renderContext.newPixelBuffer() else { return nil }
@@ -530,7 +746,13 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   ) -> CIImage {
     guard instruction.hasStudioLayers else { return image }
     return instruction.studioRecipe
-      .composite(image, space: .source, outputTime: outputTime, auxiliaryFrames: auxiliaryFrames)
+      .composite(
+        image,
+        space: .source,
+        outputTime: outputTime,
+        auxiliaryFrames: auxiliaryFrames,
+        frameDuration: instruction.frameDurationSeconds
+      )
       .cropped(to: image.extent)
   }
 
@@ -548,6 +770,106 @@ class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
     return instruction.studioRecipe
       .composite(base, space: .canvas, outputTime: outputTime, auxiliaryFrames: auxiliaryFrames, videoRect: videoRect)
       .cropped(to: canvasRect)
+  }
+
+  /// Composites active timeline Text / Title overlays over the final canvas using
+  /// precomputed CoreText layouts, single-pass `motionState` evaluation, and single-entry
+  /// LRU eviction so animated overlays never thrash the cache.
+  private func compositeTextOverlays(
+    _ image: CIImage,
+    outputTime: TimeInterval,
+    instruction: ZoomVideoCompositionInstruction
+  ) -> CIImage {
+    let canvasSize = instruction.paddedRenderSize
+    let canvasRect = CGRect(origin: .zero, size: canvasSize)
+    var current = image.extent.isInfinite ? image.cropped(to: canvasRect) : image
+    guard canvasSize.width > 16, canvasSize.height > 16 else { return current }
+
+    for overlay in instruction.textOverlays where overlay.contains(time: outputTime) {
+      let motion = overlay.motionState(at: outputTime)
+      guard motion.opacity > 0.002 else { continue }
+
+      let trimmed = overlay.text.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty else { continue }
+
+      let layoutKey = VideoEditorTextOverlayRenderer.LayoutCacheKey(overlay: overlay, canvasSize: canvasSize)
+      let layout: VideoEditorCaptionLayout
+      if var cachedLayout = cachedTextOverlayLayouts[layoutKey] {
+        textOverlayCacheGeneration &+= 1
+        cachedLayout.generation = textOverlayCacheGeneration
+        cachedTextOverlayLayouts[layoutKey] = cachedLayout
+        layout = cachedLayout.layout
+      } else {
+        guard let built = VideoEditorCaptionLayout.make(
+          text: trimmed,
+          settings: overlay.style,
+          videoSize: canvasSize
+        ) else { continue }
+        if cachedTextOverlayLayouts.count >= maxCachedTextOverlayImages,
+           let oldestLayoutKey = cachedTextOverlayLayouts
+           .min(by: { $0.value.generation < $1.value.generation })?.key {
+          cachedTextOverlayLayouts.removeValue(forKey: oldestLayoutKey)
+        }
+        textOverlayCacheGeneration &+= 1
+        cachedTextOverlayLayouts[layoutKey] = (built, textOverlayCacheGeneration)
+        layout = built
+      }
+
+      let key = VideoEditorTextOverlayRenderer.CacheKey(
+        layoutKey: layoutKey,
+        overlay: overlay,
+        layout: layout,
+        motion: motion,
+        outputTime: outputTime
+      )
+      let pill: CIImage?
+      if var cached = cachedTextOverlayImages[key] {
+        textOverlayCacheGeneration &+= 1
+        cached.generation = textOverlayCacheGeneration
+        cachedTextOverlayImages[key] = cached
+        pill = cached.image
+      } else {
+        let rendered = VideoEditorTextOverlayRenderer.renderPillImage(
+          for: overlay,
+          layout: layout,
+          motion: motion,
+          outputTime: outputTime
+        )
+        if let rendered {
+          let w = max(1, Int(ceil(max(1, rendered.extent.width))))
+          let h = max(1, Int(ceil(max(1, rendered.extent.height))))
+          let cost = max(1, w * h * 4)
+          if cost <= maxCachedTextOverlayBytes {
+            if let prior = cachedTextOverlayImages.removeValue(forKey: key) {
+              cachedTextOverlayTotalBytes = max(0, cachedTextOverlayTotalBytes - prior.byteCost)
+            }
+            textOverlayCacheGeneration &+= 1
+            cachedTextOverlayImages[key] = (rendered, cost, textOverlayCacheGeneration)
+            cachedTextOverlayTotalBytes += cost
+            while cachedTextOverlayImages.count > maxCachedTextOverlayImages
+              || (cachedTextOverlayTotalBytes > maxCachedTextOverlayBytes && cachedTextOverlayImages.count > 1) {
+              guard let oldest = cachedTextOverlayImages
+                .min(by: { $0.value.generation < $1.value.generation })
+              else { break }
+              cachedTextOverlayImages.removeValue(forKey: oldest.key)
+              cachedTextOverlayTotalBytes = max(0, cachedTextOverlayTotalBytes - oldest.value.byteCost)
+            }
+          }
+        }
+        pill = rendered
+      }
+      if let pill {
+        current = VideoEditorTextOverlayRenderer.composite(
+          pillImage: pill,
+          onto: current,
+          overlay: overlay,
+          canvasSize: canvasSize,
+          motion: motion
+        )
+      }
+    }
+
+    return current.cropped(to: canvasRect)
   }
 
   /// Auxiliary frames only for tracks the active layers actually need.

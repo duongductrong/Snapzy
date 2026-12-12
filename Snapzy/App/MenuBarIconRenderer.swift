@@ -16,14 +16,75 @@ final class MenuBarIconRenderer {
   private let appSupportFolderName = "Snapzy"
   private let customIconFolderName = "MenuBarIcon"
   private let customIconFileName = "custom.png"
+  /// Overrides the folder holding `custom.png`; nil uses Application Support.
+  private let customIconDirectory: URL?
 
-  private init() {}
+  /// - Parameter customIconDirectory: Tests pass a temporary folder so they never
+  ///   touch the user's real custom icon. Production code uses `shared`.
+  init(customIconDirectory: URL? = nil) {
+    self.customIconDirectory = customIconDirectory
+  }
+
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
 
   // MARK: - Rendering
 
-  /// 18pt template image for the given style. Falls back to the bundled
+  /// Rendered status images keyed by style (+ custom file stamp). Preferences views call
+  /// `statusImage(for:)` from view bodies; without this every body evaluation re-decoded
+  /// the 3714 px bundled artwork (or the user's PNG) and re-drew it.
+  private var statusImageCache: [String: NSImage] = [:]
+  /// Small template copy of the bundled mark for in-app chrome (Preferences sidebar tile).
+  private var cachedBundledGlyph: NSImage?
+
+  /// 18pt template image for the given style, cached. Falls back to the bundled
   /// default artwork when a custom icon is missing or undecodable.
   func statusImage(for style: MenuBarIconStyle) -> NSImage? {
+    let key = cacheKey(for: style)
+    if let cached = statusImageCache[key] { return cached }
+    guard let image = renderStatusImage(for: style) else { return nil }
+    statusImageCache[key] = image
+    return image
+  }
+
+  /// The bundled mark rendered once into a small template bitmap (canvas-proportional, so a
+  /// SwiftUI `.resizable().scaledToFit()` frame sizes it exactly like the full asset). Using
+  /// `Image("MenubarIcon")` directly makes CoreUI keep a 26 MB decoded surface alive.
+  func bundledGlyphImage() -> NSImage? {
+    if let cachedBundledGlyph { return cachedBundledGlyph }
+    guard let source = NSImage(named: "MenubarIcon") else { return nil }
+    let canvas = NSSize(width: 32, height: 32)
+    let glyph = NSImage(size: canvas)
+    glyph.lockFocus()
+    NSGraphicsContext.current?.imageInterpolation = .high
+    source.draw(
+      in: NSRect(origin: .zero, size: canvas),
+      from: NSRect(origin: .zero, size: source.size),
+      operation: .copy,
+      fraction: 1.0
+    )
+    glyph.unlockFocus()
+    glyph.isTemplate = true
+    cachedBundledGlyph = glyph
+    return glyph
+  }
+
+  private func invalidateCaches() {
+    statusImageCache.removeAll()
+  }
+
+  private func cacheKey(for style: MenuBarIconStyle) -> String {
+    guard style == .custom, let url = customIconURL,
+          let attributes = try? fileManager.attributesOfItem(atPath: url.path) else {
+      return style.rawValue
+    }
+    let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSinceReferenceDate ?? 0
+    let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+    return "\(style.rawValue)|\(modified)|\(size)"
+  }
+
+  private func renderStatusImage(for style: MenuBarIconStyle) -> NSImage? {
     switch style {
     case .default:
       return makeBundledStatusImage()
@@ -56,18 +117,48 @@ final class MenuBarIconRenderer {
       height: drawSize.height
     )
 
+    // Explicit 1x and 2x reps instead of `lockFocus`, which bakes a single bitmap at whatever
+    // backing scale the main screen has at render time (1x on CI / external displays). With
+    // both reps AppKit picks the sharp one per display, and the output is deterministic.
     let resizedIcon = NSImage(size: canvasSize)
-    resizedIcon.lockFocus()
-    appIcon.draw(
-      in: drawRect,
-      from: NSRect(origin: .zero, size: appIcon.size),
-      operation: .copy,
-      fraction: 1.0
-    )
-    resizedIcon.unlockFocus()
+    for scale in [1, 2] {
+      guard let rep = Self.makeBitmapRep(canvasSize: canvasSize, scale: scale, draw: {
+        appIcon.draw(
+          in: drawRect,
+          from: NSRect(origin: .zero, size: appIcon.size),
+          operation: .copy,
+          fraction: 1.0
+        )
+      }) else { return nil }
+      resizedIcon.addRepresentation(rep)
+    }
     // Template images let AppKit adapt the glyph color to the current menu bar material.
     resizedIcon.isTemplate = true
     return resizedIcon
+  }
+
+  /// Transparent bitmap of `canvasSize` points at `scale`, with `draw` run in point coordinates.
+  private static func makeBitmapRep(
+    canvasSize: NSSize,
+    scale: Int,
+    draw: () -> Void
+  ) -> NSBitmapImageRep? {
+    guard let rep = NSBitmapImageRep(
+      bitmapDataPlanes: nil,
+      pixelsWide: Int(canvasSize.width) * scale,
+      pixelsHigh: Int(canvasSize.height) * scale,
+      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ), let context = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+    rep.size = canvasSize
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = context
+    context.imageInterpolation = .high
+    context.cgContext.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+    draw()
+    context.flushGraphics()
+    return rep
   }
 
   private func makeSymbolStatusImage(symbolName: String?) -> NSImage? {
@@ -80,7 +171,8 @@ final class MenuBarIconRenderer {
   }
 
   /// Renders the user-imported PNG with alpha-bounds normalization so its
-  /// visible content matches the bundled icon's 89% canvas occupancy.
+  /// visible content matches the bundled icon's 89% canvas occupancy and is
+  /// centered on the canvas, even when the artwork sits off-center in its PNG.
   private func makeCustomStatusImage() -> NSImage? {
     guard let url = customIconURL,
           fileManager.fileExists(atPath: url.path),
@@ -91,26 +183,19 @@ final class MenuBarIconRenderer {
 
     let canvasSize = NSSize(width: 18, height: 18)
     let targetVisibleOccupancy: CGFloat = 0.89
-    let imageSize = NSSize(width: cgImage.width, height: cgImage.height)
 
-    let drawSize: NSSize
-    if let alphaBounds = Self.alphaBoundingBox(of: cgImage), !alphaBounds.isEmpty {
-      // Scale so the larger visible dimension fills the target occupancy.
-      let sourceOccupancy = max(
-        alphaBounds.width / imageSize.width,
-        alphaBounds.height / imageSize.height
-      )
-      guard sourceOccupancy > 0 else { return nil }
-      let scale = targetVisibleOccupancy / sourceOccupancy
-      drawSize = NSSize(width: imageSize.width * scale, height: imageSize.height * scale)
-    } else {
-      // Fully opaque (or undetectable bounds): fit the longest side to the target.
-      let fit = min(
-        canvasSize.width * targetVisibleOccupancy / imageSize.width,
-        canvasSize.height * targetVisibleOccupancy / imageSize.height
-      )
-      drawSize = NSSize(width: imageSize.width * fit, height: imageSize.height * fit)
-    }
+    // Crop to the visible artwork so transparent padding (centered or not) is
+    // dropped; fully opaque images keep their whole frame.
+    let content = Self.visibleContent(of: cgImage)
+    let contentSize = NSSize(width: content.width, height: content.height)
+
+    // Fit the longer visible side to the target occupancy, preserving aspect ratio.
+    let fitScale = min(
+      canvasSize.width * targetVisibleOccupancy / contentSize.width,
+      canvasSize.height * targetVisibleOccupancy / contentSize.height
+    )
+    guard fitScale.isFinite, fitScale > 0 else { return nil }
+    let drawSize = NSSize(width: contentSize.width * fitScale, height: contentSize.height * fitScale)
 
     let drawRect = NSRect(
       x: (canvasSize.width - drawSize.width) / 2,
@@ -121,9 +206,9 @@ final class MenuBarIconRenderer {
 
     let rendered = NSImage(size: canvasSize)
     rendered.lockFocus()
-    source.draw(
+    NSImage(cgImage: content, size: contentSize).draw(
       in: drawRect,
-      from: NSRect(origin: .zero, size: source.size),
+      from: NSRect(origin: .zero, size: contentSize),
       operation: .copy,
       fraction: 1.0
     )
@@ -133,10 +218,26 @@ final class MenuBarIconRenderer {
     return rendered
   }
 
+  /// The image cropped to its alpha bounds, or the image itself when it has no
+  /// transparent padding to trim.
+  private static func visibleContent(of cgImage: CGImage) -> CGImage {
+    let fullRect = CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height)
+    guard let alphaBounds = alphaBoundingBox(of: cgImage) else { return cgImage }
+    // Alpha bounds use top-left-origin pixel coordinates, matching `cropping(to:)`.
+    let cropRect = alphaBounds.integral.intersection(fullRect)
+    guard !cropRect.isEmpty, let cropped = cgImage.cropping(to: cropRect) else { return cgImage }
+    return cropped
+  }
+
   // MARK: - Custom Icon Storage
 
-  /// URL of the stored custom icon: Application Support/Snapzy/MenuBarIcon/custom.png
+  /// URL of the stored custom icon: Application Support/Snapzy/MenuBarIcon/custom.png,
+  /// or `custom.png` inside the injected directory.
   var customIconURL: URL? {
+    if let customIconDirectory {
+      return customIconDirectory.appendingPathComponent(customIconFileName, isDirectory: false)
+    }
+
     guard
       let appSupportURL = fileManager.urls(
         for: .applicationSupportDirectory, in: .userDomainMask
@@ -184,6 +285,7 @@ final class MenuBarIconRenderer {
         try fileManager.removeItem(at: destinationURL)
       }
       try fileManager.copyItem(at: sourceURL, to: destinationURL)
+      invalidateCaches()
       DiagnosticLogger.shared.log(.info, .ui, "Custom menu bar icon imported")
       return true
     } catch {
@@ -198,12 +300,13 @@ final class MenuBarIconRenderer {
   func removeCustomIcon() {
     guard let url = customIconURL, fileManager.fileExists(atPath: url.path) else { return }
     try? fileManager.removeItem(at: url)
+    invalidateCaches()
   }
 
   // MARK: - Alpha Bounds
 
-  /// Alpha bounding box of the image in pixel coordinates, detected on a
-  /// downsampled bitmap. Returns nil when the image has no transparent pixels.
+  /// Alpha bounding box of the image in top-left-origin pixel coordinates,
+  /// detected on a downsampled bitmap. Returns nil when the image has no transparent pixels.
   static nonisolated func alphaBoundingBox(of cgImage: CGImage) -> CGRect? {
     let sampleSize = 128
     var bitmap = [UInt8](repeating: 0, count: sampleSize * sampleSize * 4)

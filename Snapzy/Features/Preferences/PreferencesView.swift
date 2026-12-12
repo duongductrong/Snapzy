@@ -106,12 +106,16 @@ struct PreferencesView: View {
         LazyView(AnnotateSettingsView())
       case .ai:
         LazyView(AISettingsView())
+      case .translate:
+        LazyView(TranslateSettingsView())
       case .quickAccess:
         LazyView(QuickAccessSettingsView())
       case .history:
         LazyView(HistorySettingsView())
       case .shortcuts:
         LazyView(ShortcutsSettingsView())
+      case .automations:
+        LazyView(AutomationsSettingsView())
       case .permissions:
         LazyView(PermissionsSettingsView())
       case .commandLine:

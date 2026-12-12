@@ -55,7 +55,7 @@ struct HistorySettingsPreview: View {
 
   private var scene: some View {
     ZStack(alignment: .topLeading) {
-      PaintedSkyBackdrop()
+      CloudSkyBackdrop()
 
       surface
 

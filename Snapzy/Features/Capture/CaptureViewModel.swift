@@ -111,6 +111,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   private var isAreaSelectionActive = false
   /// True from OCR area selection (mouse-up) until text recognition finishes.
   private var isOCRProcessing = false
+  /// The running OCR capture's slow notice, so a repeated shortcut reports the same state.
+  private var ocrSlowNotice: OCRSlowRunNotice?
   private var activeAreaSelectionSessionID: UUID?
   private var lazyAreaSnapshotTasks: [CGDirectDisplayID: Task<Void, Never>] = [:]
   private var lazyAreaSnapshotFailedDisplayIDs = Set<CGDirectDisplayID>()
@@ -151,10 +153,10 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     // Subscribe to capture completions for post-capture actions
     captureManager.captureCompletedPublisher
       .receive(on: DispatchQueue.main)
-      .sink { [weak self] url in
+      .sink { [weak self] event in
         guard let self else { return }
         Task {
-          await self.postCaptureHandler.handleScreenshotCapture(url: url)
+          await self.postCaptureHandler.handleScreenshotCapture(url: event.url, routing: event.routing)
         }
       }
       .store(in: &cancellables)
@@ -444,6 +446,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       pickColor()
     case .measureScreen:
       measureScreen()
+    case .runAutomation(let id):
+      runAutomation(id: id)
     }
   }
 
@@ -553,7 +557,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     captureManager.openScreenRecordingPreferences()
   }
 
-  func captureFullscreen() {
+  func captureFullscreen(routing: PostCaptureRouting = .standard) {
     Task {
       let targetDisplayID = ScreenUtility.activeDisplayID()
 
@@ -564,11 +568,12 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       else {
         lastCaptureResult = .failure(.saveFailed(L10n.ScreenCapture.saveLocationPermissionRequired))
         DiagnosticLogger.shared.log(.error, .capture, "Fullscreen capture aborted: no save location")
+        AutomationRunner.shared.abandon(routing: routing)
         return
       }
       saveDirectory = resolvedSaveDirectory
 
-      let context = CaptureContext.fromFrontmostApp()
+      let context = CaptureContext.fromFrontmostApp().withRouting(routing)
       isCapturing = true
       DiagnosticLogger.shared.log(.info, .capture, "Fullscreen capture flow started", context: [
         "displayID": "\(targetDisplayID)",
@@ -591,7 +596,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       // Resolve save directory based on auto-save toggle
       let actualSaveDirectory = tempCaptureManager.resolveSaveDirectory(
         for: .screenshot,
-        exportDirectory: resolvedSaveDirectory
+        exportDirectory: resolvedSaveDirectory,
+        saveOverride: automationSaveOverride(for: routing)
       )
 
       if hiddenWindowSession.didHideWindows {
@@ -617,12 +623,14 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
       if !result.savedURLs.isEmpty {
         SoundManager.playScreenshotCapture()
-        await postCaptureHandler.handleScreenshotCaptures(urls: result.savedURLs)
+        await postCaptureHandler.handleScreenshotCaptures(urls: result.savedURLs, routing: routing)
+      } else {
+        AutomationRunner.shared.abandon(routing: routing)
       }
     }
   }
 
-  func captureActiveWindow() {
+  func captureActiveWindow(routing: PostCaptureRouting = .standard) {
     Task {
       guard
         let resolvedSaveDirectory = fileAccessManager.ensureExportDirectoryForOperation(
@@ -631,6 +639,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       else {
         lastCaptureResult = .failure(.saveFailed(L10n.ScreenCapture.saveLocationPermissionRequired))
         DiagnosticLogger.shared.log(.error, .capture, "Active window capture aborted: no save location")
+        AutomationRunner.shared.abandon(routing: routing)
         return
       }
       saveDirectory = resolvedSaveDirectory
@@ -647,15 +656,17 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         isCapturing = false
         lastCaptureResult = .failure(.captureFailed(L10n.ScreenCapture.failedToCropCapturedImage))
         DiagnosticLogger.shared.log(.error, .capture, "Active window capture failed: no resolvable window")
+        AutomationRunner.shared.abandon(routing: routing)
         return
       }
 
       let actualSaveDirectory = tempCaptureManager.resolveSaveDirectory(
         for: .screenshot,
-        exportDirectory: resolvedSaveDirectory
+        exportDirectory: resolvedSaveDirectory,
+        saveOverride: automationSaveOverride(for: routing)
       )
 
-      let context = CaptureContext.fromPID(target.ownerPID, windowTitle: target.title)
+      let context = CaptureContext.fromPID(target.ownerPID, windowTitle: target.title).withRouting(routing)
       let result = await captureManager.captureWindow(
         target: target,
         saveDirectory: actualSaveDirectory,
@@ -673,16 +684,32 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
       if case .success = result {
         SoundManager.playScreenshotCapture()
+      } else {
+        AutomationRunner.shared.abandon(routing: routing)
       }
     }
   }
 
-  func captureArea() {
-    startAreaCapture(initialInteractionMode: .manualRegion)
+  /// The Save choice of the automation behind `routing`, or `nil` for the
+  /// after-capture Save preference.
+  private func automationSaveOverride(for routing: PostCaptureRouting) -> Bool? {
+    return AutomationRunner.shared.saveToExportOverride(for: routing)
   }
 
-  func captureApplication() {
-    startAreaCapture(initialInteractionMode: .applicationWindow)
+  /// Hotkey trigger. Rejections stay silent (logged by the launcher) so a
+  /// shortcut pressed mid-capture never shows a toast.
+  func runAutomation(id: UUID) {
+    Task {
+      _ = await AutomationLauncher.shared.launch(.id(id), invocation: .hotkey)
+    }
+  }
+
+  func captureArea(routing: PostCaptureRouting = .standard) {
+    startAreaCapture(initialInteractionMode: .manualRegion, routing: routing)
+  }
+
+  func captureApplication(routing: PostCaptureRouting = .standard) {
+    startAreaCapture(initialInteractionMode: .applicationWindow, routing: routing)
   }
 
   func captureAreaAnnotate() {
@@ -819,11 +846,13 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   ///   the Freeze screen preference is off (used by delayed capture).
   private func startAreaCapture(
     initialInteractionMode: AreaSelectionInteractionMode,
-    forceFrozenSelection: Bool = false
+    forceFrozenSelection: Bool = false,
+    routing: PostCaptureRouting = .standard
   ) {
     // Prevent multiple area captures - only one at a time
     if isAreaSelectionActive {
       DiagnosticLogger.shared.log(.debug, .capture, "captureArea blocked: already active")
+      AutomationRunner.shared.abandon(routing: routing)
       return
     }
 
@@ -833,11 +862,12 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       )
     else {
       lastCaptureResult = .failure(.saveFailed(L10n.ScreenCapture.saveLocationPermissionRequired))
+      AutomationRunner.shared.abandon(routing: routing)
       return
     }
     saveDirectory = resolvedSaveDirectory
 
-    let captureContext = CaptureContext.fromFrontmostApp()
+    let captureContext = CaptureContext.fromFrontmostApp().withRouting(routing)
     // Set flag BEFORE delay to close the race window
     isAreaSelectionActive = true
     DiagnosticLogger.shared.log(.info, .capture, "Area capture flow started", context: [
@@ -971,6 +1001,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
             .capture,
             "Frozen area capture setup failed: \(error.localizedDescription)"
           )
+          AutomationRunner.shared.abandon(routing: routing)
           return
         } catch {
           self.isCapturing = false
@@ -982,6 +1013,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
             .capture,
             "Frozen area capture setup failed: \(error.localizedDescription)"
           )
+          AutomationRunner.shared.abandon(routing: routing)
           return
         }
         self.startFrozenAreaSelection(
@@ -1264,6 +1296,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         frozenSession.invalidate()
         hiddenWindowSession.restore()
         DiagnosticLogger.shared.log(.info, .capture, "Area capture cancelled by user")
+        AutomationRunner.shared.abandon(routing: context.postCaptureRouting)
         lastCaptureResult = .failure(.cancelled)
         return
       }
@@ -1276,6 +1309,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       let selectionContext: CaptureContext = switch selection.target {
       case .window(let target):
         CaptureContext.fromPID(target.ownerPID, windowTitle: target.title)
+          .withRouting(context.postCaptureRouting)
       case .rect, .display:
         context
       }
@@ -1292,7 +1326,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
         let actualSaveDirectory = self.tempCaptureManager.resolveSaveDirectory(
           for: .screenshot,
-          exportDirectory: resolvedSaveDirectory
+          exportDirectory: resolvedSaveDirectory,
+          saveOverride: self.automationSaveOverride(for: selectionContext.postCaptureRouting)
         )
 
         switch selection.target {
@@ -1360,6 +1395,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               frozenSession.invalidate()
               self.isCapturing = false
               self.lastCaptureResult = result
+              if case .failure = self.lastCaptureResult { AutomationRunner.shared.abandon(routing: selectionContext.postCaptureRouting) }
 
               if case .success = result {
                 SoundManager.playScreenshotCapture()
@@ -1368,11 +1404,13 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               frozenSession.invalidate()
               self.isCapturing = false
               self.lastCaptureResult = .failure(error)
+              if case .failure = self.lastCaptureResult { AutomationRunner.shared.abandon(routing: selectionContext.postCaptureRouting) }
               DiagnosticLogger.shared.log(.error, .capture, "Frozen area crop failed: \(error.localizedDescription)")
             } catch {
               frozenSession.invalidate()
               self.isCapturing = false
               self.lastCaptureResult = .failure(.captureFailed(error.localizedDescription))
+              if case .failure = self.lastCaptureResult { AutomationRunner.shared.abandon(routing: selectionContext.postCaptureRouting) }
               DiagnosticLogger.shared.log(.error, .capture, "Frozen area crop failed: \(error.localizedDescription)")
             }
           } else if self.lazyAreaSnapshotFailedDisplayIDs.contains(selection.displayID) {
@@ -1396,6 +1434,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
             frozenSession.invalidate()
             self.isCapturing = false
             self.lastCaptureResult = result
+            if case .failure = self.lastCaptureResult { AutomationRunner.shared.abandon(routing: selectionContext.postCaptureRouting) }
 
             if case .success = result {
               SoundManager.playScreenshotCapture()
@@ -1404,6 +1443,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
             frozenSession.invalidate()
             self.isCapturing = false
             self.lastCaptureResult = .failure(.captureFailed(L10n.ScreenCapture.selectionOutsideDisplayBounds))
+            if case .failure = self.lastCaptureResult { AutomationRunner.shared.abandon(routing: selectionContext.postCaptureRouting) }
             DiagnosticLogger.shared.log(
               .error,
               .capture,
@@ -1436,6 +1476,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           frozenSession.invalidate()
           self.isCapturing = false
           self.lastCaptureResult = result
+          if case .failure = self.lastCaptureResult { AutomationRunner.shared.abandon(routing: selectionContext.postCaptureRouting) }
 
           if case .success = result {
             SoundManager.playScreenshotCapture()
@@ -1486,6 +1527,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       guard let selection else {
         hiddenWindowSession.restore()
         DiagnosticLogger.shared.log(.info, .capture, "Live area capture cancelled by user")
+        AutomationRunner.shared.abandon(routing: context.postCaptureRouting)
         lastCaptureResult = .failure(.cancelled)
         return
       }
@@ -1498,6 +1540,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       let selectionContext: CaptureContext = switch selection.target {
       case .window(let target):
         CaptureContext.fromPID(target.ownerPID, windowTitle: target.title)
+          .withRouting(context.postCaptureRouting)
       case .rect, .display:
         context
       }
@@ -1530,7 +1573,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
         let actualSaveDirectory = self.tempCaptureManager.resolveSaveDirectory(
           for: .screenshot,
-          exportDirectory: resolvedSaveDirectory
+          exportDirectory: resolvedSaveDirectory,
+          saveOverride: self.automationSaveOverride(for: selectionContext.postCaptureRouting)
         )
 
         let result: CaptureResult
@@ -1566,6 +1610,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
         self.isCapturing = false
         self.lastCaptureResult = result
+        if case .failure = self.lastCaptureResult { AutomationRunner.shared.abandon(routing: selectionContext.postCaptureRouting) }
         if case .success = result {
           SoundManager.playScreenshotCapture()
         }
@@ -1619,16 +1664,37 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       return snapshot
     }
     if !snapshots.isEmpty {
+      let grabMs = Int(Date().timeIntervalSince(grabStartedAt) * 1000)
       DiagnosticLogger.shared.log(
         .info, .capture,
         "Mouse-up fast snapshots grabbed",
         context: [
           "displays": "\(snapshots.count)",
-          "grabMs": "\(Int(Date().timeIntervalSince(grabStartedAt) * 1000))"
+          "grabMs": "\(grabMs)"
         ]
       )
+      if grabMs > Self.slowMouseUpGrabThresholdMs {
+        logWindowCountAfterSlowGrab(grabMs: grabMs)
+      }
     }
     return snapshots
+  }
+
+  private static let slowMouseUpGrabThresholdMs = 500
+
+  /// A slow grab can mean WindowServer is crowded with another process's off-screen windows
+  /// (issue #838). Counting them is itself slow there, so it runs off the main actor.
+  private func logWindowCountAfterSlowGrab(grabMs: Int) {
+    Task {
+      let windowCount = await Task.detached(priority: .utility) {
+        (CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]])?.count ?? 0
+      }.value
+      DiagnosticLogger.shared.log(
+        .warning, .capture,
+        "Slow mouse-up snapshot grab",
+        context: ["grabMs": "\(grabMs)", "systemWindows": "\(windowCount)"]
+      )
+    }
   }
 
   /// Testable core of `captureLiveMouseUpSnapshots`: fast-path gating plus the
@@ -2137,18 +2203,20 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  func captureScrolling() {
+  func captureScrolling(routing: PostCaptureRouting = .standard) {
     guard !ScrollingCaptureCoordinator.shared.isActive else {
       AppToastManager.shared.show(
         message: L10n.ScrollingCapture.toastSessionAlreadyActive,
         style: .warning,
         position: .bottomCenter
       )
+      AutomationRunner.shared.abandon(routing: routing)
       return
     }
 
     if isAreaSelectionActive {
       DiagnosticLogger.shared.log(.debug, .capture, "captureScrolling blocked: area selection active")
+      AutomationRunner.shared.abandon(routing: routing)
       return
     }
 
@@ -2158,6 +2226,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       )
     else {
       lastCaptureResult = .failure(.saveFailed(L10n.ScreenCapture.saveLocationPermissionRequired))
+      AutomationRunner.shared.abandon(routing: routing)
       return
     }
     saveDirectory = resolvedSaveDirectory
@@ -2183,6 +2252,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           DiagnosticLogger.shared.log(.warning, .capture, "captureScrolling: self deallocated")
           hiddenWindowSession.restore()
           AreaSelectionController.shared.cancelSelection()
+          AutomationRunner.shared.abandon(routing: routing)
           return
         }
 
@@ -2190,6 +2260,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           guard let self else {
             DiagnosticLogger.shared.log(.warning, .capture, "captureScrolling completion: self deallocated")
             hiddenWindowSession.restore()
+            AutomationRunner.shared.abandon(routing: routing)
             return
           }
 
@@ -2201,12 +2272,14 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
             DiagnosticLogger.shared.log(.info, .capture, "Scrolling capture cancelled by user")
             lastCaptureResult = .failure(.cancelled)
             hiddenWindowSession.restore()
+            AutomationRunner.shared.abandon(routing: routing)
             return
           }
 
           let actualSaveDirectory = tempCaptureManager.resolveSaveDirectory(
             for: .screenshot,
-            exportDirectory: resolvedSaveDirectory
+            exportDirectory: resolvedSaveDirectory,
+            saveOverride: AutomationRunner.shared.saveToExportOverride(for: routing)
           )
 
           ScrollingCaptureCoordinator.shared.beginSession(
@@ -2214,6 +2287,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
             saveDirectory: actualSaveDirectory,
             format: resolvedFormat,
             prefetchedContentTask: prefetchedContentTask,
+            routing: routing,
             onSessionEnded: {
               hiddenWindowSession.restore()
             }
@@ -2280,7 +2354,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   /// Reuses `RecordingCoordinator.stopFromStatusItem()` which is state-aware
   /// (`.recording`/`.paused` → stop, `.preparing` → cancel, `.idle`/`.stopping` → no-op).
   func toggleRecordingFromShortcut(initialInteractionMode: AreaSelectionInteractionMode) {
-    if RecordingCoordinator.shared.isActive {
+    if RecordingCoordinator.shared.isActive || HeadlessRecordingService.shared.isActive {
       DiagnosticLogger.shared.log(.info, .recording, "Recording shortcut: stop", context: [
         "recorderState": "\(ScreenRecordingManager.shared.state)",
         "initialMode": initialInteractionMode == .applicationWindow ? "application" : "manual",
@@ -2294,18 +2368,26 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func startRecordingFlow(initialInteractionMode: AreaSelectionInteractionMode) {
+  private func startRecordingFlow(
+    initialInteractionMode: AreaSelectionInteractionMode,
+    routing: PostCaptureRouting = .standard
+  ) {
     guard hasPermission else {
       requestPermission()
+      AutomationRunner.shared.abandon(routing: routing)
       return
     }
 
-    // Check if already recording
-    guard !RecordingCoordinator.shared.isActive else { return }
+    // Check if already recording (including a `snapzy record` recording, which has no toolbar)
+    guard !RecordingCoordinator.shared.isActive, !ScreenRecordingManager.shared.isActive else {
+      AutomationRunner.shared.abandon(routing: routing)
+      return
+    }
 
     // Prevent multiple area selections
     guard !isAreaSelectionActive else {
       DiagnosticLogger.shared.log(.debug, .recording, "startRecordingFlow blocked: area selection active")
+      AutomationRunner.shared.abandon(routing: routing)
       return
     }
 
@@ -2327,6 +2409,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           DiagnosticLogger.shared.log(.warning, .recording, "startRecordingFlow: self deallocated")
           hiddenWindowSession.restore()
           AreaSelectionController.shared.cancelSelection()
+          AutomationRunner.shared.abandon(routing: routing)
           return
         }
 
@@ -2346,6 +2429,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           Task { @MainActor in
             RecordingCoordinator.shared.showToolbar(
               for: savedRect,
+              routing: routing,
               onSessionEnded: {
                 hiddenWindowSession.restore()
               }
@@ -2368,6 +2452,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           guard let self else {
             DiagnosticLogger.shared.log(.warning, .recording, "startRecordingFlow completion: self deallocated")
             hiddenWindowSession.restore()
+            AutomationRunner.shared.abandon(routing: routing)
             return
           }
 
@@ -2375,6 +2460,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
           guard let selection else {
             hiddenWindowSession.restore()
+            AutomationRunner.shared.abandon(routing: routing)
             return
           }
 
@@ -2383,6 +2469,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
             case .rect:
               RecordingCoordinator.shared.showToolbar(
                 for: selection.rect,
+                routing: routing,
                 onSessionEnded: {
                   hiddenWindowSession.restore()
                 }
@@ -2391,6 +2478,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               RecordingCoordinator.shared.showToolbar(
                 for: selection.rect,
                 captureMode: .fullscreen,
+                routing: routing,
                 onSessionEnded: {
                   hiddenWindowSession.restore()
                 }
@@ -2400,6 +2488,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 for: selection.rect,
                 captureMode: .application,
                 windowTarget: target,
+                routing: routing,
                 onSessionEnded: {
                   hiddenWindowSession.restore()
                 }
@@ -2549,7 +2638,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     // instead of silently ignoring the shortcut (which reads as the app hanging).
     if isOCRProcessing {
       DiagnosticLogger.shared.log(.debug, .ocr, "captureOCR blocked: previous OCR still processing")
-      CursorBubbleController.shared.show(L10n.OCR.alreadyRunning)
+      CursorBubbleController.shared.show(ocrSlowNotice?.repeatTriggerMessage ?? L10n.OCR.alreadyRunning)
       return
     }
 
@@ -2562,6 +2651,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     // Set flag BEFORE delay to close the race window
     isAreaSelectionActive = true
     DiagnosticLogger.shared.log(.info, .ocr, "OCR capture flow started", context: ["purpose": purpose.rawValue])
+    OCRWarmUpService.shared.prime()
     let excludeDesktopIcons = DesktopIconManager.shared.isIconHidingEnabled
     let excludeDesktopWidgets = DesktopIconManager.shared.isWidgetHidingEnabled
     let excludeOwnApplication = !includesOwnAppInScreenshots
@@ -2640,6 +2730,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           // `isOCRProcessing` alone guards against starting a second OCR.
           self.isAreaSelectionActive = false
           self.isOCRProcessing = true
+          let clipboardChangeCount = NSPasteboard.general.changeCount
 
           let progressToast = AppStatusBarController.shared.isMenuBarIconVisible
             ? nil
@@ -2651,10 +2742,15 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               iconMode: .spinner
             )
 
+          let slowNotice = OCRSlowRunNotice(progressToast: progressToast)
+          self.ocrSlowNotice = slowNotice
+
           Task { @MainActor in
             var progressToastResolved = false
             defer {
               self.isOCRProcessing = false
+              self.ocrSlowNotice = nil
+              slowNotice.dismiss()
               hiddenWindowSession.restore()
               if let progressToast, !progressToastResolved {
                 AppToastManager.shared.dismiss(progressToast)
@@ -2692,9 +2788,13 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               let captureDurationMs = Self.elapsedMilliseconds(since: captureStartTime)
 
               let processingStartTime = CFAbsoluteTimeGetCurrent()
+              slowNotice.start()
               async let qrResultTask = self.detectQRCodes(in: image)
-              async let recognizedTextTask = self.recognizeOCRText(in: image)
-              let (qrResult, recognizedText) = await (qrResultTask, recognizedTextTask)
+              async let textOutcomeTask = self.recognizeOCRText(in: image)
+              let (qrResult, textOutcome) = await (qrResultTask, textOutcomeTask)
+              slowNotice.stop()
+              let recognizedText = textOutcome.text
+              let processingDuration = CFAbsoluteTimeGetCurrent() - processingStartTime
               let processingDurationMs = Self.elapsedMilliseconds(since: processingStartTime)
               let totalDurationMs = Self.elapsedMilliseconds(since: operationStartTime)
 
@@ -2706,6 +2806,22 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                   "processingMs": processingDurationMs,
                   "totalMs": totalDurationMs,
                 ]
+                if let failure = textOutcome.failure {
+                  if let progressToast {
+                    AppToastManager.shared.update(
+                      progressToast,
+                      message: failure.localizedDescription,
+                      style: .error,
+                      duration: 4,
+                      variant: .compact
+                    )
+                    progressToastResolved = true
+                  } else {
+                    AppToastManager.shared.show(message: failure.localizedDescription, style: .error, duration: 4)
+                  }
+                  QuickAccessSound.failed.play()
+                  return
+                }
                 guard let recognizedText,
                       !recognizedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                   if let progressToast {
@@ -2717,6 +2833,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                       variant: .compact
                     )
                     progressToastResolved = true
+                  } else {
+                    AppToastManager.shared.show(message: L10n.OCR.noTextFound, style: .warning)
                   }
                   DiagnosticLogger.shared.log(
                     .warning,
@@ -2730,7 +2848,16 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 var context = performanceContext
                 context["chars"] = "\(recognizedText.count)"
                 DiagnosticLogger.shared.log(.info, .ocr, "Translate capture recognized text", context: context)
-                TranslationCardManager.shared.present(sourceText: recognizedText, anchorRect: selectedRect)
+                if OCRDeliveryPolicy.shouldHoldTranslation(elapsed: processingDuration) {
+                  OCRPendingResultPrompt.shared.showTranslation(sourceText: recognizedText) {
+                    TranslationCardManager.shared.present(sourceText: recognizedText, anchorRect: selectedRect)
+                  }
+                  if OCRResultNotifier.isEnabled() {
+                    QuickAccessSound.complete.play()
+                  }
+                } else {
+                  TranslationCardManager.shared.present(sourceText: recognizedText, anchorRect: selectedRect)
+                }
                 return
               }
 
@@ -2748,6 +2875,22 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               AppStatusBarController.shared.setProcessing(false)
 
               guard let clipboardText else {
+                if let failure = textOutcome.failure {
+                  if let progressToast {
+                    AppToastManager.shared.update(
+                      progressToast,
+                      message: failure.localizedDescription,
+                      style: .error,
+                      duration: 4,
+                      variant: .compact
+                    )
+                    progressToastResolved = true
+                  }
+                  DiagnosticLogger.shared.log(.error, .ocr, "OCR capture failed: recognition error", context: performanceContext)
+                  OCRResultNotifier.shared.report(.failure(for: failure))
+                  QuickAccessSound.failed.play()
+                  return
+                }
                 if let progressToast {
                   AppToastManager.shared.update(
                     progressToast,
@@ -2784,6 +2927,31 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               }
 
               let pasteboard = NSPasteboard.general
+              if OCRDeliveryPolicy.shouldHoldClipboard(
+                elapsed: processingDuration,
+                changeCountAtStart: clipboardChangeCount,
+                currentChangeCount: pasteboard.changeCount
+              ) {
+                DiagnosticLogger.shared.log(
+                  .info,
+                  .ocr,
+                  "OCR text held: clipboard changed during slow recognition",
+                  context: performanceContext
+                )
+                OCRPendingResultPrompt.shared.showCopy(text: clipboardText) {
+                  ClipboardHelper.copyText(clipboardText)
+                  AppToastManager.shared.show(
+                    message: L10n.Common.copiedToClipboard,
+                    style: .success,
+                    position: .bottomCenter
+                  )
+                  Self.offerDetectedLinks(in: clipboardText)
+                }
+                if OCRResultNotifier.isEnabled() {
+                  QuickAccessSound.complete.play()
+                }
+                return
+              }
               pasteboard.clearContents()
               pasteboard.setString(clipboardText, forType: .string)
 
@@ -2809,13 +2977,11 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 QuickAccessSound.complete.play()
               }
 
-              let linkDetectionEnabled = UserDefaults.standard
-                .object(forKey: PreferencesKeys.ocrLinkDetectionEnabled) as? Bool ?? true
-              if linkDetectionEnabled {
-                let detectedLinks = OCRLinkDetector.detectWebLinks(in: clipboardText)
-                if !detectedLinks.isEmpty {
-                  OCRLinkPromptManager.shared.show(links: detectedLinks)
-                }
+              Self.offerDetectedLinks(in: clipboardText)
+
+              // Only QR content was copied: say that the text itself was not read.
+              if let failure = textOutcome.failure {
+                AppToastManager.shared.show(message: failure.localizedDescription, style: .warning, duration: 4)
               }
 
             } catch {
@@ -2881,7 +3047,17 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func recognizeOCRText(in image: CGImage) async -> String? {
+  private static func offerDetectedLinks(in text: String) {
+    let linkDetectionEnabled = UserDefaults.standard
+      .object(forKey: PreferencesKeys.ocrLinkDetectionEnabled) as? Bool ?? true
+    guard linkDetectionEnabled else { return }
+    let detectedLinks = OCRLinkDetector.detectWebLinks(in: text)
+    if !detectedLinks.isEmpty {
+      OCRLinkPromptManager.shared.show(links: detectedLinks)
+    }
+  }
+
+  private func recognizeOCRText(in image: CGImage) async -> OCRTextOutcome {
     let startTime = CFAbsoluteTimeGetCurrent()
 
     do {
@@ -2896,7 +3072,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         "OCR text recognition timing",
         context: ["durationMs": Self.elapsedMilliseconds(since: startTime)]
       )
-      return text
+      return .recognized(text)
     } catch OCRError.noTextFound {
       DiagnosticLogger.shared.log(
         .debug,
@@ -2904,7 +3080,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         "OCR text recognition found no text",
         context: ["durationMs": Self.elapsedMilliseconds(since: startTime)]
       )
-      return nil
+      return .noText
     } catch {
       DiagnosticLogger.shared.logError(
         .ocr,
@@ -2912,7 +3088,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         "OCR text recognition failed",
         context: ["durationMs": Self.elapsedMilliseconds(since: startTime)]
       )
-      return nil
+      return .failed(error)
     }
   }
 
@@ -3198,5 +3374,43 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       style: .error,
       position: .bottomCenter
     )
+  }
+}
+
+// MARK: - Automation capture seam
+
+extension ScreenCaptureViewModel: AutomationCaptureStarting {
+  func automationCaptureBlocker() -> AutomationLaunchRejection? {
+    guard hasPermission else {
+      requestPermission()
+      return .permissionRequired
+    }
+    guard !isAreaSelectionActive, !isCapturing,
+          !RecordingCoordinator.shared.isActive, !ScreenRecordingManager.shared.isActive,
+          !ScrollingCaptureCoordinator.shared.isActive
+    else {
+      return .captureInProgress
+    }
+    return nil
+  }
+
+  /// The saved file comes back to `AutomationRunner` through `PostCaptureRouting.automation`.
+  func startAutomationCapture(spec: AutomationCaptureSpec, routing: PostCaptureRouting) {
+    switch spec.mode {
+    case .area:
+      captureArea(routing: routing)
+    case .applicationWindow:
+      captureApplication(routing: routing)
+    case .fullscreen:
+      captureFullscreen(routing: routing)
+    case .activeWindow:
+      captureActiveWindow(routing: routing)
+    case .recordingArea:
+      startRecordingFlow(initialInteractionMode: .manualRegion, routing: routing)
+    case .recordingWindow:
+      startRecordingFlow(initialInteractionMode: .applicationWindow, routing: routing)
+    case .scrolling:
+      captureScrolling(routing: routing)
+    }
   }
 }

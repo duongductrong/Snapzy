@@ -745,7 +745,10 @@ final class InlineAreaAnnotateSession: ObservableObject {
           for: selection,
           minimumOutputScaleFactor: outputScaleFactor
         )
-      let image = NSImage(cgImage: result.image, size: result.screenRect.size)
+      // Normalize the editable original too, so restoring a committed session cannot
+      // reintroduce a custom display profile after the first save converted it to sRGB.
+      let normalizedImage = ScreenshotColorSpace.normalizedForExport(result.image) ?? result.image
+      let image = NSImage(cgImage: normalizedImage, size: result.screenRect.size)
       let localRect = Self.localRect(for: result.screenRect, in: desktopFrame)
       return InlineAreaCrop(image: image, localRect: clampedSelectionRect(localRect))
     } catch {

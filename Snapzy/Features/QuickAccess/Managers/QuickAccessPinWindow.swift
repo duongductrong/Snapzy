@@ -189,6 +189,7 @@ final class QuickAccessPinWindow: NSPanel {
     )
     configure()
     installMouseMonitors()
+    QuickAccessPinPinchEventTap.shared.register(self)
   }
 
   override var canBecomeKey: Bool { true }
@@ -205,6 +206,9 @@ final class QuickAccessPinWindow: NSPanel {
   override func sendEvent(_ event: NSEvent) {
     switch event.type {
     case .magnify:
+      if isInFlight {
+        return
+      }
       if !routeMagnifyToImageScrollView(event) {
         super.sendEvent(event)
       }
@@ -242,17 +246,76 @@ final class QuickAccessPinWindow: NSPanel {
 
   @discardableResult
   private func routeMagnifyToImageScrollView(_ event: NSEvent) -> Bool {
-    guard let contentView, let pinState, !pinState.isLocked else { return false }
-    let hitView = contentView.hitTest(event.locationInWindow)
-    var responder: NSResponder? = hitView
-    while let current = responder {
-      if let scrollView = current as? QuickAccessPinImageScrollView {
-        scrollView.magnify(with: event)
-        return true
-      }
-      responder = current.nextResponder
+    routeMagnifyToImageScrollView(delta: event.magnification, atWindowPoint: event.locationInWindow)
+  }
+
+  @discardableResult
+  func routeMagnifyToImageScrollView(delta: CGFloat, atWindowPoint windowPoint: NSPoint) -> Bool {
+    guard delta.isFinite, let scrollView = routeTarget(atWindowPoint: windowPoint) else {
+      return false
     }
-    return false
+    scrollView.handleMagnify(delta: delta, atWindowPoint: windowPoint)
+    return true
+  }
+
+  private func routeTarget(atWindowPoint windowPoint: NSPoint) -> QuickAccessPinImageScrollView? {
+    guard !isInFlight, let contentView, let pinState, !pinState.isLocked else {
+      return nil
+    }
+    guard let scrollView = findPinImageScrollView(in: contentView) else {
+      return nil
+    }
+    let localPoint = scrollView.convert(windowPoint, from: nil)
+    return scrollView.bounds.contains(localPoint) ? scrollView : nil
+  }
+
+  private func findPinImageScrollView(in rootView: NSView) -> QuickAccessPinImageScrollView? {
+    var stack: [NSView] = [rootView]
+    while let view = stack.popLast() {
+      if let scrollView = view as? QuickAccessPinImageScrollView, !scrollView.isHidden {
+        return scrollView
+      }
+      if !view.isHidden {
+        stack.append(contentsOf: view.subviews)
+      }
+    }
+    return nil
+  }
+
+  // MARK: - Pinch While Another App Is Active
+
+  /// Whether a pinch the event tap saw at this screen point belongs to this
+  /// pin: visible, settled, unlocked, and not covered by another window.
+  func acceptsExternalMagnify(atScreenPoint screenPoint: NSPoint) -> Bool {
+    guard isVisible, !isInFlight, let pinState, !pinState.isLocked else {
+      return false
+    }
+    guard frame.contains(screenPoint), isTopmostWindow(at: screenPoint) else {
+      return false
+    }
+    return routeTarget(atWindowPoint: convertPoint(fromScreen: screenPoint)) != nil
+  }
+
+  /// Applies a pinch step the event tap took for this pin. The pointer can
+  /// leave the frame mid-gesture (a window-follows-image zoom resizes the
+  /// pin), so a step outside the image anchors at the viewport center rather
+  /// than being dropped.
+  func applyExternalMagnify(delta: CGFloat, atScreenPoint screenPoint: NSPoint) {
+    let windowPoint = convertPoint(fromScreen: screenPoint)
+    if routeMagnifyToImageScrollView(delta: delta, atWindowPoint: windowPoint) {
+      return
+    }
+    guard let contentView, let scrollView = findPinImageScrollView(in: contentView) else { return }
+    let center = scrollView.convert(
+      NSPoint(x: scrollView.bounds.midX, y: scrollView.bounds.midY),
+      to: nil
+    )
+    routeMagnifyToImageScrollView(delta: delta, atWindowPoint: center)
+  }
+
+  private func isTopmostWindow(at screenPoint: NSPoint) -> Bool {
+    windowNumber > 0
+      && NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: 0) == windowNumber
   }
 
   private var isMouseMonitorsSuspended = false
@@ -270,6 +333,7 @@ final class QuickAccessPinWindow: NSPanel {
       self.globalKeyMonitor = nil
     }
     isMouseMonitorsSuspended = false
+    QuickAccessPinPinchEventTap.shared.unregister(self)
     super.close()
   }
 

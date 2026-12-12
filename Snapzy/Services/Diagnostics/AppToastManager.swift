@@ -24,46 +24,13 @@ enum AppToastStyle: Equatable {
     }
   }
 
-  /// Vibrant gradient tints per severity — provides visual distinction on the neutral background.
-  var iconGradientColors: [Color] {
+  /// Solid system color behind the white glyph, as in system HUDs and Graph's toasts.
+  var tint: Color {
     switch self {
-    case .info: return [Color.blue, Color.cyan]
-    case .success: return [Color.green, Color.mint]
-    case .warning: return [Color.orange, Color.yellow]
-    case .error: return [Color.red, Color.pink]
-    }
-  }
-
-  // MARK: - Appearance-adaptive colors (inverted from system theme)
-
-  /// Neutral background — dark on Light mode, light on Dark mode.
-  var backgroundColor: NSColor {
-    NSColor(name: nil) { appearance in
-      if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-        return NSColor(srgbRed: 0.96, green: 0.96, blue: 0.97, alpha: 0.97)
-      } else {
-        return NSColor(srgbRed: 0.11, green: 0.11, blue: 0.12, alpha: 0.97)
-      }
-    }
-  }
-
-  var borderColor: NSColor {
-    NSColor(name: nil) { appearance in
-      if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-        return NSColor(srgbRed: 0.82, green: 0.82, blue: 0.84, alpha: 0.25)
-      } else {
-        return NSColor(srgbRed: 0.30, green: 0.30, blue: 0.32, alpha: 0.35)
-      }
-    }
-  }
-
-  var textColor: NSColor {
-    NSColor(name: nil) { appearance in
-      if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-        return NSColor(srgbRed: 0.11, green: 0.11, blue: 0.12, alpha: 1.0)
-      } else {
-        return NSColor(srgbRed: 0.96, green: 0.96, blue: 0.97, alpha: 1.0)
-      }
+    case .info: return Color(nsColor: .systemBlue)
+    case .success: return Color(nsColor: .systemGreen)
+    case .warning: return Color(nsColor: .systemOrange)
+    case .error: return Color(nsColor: .systemRed)
     }
   }
 }
@@ -82,38 +49,42 @@ enum AppToastVariant: Equatable {
   case regular
   case compact
 
-  var iconFontSize: CGFloat {
+  var iconSize: CGFloat {
     switch self {
     case .regular: return 15
-    case .compact: return 12
+    case .compact: return 13
     }
   }
 
   var textFontSize: CGFloat {
     switch self {
     case .regular: return 13
-    case .compact: return 11
+    case .compact: return 12
     }
   }
 
+  var textWeight: Font.Weight { .medium }
+
+  var measurementWeight: NSFont.Weight { .medium }
+
   var horizontalPadding: CGFloat {
     switch self {
-    case .regular: return 16
-    case .compact: return 12
+    case .regular: return 14
+    case .compact: return 11
     }
   }
 
   var verticalPadding: CGFloat {
     switch self {
-    case .regular: return 10
+    case .regular: return 9
     case .compact: return 7
     }
   }
 
   var contentSpacing: CGFloat {
     switch self {
-    case .regular: return 10
-    case .compact: return 7
+    case .regular: return 8
+    case .compact: return 6
     }
   }
 
@@ -126,15 +97,16 @@ enum AppToastVariant: Equatable {
 
   var minHeight: CGFloat {
     switch self {
-    case .regular: return 40
+    case .regular: return 36
     case .compact: return 30
     }
   }
 
-  var cornerRadius: CGFloat {
+  /// Corner radius once the message wraps (a card); a single line is a capsule.
+  var wrappedCornerRadius: CGFloat {
     switch self {
-    case .regular: return 14
-    case .compact: return 10
+    case .regular: return Radius.card
+    case .compact: return Radius.controlL
     }
   }
 
@@ -142,20 +114,6 @@ enum AppToastVariant: Equatable {
     switch self {
     case .regular: return 3
     case .compact: return 2
-    }
-  }
-
-  var textWeight: Font.Weight {
-    switch self {
-    case .regular: return .medium
-    case .compact: return .medium
-    }
-  }
-
-  var measurementWeight: NSFont.Weight {
-    switch self {
-    case .regular: return .medium
-    case .compact: return .medium
     }
   }
 }
@@ -169,11 +127,16 @@ private struct AppToastPresentation: Equatable {
   let style: AppToastStyle
   let variant: AppToastVariant
   let iconMode: AppToastIconMode
+  /// Half the toast's height (a capsule) for one line; a fixed radius once the message wraps.
+  let cornerRadius: CGFloat
 }
 
 @MainActor
 private final class AppToastViewModel: ObservableObject {
   @Published private(set) var presentation: AppToastPresentation
+  /// Drives the entrance/exit; the view animates every change of it.
+  @Published var isShown = false
+  @Published var position: AppToastPosition = .bottomCenter
 
   init(presentation: AppToastPresentation) {
     self.presentation = presentation
@@ -181,11 +144,15 @@ private final class AppToastViewModel: ObservableObject {
 
   func update(_ presentation: AppToastPresentation, animated: Bool) {
     if animated {
-      withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+      withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
         self.presentation = presentation
       }
     } else {
-      self.presentation = presentation
+      var transaction = Transaction()
+      transaction.disablesAnimations = true
+      withTransaction(transaction) {
+        self.presentation = presentation
+      }
     }
   }
 }
@@ -194,10 +161,21 @@ private final class AppToastViewModel: ObservableObject {
 final class AppToastManager {
   static let shared = AppToastManager()
 
+  /// Transparent margin around the toast inside its window, so the glass's own shadow and the
+  /// entrance slide are not cut square by the window edge. The window ignores the mouse, so the
+  /// margin never takes a click.
+  fileprivate static let windowMargin: CGFloat = 24
+  /// Gap between the toast and the screen's visible edge.
+  private static let edgeGap: CGFloat = 36
+
   private var panel: NSPanel?
   private var viewModel: AppToastViewModel?
   private var dismissTask: Task<Void, Never>?
+  private var orderOutTask: Task<Void, Never>?
   private var activePresentationID = UUID()
+  /// Set while a toast's entrance waits for its hidden state to render; a dismiss clears it so
+  /// the pending entrance cannot bring a dismissed toast back.
+  private var pendingEntranceID: UUID?
   private var activePosition: AppToastPosition = .bottomCenter
 
   private init() {}
@@ -288,10 +266,12 @@ final class AppToastManager {
   ) -> Bool {
     let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return false }
-    guard let frame = frameForToast(message: trimmed, position: position, variant: variant) else { return false }
+    guard let layout = layoutForToast(message: trimmed, position: position, variant: variant) else { return false }
 
     dismissTask?.cancel()
     dismissTask = nil
+    orderOutTask?.cancel()
+    orderOutTask = nil
     activePresentationID = presentationID
     activePosition = position
 
@@ -299,35 +279,33 @@ final class AppToastManager {
       message: trimmed,
       style: style,
       variant: variant,
-      iconMode: iconMode
+      iconMode: iconMode,
+      cornerRadius: layout.cornerRadius
     )
     let viewModel = resolveViewModel(for: presentation)
-    let isExistingPanelVisible = panel?.isVisible == true
+    let panel = resolvePanel(frame: layout.frame, viewModel: viewModel)
 
-    if let panel {
-      if !panel.isVisible {
-        // The panel is reused across toasts; pick up "Include Snapzy" pref changes.
-        CaptureChromeWindowRegistry.configureAppWindow(panel)
-        panel.setFrame(frame, display: true)
-        panel.alphaValue = 0
-        panel.orderFrontRegardless()
-      } else {
-        panel.setFrame(frame, display: true, animate: true)
-      }
+    if panel.isVisible {
+      // Already up (or fading out): morph into the new message, and come back if it was leaving.
+      pendingEntranceID = nil
+      panel.setFrame(layout.frame, display: true, animate: true)
+      viewModel.position = position
+      viewModel.update(presentation, animated: true)
+      viewModel.isShown = true
     } else {
-      let newPanel = Self.makeToastPanel(contentRect: frame)
-      newPanel.contentView = NSHostingView(rootView: AppToastView(viewModel: viewModel))
-      newPanel.alphaValue = 0
-      newPanel.orderFrontRegardless()
-      panel = newPanel
-    }
-
-    viewModel.update(presentation, animated: isExistingPanelVisible)
-
-    if let panel {
-      NSAnimationContext.runAnimationGroup { context in
-        context.duration = 0.16
-        panel.animator().alphaValue = 1
+      // The panel is reused across toasts; pick up "Include Snapzy" pref changes.
+      CaptureChromeWindowRegistry.configureAppWindow(panel)
+      panel.setFrame(layout.frame, display: false)
+      viewModel.position = position
+      viewModel.update(presentation, animated: false)
+      viewModel.isShown = false
+      panel.orderFrontRegardless()
+      // Let the hidden state render once, so the entrance animates from it.
+      pendingEntranceID = presentationID
+      DispatchQueue.main.async { [weak self, weak viewModel] in
+        guard let self, self.pendingEntranceID == presentationID else { return }
+        self.pendingEntranceID = nil
+        viewModel?.isShown = true
       }
     }
 
@@ -336,6 +314,7 @@ final class AppToastManager {
     dismissTask = Task { [weak self] in
       let delay = max(0.8, duration)
       try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+      guard !Task.isCancelled else { return }
       self?.dismissIfNeeded(presentationID: presentationID)
     }
     return true
@@ -351,57 +330,83 @@ final class AppToastManager {
     return newViewModel
   }
 
-  private func dismissIfNeeded(presentationID: UUID) {
-    guard presentationID == activePresentationID else { return }
-    guard let panel else { return }
-
-    NSAnimationContext.runAnimationGroup({ context in
-      context.duration = 0.16
-      panel.animator().alphaValue = 0
-    }, completionHandler: {
-      panel.orderOut(nil)
-    })
+  private func resolvePanel(frame: CGRect, viewModel: AppToastViewModel) -> NSPanel {
+    if let panel { return panel }
+    let newPanel = Self.makeToastPanel(contentRect: frame)
+    // Depth comes from the glass (or the fallback's own shadow); a window shadow would box it.
+    newPanel.hasShadow = false
+    newPanel.animationBehavior = .none
+    let hostingView = NSHostingView(rootView: AppToastView(viewModel: viewModel))
+    // The manager sizes the window from its own text measurement; SwiftUI must not resize it.
+    hostingView.sizingOptions = []
+    newPanel.contentView = hostingView
+    panel = newPanel
+    return newPanel
   }
 
-  private func frameForToast(
+  private func dismissIfNeeded(presentationID: UUID) {
+    guard presentationID == activePresentationID else { return }
+    guard let panel, panel.isVisible, let viewModel else { return }
+
+    pendingEntranceID = nil
+    viewModel.isShown = false
+    orderOutTask?.cancel()
+    orderOutTask = Task { [weak self, weak panel] in
+      try? await Task.sleep(nanoseconds: UInt64(AppToastView.exitDuration * 1_000_000_000) + 40_000_000)
+      // A toast presented during the exit reuses this panel and must stay up.
+      guard !Task.isCancelled, presentationID == self?.activePresentationID,
+            self?.viewModel?.isShown == false else { return }
+      panel?.orderOut(nil)
+    }
+  }
+
+  private func layoutForToast(
     message: String,
     position: AppToastPosition,
     variant: AppToastVariant
-  ) -> CGRect? {
+  ) -> (frame: CGRect, cornerRadius: CGFloat)? {
     guard let screen = targetScreen() else { return nil }
     let visibleFrame = screen.visibleFrame
     let maxWidth = min(560, visibleFrame.width - 32)
-    let size = measuredToastSize(for: message, maxWidth: maxWidth, variant: variant)
+    let measured = measuredToastSize(for: message, maxWidth: maxWidth, variant: variant)
+    let size = measured.size
 
     let x = visibleFrame.midX - size.width / 2
     let y: CGFloat
     switch position {
     case .topCenter:
-      y = visibleFrame.maxY - size.height - 36
+      y = visibleFrame.maxY - size.height - Self.edgeGap
     case .bottomCenter:
-      y = visibleFrame.minY + 36
+      y = visibleFrame.minY + Self.edgeGap
     }
 
-    return CGRect(x: x, y: y, width: size.width, height: size.height)
+    let toastRect = CGRect(x: x, y: y, width: size.width, height: size.height)
+    let margin = Self.windowMargin
+    let cornerRadius = measured.isWrapped ? variant.wrappedCornerRadius : size.height / 2
+    return (toastRect.insetBy(dx: -margin, dy: -margin), cornerRadius)
   }
 
   private func measuredToastSize(
     for message: String,
     maxWidth: CGFloat,
     variant: AppToastVariant
-  ) -> CGSize {
+  ) -> (size: CGSize, isWrapped: Bool) {
     let font = NSFont.systemFont(ofSize: variant.textFontSize, weight: variant.measurementWeight)
-    let iconFrameWidth = variant.iconFontSize + 8
-    let horizontalChrome = (variant.horizontalPadding * 2) + iconFrameWidth + variant.contentSpacing
+    let horizontalChrome = (variant.horizontalPadding * 2) + variant.iconSize + variant.contentSpacing
     let maxTextWidth = max(120, maxWidth - horizontalChrome)
     let attributed = NSAttributedString(string: message, attributes: [.font: font])
     let textBounds = attributed.boundingRect(
       with: NSSize(width: maxTextWidth, height: CGFloat.greatestFiniteMagnitude),
       options: [.usesLineFragmentOrigin, .usesFontLeading]
     )
+    let lineHeight = ceil(font.ascender - font.descender + font.leading)
+    let maxTextHeight = lineHeight * CGFloat(variant.lineLimit)
+    let textHeight = min(ceil(textBounds.height), maxTextHeight)
+    let isWrapped = textBounds.height > lineHeight * 1.5
+
     let width = min(maxWidth, max(variant.minWidth, ceil(textBounds.width + 2) + horizontalChrome))
-    let height = max(variant.minHeight, ceil(textBounds.height) + (variant.verticalPadding * 2))
-    return CGSize(width: width, height: height)
+    let height = max(variant.minHeight, textHeight + (variant.verticalPadding * 2))
+    return (CGSize(width: width, height: height), isWrapped)
   }
 
   private func targetScreen() -> NSScreen? {
@@ -413,41 +418,92 @@ final class AppToastManager {
   }
 }
 
+// MARK: - View
+
 private struct AppToastView: View {
+  static let exitDuration: TimeInterval = 0.18
+
   @ObservedObject var viewModel: AppToastViewModel
-  @State private var appeared = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let presentation = viewModel.presentation
+    let variant = presentation.variant
+    let shape = RoundedRectangle(cornerRadius: presentation.cornerRadius, style: .continuous)
 
     HStack(alignment: .center, spacing: variant.contentSpacing) {
       AppToastIconView(presentation: presentation)
 
       Text(presentation.message)
-        .font(.system(size: presentation.variant.textFontSize, weight: presentation.variant.textWeight))
-        .foregroundColor(.primary)
-        .lineLimit(presentation.variant.lineLimit)
+        .font(.system(size: variant.textFontSize, weight: variant.textWeight))
+        .foregroundStyle(.primary)
+        .lineLimit(variant.lineLimit)
         .multilineTextAlignment(.leading)
     }
-    .padding(.horizontal, presentation.variant.horizontalPadding)
-    .padding(.vertical, presentation.variant.verticalPadding)
+    .padding(.horizontal, variant.horizontalPadding)
+    .padding(.vertical, variant.verticalPadding)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: presentation.variant.cornerRadius, style: .continuous))
-    .overlay(
-      RoundedRectangle(cornerRadius: presentation.variant.cornerRadius, style: .continuous)
-        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
+    .modifier(AppToastSurface(shape: shape))
+    .padding(AppToastManager.windowMargin)
+    .opacity(viewModel.isShown ? 1 : 0)
+    .scaleEffect(viewModel.isShown || reduceMotion ? 1 : 0.96, anchor: anchor)
+    .offset(y: viewModel.isShown || reduceMotion ? 0 : hiddenOffset)
+    .animation(
+      viewModel.isShown
+        ? .spring(response: 0.36, dampingFraction: 0.82)
+        : .easeIn(duration: Self.exitDuration),
+      value: viewModel.isShown
     )
-    .scaleEffect(appeared ? 1.0 : 0.95)
-    .opacity(appeared ? 1.0 : 0.0)
-    .onAppear {
-      withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
-        appeared = true
-      }
-    }
+    .accessibilityElement(children: .combine)
   }
 
-  private var variant: AppToastVariant {
-    viewModel.presentation.variant
+  /// The toast slides in from the screen edge it is anchored to.
+  private var hiddenOffset: CGFloat {
+    viewModel.position == .bottomCenter ? 10 : -10
+  }
+
+  private var anchor: UnitPoint {
+    viewModel.position == .bottomCenter ? .bottom : .top
+  }
+}
+
+/// Liquid Glass on macOS 26+ (when the Liquid Glass preference is on), behind-window vibrancy
+/// on macOS 13–15, and a solid plate under Reduce Transparency.
+private struct AppToastSurface: ViewModifier {
+  let shape: RoundedRectangle
+
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  private var usesNativeGlass: Bool {
+    LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+  }
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if reduceTransparency {
+      content.background {
+        shape
+          .fill(Color(nsColor: .windowBackgroundColor))
+          .overlay(shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5))
+          .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
+      }
+    } else if #available(macOS 26.0, *), usesNativeGlass {
+      content.glassEffect(.regular, in: shape)
+    } else {
+      content.background {
+        ZStack {
+          // Only the shadow of this fill shows: the vibrancy view above covers the rest.
+          shape
+            .fill(Color.black.opacity(0.25))
+            .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
+          LiquidGlassVibrancyBackdrop(material: .popover, blending: .behindWindow)
+            .clipShape(shape)
+          shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
+        }
+      }
+    }
   }
 }
 
@@ -455,54 +511,34 @@ private struct AppToastIconView: View {
   let presentation: AppToastPresentation
 
   var body: some View {
+    let size = presentation.variant.iconSize
+
     ZStack {
       switch presentation.iconMode {
       case .symbol:
-        Image(systemName: presentation.style.iconName)
-          .font(.system(size: presentation.variant.iconFontSize, weight: .semibold))
-          .foregroundStyle(
-            LinearGradient(
-              colors: presentation.style.iconGradientColors,
-              startPoint: .topLeading,
-              endPoint: .bottomTrailing
-            )
-          )
-          .transition(.scale(scale: 0.82).combined(with: .opacity))
+        symbol
+          .font(.system(size: size, weight: .semibold))
+          .transition(.scale(scale: 0.7).combined(with: .opacity))
       case .spinner:
-        AppToastSpinnerView(
-          colors: presentation.style.iconGradientColors,
-          size: presentation.variant.iconFontSize + 4
-        )
-        .transition(.scale(scale: 0.82).combined(with: .opacity))
+        ProgressView()
+          .progressViewStyle(.circular)
+          .controlSize(.small)
+          .scaleEffect(size / 16)
+          .transition(.scale(scale: 0.7).combined(with: .opacity))
       }
     }
-    .frame(width: presentation.variant.iconFontSize + 8, height: presentation.variant.iconFontSize + 8)
+    .frame(width: size, height: size)
   }
-}
 
-private struct AppToastSpinnerView: View {
-  let colors: [Color]
-  let size: CGFloat
-
-  @State private var isSpinning = false
-
-  var body: some View {
-    Circle()
-      .trim(from: 0.18, to: 1)
-      .stroke(
-        AngularGradient(
-          gradient: Gradient(colors: colors.map { $0.opacity(0.15) } + [colors.last ?? .cyan]),
-          center: .center
-        ),
-        style: StrokeStyle(lineWidth: max(2, size * 0.15), lineCap: .round)
-      )
-      .frame(width: size, height: size)
-      .rotationEffect(.degrees(isSpinning ? 360 : 0))
-      .onAppear {
-        guard !isSpinning else { return }
-        withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) {
-          isSpinning = true
-        }
-      }
+  @ViewBuilder
+  private var symbol: some View {
+    let image = Image(systemName: presentation.style.iconName)
+      .symbolRenderingMode(.palette)
+      .foregroundStyle(.white, presentation.style.tint)
+    if #available(macOS 14.0, *) {
+      image.contentTransition(.symbolEffect(.replace))
+    } else {
+      image
+    }
   }
 }

@@ -205,9 +205,41 @@ final class AnnotateExporter {
     return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
   }
 
+  /// Preserve the source RGB profile and precision when rendering imported images.
+  /// Capture-specific normalization belongs to the capture save/copy paths.
+  nonisolated private static func makeBitmapRep(
+    pixelWidth: Int,
+    pixelHeight: Int,
+    size: NSSize,
+    sourceImage: NSImage
+  ) -> NSBitmapImageRep? {
+    let sourceCGImage = bestCGImage(from: sourceImage)
+    let colorSpace = sourceCGImage?.colorSpace.flatMap { space in
+      space.model == .rgb ? NSColorSpace(cgColorSpace: space) : nil
+    } ?? .sRGB
+    let usesFloatSamples = sourceCGImage?.bitmapInfo.contains(.floatComponents) == true
+    let bitsPerSample = usesFloatSamples ? 32 : ((sourceCGImage?.bitsPerComponent ?? 8) > 8 ? 16 : 8)
+    guard let bitmapRep = NSBitmapImageRep(
+      bitmapDataPlanes: nil,
+      pixelsWide: pixelWidth,
+      pixelsHigh: pixelHeight,
+      bitsPerSample: bitsPerSample,
+      samplesPerPixel: 4,
+      hasAlpha: true,
+      isPlanar: false,
+      colorSpaceName: .deviceRGB,
+      bitmapFormat: usesFloatSamples ? .floatingPointSamples : [],
+      bytesPerRow: 0,
+      bitsPerPixel: 0
+    )?.retagging(with: colorSpace) else { return nil }
+    bitmapRep.size = size
+    return bitmapRep
+  }
+
   /// Convert NSImage to Data for any supported format (PNG, JPEG, WebP, HEIC, AVIF).
   /// Unknown extensions fall back to PNG; HEIC/AVIF on a Mac without that encoder return nil.
   nonisolated static func imageData(from image: NSImage, for fileExtension: String) -> Data? {
+    // Captures are normalized by their owner. Preserve arbitrary opened images here.
     guard let cgImage = bestCGImage(from: image) else {
       return nil
     }
@@ -321,19 +353,12 @@ final class AnnotateExporter {
     let pixelWidth = max(1, Int(ceil(totalSize.width * scale)))
     let pixelHeight = max(1, Int(ceil(totalSize.height * scale)))
 
-    guard let bitmapRep = NSBitmapImageRep(
-      bitmapDataPlanes: nil,
-      pixelsWide: pixelWidth,
-      pixelsHigh: pixelHeight,
-      bitsPerSample: 8,
-      samplesPerPixel: 4,
-      hasAlpha: true,
-      isPlanar: false,
-      colorSpaceName: .deviceRGB,
-      bytesPerRow: 0,
-      bitsPerPixel: 0
+    guard let bitmapRep = makeBitmapRep(
+      pixelWidth: pixelWidth,
+      pixelHeight: pixelHeight,
+      size: totalSize,
+      sourceImage: sourceImage
     ) else { return nil }
-    bitmapRep.size = totalSize
 
     guard let graphicsContext = NSGraphicsContext(bitmapImageRep: bitmapRep) else { return nil }
     NSGraphicsContext.saveGraphicsState()
@@ -463,19 +488,12 @@ final class AnnotateExporter {
     let pixelWidth = max(1, Int(ceil(totalSize.width * scale)))
     let pixelHeight = max(1, Int(ceil(totalSize.height * scale)))
 
-    guard let bitmapRep = NSBitmapImageRep(
-      bitmapDataPlanes: nil,
-      pixelsWide: pixelWidth,
-      pixelsHigh: pixelHeight,
-      bitsPerSample: 8,
-      samplesPerPixel: 4,
-      hasAlpha: true,
-      isPlanar: false,
-      colorSpaceName: .deviceRGB,
-      bytesPerRow: 0,
-      bitsPerPixel: 0
+    guard let bitmapRep = makeBitmapRep(
+      pixelWidth: pixelWidth,
+      pixelHeight: pixelHeight,
+      size: totalSize,
+      sourceImage: sourceImage
     ) else { return nil }
-    bitmapRep.size = totalSize  // Point size — CG context will scale drawings to pixel dimensions
 
     guard let graphicsContext = NSGraphicsContext(bitmapImageRep: bitmapRep) else { return nil }
     NSGraphicsContext.saveGraphicsState()
@@ -994,19 +1012,12 @@ final class AnnotateExporter {
     let pixelWidth = max(1, Int(ceil(effectiveBounds.width * scale)))
     let pixelHeight = max(1, Int(ceil(effectiveBounds.height * scale)))
 
-    guard let bitmapRep = NSBitmapImageRep(
-      bitmapDataPlanes: nil,
-      pixelsWide: pixelWidth,
-      pixelsHigh: pixelHeight,
-      bitsPerSample: 8,
-      samplesPerPixel: 4,
-      hasAlpha: true,
-      isPlanar: false,
-      colorSpaceName: .deviceRGB,
-      bytesPerRow: 0,
-      bitsPerPixel: 0
+    guard let bitmapRep = makeBitmapRep(
+      pixelWidth: pixelWidth,
+      pixelHeight: pixelHeight,
+      size: effectiveBounds.size,
+      sourceImage: sourceImage
     ) else { return nil }
-    bitmapRep.size = effectiveBounds.size  // Point size
 
     guard let graphicsContext = NSGraphicsContext(bitmapImageRep: bitmapRep) else { return nil }
     NSGraphicsContext.saveGraphicsState()

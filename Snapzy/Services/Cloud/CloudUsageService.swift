@@ -66,8 +66,7 @@ private actor CloudUsageWorker {
     repeat {
       var queryString = "list-type=2&prefix=snapzy/&max-keys=1000"
       if let token = continuationToken {
-        let encodedToken =
-          token.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? token
+        let encodedToken = AWSV4Signer.uriEncode(token)
         queryString += "&continuation-token=\(encodedToken)"
       }
 
@@ -168,7 +167,7 @@ private actor CloudUsageWorker {
     case .awsS3:
       let configuredRegion = config.region.trimmingCharacters(in: .whitespacesAndNewlines)
       region = configuredRegion.isEmpty ? "us-east-1" : configuredRegion
-    case .googleDrive, .imgbb:
+    case .googleDrive, .imgbb, .customHTTP:
       region = ""
     }
 
@@ -545,7 +544,7 @@ final class CloudUsageService: ObservableObject {
     case .awsS3:
       let configuredRegion = config.region.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
       region = configuredRegion.isEmpty ? "us-east-1" : configuredRegion
-    case .googleDrive, .imgbb:
+    case .googleDrive, .imgbb, .customHTTP:
       region = ""
     }
     let endpoint = (config.endpoint ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

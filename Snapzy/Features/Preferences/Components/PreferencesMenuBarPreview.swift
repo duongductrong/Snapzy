@@ -32,7 +32,7 @@ struct MenuBarSettingsPreview: View {
 
   private var screen: some View {
     ZStack(alignment: .topLeading) {
-      PaintedSkyBackdrop()
+      CloudSkyBackdrop()
 
       menuBar
     }
@@ -298,7 +298,7 @@ struct MenuBarSettingsPreview: View {
     case .cloudUploads: return .cloudUploads
     case .openHistory: return .history
     case .shortcutList: return .shortcutList
-    case .captureApplication, .recordApplication, .combineImages, .checkForUpdates:
+    case .captureApplication, .recordApplication, .combineImages, .checkForUpdates, .automations:
       return nil
     }
   }

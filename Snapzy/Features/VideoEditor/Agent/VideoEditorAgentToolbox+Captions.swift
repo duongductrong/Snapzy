@@ -256,7 +256,10 @@ extension VideoEditorAgentToolbox {
     try Task.checkCancellation()
 
     // Map back by id: nothing else edits captions during a run, but stay safe if it did.
-    let translations = Dictionary(uniqueKeysWithValues: zip(original.map(\.id), output.texts))
+    let translations = Dictionary(
+      zip(original.map(\.id), output.texts),
+      uniquingKeysWith: { first, _ in first }
+    )
     var captions = state.captions
     var translated = 0
     for index in captions.segments.indices {
@@ -271,7 +274,7 @@ extension VideoEditorAgentToolbox {
     state.setCaptions(captions)
     var payload: [String: Any] = ["language": target.identifier, "translated": translated]
     if translated < captions.segments.count { payload["untranslated"] = captions.segments.count - translated }
-    if case .remote(let model) = route { payload["engine"] = model.name } else { payload["engine"] = "Apple Translation (on this Mac)" }
+    if case .remote(let engine) = route { payload["engine"] = engine.displayName } else { payload["engine"] = "Apple Translation (on this Mac)" }
     return .success(payload)
   }
 

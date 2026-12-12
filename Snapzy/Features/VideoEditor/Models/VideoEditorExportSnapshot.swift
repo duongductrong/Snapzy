@@ -14,12 +14,17 @@ struct VideoEditorExportSnapshot {
   let trimEnd: CMTime
   let trimmedDuration: CMTime
   let clips: [TimelineClip]
+  let addedAudioClips: [AudioTimelineClip]
+  let textOverlays: [VideoEditorTextOverlay]
+  let usesIndependentAudioPlayback: Bool
+  let primaryAudioSourceURL: URL
   let zoomSegments: [ZoomSegment]
   let speedSegments: [SpeedSegment]
   let recordingMetadata: RecordingMetadata?
   let exportSettings: ExportSettings
   let audioTrackRoles: [VideoEditorAudioTrackRole]
   let zoomTransitionDuration: TimeInterval
+  let motionBlurSettings: VideoEditorMotionBlurSettings
   let backgroundStyle: BackgroundStyle
   let backgroundPadding: CGFloat
   let backgroundCornerRadius: CGFloat
@@ -47,33 +52,76 @@ struct VideoEditorExportSnapshot {
     trimEnd = state.trimEnd
     trimmedDuration = state.trimmedDuration
     clips = state.clips
+    usesIndependentAudioPlayback = state.usesIndependentAudioPlayback
+    primaryAudioSourceURL = VideoEditorState.editorAssetURL(for: state.sourceURL, metadata: state.recordingMetadata)
+    addedAudioClips = state.exportedAudioClips
+    textOverlays = state.textOverlays.filter {
+      $0.isEnabled && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
     zoomSegments = state.zoomSegments
     speedSegments = state.speedSegments
     recordingMetadata = state.recordingMetadata
     exportSettings = state.exportSettings
     audioTrackRoles = state.audioTrackRoles
     zoomTransitionDuration = state.zoomTransitionDuration
+    motionBlurSettings = state.motionBlurSettings
     backgroundStyle = state.backgroundStyle
     backgroundPadding = state.backgroundPadding
     backgroundCornerRadius = state.backgroundCornerRadius
-    placements = TimelineSequence.layout(clips)
+    let laid = TimelineSequence.layout(clips)
+    placements = laid
     playbackPlacements = TimelineSequence.playableLayout(clips)
     sequenceMap = TimelineSequenceMap(clips: clips, speedSegments: speedSegments)
-    clipAssets = Dictionary(uniqueKeysWithValues: clips.map { ($0.id, state.clipAsset(for: $0)) })
+    clipAssets = Dictionary(
+      clips.map { ($0.id, state.clipAsset(for: $0)) },
+      uniquingKeysWith: { first, _ in first }
+    )
   }
 
-  var sequenceDuration: TimeInterval { sequenceMap.sequenceDuration }
-  var hasSpeedSegments: Bool { speedSegments.contains { $0.isEnabled && $0.rate != 1 } }
-  var hasInsertedClips: Bool { clips.contains { !$0.isPrimary } }
-  var hasSequenceEdits: Bool { clips.count > 1 || hasInsertedClips }
+  var sequenceDuration: TimeInterval {
+    sequenceMap.sequenceDuration
+  }
+
+  var hasSpeedSegments: Bool {
+    speedSegments.contains { $0.isEnabled && $0.rate != 1 }
+  }
+
+  var hasInsertedClips: Bool {
+    clips.contains { !$0.isPrimary }
+  }
+
+  var hasVideoGaps: Bool {
+    clips.contains { $0.blackGap > 0 }
+  }
+
+  var hasTextOverlays: Bool {
+    !textOverlays.isEmpty
+  }
+
+  var hasActiveTransitions: Bool {
+    clips.dropFirst().contains { $0.leadingTransition?.isActive == true }
+  }
+
+  var hasDetachedAudioClips: Bool {
+    clips.contains(where: \.isAudioDetached)
+  }
+
+  var hasSequenceEdits: Bool {
+    clips.count > 1 || hasInsertedClips || hasVideoGaps || hasActiveTransitions || hasDetachedAudioClips
+  }
 
   func clipAsset(for clip: TimelineClip) -> AVAsset {
     // All assets are captured before any await; never ask the changing editor again.
     clipAssets[clip.id] ?? asset
   }
 
-  func projectToPlaybackSequence(timelineRange: ClosedRange<TimeInterval>) -> [ClosedRange<TimeInterval>] {
-    TimelineSequence.project(timelineRange: timelineRange, from: placements, to: playbackPlacements)
+  func projectToPlaybackSequence(
+    timelineRange: ClosedRange<TimeInterval>,
+    includingGaps: Bool = false
+  ) -> [ClosedRange<TimeInterval>] {
+    TimelineSequence.project(
+      timelineRange: timelineRange, from: placements, to: playbackPlacements, includingGaps: includingGaps
+    )
   }
 
   func autoFocusPath(for segment: ZoomSegment) -> [AutoFocusCameraSample] {

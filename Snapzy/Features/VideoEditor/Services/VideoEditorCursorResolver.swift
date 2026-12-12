@@ -26,6 +26,8 @@ nonisolated struct VideoEditorCursorFrame: Equatable, Sendable {
   var pulses: [Pulse]
   /// Points where a button is held down (ring effect).
   var held: [CGPoint]
+  /// Instantaneous cursor velocity in normalized top-left units per second.
+  var velocity: CGVector = .zero
 }
 
 nonisolated struct VideoEditorCursorResolver: Sendable {
@@ -43,9 +45,14 @@ nonisolated struct VideoEditorCursorResolver: Sendable {
   /// Raw samples, kept so a smoothing change can re-smooth without the recording.
   private let rawSamples: [RecordedMouseSample]
 
+  /// Shape changes shorter than this are treated as capture noise and skipped.
+  static let minimumAppearanceDwell: TimeInterval = 0.1
+
   init(samples rawSamples: [RecordedMouseSample], capture: RecordingCursorCapture, settings: VideoEditorCursorSettings) {
     self.settings = settings
-    self.capture = capture
+    var stabilized = capture
+    stabilized.appearance = Self.stabilizedAppearance(capture.appearance)
+    self.capture = stabilized
     self.rawSamples = rawSamples
     let smoothed = Self.smooth(rawSamples, tau: settings.smoothing * Self.maxSmoothingTau)
     samples = smoothed
@@ -73,6 +80,27 @@ nonisolated struct VideoEditorCursorResolver: Sendable {
     self.rawSamples = rawSamples
     self.samples = samples
     self.activityTimes = activityTimes
+  }
+
+  /// Drops visible cursor-shape changes that last under `minimumAppearanceDwell`, so the
+  /// previous shape carries through. Recordings captured before the content-keyed cursor
+  /// fix flip between a stale and the real shape every poll (~33 ms); real shape changes
+  /// virtually never last that briefly. Hidden periods are always kept.
+  static func stabilizedAppearance(_ appearance: [RecordedCursorChange]) -> [RecordedCursorChange] {
+    guard appearance.count > 1 else { return appearance }
+    var result: [RecordedCursorChange] = []
+    result.reserveCapacity(appearance.count)
+    for index in appearance.indices {
+      let change = appearance[index]
+      let isLast = index == appearance.count - 1
+      let dwell = isLast ? .infinity : appearance[index + 1].time - change.time
+      guard change.isHidden || dwell >= minimumAppearanceDwell || result.isEmpty else { continue }
+      if let last = result.last, last.imageID == change.imageID, last.isHidden == change.isHidden {
+        continue
+      }
+      result.append(change)
+    }
+    return result
   }
 
   /// The same recording with new settings. Activity times never depend on settings, and
@@ -123,12 +151,31 @@ nonisolated struct VideoEditorCursorResolver: Sendable {
     let opacity = isHidden ? 0 : idleOpacity(at: time)
     let imageID = settings.alwaysUseArrow ? nil : change?.imageID
     guard opacity > 0 || !pulses.isEmpty || !held.isEmpty else { return nil }
+    let velocity = opacity > 0 ? velocity(at: time) : .zero
     return VideoEditorCursorFrame(
       position: sample.normalizedPoint,
       imageID: imageID,
       opacity: opacity,
       pulses: pulses,
-      held: held
+      held: held,
+      velocity: velocity
+    )
+  }
+
+  private func velocity(at time: TimeInterval) -> CGVector {
+    guard samples.count >= 2 else { return .zero }
+    let halfWindow: TimeInterval = 0.008
+    let t0 = max(samples[0].time, time - halfWindow)
+    let t1 = min(samples[samples.count - 1].time, time + halfWindow)
+    let dt = t1 - t0
+    guard dt > 0.0005,
+          let a = RecordedMouseSampleInterpolator.sample(at: t0, in: samples),
+          let b = RecordedMouseSampleInterpolator.sample(at: t1, in: samples),
+          a.isInsideCapture, b.isInsideCapture
+    else { return .zero }
+    return CGVector(
+      dx: (b.normalizedX - a.normalizedX) / CGFloat(dt),
+      dy: (b.normalizedY - a.normalizedY) / CGFloat(dt)
     )
   }
 

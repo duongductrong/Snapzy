@@ -126,9 +126,11 @@ final class PreferencesCoreTests: XCTestCase {
       .capture,
       .annotate,
       .ai,
+      .translate,
       .quickAccess,
       .history,
       .shortcuts,
+      .automations,
       .permissions,
       .commandLine,
       .cloud,
@@ -136,8 +138,8 @@ final class PreferencesCoreTests: XCTestCase {
       .about,
     ]
 
-    XCTAssertEqual(tabs.count, 13)
-    XCTAssertEqual(PreferencesTab.allCases.count, 13)
+    XCTAssertEqual(tabs.count, 15)
+    XCTAssertEqual(PreferencesTab.allCases.count, 15)
   }
 
   func testPreferencesTabSidebar_coversAllCasesExactlyOnce() {

@@ -70,7 +70,7 @@ brew install --cask snapzy
 Or install a specific version:
 
 ~~~bash
-curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/v2.2.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/v2.3.0/install.sh | bash
 ~~~
 
 You can also [download a release](https://github.com/duongductrong/Snapzy/releases). Move Snapzy.app to /Applications, launch it, and grant Screen Recording permission when prompted. Relaunch if macOS asks. Microphone and Camera permissions are needed only for those recording inputs. Snapzy is signed and notarized by Apple.
@@ -139,6 +139,12 @@ curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/master/reset-p
 | Show shortcuts list                                      | `⇧⌘K`    |
 | History panel toggle                                     | `⇧⌘H`    |
 
+### Automations
+
+Run a whole capture flow from one shortcut in **Settings → Automations**. Built in: **Quick Copy** (area, image on the clipboard), **Cloud Share** (area, upload, link on the clipboard), **Docs Shot** (window, canvas preset, max 1600 px, WebP, saved to your docs folder, Markdown copied), **GIF Share** (record an area as a GIF, upload, link copied) and **Translate Snip** (area, recognize text, translate, copy). Build your own from a source (screenshot, scrolling capture, recording or GIF, clipboard image, or a file) and any order of steps: canvas preset, resize, convert / optimize, remove metadata, recognize text, translate, convert to GIF, upload, copy link (URL, Markdown, HTML, BBCode or your own template), copy text, save to a folder with a name template, show in Finder, pin, Quick Access, Annotate, notification. The editor marks steps that have nothing to work on (for example Translate before Recognize text). The original capture is never changed, a failed upload still copies the image and offers **Retry** in the notification, and **Activity** lists recent runs with step timings.
+
+Automations can also start from the menu bar, a Quick Access card or History item, `snapzy://automation/run`, the command line and Apple Shortcuts, and can run on an existing file. Right-click images in Finder and choose **Quick Actions ▸ Run Snapzy Automation…**, or drop files on the menu bar icon, to pick an automation for them. Steps can branch: **Condition** checks the app you captured, the capture mode, file type or size and stops or skips steps, **Ask** shows a picker at the pointer (number keys pick), **Run Automation** reuses another automation. **Route by App…** in the editor sets up per-app routing, and the built-in **Share Menu** and **Design Router** show both. Turn on **Allow URL scheme, command line and Shortcuts** for an automation first, then for example `snapzy automation run "Cloud Share"`.
+
 ## Quick Access card actions
 
 Hover a Quick Access card, then press the key. Active only while the pointer is over a card.
@@ -164,6 +170,7 @@ Access is approved per calling app. All commands other than `snapzy status` requ
 snapzy list windows --app Safari
 snapzy capture window --app Safari --max-dimension 1568 -o shot.png
 snapzy capture area --rect 0,0,800,600 -o area.png
+snapzy record screen --duration 10 -o demo.mov
 snapzy measure window --app Safari --at 24,180 --box 0,0,800,60
 ~~~
 
