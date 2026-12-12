@@ -49,6 +49,9 @@ enum DatabaseInitializationError: LocalizedError {
 
 /// Manages the SQLite database connection and schema migrations
 final class DatabaseManager: @unchecked Sendable {
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
 
   private static let stateLock = NSLock()
   private static var sharedInstance: DatabaseManager?
@@ -238,6 +241,13 @@ final class DatabaseManager: @unchecked Sendable {
     migrator.registerMigration("v3_addCloudUploadDeleteURL") { db in
       try db.alter(table: "cloudUploadRecord") { t in
         t.add(column: "deleteURL", .text)
+      }
+    }
+
+    migrator.registerMigration("v4_addCaptureHistoryProjectLink") { db in
+      try db.alter(table: "captureHistoryRecord") { t in
+        t.add(column: "projectPath", .text)
+        t.add(column: "projectBookmarkData", .blob)
       }
     }
 
