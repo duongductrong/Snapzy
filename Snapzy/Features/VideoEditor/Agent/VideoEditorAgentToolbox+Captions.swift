@@ -52,22 +52,9 @@ extension VideoEditorAgentToolbox {
     if let fontRaw = args.font {
       captions.settings.customFontId = try VideoEditorAgentStudioTools.resolveFontId(fontRaw)
     }
-    if let weight = args.fontWeight {
-      let clampedWeight = min(max(weight, 400), 900)
-      captions.settings.fontWeight = clampedWeight
-      captions.settings.isBold = clampedWeight >= 700
-    }
-    if let bold = args.bold {
-      captions.settings.isBold = bold
-      if bold, captions.settings.fontWeight < 700 {
-        captions.settings.fontWeight = 700
-      } else if !bold, captions.settings.fontWeight >= 700 {
-        captions.settings.fontWeight = 500
-      }
-    }
-    if let italic = args.italic {
-      captions.settings.isItalic = italic
-    }
+    if let weight = args.fontWeight { captions.settings.setFontWeight(weight) }
+    if let bold = args.bold { captions.settings.setBold(bold) }
+    if let italic = args.italic { captions.settings.setItalic(italic) }
     if let raw = args.textColor {
       // Opaque, like the Captions panel's color well.
       captions.settings.textColor = try VideoEditorAgentStudioTools.color(raw, name: "text_color", alpha: 1)

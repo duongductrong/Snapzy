@@ -514,8 +514,7 @@ final class VideoEditorAgentToolbox {
     guard args.position >= 1, args.position <= state.clips.count else {
       throw VideoEditorAgentToolError.invalidArguments("position must be 1–\(state.clips.count).")
     }
-    let zeroBased = VideoEditorAgentStudioTools.clampedZeroBasedIndex(args.position, maxCount: state.clips.count)
-    state.moveClip(id: placement.clip.id, toIndex: zeroBased)
+    state.moveClip(id: placement.clip.id, toIndex: args.position - 1)
     return .success(["clip": args.clip, "position": args.position])
   }
 

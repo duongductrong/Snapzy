@@ -26,7 +26,7 @@ import Foundation
     struct Arguments {
       @Guide(description: "What to do", .anyOf(["add", "translate", "fix", "style", "show", "hide", "clear"]))
       var action: String
-      @Guide(description: "clear/remove: caption id like t1, or all")
+      @Guide(description: "clear: \"all\" to remove every caption, or one caption id like t1")
       var id: String?
       @Guide(
         description: "add: spoken language like en-US; translate: target language like vi, en, ja; empty when unsure"
@@ -87,7 +87,7 @@ import Foundation
         return try await bridge.call(.editCaption, ["show_on_video": false]).text
       case "clear", "remove", "delete":
         guard let target = VideoEditorAgentAppleArguments.value(arguments.id) else {
-          return VideoAppleToolBridge.error("clear needs id (like t1, or \"all\").")
+          return VideoAppleToolBridge.error("clear needs id: use \"all\" to remove every caption, or one id like t1.")
         }
         return try await bridge.call(.removeCaptions, ["ids": [target]]).text
       default:

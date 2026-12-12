@@ -112,12 +112,6 @@ nonisolated enum VideoEditorAgentStudioTools {
     "pt", "ru", "th", "tr", "uk", "vi", "zh-Hans", "zh-Hant",
   ]
 
-  /// Overflow-safe conversion from a 1-based index (`1 ... maxCount`) to 0-based (`Int.min` never traps).
-  static func clampedZeroBasedIndex(_ rawOneBased: Int, maxCount: Int) -> Int {
-    let clamped = min(max(rawOneBased, 1), max(1, maxCount))
-    return clamped - 1
-  }
-
   static func normalizedToken(_ raw: String) -> String {
     raw
       .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -168,14 +162,12 @@ nonisolated enum VideoEditorAgentStudioTools {
   /// (System SF Pro, installed macOS font families, already-downloaded OFL catalog fonts,
   /// or user-imported fonts). Never triggers any network download from AI prompts.
   @MainActor
-  static func resolveFontId(_ raw: String) throws -> String {
+  static func resolveFontId(_ raw: String, manager: VideoEditorFontManager = .shared) throws -> String {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     let token = normalizedToken(trimmed)
     if token.isEmpty || token == "system" || token == "sfpro" || token == "sfprodisplay" {
       return VideoEditorFontResolver.defaultFamilyId
     }
-
-    let manager = VideoEditorFontManager.shared
 
     if let catalogMatch = VideoEditorFontManager.curatedCatalog.first(where: {
       normalizedToken($0.id) == token || normalizedToken($0.displayName) == token

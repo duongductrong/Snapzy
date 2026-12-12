@@ -13,7 +13,6 @@
 import AppKit
 import Combine
 import CoreText
-import CryptoKit
 import Foundation
 
 nonisolated struct VideoEditorInstalledFontFamily: Identifiable, Equatable, Sendable {
@@ -25,130 +24,6 @@ nonisolated struct VideoEditorImportedFontRecord: Codable, Identifiable, Equatab
   let id: String
   let displayName: String
   let filenames: [String]
-}
-
-nonisolated struct VideoEditorCatalogFontAsset: Equatable, Sendable {
-  /// Relative path under `VideoEditorFontManager.pinnedGoogleFontsBaseURL` (URL-escaped).
-  let relativePath: String
-  /// Local filename stored inside `<storageRoot>/<family.id>/`.
-  let fileName: String
-  /// Expected lowercase 64-character hex SHA-256 digest verified before writing to disk.
-  let sha256: String
-
-  var downloadURL: URL? {
-    URL(string: VideoEditorFontManager.pinnedGoogleFontsBaseURL + relativePath)
-  }
-}
-
-nonisolated struct VideoEditorCatalogFontFamily: Identifiable, Equatable, Sendable {
-  let id: String
-  let displayName: String
-  let categoryLabel: String
-  let files: [VideoEditorCatalogFontAsset]
-  let licenseAsset: VideoEditorCatalogFontAsset
-}
-
-nonisolated enum VideoEditorFontDownloadError: LocalizedError, Equatable, Sendable {
-  case invalidURL(String)
-  case httpStatus(Int)
-  case fileTooLarge(maxBytes: Int)
-  case checksumMismatch(fileName: String)
-  case registrationFailed(String)
-
-  var errorDescription: String? {
-    switch self {
-    case .invalidURL(let path):
-      "Invalid font URL for \(path)."
-    case .httpStatus(let code):
-      "Font download failed with HTTP \(code)."
-    case .fileTooLarge(let maxBytes):
-      "Font file exceeded the \(maxBytes / (1024 * 1024)) MB safety limit."
-    case .checksumMismatch(let fileName):
-      "SHA-256 verification failed for \(fileName)."
-    case .registrationFailed(let familyName):
-      "CoreText could not register font family \(familyName)."
-    }
-  }
-}
-
-/// Thread-safe bounded HTTP data fetcher that enforces a strict byte ceiling both on
-/// `expectedContentLength` and mid-stream before buffering unbounded data in memory.
-private final nonisolated class BoundedFontDataDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-  nonisolated deinit {}
-
-  private let lock = NSLock()
-  private let maxBytes: Int
-  private var buffer = Data()
-  private var terminalError: Error?
-  private var continuation: CheckedContinuation<Data, Error>?
-
-  nonisolated init(maxBytes: Int, continuation: CheckedContinuation<Data, Error>) {
-    self.maxBytes = maxBytes
-    self.continuation = continuation
-    super.init()
-  }
-
-  func urlSession(
-    _: URLSession,
-    dataTask _: URLSessionDataTask,
-    didReceive response: URLResponse,
-    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
-  ) {
-    if let http = response as? HTTPURLResponse, !(200 ... 299).contains(http.statusCode) {
-      lock.lock()
-      terminalError = VideoEditorFontDownloadError.httpStatus(http.statusCode)
-      lock.unlock()
-      completionHandler(.cancel)
-      return
-    }
-    if response.expectedContentLength > Int64(maxBytes) {
-      lock.lock()
-      terminalError = VideoEditorFontDownloadError.fileTooLarge(maxBytes: maxBytes)
-      lock.unlock()
-      completionHandler(.cancel)
-      return
-    }
-    if response.expectedContentLength > 0 {
-      lock.lock()
-      buffer.reserveCapacity(Int(min(response.expectedContentLength, Int64(maxBytes))))
-      lock.unlock()
-    }
-    completionHandler(.allow)
-  }
-
-  func urlSession(_: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-    lock.lock()
-    if terminalError != nil {
-      lock.unlock()
-      return
-    }
-    if buffer.count + data.count > maxBytes {
-      terminalError = VideoEditorFontDownloadError.fileTooLarge(maxBytes: maxBytes)
-      lock.unlock()
-      dataTask.cancel()
-      return
-    }
-    buffer.append(data)
-    lock.unlock()
-  }
-
-  func urlSession(_: URLSession, task _: URLSessionTask, didCompleteWithError error: Error?) {
-    lock.lock()
-    let cont = continuation
-    continuation = nil
-    let savedError = terminalError
-    let resultData = buffer
-    lock.unlock()
-
-    guard let cont else { return }
-    if let savedError {
-      cont.resume(throwing: savedError)
-    } else if let error {
-      cont.resume(throwing: error)
-    } else {
-      cont.resume(returning: resultData)
-    }
-  }
 }
 
 /// Thread-safe CoreText font registry shared by main-thread UI and background export queues.
@@ -274,6 +149,17 @@ nonisolated enum VideoEditorFontResolver {
         }
       }
     }
+    registerManifestFonts(under: root)
+    VideoEditorOFLFontInstaller.registerVerifiedCatalogFonts(under: root)
+
+    lock.lock()
+    didBoot = true
+    lock.unlock()
+  }
+
+  /// Registers user-imported families listed in the manifest. Directories not in the manifest
+  /// (or the OFL catalog, verified separately) are never loaded.
+  static func registerManifestFonts(under root: URL) {
     let manifestURL = root.appendingPathComponent("imported_fonts.json")
     if let manifestData = try? readBoundedData(from: manifestURL, maxBytes: maxManifestBytes),
        let records = try? JSONDecoder().decode([VideoEditorImportedFontRecord].self, from: manifestData) {
@@ -294,40 +180,6 @@ nonisolated enum VideoEditorFontResolver {
         if !fontFiles.isEmpty {
           registerFontFiles(urls: fontFiles, forFamilyId: record.id)
         }
-      }
-    }
-    registerStoredFonts(under: root)
-
-    lock.lock()
-    didBoot = true
-    lock.unlock()
-  }
-
-  static func registerStoredFonts(under root: URL) {
-    guard let subdirs = try? FileManager.default.contentsOfDirectory(
-      at: root,
-      includingPropertiesForKeys: [.isDirectoryKey],
-      options: [.skipsHiddenFiles]
-    ) else { return }
-
-    for dir in subdirs {
-      let familyId = dir.lastPathComponent
-      let fontFiles = (try? FileManager.default.contentsOfDirectory(
-        at: dir,
-        includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]
-      ))?
-        .filter { url in
-          guard ["ttf", "otf", "ttc"].contains(url.pathExtension.lowercased()),
-                let vals = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-                vals.isRegularFile == true,
-                let size = vals.fileSize,
-                size > 0,
-                size <= maxImportedFontFileBytes
-          else { return false }
-          return true
-        } ?? []
-      if !fontFiles.isEmpty {
-        registerFontFiles(urls: fontFiles, forFamilyId: familyId)
       }
     }
   }
@@ -654,221 +506,20 @@ nonisolated enum VideoEditorFontResolver {
 @MainActor
 final class VideoEditorFontManager: ObservableObject {
   static let shared = VideoEditorFontManager()
-
-  /// Immutable commit SHA in `google/fonts` from which opt-in OFL fonts and `OFL.txt` licenses are fetched.
-  nonisolated static let pinnedGoogleFontsCommit = "5026800714d07231937d92eb4cceabf06e05d74e"
-  nonisolated static let pinnedGoogleFontsBaseURL =
-    "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/"
-
-  /// Hard 5 MB per-asset download cap enforced both on `Content-Length` and mid-stream.
-  nonisolated static let maxDownloadAssetBytes = 5_242_880
-
-  /// Curated SIL Open Font License 1.1 catalog with pinned SHA-256 digests for every font binary and `OFL.txt`.
-  nonisolated static let curatedCatalog: [VideoEditorCatalogFontFamily] = [
-    VideoEditorCatalogFontFamily(
-      id: "montserrat",
-      displayName: "Montserrat",
-      categoryLabel: "Geometric Sans",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "montserrat/Montserrat%5Bwght%5D.ttf",
-          fileName: "Montserrat[wght].ttf",
-          sha256: "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "montserrat/Montserrat-Italic%5Bwght%5D.ttf",
-          fileName: "Montserrat-Italic[wght].ttf",
-          sha256: "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "montserrat/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e"
-      )
-    ),
-    VideoEditorCatalogFontFamily(
-      id: "be-vietnam-pro",
-      displayName: "Be Vietnam Pro",
-      categoryLabel: "Editorial Sans",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "bevietnampro/BeVietnamPro-Regular.ttf",
-          fileName: "BeVietnamPro-Regular.ttf",
-          sha256: "cd1ef6e9d7db28ad5cdb88a65ccbe693870e60d340b791f349d248342b4fe4c3"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "bevietnampro/BeVietnamPro-SemiBold.ttf",
-          fileName: "BeVietnamPro-SemiBold.ttf",
-          sha256: "bd8e27eb02720b9d91e59e4f10a90878643219f25ce6a8d9a4f06a8a88d3bb71"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "bevietnampro/BeVietnamPro-Bold.ttf",
-          fileName: "BeVietnamPro-Bold.ttf",
-          sha256: "7f738fe5c43c8872807b20e2d30d42163618de8a4daf7f48a939adac32c16847"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "bevietnampro/BeVietnamPro-ExtraBold.ttf",
-          fileName: "BeVietnamPro-ExtraBold.ttf",
-          sha256: "44dbfa01553d227bec76ba6446c5618870a76a4a3297f41630dde859d0650d02"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "bevietnampro/BeVietnamPro-Black.ttf",
-          fileName: "BeVietnamPro-Black.ttf",
-          sha256: "dd0ec461782da7f4a58698b431a67c455ced7c09deb9c40d7b47e61975d3ffdb"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "bevietnampro/BeVietnamPro-Italic.ttf",
-          fileName: "BeVietnamPro-Italic.ttf",
-          sha256: "a33ebb3f68e0e260a7d3874d64259ad309971a2daf969e7ce5f444d70bce535f"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "bevietnampro/BeVietnamPro-BoldItalic.ttf",
-          fileName: "BeVietnamPro-BoldItalic.ttf",
-          sha256: "a2a65bdf9b251beb3d658ae691889d71ce63c0290940c87ca60b449ceb0bdaee"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "bevietnampro/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "6b7f8f73609a25ea78c891e34cf37b06f8a676b7ea986e941e43b009110f2a85"
-      )
-    ),
-    VideoEditorCatalogFontFamily(
-      id: "inter",
-      displayName: "Inter",
-      categoryLabel: "UI Neo-Grotesque",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "inter/Inter%5Bopsz,wght%5D.ttf",
-          fileName: "Inter[opsz,wght].ttf",
-          sha256: "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "inter/Inter-Italic%5Bopsz,wght%5D.ttf",
-          fileName: "Inter-Italic[opsz,wght].ttf",
-          sha256: "acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "inter/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
-      )
-    ),
-    VideoEditorCatalogFontFamily(
-      id: "plus-jakarta-sans",
-      displayName: "Plus Jakarta Sans",
-      categoryLabel: "Modern Display",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "plusjakartasans/PlusJakartaSans%5Bwght%5D.ttf",
-          fileName: "PlusJakartaSans[wght].ttf",
-          sha256: "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "plusjakartasans/PlusJakartaSans-Italic%5Bwght%5D.ttf",
-          fileName: "PlusJakartaSans-Italic[wght].ttf",
-          sha256: "9529eb888668b6a3c6dd75b6341a2fc5263fb6c9e788822e6117c29dd9e8b115"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "plusjakartasans/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "995c7199cab65954f545996326755daee7b63cc6b42b06c13da1f9502ab08a99"
-      )
-    ),
-    VideoEditorCatalogFontFamily(
-      id: "playfair-display",
-      displayName: "Playfair Display",
-      categoryLabel: "High-Contrast Serif",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf",
-          fileName: "PlayfairDisplay[wght].ttf",
-          sha256: "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf",
-          fileName: "PlayfairDisplay-Italic[wght].ttf",
-          sha256: "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "playfairdisplay/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "566be814f8e96e93dfa16101331557eb6b5467e9e03f627c0910fe93ca12300e"
-      )
-    ),
-    VideoEditorCatalogFontFamily(
-      id: "space-grotesk",
-      displayName: "Space Grotesk",
-      categoryLabel: "Tech Headline",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf",
-          fileName: "SpaceGrotesk[wght].ttf",
-          sha256: "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "spacegrotesk/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72"
-      )
-    ),
-    VideoEditorCatalogFontFamily(
-      id: "jetbrains-mono",
-      displayName: "JetBrains Mono",
-      categoryLabel: "Developer Mono",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
-          fileName: "JetBrainsMono[wght].ttf",
-          sha256: "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda"
-        ),
-        VideoEditorCatalogFontAsset(
-          relativePath: "jetbrainsmono/JetBrainsMono-Italic%5Bwght%5D.ttf",
-          fileName: "JetBrainsMono-Italic[wght].ttf",
-          sha256: "85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "jetbrainsmono/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d"
-      )
-    ),
-    VideoEditorCatalogFontFamily(
-      id: "oswald",
-      displayName: "Oswald",
-      categoryLabel: "Condensed Impact",
-      files: [
-        VideoEditorCatalogFontAsset(
-          relativePath: "oswald/Oswald%5Bwght%5D.ttf",
-          fileName: "Oswald[wght].ttf",
-          sha256: "5b38c246e255a12f5712d640d56bcced0672466fc68983d2d0410ec0457c2817"
-        ),
-      ],
-      licenseAsset: VideoEditorCatalogFontAsset(
-        relativePath: "oswald/OFL.txt",
-        fileName: "OFL.txt",
-        sha256: "0fd731a904b729a4e02eaf5e8ebd06783edd9abe400e8882760160230675b652"
-      )
-    ),
-  ]
-
   @Published private(set) var installedFamilies: [VideoEditorInstalledFontFamily] = []
   @Published private(set) var downloadedCatalogIds: Set<String> = []
   @Published private(set) var downloadingIds: Set<String> = []
   @Published private(set) var importedFonts: [VideoEditorImportedFontRecord] = []
   @Published private(set) var lastErrorMessage: String?
+  /// Catalog families removed at launch because a stored file no longer matched its pinned SHA-256.
+  @Published private(set) var integrityWarningIds: Set<String> = []
   @Published private(set) var revision: Int = 0
 
   private static let maxManifestBytes: Int = 1_048_576
   private static let maxLicenseBytes: Int = 262_144
   private nonisolated static let maxImportedFontFileBytes: Int = 33_554_432
-  private nonisolated static let importLock = NSLock()
+  /// Serializes every write inside the font storage root (imports and catalog installs).
+  nonisolated static let importLock = NSLock()
 
   /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
   nonisolated deinit {}
@@ -888,15 +539,12 @@ final class VideoEditorFontManager: ObservableObject {
     if let urlSessionConfiguration {
       self.urlSessionConfiguration = urlSessionConfiguration
     } else {
-      let config = URLSessionConfiguration.default
-      config.timeoutIntervalForRequest = 30
-      config.timeoutIntervalForResource = 60
-      config.waitsForConnectivity = false
-      self.urlSessionConfiguration = config
+      self.urlSessionConfiguration = VideoEditorOFLFontInstaller.defaultSessionConfiguration()
     }
     VideoEditorFontResolver.ensureBootstrapped()
     if storageRootURL != VideoEditorFontResolver.storageRootURL() {
-      VideoEditorFontResolver.registerStoredFonts(under: storageRootURL)
+      VideoEditorFontResolver.registerManifestFonts(under: storageRootURL)
+      VideoEditorOFLFontInstaller.registerVerifiedCatalogFonts(under: storageRootURL)
     }
     reloadDiskState()
   }
@@ -930,6 +578,7 @@ final class VideoEditorFontManager: ObservableObject {
       }
     }
     downloadedCatalogIds = detectedCatalog
+    integrityWarningIds = VideoEditorOFLFontInstaller.integrityFailures().subtracting(detectedCatalog)
 
     if let data = try? VideoEditorFontResolver.readBoundedData(from: manifestURL, maxBytes: Self.maxManifestBytes),
        let decoded = try? JSONDecoder().decode([VideoEditorImportedFontRecord].self, from: data) {
@@ -965,6 +614,15 @@ final class VideoEditorFontManager: ObservableObject {
     return L10n.VideoEditor.systemFontDisplayName
   }
 
+  nonisolated static func sha256Hex(of data: Data) -> String {
+    VideoEditorOFLFontInstaller.sha256Hex(of: data)
+  }
+
+  func dismissIntegrityWarning(_ familyId: String) {
+    integrityWarningIds.remove(familyId)
+    VideoEditorOFLFontInstaller.clearIntegrityFailure(familyId)
+  }
+
   /// Returns the locally stored `OFL.txt` license text for a downloaded catalog family.
   func licenseText(for familyId: String) -> String? {
     let safeComponent = URL(fileURLWithPath: familyId).lastPathComponent
@@ -979,9 +637,9 @@ final class VideoEditorFontManager: ObservableObject {
     return String(data: data, encoding: .utf8)
   }
 
-  /// Opt-in user-initiated download of a SIL Open Font License 1.1 family from the pinned
-  /// `google/fonts` commit. Performs HTTP transfer, 5 MB cap enforcement, SHA-256 verification,
-  /// atomic file staging, and CoreText registration entirely off `@MainActor`.
+  /// Opt-in download of a SIL OFL 1.1 family from the pinned `google/fonts` commit. Call only after
+  /// the user confirmed it in the UI; agent tools never call this. Transfer, size cap, SHA-256,
+  /// content and license checks, staging, and CoreText registration all run off `@MainActor`.
   func downloadCatalogFont(_ family: VideoEditorCatalogFontFamily) async throws {
     guard !downloadingIds.contains(family.id) else { return }
     downloadingIds.insert(family.id)
@@ -994,7 +652,7 @@ final class VideoEditorFontManager: ObservableObject {
 
     do {
       try await Task.detached(priority: .userInitiated) {
-        try await Self.fetchVerifyStageAndRegister(
+        try await VideoEditorOFLFontInstaller.install(
           family: family,
           storageRootURL: rootURL,
           sessionConfiguration: sessionConfig,
@@ -1002,106 +660,13 @@ final class VideoEditorFontManager: ObservableObject {
         )
       }.value
       downloadedCatalogIds.insert(family.id)
+      integrityWarningIds.remove(family.id)
       lastErrorMessage = nil
       revision += 1
     } catch {
       lastErrorMessage = error.localizedDescription
       throw error
     }
-  }
-
-  nonisolated static func sha256Hex(of data: Data) -> String {
-    let digest = SHA256.hash(data: data)
-    return digest.map { String(format: "%02x", $0) }.joined()
-  }
-
-  private nonisolated static func fetchBoundedData(
-    from url: URL,
-    sessionConfiguration: URLSessionConfiguration,
-    maxBytes: Int
-  ) async throws -> Data {
-    try await withCheckedThrowingContinuation { continuation in
-      let delegate = BoundedFontDataDelegate(maxBytes: maxBytes, continuation: continuation)
-      let session = URLSession(configuration: sessionConfiguration, delegate: delegate, delegateQueue: nil)
-      var request = URLRequest(url: url)
-      request.cachePolicy = .reloadIgnoringLocalCacheData
-      let task = session.dataTask(with: request)
-      task.resume()
-      session.finishTasksAndInvalidate()
-    }
-  }
-
-  private nonisolated static func fetchVerifyStageAndRegister(
-    family: VideoEditorCatalogFontFamily,
-    storageRootURL: URL,
-    sessionConfiguration: URLSessionConfiguration,
-    maxBytes: Int
-  ) async throws {
-    let fileManager = FileManager.default
-    try fileManager.createDirectory(at: storageRootURL, withIntermediateDirectories: true)
-
-    let safeId = URL(fileURLWithPath: family.id).lastPathComponent
-    let stagingDir = storageRootURL.appendingPathComponent(".staging-\(safeId)-\(UUID().uuidString)", isDirectory: true)
-    let destDir = storageRootURL.appendingPathComponent(safeId, isDirectory: true)
-    let backupDir = storageRootURL.appendingPathComponent(".backup-\(safeId)", isDirectory: true)
-    try fileManager.createDirectory(at: stagingDir, withIntermediateDirectories: true)
-    defer { try? fileManager.removeItem(at: stagingDir) }
-
-    let allAssets = family.files + [family.licenseAsset]
-    for asset in allAssets {
-      guard let url = asset.downloadURL else {
-        throw VideoEditorFontDownloadError.invalidURL(asset.relativePath)
-      }
-      let data = try await fetchBoundedData(
-        from: url,
-        sessionConfiguration: sessionConfiguration,
-        maxBytes: maxBytes
-      )
-      let actualHash = sha256Hex(of: data)
-      guard actualHash == asset.sha256.lowercased() else {
-        throw VideoEditorFontDownloadError.checksumMismatch(fileName: asset.fileName)
-      }
-      let safeFileName = URL(fileURLWithPath: asset.fileName).lastPathComponent
-      let stagedFileURL = stagingDir.appendingPathComponent(safeFileName)
-      try data.write(to: stagedFileURL, options: .atomic)
-    }
-
-    importLock.lock()
-    defer { importLock.unlock() }
-
-    var movedExistingToBackup = false
-    if fileManager.fileExists(atPath: destDir.path) {
-      if fileManager.fileExists(atPath: backupDir.path) {
-        try fileManager.removeItem(at: backupDir)
-      }
-      try fileManager.moveItem(at: destDir, to: backupDir)
-      movedExistingToBackup = true
-    }
-
-    var committedNewDest = false
-    defer {
-      if committedNewDest {
-        if movedExistingToBackup {
-          try? fileManager.removeItem(at: backupDir)
-        }
-      } else {
-        if fileManager.fileExists(atPath: destDir.path) {
-          try? fileManager.removeItem(at: destDir)
-        }
-        if movedExistingToBackup {
-          try? fileManager.moveItem(at: backupDir, to: destDir)
-        }
-      }
-    }
-
-    try fileManager.moveItem(at: stagingDir, to: destDir)
-    let fontURLs = family.files.map { asset in
-      destDir.appendingPathComponent(URL(fileURLWithPath: asset.fileName).lastPathComponent)
-    }
-    guard VideoEditorFontResolver.registerFontFiles(urls: fontURLs, forFamilyId: family.id) != nil else {
-      throw VideoEditorFontDownloadError.registrationFailed(family.displayName)
-    }
-    committedNewDest = true
   }
 
   /// Stage, validate, atomically install, and register font files without leaving partial files
@@ -1138,20 +703,16 @@ final class VideoEditorFontManager: ObservableObject {
           src.stopAccessingSecurityScopedResource()
         }
       }
-      let vals = try src.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-      guard vals.isRegularFile == true,
-            let size = vals.fileSize,
-            size > 0,
-            size <= maxImportedFontFileBytes
-      else {
-        throw CocoaError(.fileReadTooLarge)
-      }
+      // Read once (bounded), validate the bytes in memory, then write exactly those bytes:
+      // no window between the size check and the copy, and nothing unparsable reaches disk.
+      let data = try VideoEditorFontResolver.readBoundedData(from: src, maxBytes: maxImportedFontFileBytes)
       let safeFileName = URL(fileURLWithPath: src.lastPathComponent).lastPathComponent
+      try VideoEditorFontFileValidator.validateFont(data, fileName: safeFileName)
       let stagedFileURL = stagingDir.appendingPathComponent(safeFileName)
       if FileManager.default.fileExists(atPath: stagedFileURL.path) {
         try FileManager.default.removeItem(at: stagedFileURL)
       }
-      try FileManager.default.copyItem(at: src, to: stagedFileURL)
+      try data.write(to: stagedFileURL, options: .atomic)
       stagedNames.append(safeFileName)
     }
 

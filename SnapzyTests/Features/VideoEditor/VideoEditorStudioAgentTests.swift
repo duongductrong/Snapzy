@@ -15,57 +15,6 @@ import XCTest
   import FoundationModels
 #endif
 
-private final class MockOFLFontURLProtocol: URLProtocol {
-  nonisolated(unsafe) static var responder: ((URLRequest) throws -> (HTTPURLResponse, [Data]))?
-  private static let lock = NSLock()
-  private nonisolated(unsafe) static var recordedURLsStorage: [URL] = []
-
-  static func reset() {
-    lock.lock()
-    responder = nil
-    recordedURLsStorage = []
-    lock.unlock()
-  }
-
-  static var recordedURLs: [URL] {
-    lock.lock()
-    defer { lock.unlock() }
-    return recordedURLsStorage
-  }
-
-  override class func canInit(with _: URLRequest) -> Bool {
-    true
-  }
-
-  override class func canonicalRequest(for request: URLRequest) -> URLRequest {
-    request
-  }
-
-  override func startLoading() {
-    if let url = request.url {
-      Self.lock.lock()
-      Self.recordedURLsStorage.append(url)
-      Self.lock.unlock()
-    }
-    guard let handler = Self.responder else {
-      client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
-      return
-    }
-    do {
-      let (response, chunks) = try handler(request)
-      client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-      for chunk in chunks {
-        client?.urlProtocol(self, didLoad: chunk)
-      }
-      client?.urlProtocolDidFinishLoading(self)
-    } catch {
-      client?.urlProtocol(self, didFailWithError: error)
-    }
-  }
-
-  override func stopLoading() {}
-}
-
 @MainActor
 final class VideoEditorStudioAgentTests: XCTestCase {
   private var tempDirectory: URL!
@@ -281,25 +230,21 @@ final class VideoEditorStudioAgentTests: XCTestCase {
     state.setCaptions(captions(), recordUndo: false)
     _ = call(toolbox, "get_timeline")
 
-    // 1. Overflow-safe 1-based index helper never traps on Int.min or Int.max.
-    XCTAssertEqual(VideoEditorAgentStudioTools.clampedZeroBasedIndex(Int.min, maxCount: 6), 0)
-    XCTAssertEqual(VideoEditorAgentStudioTools.clampedZeroBasedIndex(Int.max, maxCount: 6), 5)
-
-    // 2. edit_caption with Int.min and Int.max font_weight clamps safely to 400 and 900.
+    // 1. edit_caption with Int.min and Int.max font_weight clamps safely to 400 and 900.
     XCTAssertFalse(call(toolbox, "edit_caption", "{\"font_weight\":\(Int.min)}").isError)
     XCTAssertEqual(state.captions.settings.fontWeight, 400)
 
     XCTAssertFalse(call(toolbox, "edit_caption", "{\"font_weight\":\(Int.max)}").isError)
     XCTAssertEqual(state.captions.settings.fontWeight, 900)
 
-    // 3. move_clip with Int.min and Int.max rejects cleanly without arithmetic overflow.
+    // 2. move_clip with Int.min and Int.max rejects cleanly without arithmetic overflow.
     XCTAssertFalse(call(toolbox, "split", #"{"time": 4.0}"#).isError)
     _ = call(toolbox, "get_timeline")
     XCTAssertTrue(call(toolbox, "move_clip", "{\"clip\":\"c1\",\"position\":\(Int.min)}").isError)
     XCTAssertTrue(call(toolbox, "move_clip", "{\"clip\":\"c1\",\"position\":\(Int.max)}").isError)
   }
 
-  func testAgentFontResolutionNeverTriggersNetworkDownload() async throws {
+  func testAgentFontResolutionUsesOnlyLocalFontsAndMakesNoNetworkRequest() async throws {
     let (state, toolbox) = try await makeToolbox()
     state.setCaptions(captions(), recordUndo: false)
 
@@ -307,21 +252,40 @@ final class VideoEditorStudioAgentTests: XCTestCase {
     XCTAssertTrue(unknownFont.isError)
     XCTAssertEqual(state.captions.settings.customFontId, VideoEditorFontResolver.defaultFamilyId)
 
-    if let uninstalledCatalog = VideoEditorFontManager.curatedCatalog.first(where: {
-      !VideoEditorFontManager.shared.downloadedCatalogIds.contains($0.id)
-        && VideoEditorFontResolver.installedFamilyName(for: $0.displayName) == nil
-    }) {
-      let catalogAttempt = call(toolbox, "edit_caption", "{\"font\":\"\(uninstalledCatalog.id)\"}")
-      XCTAssertTrue(catalogAttempt.isError)
-      XCTAssertEqual(state.captions.settings.customFontId, VideoEditorFontResolver.defaultFamilyId)
+    // An isolated manager whose session records every request: resolving a catalog font
+    // that is not downloaded must throw and must not touch the network.
+    let manager = VideoEditorFontManager(
+      storageRootURL: tempDirectory.appendingPathComponent("Fonts", isDirectory: true),
+      urlSessionConfiguration: MockOFLFontURLProtocol.sessionConfiguration()
+    )
+    MockOFLFontURLProtocol.responder = { _ in XCTFail("Font resolution must not make network requests"); throw URLError(.cancelled) }
+    for family in VideoEditorFontManager.curatedCatalog
+      where VideoEditorFontResolver.installedFamilyName(for: family.displayName) == nil {
+      XCTAssertThrowsError(try VideoEditorAgentStudioTools.resolveFontId(family.id, manager: manager), family.id)
+      XCTAssertThrowsError(try VideoEditorAgentStudioTools.resolveFontId(family.displayName, manager: manager))
     }
+    XCTAssertEqual(try VideoEditorAgentStudioTools.resolveFontId("system", manager: manager), "system")
+    XCTAssertTrue(MockOFLFontURLProtocol.recordedURLs.isEmpty)
 
-    // Installed system font family resolves locally without network access.
+    // Installed system font family resolves locally.
     if let installed = VideoEditorFontManager.shared.installedFamilies.first {
       let ok = call(toolbox, "edit_caption", "{\"font\":\"\(installed.familyName)\"}")
       XCTAssertFalse(ok.isError, ok.text)
       XCTAssertEqual(state.captions.settings.customFontId, installed.id)
     }
+  }
+
+  func testEditCaptionItalicOffClearsIntrinsicItalicFromPreset() async throws {
+    let (state, toolbox) = try await makeToolbox()
+    var value = captions()
+    value.settings.apply(preset: .velvetSerif)
+    state.setCaptions(value, recordUndo: false)
+    XCTAssertTrue(state.captions.settings.resolvedItalic)
+
+    XCTAssertFalse(call(toolbox, "edit_caption", #"{"italic": false}"#).isError)
+    XCTAssertFalse(state.captions.settings.isItalic)
+    XCTAssertFalse(state.captions.settings.resolvedItalic)
+    XCTAssertFalse(state.captions.settings.fontFamily.isIntrinsicItalic)
   }
 
   // MARK: - Opt-In SHA-256 Verified OFL Font Downloads
@@ -386,11 +350,9 @@ final class VideoEditorStudioAgentTests: XCTestCase {
     )
 
     let fontStorageDir = tempDirectory.appendingPathComponent("Fonts", isDirectory: true)
-    let sessionConfig = URLSessionConfiguration.ephemeral
-    sessionConfig.protocolClasses = [MockOFLFontURLProtocol.self]
     let manager = VideoEditorFontManager(
       storageRootURL: fontStorageDir,
-      urlSessionConfiguration: sessionConfig
+      urlSessionConfiguration: MockOFLFontURLProtocol.sessionConfiguration()
     )
     XCTAssertTrue(
       MockOFLFontURLProtocol.recordedURLs.isEmpty,
