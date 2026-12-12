@@ -111,6 +111,28 @@ final class RecordingMetadataStoreTests: XCTestCase {
     )
   }
 
+  func testRecordingMetadataStore_loadsMetadataOfLongRecording() throws {
+    let videoURL = try makeVideoFile(named: "long.mov")
+    // 20 minutes at 120 Hz, the sampling rate of a 60 fps recording.
+    let samples = (0 ..< 144_000).map {
+      RecordedMouseSample(
+        time: Double($0) / 120 + 0.00012345678,
+        normalizedX: abs(sin(Double($0) * 0.013)),
+        normalizedY: abs(cos(Double($0) * 0.017)),
+        isInsideCapture: true
+      )
+    }
+    let metadata = RecordingMetadata(
+      captureSize: CGSize(width: 1920, height: 1080),
+      samplesPerSecond: 120,
+      mouseSamples: samples
+    )
+
+    try RecordingMetadataStore.save(metadata, for: videoURL)
+
+    XCTAssertEqual(RecordingMetadataStore.load(for: videoURL)?.mouseSamples.count, samples.count)
+  }
+
   func testRecordingMetadataStore_saveLoadRoundTripsCurrentMetadata() throws {
     let videoURL = try makeVideoFile(named: "roundtrip.mov")
     let metadata = makeCurrentMetadata()

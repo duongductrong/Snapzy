@@ -31,6 +31,10 @@ final class VideoEditorExportSettingsTests: XCTestCase {
       .quickAccessTemp
     )
     XCTAssertEqual(
+      VideoEditorSaveTarget.resolve(isTempCapture: false, isTemporaryDrop: true),
+      .copyOnly
+    )
+    XCTAssertEqual(
       VideoEditorSaveTarget.resolve(isTempCapture: false),
       .destination
     )
