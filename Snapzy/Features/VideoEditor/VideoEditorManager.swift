@@ -186,7 +186,6 @@ final class VideoEditorManager {
     return controller
   }
 
-  /// Associate an already-open `VideoEditorWindowController` with a newly saved or renamed `.snapzy` package.
   /// Whether `packageURL` is already being edited by a different window (Save As must not
   /// replace a package another window is reading from).
   func isProjectOpenInAnotherWindow(_ packageURL: URL, excluding controller: VideoEditorWindowController) -> Bool {
@@ -195,6 +194,7 @@ final class VideoEditorManager {
     return owner !== controller
   }
 
+  /// Associate an already-open `VideoEditorWindowController` with a newly saved or renamed `.snapzy` package.
   func registerProjectAssociation(
     controller: VideoEditorWindowController,
     packageURL: URL,

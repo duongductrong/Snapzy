@@ -682,9 +682,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       } catch {
         DiagnosticLogger.shared.logError(.editor, error, "Failed to save .snapzy project")
         if case .savedButReloadFailed = error as? SnapzyProjectPackageError {
-          // The package on disk is the new one; keep ⌘S pointed at it.
-          projectPackageURL = destinationURL
-          projectContext.packageURL = destinationURL
+          adoptSavedPackageAfterReloadFailure(destinationURL, previousPackageURL: previousPackageURL)
         }
         showSaveProjectError(error)
         completion?(false)
@@ -705,12 +703,18 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     let previousPackageURL = projectPackageURL
     let preSaveOriginalURL = state.originalURL
     let preSaveSourceURL = sourceURL
-    let loaded = try SnapzyProjectPackage.save(
-      state: state,
-      existingSourceSnapshotURL: sessionData?.sourceSnapshotURL,
-      existingPackageURL: previousPackageURL,
-      to: destinationURL
-    )
+    let loaded: SnapzyProjectPackage.LoadedProject
+    do {
+      loaded = try SnapzyProjectPackage.save(
+        state: state,
+        existingSourceSnapshotURL: sessionData?.sourceSnapshotURL,
+        existingPackageURL: previousPackageURL,
+        to: destinationURL
+      )
+    } catch SnapzyProjectPackageError.savedButReloadFailed(let detail) {
+      adoptSavedPackageAfterReloadFailure(destinationURL, previousPackageURL: previousPackageURL)
+      throw SnapzyProjectPackageError.savedButReloadFailed(detail)
+    }
     applySavedProjectState(
       loaded,
       state: state,
@@ -829,6 +833,20 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       controller: self,
       packageURL: reloaded.packageURL,
       previousPackageURL: oldPackageURL
+    )
+  }
+
+  /// The new package is on disk but could not be reloaded: point ⌘S, the window and the
+  /// open-project registry at it so no other window can open or overwrite it meanwhile.
+  private func adoptSavedPackageAfterReloadFailure(_ packageURL: URL, previousPackageURL: URL?) {
+    projectPackageURL = packageURL
+    projectContext.packageURL = packageURL
+    window?.representedURL = packageURL
+    window?.title = packageURL.lastPathComponent
+    VideoEditorManager.shared.registerProjectAssociation(
+      controller: self,
+      packageURL: packageURL,
+      previousPackageURL: previousPackageURL
     )
   }
 

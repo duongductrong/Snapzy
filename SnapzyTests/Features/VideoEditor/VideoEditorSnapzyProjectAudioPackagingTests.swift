@@ -97,27 +97,30 @@ final class VideoEditorSnapzyProjectAudioPackagingTests: XCTestCase {
     XCTAssertEqual(loaded.sessionData.mutedAudioLanes ?? [], [1])
   }
 
-  func testHostileManifest_rejectsUnmappedTraversalAndRemoteAudio() async throws {
-    let primary = try await Fixtures.makeVideo(in: tempDir, name: "primary.mov", seconds: 2)
-    let music = try Fixtures.makeAudio(in: tempDir, name: "music.caf", seconds: 1)
-    let state = try await makeState(primary)
-    _ = await state.addAudioClip(url: music)
-    let pkg = tempDir.appendingPathComponent("Hostile.snapzy", isDirectory: true)
-    _ = try SnapzyProjectPackage.save(state: state, to: pkg)
+  func testHostileManifest_rejectsUnmappedAndTraversalAudioPaths() async throws {
+    let (pkg, _) = try await makeMusicProject("Hostile")
     let manifestURL = pkg.appendingPathComponent("manifest.json")
     let original = try Data(contentsOf: manifestURL)
 
     try rewriteManifest(manifestURL, from: original) { $0["audioClipRelativePaths"] = [String: String]() }
-    XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkg))
+    XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkg)) { error in
+      guard case .invalidPackageLayout = error as? SnapzyProjectPackageError else {
+        return XCTFail("Unmapped audio must be rejected as invalidPackageLayout, got \(error)")
+      }
+    }
 
     try rewriteManifest(manifestURL, from: original) { json in
       let paths = json["audioClipRelativePaths"] as? [String: String] ?? [:]
       json["audioClipRelativePaths"] = paths.mapValues { _ in "../../outside.caf" }
     }
-    XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkg))
+    XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkg)) { error in
+      guard case .invalidPackageLayout = error as? SnapzyProjectPackageError else {
+        return XCTFail("Traversal must be rejected as invalidPackageLayout, got \(error)")
+      }
+    }
 
+    // A mapped clip never keeps the manifest's own URL (e.g. a remote one): it is remapped.
     try rewriteManifest(manifestURL, from: original) { json in
-      json["audioClipRelativePaths"] = [String: String]()
       var edit = json["editState"] as? [String: Any] ?? [:]
       var clips = edit["audioClips"] as? [[String: Any]] ?? []
       for index in clips.indices {
@@ -126,10 +129,29 @@ final class VideoEditorSnapzyProjectAudioPackagingTests: XCTestCase {
       edit["audioClips"] = clips
       json["editState"] = edit
     }
-    XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkg))
+    let remapped = try SnapzyProjectPackage.load(from: pkg)
+    let urls = (remapped.sessionData.audioClips ?? []).compactMap(\.fileURL)
+    XCTAssertFalse(urls.isEmpty)
+    XCTAssertTrue(urls.allSatisfy { $0.isFileURL && $0.path.hasPrefix(pkg.standardizedFileURL.path) })
+  }
 
-    try original.write(to: manifestURL)
-    XCTAssertNoThrow(try SnapzyProjectPackage.load(from: pkg))
+  func testMissingPackagedAudio_failsLoad_andResaveFallsBackToPreviousPackageCopy() async throws {
+    let (pkg, state) = try await makeMusicProject("Fallback")
+    let packaged = try XCTUnwrap(SnapzyProjectPackage.load(from: pkg).sessionData.audioClips?.compactMap(\.fileURL).first)
+
+    // Original music file is gone, but the previous package still holds a copy: re-save works.
+    try FileManager.default.removeItem(at: tempDir.appendingPathComponent("music.caf"))
+    let pkg2 = tempDir.appendingPathComponent("Fallback2.snapzy", isDirectory: true)
+    let resaved = try SnapzyProjectPackage.save(state: state, existingPackageURL: pkg, to: pkg2)
+    XCTAssertEqual(resaved.manifest.audioClipRelativePaths.count, 1)
+
+    try FileManager.default.removeItem(at: packaged)
+    XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkg)) { error in
+      guard case .audioMediaMissing = error as? SnapzyProjectPackageError else {
+        return XCTFail("Expected audioMediaMissing, got \(error)")
+      }
+    }
+    XCTAssertNoThrow(try SnapzyProjectPackage.load(from: pkg2))
   }
 
   func testMovedPackage_rebindsAudioClipsSourceAndPrimaryAudioURLs() async throws {
@@ -183,6 +205,16 @@ final class VideoEditorSnapzyProjectAudioPackagingTests: XCTestCase {
   }
 
   // MARK: - Helpers
+
+  private func makeMusicProject(_ name: String) async throws -> (URL, VideoEditorState) {
+    let primary = try await Fixtures.makeVideo(in: tempDir, name: "primary.mov", seconds: 2)
+    let music = try Fixtures.makeAudio(in: tempDir, name: "music.caf", seconds: 1)
+    let state = try await makeState(primary)
+    _ = await state.addAudioClip(url: music)
+    let pkg = tempDir.appendingPathComponent("\(name).snapzy", isDirectory: true)
+    _ = try SnapzyProjectPackage.save(state: state, to: pkg)
+    return (pkg, state)
+  }
 
   private func makeDirectory(_ name: String) throws -> URL {
     let url = tempDir.appendingPathComponent(name, isDirectory: true)

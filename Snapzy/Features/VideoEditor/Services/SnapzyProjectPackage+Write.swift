@@ -196,16 +196,18 @@ nonisolated extension SnapzyProjectPackage {
           .appendingPathComponent("CursorImages", isDirectory: true)
         try fm.createDirectory(at: sidecarsDir, withIntermediateDirectories: true)
         let rel = "\(mediaDirectoryName)/Sidecars/CursorImages/\(folderName)"
-        try? fm.copyItem(at: cursorDir, to: stagingDirectory.appendingPathComponent(rel))
-        cursorImagesRelPath = rel
+        if (try? fm.copyItem(at: cursorDir, to: stagingDirectory.appendingPathComponent(rel))) != nil {
+          cursorImagesRelPath = rel
+        }
       } else if let fallbackPkgURL,
                 let prevRel = previousManifest?.cursorImagesRelativePath,
                 let prevURL = try? resolveRelativePath(prevRel, inside: fallbackPkgURL),
                 fm.fileExists(atPath: prevURL.path) {
         let destSidecar = stagingDirectory.appendingPathComponent(prevRel)
         try fm.createDirectory(at: destSidecar.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? fm.copyItem(at: prevURL, to: destSidecar)
-        cursorImagesRelPath = prevRel
+        if (try? fm.copyItem(at: prevURL, to: destSidecar)) != nil {
+          cursorImagesRelPath = prevRel
+        }
       }
     }
 
