@@ -26,7 +26,10 @@ jobs:
       (github.event.pull_request.merged == true &&
       startsWith(github.event.pull_request.head.ref, 'release/v'))
     runs-on: macos-15
-    timeout-minutes: 75
+    # The universal Release archive alone takes ~46-50 min on a healthy runner and
+    # stretched to 73 min under macOS runner capacity pressure (v2.3.0), killing
+    # the job mid-notarization. Leave enough headroom for slow runners.
+    timeout-minutes: 150
     permissions:
       contents: write
     env:
