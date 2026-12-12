@@ -226,7 +226,7 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 ## Captions
 
 - Work for any video with audio (not only Studio recordings); not for GIF. Left rail panel `captions.bubble` (`VideoEditorCaptionsPanel` + `VideoEditorCaptionSegmentList`) and a Captions timeline track (`VideoEditorCaptionTimelineTrack`) that appears once captions exist.
-- Model: `VideoEditorCaptions` = `[CaptionSegment]` in SOURCE time of the primary recording + `VideoEditorCaptionSettings` (show on video, language, text size as a fraction of the video height, bold, text color, background pill opacity — below 20 % the text gets an outline instead —, top/bottom + margin, 42 chars × 2 lines, hide faster than 2×). Cuts, reorder and speed never need a regenerate. Every edit is one undo step (`EditorAction.updateCaptions`; slider drags and timeline drags commit once; Generate/Regenerate is one checkpoint).
+- Model: `VideoEditorCaptions` = `[CaptionSegment]` in SOURCE time of the primary recording + `VideoEditorCaptionSettings` (show on video, language, font (`customFontId`, see [Fonts](#fonts-captions-and-text-overlays)), weight 400–900, bold, italic, text size as a fraction of the video height, text color, background pill opacity — below 20 % the text gets an outline instead —, top/bottom + margin, 42 chars × 2 lines, hide faster than 2×). Cuts, reorder and speed never need a regenerate. Every edit is one undo step (`EditorAction.updateCaptions`; slider drags and timeline drags commit once; Generate/Regenerate is one checkpoint).
 - Generate: `VideoEditorState.generateCaptions()` → `VideoEditorTranscriptService` (SpeechAnalyzer on macOS 26 → chunked SFSpeech on-device; microphone track preferred) → `VideoEditorCaptionSegmenter`. Runs in the progress overlay as `.generateCaptions` / `.downloadSpeechModel` with a Cancel button. Language: panel choice → app language (with the Mac's region when they match) → Mac locale. Errors and "x parts could not be recognized" show in the panel (`captionNotice`). Remote (opt-in) transcription is not offered in the UI yet.
 - Layout: `VideoEditorCaptionLayout` (CoreText, sizes relative to the video rect) + `VideoEditorCaptionRenderer` (bitmap) are shared by preview and export, so line breaks and the box match. `VideoEditorCaptionImageCache` renders each caption once.
 - Preview: `VideoEditorCaptionOverlayView` in the canvas-space host above the camera, playhead → source time via `cursorSourceTime(atSequence:)`, rate via `previewSourceRate`.
@@ -234,6 +234,25 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 - SRT / WebVTT: panel buttons; `VideoEditorCaptionResolver.outputCues` maps source → output time over the playable placements and `TimelineSequenceMap` (cut footage dropped, a caption split by a cut becomes two cues, back-to-back pieces merge, speed shrinks cues), written by `VideoEditorSubtitleWriter`. Independent of "Show on Video".
 - Language picked in the panel is remembered for the next video (`videoEditor.captions.language`, TOML `recording.video_editor_caption_language`; empty = automatic).
 - Saved with the session (see below) and editable by the agent (`generate_captions`, `edit_caption`, `get_captions`, `add_caption`, `remove_captions`, `replace_in_captions`, `translate_captions`).
+
+## Fonts (captions and text overlays)
+
+Captions and Text Studio overlays share one font field, `VideoEditorFontPickerField` (button, library popover, missing-font notice, local import, license sheet, download confirmation). Both store a font id in `VideoEditorCaptionSettings.customFontId`; preview and export resolve it through `VideoEditorFontResolver`.
+
+- **Sources, in library order:** the macOS system font (`system`, default), installed macOS families (`installed:<Family>`), the opt-in OFL catalog (`montserrat`, `inter`, …), and user-imported `.ttf` / `.otf` / `.ttc` files (`custom-<slug>`).
+- **Snapzy bundles no font files.** The catalog (`VideoEditorOFLFontCatalog.swift`) lists 8 SIL Open Font License 1.1 families with a SHA-256 for every file and its `OFL.txt`, all from one pinned `google/fonts` commit. `VideoEditorFontSecurityTests.testAppBundleShipsNoFontFilesAndNoAppFontsPath` fails if a font file or `ATSApplicationFontsPath` ends up in the app.
+- **Download only after the user confirms.** `Download (OFL)` (library row, missing-font notice, or integrity warning) opens a confirmation naming the license, the source and commit, and that the font is stored only on this Mac and not redistributed by Snapzy. Opening the editor, loading a project, or running an AI prompt makes no network request; agent tools resolve fonts locally only (`VideoEditorAgentStudioTools.resolveFontId`) and never download.
+- **Download pipeline** (`VideoEditorOFLFontInstaller`, off the main actor):
+  1. Refuse anything but HTTPS on `raw.githubusercontent.com`, including redirects (`VideoEditorBoundedFontDataDelegate`). Ephemeral session: no cookies, cache, or credential storage.
+  2. Cap each file at 5 MB, on `Content-Length` and mid-stream.
+  3. Match the pinned SHA-256.
+  4. Check the bytes with `VideoEditorFontFileValidator`: TrueType / OpenType / collection magic, extension consistent with it, CoreText dry-run parse with 1–64 faces. `OFL.txt` must be the SIL OFL 1.1.
+  5. Stage, swap into `VideoEditorFonts/<family-id>/` with backup and rollback, then register with CoreText. After a successful download the font is applied only if the caption or overlay still uses the font it had when the user confirmed.
+- **Local import** reads each file once (32 MB cap), runs the same font validation in memory, and writes those exact bytes, so nothing unparsable reaches the storage folder.
+- **Launch:** only fonts Snapzy installed are loaded. `ensureBootstrapped` registers manifest-listed imports (`imported_fonts.json`) and catalog families whose stored files still match their pinned SHA-256 (`registerVerifiedCatalogFonts`). A family that fails is not loaded and its folder is removed, like a package manager discarding a corrupt cache entry; the font library shows "failed an integrity check and was removed" with **Download Again** (through the confirmation) and Dismiss. Any other folder in the storage root is ignored.
+- **Missing font** (a project or session names a font this Mac does not have): the field shows a notice with **Use System Font** and, for catalog fonts, **Download (OFL)**. Projects store only the font id, never font files.
+- **Checking the catalog:** `scripts/verify-ofl-font-catalog.sh` fetches every catalog file from the pinned commit into a temp directory and checks its SHA-256, the 5 MB cap, `METADATA.pb` `license: "OFL"`, and the `OFL.txt` text. Run it after changing the commit or adding a family.
+- **Style sync:** change weight, bold, and italic through `setFontWeight` / `setBold` / `setItalic` (or `setWeightTier` / `toggleBold` / `toggleItalic`). They keep the legacy `fontFamily` enum in step, so turning italic off also clears an intrinsically italic preset family; `resolvedItalic` reads both.
 
 ## Background and Padding
 
@@ -362,6 +381,11 @@ Two layouts, picked in Settings → AI → Video Editor: **Sidebar** (default), 
 | `Snapzy/Features/VideoEditor/Components/VideoEditorLeftSidebar.swift` | Left sidebar panels (background canvas settings, zoom item configuration) |
 | `Snapzy/Features/VideoEditor/Services/VideoEditorClipThumbnailCache.swift` | Frame strips for inserted clips, cached per URL |
 | `Snapzy/Features/VideoEditor/Components/VideoEditorBottomBar.swift` | Cancel / cloud-upload / Convert-Save bar |
+| `Snapzy/Features/VideoEditor/Services/VideoEditorFontManager.swift` | `VideoEditorFontResolver` (CoreText registry, launch registration, face resolution) and `VideoEditorFontManager` (installed / downloaded / imported fonts, download and import entry points, integrity warnings) |
+| `Snapzy/Features/VideoEditor/Services/VideoEditorOFLFontCatalog.swift` | Pinned `google/fonts` commit, host, 5 MB cap, curated OFL families with SHA-256 per file |
+| `Snapzy/Features/VideoEditor/Services/VideoEditorOFLFontInstaller.swift`, `VideoEditorBoundedFontDataDelegate.swift` | Catalog download, verification, staging, launch re-verification; bounded fetch with redirect refusal |
+| `Snapzy/Features/VideoEditor/Services/VideoEditorFontFileValidator.swift` | Font magic / extension / CoreText parse checks and SIL OFL 1.1 license check |
+| `Snapzy/Features/VideoEditor/Components/VideoEditorFontPickerField.swift`, `VideoEditorFontLibraryPopover.swift`, `VideoEditorFontLibraryRows.swift`, `VideoEditorFontLicenseSheet.swift` | Shared font field used by Captions and Text Studio |
 | `Snapzy/Features/VideoEditor/Agent/` | AI prompt: toolbox, tool catalog, controller, analyzer, vision/OCR, transcriber, Apple Intelligence tools (see [AI.md](AI.md#source-map)) |
 | `Snapzy/Features/VideoEditor/Components/VideoEditorAIPanelView.swift` | AI assistant right sidebar: transcript, edit steps, quick actions, composer |
 | `Snapzy/Features/VideoEditor/Components/VideoEditorAIDockView.swift` | AI floating dock layout: orb, prompt row, quick-action chips, result pill |
