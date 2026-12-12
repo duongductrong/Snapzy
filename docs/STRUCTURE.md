@@ -317,6 +317,10 @@ SnapzyUITests/
       cutout.png                 # optional
       assets/
         <uuid>.bin               # optional embedded image assets
+  VideoEditorFonts/
+    imported_fonts.json        # manifest of user-imported fonts
+    custom-<slug>/             # user-imported .ttf/.otf/.ttc (validated before write)
+    <catalog-id>/              # opt-in OFL download: font files + OFL.txt, SHA-256 re-checked at launch
   CLI/
     <bundleID>.sock            # snapzy CLI socket (dir 0700, socket 0600)
     Captures/                  # headless CLI captures, 24 h retention (outside the temp-capture sweep)
@@ -336,6 +340,7 @@ SnapzyUITests/
 | `Keychain` | Cloud access key, secret key, optional cloud protection password, custom OCR endpoint API keys |
 | `Application Support/Snapzy/Captures/` | Temp captures, per-session recording processing files, and recording metadata sidecars |
 | `Application Support/Snapzy/AnnotationSessions/` | Sidecar packages for committed editable screenshot annotation sessions |
+| `Application Support/Snapzy/VideoEditorFonts/` | Video Editor fonts the user imported or chose to download (OFL catalog); nothing is bundled with the app. Only manifest imports and hash-verified catalog folders are loaded |
 | `Application Support/Snapzy/snapzy.db` | Capture history and cloud upload history via GRDB |
 | `~/.config/snapzy/config.toml` | User-managed TOML preferences file, created from the onboarding config access step or Settings -> Advanced after user-confirmed folder access, replaced by explicit Import/Restore defaults actions, auto-applied on launch when changed, and synced from current settings before Open config.toml when safe |
 

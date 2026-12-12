@@ -273,22 +273,36 @@ nonisolated struct VideoEditorCaptionSettings: Codable, Hashable, Sendable {
     syncLegacyFontFamilyEnum()
   }
 
-  mutating func toggleBold() {
-    isBold.toggle()
-    if isBold, fontWeight < 700 {
+  /// Sets an explicit weight (clamped to `400 ... 900`) and keeps `isBold` / `fontFamily` in step.
+  mutating func setFontWeight(_ weight: Int) {
+    fontWeight = min(max(weight, 400), 900)
+    isBold = fontWeight >= 700
+    syncLegacyFontFamilyEnum()
+  }
+
+  mutating func setBold(_ on: Bool) {
+    isBold = on
+    if on, fontWeight < 700 {
       fontWeight = 700
-    } else if !isBold, fontWeight >= 700 {
+    } else if !on, fontWeight >= 700 {
       fontWeight = 500
     }
     syncLegacyFontFamilyEnum()
   }
 
-  mutating func toggleItalic() {
-    isItalic.toggle()
-    if !isItalic, fontFamily.isIntrinsicItalic {
-      fontFamily = isBold ? .bold : .medium
-    }
+  /// Sets italic and re-syncs the legacy `fontFamily`, so an intrinsically italic family
+  /// (e.g. `.boldItalic` from a preset) cannot keep `resolvedItalic` on after italic is turned off.
+  mutating func setItalic(_ on: Bool) {
+    isItalic = on
     syncLegacyFontFamilyEnum()
+  }
+
+  mutating func toggleBold() {
+    setBold(!isBold)
+  }
+
+  mutating func toggleItalic() {
+    setItalic(!isItalic)
   }
 
   mutating func syncLegacyFontFamilyEnum() {

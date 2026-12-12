@@ -252,6 +252,8 @@ struct VideoEditorCaptionsPanel: View {
       .accessibilityIdentifier("video-editor.captions-enabled-toggle")
 
     Group {
+      fontPickerSection
+
       VStack(alignment: .leading, spacing: Spacing.xs) {
         label(L10n.VideoEditor.captionsPosition)
         Picker("", selection: binding(\.position)) {
@@ -279,11 +281,29 @@ struct VideoEditorCaptionsPanel: View {
       slider(L10n.VideoEditor.captionsTextSize, \.fontSize, range: VideoEditorCaptionSettings.fontSizeRange)
       slider(L10n.VideoEditor.captionsBackground, \.backgroundOpacity, range: 0 ... 1)
       toggle(L10n.VideoEditor.captionsBold, \.isBold)
+      toggle(L10n.VideoEditor.captionsItalic, \.isItalic)
       ColorPicker(L10n.VideoEditor.captionsTextColor, selection: colorBinding, supportsOpacity: false)
         .font(Typography.labelSmall)
       toggle(L10n.VideoEditor.captionsHideFastSpeed, \.hideDuringFastSpeed)
     }
     .disabled(!state.captions.settings.isEnabled)
+  }
+
+  private var fontPickerSection: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      label(L10n.VideoEditor.fontLibraryButton)
+      VideoEditorFontPickerField(
+        fontId: state.captions.settings.customFontId,
+        currentFontId: { state.captions.settings.customFontId },
+        onSelect: applyFont
+      )
+    }
+  }
+
+  private func applyFont(_ familyId: String) {
+    var settings = state.captions.settings
+    settings.customFontId = familyId
+    state.setCaptionSettings(settings)
   }
 
   private var exportSection: some View {
@@ -367,14 +387,12 @@ struct VideoEditorCaptionsPanel: View {
       get: { state.captions.settings[keyPath: keyPath] },
       set: { newValue in
         var settings = state.captions.settings
-        settings[keyPath: keyPath] = newValue
-        if keyPath == \VideoEditorCaptionSettings.isBold {
-          if settings.isBold, settings.fontWeight < 700 {
-            settings.fontWeight = 700
-          } else if !settings.isBold, settings.fontWeight >= 700 {
-            settings.fontWeight = 500
-          }
-          settings.syncLegacyFontFamilyEnum()
+        if keyPath == \VideoEditorCaptionSettings.isBold, let on = newValue as? Bool {
+          settings.setBold(on)
+        } else if keyPath == \VideoEditorCaptionSettings.isItalic, let on = newValue as? Bool {
+          settings.setItalic(on)
+        } else {
+          settings[keyPath: keyPath] = newValue
         }
         state.setCaptionSettings(settings, recordUndo: dragStart == nil)
       }
