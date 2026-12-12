@@ -476,6 +476,222 @@ final class CaptureHistoryStore: ObservableObject {
     }
   }
 
+  // MARK: - Linked .snapzy Project References
+
+  /// Fetch the newest history record matching `filePath` (exact or symlink-normalized path).
+  func record(forFilePath filePath: String) -> CaptureHistoryRecord? {
+    guard let dbPool = requireDatabase(for: "fetch capture history record by file path") else { return nil }
+
+    let targetCanonical = Self.canonicalPath(forPath: filePath)
+    do {
+      return try dbPool.read { db in
+        if let exact = try CaptureHistoryRecord
+          .filter(Column("filePath") == filePath)
+          .order(Column("capturedAt").desc)
+          .fetchOne(db) {
+          return exact
+        }
+        let candidates = try CaptureHistoryRecord
+          .order(Column("capturedAt").desc)
+          .fetchAll(db)
+        return candidates.first { Self.canonicalPath(forPath: $0.filePath) == targetCanonical }
+      }
+    } catch {
+      logger.error("Failed to fetch record by file path: \(error.localizedDescription)")
+      DiagnosticLogger.shared.logError(
+        .history,
+        error,
+        "Capture history fetch by file path failed",
+        context: ["fileName": (filePath as NSString).lastPathComponent]
+      )
+      return nil
+    }
+  }
+
+  /// Soft-link all video history records matching `filePath` to the saved `.snapzy` package.
+  @discardableResult
+  func updateProjectLink(forFilePath filePath: String, projectURL: URL) -> Int {
+    guard let dbPool = requireDatabase(for: "update capture history project link by file path") else { return 0 }
+
+    let normalizedProjectURL = SnapzyProjectPackage.normalizedPackageURL(projectURL)
+    let bookmarkData = CaptureHistoryRecord.makeProjectBookmarkData(for: normalizedProjectURL)
+    let targetCanonical = Self.canonicalPath(forPath: filePath)
+
+    do {
+      var updatedCount = 0
+      try dbPool.write { db in
+        var matchingRecords = try CaptureHistoryRecord
+          .filter(Column("filePath") == filePath)
+          .filter(Column("captureType") == CaptureHistoryType.video.rawValue)
+          .fetchAll(db)
+
+        if matchingRecords.isEmpty {
+          matchingRecords = try CaptureHistoryRecord
+            .filter(Column("captureType") == CaptureHistoryType.video.rawValue)
+            .fetchAll(db)
+            .filter { Self.canonicalPath(forPath: $0.filePath) == targetCanonical }
+        }
+
+        for var record in matchingRecords {
+          record.projectPath = normalizedProjectURL.path
+          record.projectBookmarkData = bookmarkData
+          try record.update(db)
+          updatedCount += 1
+        }
+      }
+
+      if updatedCount > 0 {
+        logger.info("Linked \(updatedCount) history record(s) to project: \(normalizedProjectURL.lastPathComponent)")
+        DiagnosticLogger.shared.log(
+          .info,
+          .history,
+          "Capture history record linked to .snapzy project",
+          context: [
+            "recordCount": "\(updatedCount)",
+            "project": normalizedProjectURL.lastPathComponent,
+          ]
+        )
+      }
+      return updatedCount
+    } catch {
+      logger.error("Failed to link history record to project: \(error.localizedDescription)")
+      DiagnosticLogger.shared.logError(
+        .history,
+        error,
+        "Capture history project link update failed",
+        context: ["project": normalizedProjectURL.lastPathComponent]
+      )
+      return 0
+    }
+  }
+
+  /// Set or clear (`nil`) the soft-linked `.snapzy` project for a specific record ID.
+  @discardableResult
+  func updateProjectLink(id: UUID, projectURL: URL?, bookmarkData: Data? = nil) -> Bool {
+    guard let dbPool = requireDatabase(for: "update capture history project link by id") else { return false }
+
+    let normalizedProjectURL = projectURL.map { SnapzyProjectPackage.normalizedPackageURL($0) }
+    let resolvedBookmark = normalizedProjectURL.flatMap {
+      bookmarkData ?? CaptureHistoryRecord.makeProjectBookmarkData(for: $0)
+    }
+
+    do {
+      var didUpdate = false
+      try dbPool.write { db in
+        if var record = try CaptureHistoryRecord.fetchOne(db, id: id) {
+          record.projectPath = normalizedProjectURL?.path
+          record.projectBookmarkData = resolvedBookmark
+          try record.update(db)
+          didUpdate = true
+        }
+      }
+      if didUpdate {
+        DiagnosticLogger.shared.log(
+          .info,
+          .history,
+          normalizedProjectURL != nil
+            ? "Capture history project link updated"
+            : "Capture history project link cleared",
+          context: [
+            "recordId": id.uuidString,
+            "project": normalizedProjectURL?.lastPathComponent ?? "none",
+          ]
+        )
+      }
+      return didUpdate
+    } catch {
+      logger.error("Failed to update history project link: \(error.localizedDescription)")
+      DiagnosticLogger.shared.logError(
+        .history,
+        error,
+        "Capture history project link update by id failed",
+        context: ["recordId": id.uuidString]
+      )
+      return false
+    }
+  }
+
+  /// Re-point any history record linked to `oldProjectURL` after a project rename or Save Project As.
+  @discardableResult
+  func updateProjectLink(from oldProjectURL: URL, to newProjectURL: URL) -> Int {
+    guard let dbPool = requireDatabase(for: "update capture history project link after move") else { return 0 }
+
+    let oldNormalized = SnapzyProjectPackage.normalizedPackageURL(oldProjectURL)
+    let oldCanonical = Self.canonicalPath(forPath: oldNormalized.path)
+    let newNormalized = SnapzyProjectPackage.normalizedPackageURL(newProjectURL)
+    let newBookmarkData = CaptureHistoryRecord.makeProjectBookmarkData(for: newNormalized)
+
+    do {
+      var updatedCount = 0
+      try dbPool.write { db in
+        let linkedRecords = try CaptureHistoryRecord
+          .filter(Column("projectPath") != nil || Column("projectBookmarkData") != nil)
+          .fetchAll(db)
+
+        for var record in linkedRecords {
+          let matchesPath: Bool = if let storedPath = record.projectPath {
+            storedPath == oldNormalized.path
+              || Self.canonicalPath(forPath: storedPath) == oldCanonical
+          } else {
+            false
+          }
+          guard matchesPath else { continue }
+          record.projectPath = newNormalized.path
+          record.projectBookmarkData = newBookmarkData
+          try record.update(db)
+          updatedCount += 1
+        }
+      }
+
+      if updatedCount > 0 {
+        logger.info("Updated \(updatedCount) history project link(s) to \(newNormalized.lastPathComponent)")
+        DiagnosticLogger.shared.log(
+          .info,
+          .history,
+          "Capture history project links updated after project rename or Save As",
+          context: [
+            "recordCount": "\(updatedCount)",
+            "project": newNormalized.lastPathComponent,
+          ]
+        )
+      }
+      return updatedCount
+    } catch {
+      logger.error("Failed to move history project links: \(error.localizedDescription)")
+      DiagnosticLogger.shared.logError(
+        .history,
+        error,
+        "Capture history project link move failed",
+        context: ["project": newNormalized.lastPathComponent]
+      )
+      return 0
+    }
+  }
+
+  /// Resolve a record's linked `.snapzy` package and self-heal stored path/bookmark if Finder moved it.
+  func resolveAndHealProjectURL(for record: CaptureHistoryRecord) -> URL? {
+    guard let resolved = record.resolveLinkedProject() else { return nil }
+    if resolved.didRelocate {
+      updateProjectLink(
+        id: record.id,
+        projectURL: resolved.url,
+        bookmarkData: resolved.refreshedBookmarkData
+      )
+    }
+    return resolved.url
+  }
+
+  /// Resolve the linked `.snapzy` project for a capture path if a video history record points to one.
+  func linkedProjectURL(forFilePath filePath: String) -> URL? {
+    guard let record = record(forFilePath: filePath),
+          record.captureType == .video,
+          record.hasLinkedProject
+    else {
+      return nil
+    }
+    return resolveAndHealProjectURL(for: record)
+  }
+
   /// Remove records older than the given number of days.
   /// Pass 0 to skip age-based cleanup.
   func removeOlderThan(days: Int) {
@@ -669,6 +885,10 @@ final class CaptureHistoryStore: ObservableObject {
       }
       return nil
     }
+  }
+
+  private static func canonicalPath(forPath path: String) -> String {
+    URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath().path
   }
 
   private func requireDatabase(for operation: String) -> DatabasePool? {

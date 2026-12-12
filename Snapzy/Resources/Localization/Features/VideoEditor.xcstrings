@@ -1705,6 +1705,78 @@
         }
       }
     },
+    "video-editor.ai-step-closed-gaps": {
+      "comment": "AI transcript step row when empty timeline gaps were closed",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeline-Lücken geschlossen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed timeline gaps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huecos de la línea de tiempo cerrados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écarts de la timeline fermés"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נסגרו מרווחים בציר הזמן"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイムラインの空白を詰めた"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타임라인 빈 구간 닫음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Промежутки на таймлайне закрыты"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã đóng khoảng trống timeline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已闭合时间线空隙"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已閉合時間軸空隙"
+          }
+        }
+      }
+    },
     "video-editor.ai.added-click-zooms": {
       "comment": "Result of the Zoom on clicks quick action. %lld = number of zooms added",
       "extractionState": "manual",
@@ -21502,6 +21574,77 @@
         }
       }
     },
+    "video-editor.export-ellipsis": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportieren…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出す…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보내기…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出…"
+          }
+        }
+      }
+    },
     "video-editor.export-failed-title": {
       "extractionState": "stale",
       "localizations": {
@@ -22851,6 +22994,78 @@
         }
       }
     },
+    "video-editor.font-download-ofl-button": {
+      "comment": "Button label to explicitly download a curated SIL Open Font License 1.1 font family",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden (OFL)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download (OFL)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar (OFL)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger (OFL)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הורד (OFL)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロード (OFL)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드 (OFL)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать (OFL)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải về (OFL)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载 (OFL)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載 (OFL)"
+          }
+        }
+      }
+    },
     "video-editor.font-import-local-file": {
       "comment": "Button in Font Library popover for importing custom font files from disk",
       "extractionState": "manual",
@@ -22995,6 +23210,78 @@
         }
       }
     },
+    "video-editor.font-license-button": {
+      "comment": "Button and sheet title for viewing the downloaded SIL Open Font License 1.1 text",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OFL-Lizenz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OFL License"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencia OFL"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence OFL"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רישיון OFL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OFL ライセンス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OFL 라이선스"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лицензия OFL"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giấy phép OFL"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OFL 许可证"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OFL 授權條款"
+          }
+        }
+      }
+    },
     "video-editor.font-missing-notice": {
       "extractionState": "manual",
       "localizations": {
@@ -23133,6 +23420,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜尋已安裝字體…"
+          }
+        }
+      }
+    },
+    "video-editor.font-source-attribution": {
+      "comment": "Attribution subtitle disclosing the pinned Google Fonts commit and SHA-256 verification for opt-in OFL font downloads",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelle: github.com/google/fonts @ 50268007 (SHA-256 geprüft)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source: github.com/google/fonts @ 50268007 (SHA-256 verified)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuente: github.com/google/fonts @ 50268007 (SHA-256 verificado)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source : github.com/google/fonts @ 50268007 (SHA-256 vérifié)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקור: github.com/google/fonts @ 50268007 (מאומת SHA-256)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得元: github.com/google/fonts @ 50268007 (SHA-256 検証済み)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출처: github.com/google/fonts @ 50268007 (SHA-256 검증됨)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник: github.com/google/fonts @ 50268007 (проверено SHA-256)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nguồn: github.com/google/fonts @ 50268007 (đã xác thực SHA-256)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源：github.com/google/fonts @ 50268007（SHA-256 已校验）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源：github.com/google/fonts @ 50268007（SHA-256 已驗證）"
           }
         }
       }
@@ -26340,6 +26699,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "無"
+          }
+        }
+      }
+    },
+    "video-editor.ofl-fonts-section": {
+      "comment": "Section header in the Video Editor font picker for opt-in downloadable SIL Open Font License 1.1 fonts",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herunterladbare Open-Fonts (SIL OFL 1.1)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloadable Open Fonts (SIL OFL 1.1)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuentes abiertas descargables (SIL OFL 1.1)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polices libres téléchargeables (SIL OFL 1.1)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גופנים פתוחים להורדה (SIL OFL 1.1)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロード可能なオープンフォント (SIL OFL 1.1)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드 가능한 오픈 폰트 (SIL OFL 1.1)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаемые открытые шрифты (SIL OFL 1.1)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font mở tải về tùy chọn (SIL OFL 1.1)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可下载开源字体 (SIL OFL 1.1)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可下載開源字體 (SIL OFL 1.1)"
           }
         }
       }
@@ -35887,1010 +36318,1919 @@
         }
       }
     },
-    "video-editor.font-library-button": {
-      "comment": "Button label opening the Video Editor font library popover",
+    "video-editor.project-menu-open-or-video": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schriften"
+            "value": "Projekt oder Video öffnen…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fonts"
+            "value": "Open Project or Video…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuentes"
+            "value": "Abrir proyecto o vídeo…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Polices"
+            "value": "Ouvrir un projet ou une vidéo…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גופנים"
+            "value": "פתח פרויקט או וידאו…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "フォント"
+            "value": "プロジェクトまたはビデオを開く…"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "글꼴"
+            "value": "프로젝트 또는 비디오 열기…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Шрифты"
+            "value": "Открыть проект или видео…"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Font chữ"
+            "value": "Mở dự án hoặc Video…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "字体"
+            "value": "打开项目或视频…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "字體"
+            "value": "打開專案或影片…"
           }
         }
       }
     },
-    "video-editor.font-import-local-file": {
-      "comment": "Button in Font Library popover for importing custom font files from disk",
+    "video-editor.project-menu-save": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": ".TTF / .OTF importieren…"
+            "value": "Projekt speichern (.snapzy)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import .TTF / .OTF…"
+            "value": "Save Project (.snapzy)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importar .TTF / .OTF…"
+            "value": "Guardar proyecto (.snapzy)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importer .TTF / .OTF…"
+            "value": "Enregistrer le projet (.snapzy)"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ייבוא .TTF / .OTF…"
+            "value": "שמור פרויקט (‎.snapzy)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": ".TTF / .OTF を読み込む…"
+            "value": "プロジェクトを保存 (.snapzy)"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": ".TTF / .OTF 가져오기…"
+            "value": "프로젝트 저장 (.snapzy)"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Импорт .TTF / .OTF…"
+            "value": "Сохранить проект (.snapzy)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhập .TTF / .OTF…"
+            "value": "Lưu dự án (.snapzy)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导入 .TTF / .OTF…"
+            "value": "保存项目 (.snapzy)"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "匯入 .TTF / .OTF…"
+            "value": "儲存專案 (.snapzy)"
           }
         }
       }
     },
-    "video-editor.system-font-display-name": {
-      "comment": "Display name for the default macOS system font in the Video Editor font picker",
+    "video-editor.project-menu-save-as": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "System (SF Pro)"
+            "value": "Projekt sichern unter (.snapzy)…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "System (SF Pro)"
+            "value": "Save Project As (.snapzy)…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sistema (SF Pro)"
+            "value": "Guardar proyecto como (.snapzy)…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Système (SF Pro)"
+            "value": "Enregistrer le projet sous (.snapzy)…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מערכת (SF Pro)"
+            "value": "שמור פרויקט בשם (‎.snapzy)…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "システム (SF Pro)"
+            "value": "別名でプロジェクトを保存 (.snapzy)…"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시스템 (SF Pro)"
+            "value": "다른 이름으로 프로젝트 저장 (.snapzy)…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Системный (SF Pro)"
+            "value": "Сохранить проект как (.snapzy)…"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hệ thống (SF Pro)"
+            "value": "Lưu dự án thành (.snapzy)…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "系统 (SF Pro)"
+            "value": "项目另存为 (.snapzy)…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "系統 (SF Pro)"
+            "value": "專案另存新檔 (.snapzy)…"
           }
         }
       }
     },
-    "video-editor.installed-fonts-section": {
-      "comment": "Section header for fonts already installed on the Mac",
+    "video-editor.project-menu-save-ellipsis": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installierte Schriften"
+            "value": "Projekt speichern (.snapzy)…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed Fonts"
+            "value": "Save Project (.snapzy)…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuentes instaladas"
+            "value": "Guardar proyecto (.snapzy)…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Polices installées"
+            "value": "Enregistrer le projet (.snapzy)…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גופנים מותקנים"
+            "value": "שמור פרויקט (‎.snapzy)…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "インストール済みフォント"
+            "value": "プロジェクトを保存 (.snapzy)…"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설치된 글꼴"
+            "value": "프로젝트 저장 (.snapzy)…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Установленные шрифты"
+            "value": "Сохранить проект (.snapzy)…"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Font đã cài trên máy"
+            "value": "Lưu dự án (.snapzy)…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已安装字体"
+            "value": "保存项目 (.snapzy)…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已安裝字體"
+            "value": "儲存專案 (.snapzy)…"
           }
         }
       }
     },
-    "video-editor.ofl-fonts-section": {
-      "comment": "Section header in the Video Editor font picker for opt-in downloadable SIL Open Font License 1.1 fonts",
+    "video-editor.project-open-failed-title": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herunterladbare Open-Fonts (SIL OFL 1.1)"
+            "value": ".snapzy-Projekt konnte nicht geöffnet werden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloadable Open Fonts (SIL OFL 1.1)"
+            "value": "Could Not Open .snapzy Project"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuentes abiertas descargables (SIL OFL 1.1)"
+            "value": "No se pudo abrir el proyecto .snapzy"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Polices libres téléchargeables (SIL OFL 1.1)"
+            "value": "Impossible d’ouvrir le projet .snapzy"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גופנים פתוחים להורדה (SIL OFL 1.1)"
+            "value": "לא ניתן לפתוח את פרויקט ‎.snapzy"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ダウンロード可能なオープンフォント (SIL OFL 1.1)"
+            "value": ".snapzy プロジェクトを開けませんでした"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다운로드 가능한 오픈 폰트 (SIL OFL 1.1)"
+            "value": ".snapzy 프로젝트를 열 수 없음"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загружаемые открытые шрифты (SIL OFL 1.1)"
+            "value": "Не удалось открыть проект .snapzy"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Font mở tải về tùy chọn (SIL OFL 1.1)"
+            "value": "Không thể mở dự án .snapzy"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可下载开源字体 (SIL OFL 1.1)"
+            "value": "无法打开 .snapzy 项目"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "可下載開源字體 (SIL OFL 1.1)"
+            "value": "無法打開 .snapzy 專案"
           }
         }
       }
     },
-    "video-editor.imported-fonts-section": {
-      "comment": "Section header for user-imported local font files",
+    "video-editor.project-open-panel-title": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importierte Schriften"
+            "value": "Projekt (.snapzy) oder Video öffnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Imported Fonts"
+            "value": "Open Project (.snapzy) or Video"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuentes importadas"
+            "value": "Abrir proyecto (.snapzy) o vídeo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Polices importées"
+            "value": "Ouvrir un projet (.snapzy) ou une vidéo"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גופנים מיובאים"
+            "value": "פתח פרויקט (‎.snapzy) או וידאו"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "インポート済みフォント"
+            "value": "プロジェクト (.snapzy) またはビデオを開く"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "가져온 글꼴"
+            "value": "프로젝트 (.snapzy) 또는 비디오 열기"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Импортированные шрифты"
+            "value": "Открыть проект (.snapzy) или видео"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Font đã nhập"
+            "value": "Mở dự án (.snapzy) hoặc Video"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已导入字体"
+            "value": "打开项目 (.snapzy) 或视频"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已匯入字體"
+            "value": "打開專案 (.snapzy) 或影片"
           }
         }
       }
     },
-    "video-editor.font-search-placeholder": {
-      "comment": "Search field placeholder inside the Video Editor font picker",
+    "video-editor.project-restore-failed-message": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schriften durchsuchen…"
+            "value": "Gespeicherte Clips stimmen nicht mit den Medien im .snapzy-Paket überein. Direktes Überschreiben ist gesperrt — nutzen Sie „Projekt sichern unter“."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search installed fonts…"
+            "value": "Saved timeline clips did not match the media inside this .snapzy package. In-place Save is locked so the original project file is not overwritten — use Save Project As to save a new copy."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar fuentes…"
+            "value": "Los clips guardados no coinciden con los medios del paquete .snapzy. El guardado directo está bloqueado para proteger el archivo original; usa Guardar proyecto como."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher une police…"
+            "value": "Les clips enregistrés ne correspondent pas aux médias du paquet .snapzy. L’enregistrement direct est verrouillé pour protéger le fichier d’origine — utilisez Enregistrer sous."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חיפוש גופנים…"
+            "value": "הקליפים השמורים אינם תואמים למדיה שבחבילת ‎.snapzy. שמירה במקום נעולה כדי לא לדרוס את הקובץ המקורי — השתמש בשמירה בשם."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "フォントを検索…"
+            "value": "保存されたクリップがこの .snapzy パッケージ内のメディアと一致しません。元のファイルを上書きしないよう上書き保存はロックされています。「別名で保存」を使用してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "글꼴 검색…"
+            "value": "저장된 타임라인 클립이 이 .snapzy 패키지의 미디어와 일치하지 않습니다. 원본 파일 보호를 위해 덮어쓰기가 잠겼으므로 다른 이름으로 저장을 사용하세요."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поиск шрифтов…"
+            "value": "Сохраненные клипы не совпадают с медиафайлами внутри пакета .snapzy. Перезапись заблокирована для защиты исходного файла — используйте «Сохранить проект как»."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm font…"
+            "value": "Các clip đã lưu không khớp với tệp media trong gói .snapzy này. Lưu đè tại chỗ đã bị khóa để bảo vệ tệp gốc — vui lòng dùng Lưu dự án thành bản sao mới."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜索字体…"
+            "value": "保存的时间线片段与此 .snapzy 包内的媒体不匹配。原地保存已锁定以防覆盖原文件，请使用“项目另存为”。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜尋字體…"
+            "value": "儲存的時間軸片段與此 .snapzy 包內的媒體不符。原地儲存已鎖定以防覆寫原檔案，請使用「專案另存新檔」。"
           }
         }
       }
     },
-    "video-editor.font-missing-notice": {
-      "comment": "Notice shown when captions reference a font family that is not installed on this Mac",
+    "video-editor.project-restore-failed-title": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrift nicht installiert — Systemschrift aktiv"
+            "value": "Projekt-Timeline konnte nicht wiederhergestellt werden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Font not installed — showing System Font"
+            "value": "Project Timeline Could Not Be Restored"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuente no instalada — usando fuente del sistema"
+            "value": "No se pudo restaurar la línea de tiempo del proyecto"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Police non installée — police système affichée"
+            "value": "Impossible de restaurer la timeline du projet"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הגופן אינו מותקן — מוצג גופן מערכת"
+            "value": "לא ניתן לשחזר את ציר הזמן של הפרויקט"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "フォント未インストール — システムフォントを表示中"
+            "value": "プロジェクトのタイムラインを復元できませんでした"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "글꼴 미설치 — 시스템 글꼴 표시 중"
+            "value": "프로젝트 타임라인을 복원할 수 없음"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Шрифт не установлен — показан системный"
+            "value": "Не удалось восстановить таймлайн проекта"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa cài font này — đang hiển thị Font hệ thống"
+            "value": "Không thể khôi phục timeline dự án"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "字体未安装 — 当前显示系统字体"
+            "value": "无法恢复项目时间线"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "字體未安裝 — 目前顯示系統字體"
+            "value": "無法還原專案時間軸"
           }
         }
       }
     },
-    "video-editor.font-use-system-substitute": {
-      "comment": "Button switching a missing font reference to the macOS system font",
+    "video-editor.project-save-failed-title": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Systemschrift nutzen"
+            "value": ".snapzy-Projekt konnte nicht gespeichert werden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use System Font"
+            "value": "Could Not Save .snapzy Project"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar fuente del sistema"
+            "value": "No se pudo guardar el proyecto .snapzy"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utiliser la police système"
+            "value": "Impossible d’enregistrer le projet .snapzy"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השתמש בגופן מערכת"
+            "value": "לא ניתן לשמור את פרויקט ‎.snapzy"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "システムフォントを使用"
+            "value": ".snapzy プロジェクトを保存できませんでした"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시스템 글꼴 사용"
+            "value": ".snapzy 프로젝트를 저장할 수 없음"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Системный шрифт"
+            "value": "Не удалось сохранить проект .snapzy"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dùng Font hệ thống"
+            "value": "Không thể lưu dự án .snapzy"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用系统字体"
+            "value": "无法保存 .snapzy 项目"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用系統字體"
+            "value": "無法儲存 .snapzy 專案"
           }
         }
       }
     },
-    "video-editor.font-download-ofl-button": {
-      "comment": "Button label to explicitly download a curated SIL Open Font License 1.1 font family",
+    "video-editor.project-save-panel-message": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden (OFL)"
+            "value": "Bündelt Quellmedien, eingefügte Clips, Audiospuren und Timeline-Ebenen in einer portablen .snapzy-Datei."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download (OFL)"
+            "value": "Bundles source media, inserted clips, audio tracks, and timeline layers into a single portable .snapzy file."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descargar (OFL)"
+            "value": "Empaqueta medios originales, clips insertados, pistas de audio y capas de línea de tiempo en un único archivo .snapzy."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger (OFL)"
+            "value": "Regroupe les médias sources, clips insérés, pistes audio et calques dans un seul fichier portable .snapzy."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הורד (OFL)"
+            "value": "אורז מדיית מקור, קליפים משולבים, ערוצי שמע ושכבות ציר זמן לקובץ ‎.snapzy נייד אחד."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ダウンロード (OFL)"
+            "value": "元メディア、挿入クリップ、オーディオトラック、タイムラインレイヤーを 1 つの .snapzy ファイルにまとめます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다운로드 (OFL)"
+            "value": "원본 미디어, 삽입된 클립, 오디오 트랙 및 타임라인 레이어를 하나의 휴대용 .snapzy 파일로 묶습니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скачать (OFL)"
+            "value": "Упаковывает исходные видео, вставленные клипы, аудиодорожки и слои таймлайна в единый переносимый файл .snapzy."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tải về (OFL)"
+            "value": "Đóng gói video gốc, clip chèn thêm, kênh âm thanh và các lớp timeline vào một tệp .snapzy di động duy nhất."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载 (OFL)"
+            "value": "将源媒体、插入片段、音频轨道与时间线图层打包为单个可移植的 .snapzy 文件。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載 (OFL)"
+            "value": "將原始媒體、插入片段、音訊軌道與時間軸圖層打包為單一可攜式 .snapzy 檔案。"
           }
         }
       }
     },
-    "video-editor.font-license-button": {
-      "comment": "Button and sheet title for viewing the downloaded SIL Open Font License 1.1 text",
+    "video-editor.project-save-panel-title": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OFL-Lizenz"
+            "value": "Snapzy-Projekt speichern (.snapzy)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "OFL License"
+            "value": "Save Snapzy Project (.snapzy)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Licencia OFL"
+            "value": "Guardar proyecto Snapzy (.snapzy)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Licence OFL"
+            "value": "Enregistrer le projet Snapzy (.snapzy)"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רישיון OFL"
+            "value": "שמור פרויקט Snapzy (‎.snapzy)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "OFL ライセンス"
+            "value": "Snapzy プロジェクトを保存 (.snapzy)"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "OFL 라이선스"
+            "value": "Snapzy 프로젝트 저장 (.snapzy)"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Лицензия OFL"
+            "value": "Сохранить проект Snapzy (.snapzy)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giấy phép OFL"
+            "value": "Lưu dự án Snapzy (.snapzy)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "OFL 许可证"
+            "value": "保存 Snapzy 项目 (.snapzy)"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "OFL 授權條款"
+            "value": "儲存 Snapzy 專案 (.snapzy)"
           }
         }
       }
     },
-    "video-editor.font-source-attribution": {
-      "comment": "Attribution subtitle disclosing the pinned Google Fonts commit and SHA-256 verification for opt-in OFL font downloads",
+    "video-editor.project-toolbar-open": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelle: github.com/google/fonts @ 50268007 (SHA-256 geprüft)"
+            "value": ".snapzy öffnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: github.com/google/fonts @ 50268007 (SHA-256 verified)"
+            "value": "Open .snapzy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuente: github.com/google/fonts @ 50268007 (SHA-256 verificado)"
+            "value": "Abrir .snapzy"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source : github.com/google/fonts @ 50268007 (SHA-256 vérifié)"
+            "value": "Ouvrir .snapzy"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מקור: github.com/google/fonts @ 50268007 (מאומת SHA-256)"
+            "value": "פתח ‎.snapzy"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "取得元: github.com/google/fonts @ 50268007 (SHA-256 検証済み)"
+            "value": ".snapzy を開く"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "출처: github.com/google/fonts @ 50268007 (SHA-256 검증됨)"
+            "value": ".snapzy 열기"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Источник: github.com/google/fonts @ 50268007 (проверено SHA-256)"
+            "value": "Открыть .snapzy"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nguồn: github.com/google/fonts @ 50268007 (đã xác thực SHA-256)"
+            "value": "Mở .snapzy"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "来源：github.com/google/fonts @ 50268007（SHA-256 已校验）"
+            "value": "打开 .snapzy"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "來源：github.com/google/fonts @ 50268007（SHA-256 已驗證）"
+            "value": "打開 .snapzy"
           }
         }
       }
     },
-    "video-editor.captions-italic": {
-      "comment": "Toggle and tooltip label for italic slant on subtitles",
+    "video-editor.project-toolbar-save": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kursiv"
+            "value": ".snapzy speichern"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Italic"
+            "value": "Save .snapzy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cursiva"
+            "value": "Guardar .snapzy"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Italique"
+            "value": "Enregistrer .snapzy"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נטוי"
+            "value": "שמור ‎.snapzy"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "イタリック"
+            "value": ".snapzy を保存"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "기울임꼴"
+            "value": ".snapzy 저장"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Курсив"
+            "value": "Сохранить .snapzy"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "In nghiêng"
+            "value": "Lưu .snapzy"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "斜体"
+            "value": "保存 .snapzy"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "斜體"
+            "value": "儲存 .snapzy"
           }
         }
       }
     },
-    "video-editor.ai-step-closed-gaps": {
-      "comment": "AI transcript step row when empty timeline gaps were closed",
+    "video-editor.project-toolbar-saved": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timeline-Lücken geschlossen"
+            "value": "Gespeichert"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closed timeline gaps"
+            "value": "Saved"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Huecos de la línea de tiempo cerrados"
+            "value": "Guardado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écarts de la timeline fermés"
+            "value": "Enregistré"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נסגרו מרווחים בציר הזמן"
+            "value": "נשמר"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "タイムラインの空白を詰めた"
+            "value": "保存済み"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "타임라인 빈 구간 닫음"
+            "value": "저장됨"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Промежутки на таймлайне закрыты"
+            "value": "Сохранено"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã đóng khoảng trống timeline"
+            "value": "Đã lưu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已闭合时间线空隙"
+            "value": "已保存"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已閉合時間軸空隙"
+            "value": "已儲存"
+          }
+        }
+      }
+    },
+    "video-editor.project-unsaved-close-message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie haben ungesicherte Änderungen. Speichern Sie als .snapzy-Projektpaket, um Quellmedien, Textebenen, Untertitel und Timeline-Schnitte zu erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have unsaved changes. Save as a self-contained .snapzy project package to preserve all source media, text layers, captions, and timeline edits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tienes cambios sin guardar. Guarda como paquete .snapzy para conservar los medios originales, textos, subtítulos y ediciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez des modifications non enregistrées. Enregistrez en tant que paquet .snapzy pour conserver les médias sources, titres, sous-titres et coupes."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש שינויים שלא נשמרו. שמור כחבילת פרויקט ‎.snapzy כדי לשמור את קובצי המקור, שכבות הטקסט, הכתוביות ועריכות ציר הזמן."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存の変更があります。.snapzy プロジェクトとして保存すると、元動画・テキストレイヤー・字幕・タイムライン編集をそのまま保持できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장되지 않은 변경 사항이 있습니다. .snapzy 프로젝트 패키지로 저장하면 원본 미디어, 텍스트 레이어, 자막 및 타임라인 편집을 보존할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть несохраненные изменения. Сохраните проект в пакет .snapzy, чтобы сохранить исходные медиафайлы, титры, субтитры и монтаж."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn có thay đổi chưa lưu. Hãy lưu thành gói dự án .snapzy để giữ nguyên video gốc, lớp chữ, phụ đề và mọi chỉnh sửa trên timeline."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您有未保存的更改。保存为独立的 .snapzy 项目包可完整保留源媒体、文字图层、字幕与时间线剪辑。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您有未儲存的變更。儲存為獨立的 .snapzy 專案包可完整保留原始媒體、文字圖層、字幕與時間軸剪輯。"
+          }
+        }
+      }
+    },
+    "video-editor.project-unsaved-close-title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt vor dem Schließen speichern?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save project before closing?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Guardar el proyecto antes de cerrar?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer le projet avant de fermer ?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לשמור את הפרויקט לפני הסגירה?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる前にプロジェクトを保存しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "닫기 전에 프로젝트를 저장하시겠습니까?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить проект перед закрытием?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu dự án trước khi đóng?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭前保存项目？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉前儲存專案？"
+          }
+        }
+      }
+    },
+    "video-editor.project-context-edit-original-video": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originalvideo bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Original Video"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar video original"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier la vidéo d'origine"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערוך וידאו מקורי"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元のビデオを編集"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원본 비디오 편집"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редактировать исходное видео"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉnh sửa video gốc"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑原始视频"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯原始影片"
+          }
+        }
+      }
+    },
+    "video-editor.project-context-open-project": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt öffnen (.snapzy)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Project (.snapzy)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir proyecto (.snapzy)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le projet (.snapzy)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתח פרויקט (‎.snapzy)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトを開く (.snapzy)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 열기 (.snapzy)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть проект (.snapzy)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở dự án (.snapzy)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开项目 (.snapzy)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟專案 (.snapzy)"
+          }
+        }
+      }
+    },
+    "video-editor.project-context-reveal-project": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt im Finder anzeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal Project in Finder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar proyecto en el Finder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le projet dans le Finder"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצג פרויקט ב-Finder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder でプロジェクトを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 프로젝트 보기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать проект в Finder"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị dự án trong Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达中显示项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Finder 中顯示專案"
+          }
+        }
+      }
+    },
+    "video-editor.project-context-unlink-project": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektverknüpfung entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink Project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desvincular proyecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dissocier le projet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בטל קישור פרויקט"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトのリンクを解除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 연결 해제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отвязать проект"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ liên kết dự án"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消关联项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消關聯專案"
+          }
+        }
+      }
+    },
+    "video-editor.project-linked-badge-label": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרויקט"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проект"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dự án"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "專案"
+          }
+        }
+      }
+    },
+    "video-editor.project-linked-badge-tooltip": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpft mit %@ – Doppelklick zum Weiterbearbeiten des Projekts"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked to %@ — double-click to continue editing project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinculado a %@ — haz doble clic para seguir editando el proyecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lié à %@ — double-cliquez pour continuer l'édition du projet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקושר אל %@ — לחיצה כפולה להמשך עריכת הפרויקט"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ にリンク済み — ダブルクリックしてプロジェクトの編集を続ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 연결됨 — 두 번 클릭하여 프로젝트 편집 계속하기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связано с %@ — дважды нажмите, чтобы продолжить редактирование проекта"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã liên kết với %@ — nhấp đúp để tiếp tục chỉnh sửa dự án"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关联至 %@ — 双击继续编辑项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已關聯至 %@ — 按兩下以繼續編輯專案"
+          }
+        }
+      }
+    },
+    "video-editor.project-locate-panel-title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpftes .snapzy-Projekt suchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locate Linked .snapzy Project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar proyecto .snapzy vinculado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localiser le projet .snapzy lié"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אתר פרויקט ‎.snapzy מקושר"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクされた .snapzy プロジェクトを探す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 .snapzy 프로젝트 찾기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти связанный проект .snapzy"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm dự án .snapzy đã liên kết"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位关联的 .snapzy 项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找關聯的 .snapzy 專案"
+          }
+        }
+      }
+    },
+    "video-editor.project-missing-alert-message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wurde nicht gefunden. Es wurde möglicherweise verschoben, gelöscht oder liegt auf einem getrennten Laufwerk."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” could not be found. It may have been moved, deleted, or stored on a disconnected drive."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo encontrar «%@». Puede haberse movido, eliminado o estar en una unidad desconectada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est introuvable. Il a peut-être été déplacé, supprimé ou stocké sur un disque déconnecté."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "״%@״ לא נמצא. ייתכן שהועבר, נמחק או מאוחסן בכונן מנותק."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」が見つかりませんでした。移動または削除されたか、接続されていないドライブに保存されている可能性があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 찾을 수 없습니다. 이동되었거나 삭제되었거나 연결되지 않은 드라이브에 있을 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось найти «%@». Возможно, проект перемещён, удалён или находится на отключённом диске."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy “%@”. Dự án có thể đã bị di chuyển, xóa hoặc nằm trên ổ đĩa chưa kết nối."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到“%@”。它可能已被移动、删除或位于未连接的驱动器上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到「%@」。它可能已被移動、刪除或儲存在未連線的磁碟上。"
+          }
+        }
+      }
+    },
+    "video-editor.project-missing-alert-title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpftes .snapzy-Projekt nicht gefunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked .snapzy Project Not Found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró el proyecto .snapzy vinculado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projet .snapzy lié introuvable"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרויקט ‎.snapzy המקושר לא נמצא"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクされた .snapzy プロジェクトが見つかりません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 .snapzy 프로젝트를 찾을 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связанный проект .snapzy не найден"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy dự án .snapzy đã liên kết"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到关联的 .snapzy 项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到關聯的 .snapzy 專案"
+          }
+        }
+      }
+    },
+    "video-editor.project-missing-locate-action": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt suchen…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locate Project…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar proyecto…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localiser le projet…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אתר פרויקט…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトを探す…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 찾기…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти проект…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm dự án…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位项目…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找專案…"
+          }
+        }
+      }
+    },
+    "video-editor.project-missing-open-original-action": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originalvideo öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Original Video"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir video original"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la vidéo d'origine"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתח וידאו מקורי"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元のビデオを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원본 비디오 열기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть исходное видео"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở video gốc"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开原始视频"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟原始影片"
           }
         }
       }
