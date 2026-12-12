@@ -10,6 +10,8 @@
 
 import AppKit
 import AVFoundation
+import Combine
+import QuartzCore
 import SwiftUI
 
 struct VideoEditorClipStripView: View, Equatable {
@@ -22,6 +24,7 @@ struct VideoEditorClipStripView: View, Equatable {
 
   let state: VideoEditorState
   @StateObject private var observation: VideoEditorTimelineObservation
+  @StateObject private var autoScroller = VideoEditorClipDragAutoScroller()
   @ObservedObject var thumbnailCache: VideoEditorClipThumbnailCache
 
   let timelineWidth: CGFloat
@@ -175,6 +178,7 @@ struct VideoEditorClipStripView: View, Equatable {
     // A trim holds speed-preview rebuilds until it ends; if the strip goes away
     // mid-gesture, `onEnded` never fires, so clean up here.
     .onDisappear {
+      autoScroller.stop()
       if drag?.didBeginTrimMutation == true {
         state.endClipTrim()
       }
@@ -267,7 +271,14 @@ struct VideoEditorClipStripView: View, Equatable {
       }
       return placements[clampedTarget].activeStart
     }()
-    let indicatorX = max(1.5, min(timelineWidth - 1.5, x(for: indicatorTime)))
+    let rawIndicatorX = max(1.5, min(timelineWidth - 1.5, x(for: indicatorTime)))
+    let viewportWidth = state.timelineViewport.viewportWidth
+    let visibleLeadingX = state.timelineViewport.scrollOffset
+    let indicatorX: CGFloat = if viewportWidth > 0, timelineWidth > viewportWidth + 1 {
+      max(visibleLeadingX + 2, min(visibleLeadingX + viewportWidth - 2, rawIndicatorX))
+    } else {
+      rawIndicatorX
+    }
     return Capsule(style: .continuous)
       .fill(Self.selectionGold)
       .frame(width: 3, height: trackHeight)
@@ -574,9 +585,13 @@ struct VideoEditorClipStripView: View, Equatable {
   private func trimGesture(placement: TimelineSequence.Placement, isLeading: Bool) -> some Gesture {
     // Use minimumDistance: 0 so pressing a trim handle never falls through to the
     // clip body gesture and jumps the playhead; mutation begins once travel >= 2 pt.
-    DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.coordinateSpace))
+    // Measured in the fixed viewport space so auto-scrolling never lags by one layout frame.
+    DragGesture(minimumDistance: 0, coordinateSpace: .named(VideoTimelineView.viewportCoordinateSpace))
       .onChanged { value in
         let clip = placement.clip
+        let viewport = state.timelineViewport
+        let viewportX = value.location.x
+        let contentX = viewport.scrollOffset + viewportX
         if drag == nil {
           let extraRightRoom: TimeInterval = (placement.index + 1 < state.clips.count)
             ? max(0, state.clips[placement.index + 1].leadingGap)
@@ -606,61 +621,53 @@ struct VideoEditorClipStripView: View, Equatable {
             anchorEnd: clip.sourceEnd,
             minAllowedSourceStart: minAllowedSourceStart,
             maxAllowedSourceEnd: maxAllowedSourceEnd,
-            anchorX: value.location.x
+            anchorX: contentX
           )
+          autoScroller.beginDrag(viewportX: viewportX)
           NSCursor.resizeLeftRight.set()
         }
         guard var session = drag,
               session.clipId == clip.id,
-              session.isTrimming,
-              abs(value.location.x - session.anchorX) >= 2
+              session.isTrimming
         else { return }
 
         if !session.didBeginTrimMutation {
+          guard abs(contentX - session.anchorX) >= 2 else { return }
           state.beginClipTrim(id: clip.id)
           session.didBeginTrimMutation = true
           drag = session
         }
 
-        let pps = session.anchorPixelsPerSecond
-        let delta = TimeInterval((value.location.x - session.anchorX) / pps)
-        let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
-
-        if isLeading {
-          let maxStart = max(session.minAllowedSourceStart, session.anchorEnd - TimelineClip.minDuration)
-          let rawSourceStart = min(max(session.anchorStart + delta, session.minAllowedSourceStart), maxStart)
-          let sequenceEdge = session.anchorActiveStart + (rawSourceStart - session.anchorStart)
-          let snapped = VideoEditorTimelineSnapper.snap(
-            time: sequenceEdge,
-            candidates: session.anchorSnapCandidates,
-            pixelsPerSecond: pps,
-            isDisabled: bypassSnap
+        let canScroll = applyTrimDrag(
+          clipId: clip.id,
+          isLeading: isLeading,
+          contentX: contentX,
+          session: session
+        )
+        autoScroller.update(
+          viewportX: viewportX,
+          viewport: viewport,
+          canScrollLeft: canScroll.left,
+          canScrollRight: canScroll.right
+        ) { liveContentX in
+          guard let liveSession = drag,
+                liveSession.clipId == clip.id,
+                liveSession.isTrimming,
+                liveSession.didBeginTrimMutation,
+                state.clips.contains(where: { $0.id == clip.id })
+          else {
+            return (false, false)
+          }
+          return applyTrimDrag(
+            clipId: clip.id,
+            isLeading: isLeading,
+            contentX: liveContentX,
+            session: liveSession
           )
-          state.timelineSnapGuide.update(snapped.target)
-          let snappedSourceStart = min(
-            max(session.anchorStart + (snapped.time - session.anchorActiveStart), session.minAllowedSourceStart),
-            maxStart
-          )
-          state.updateClip(id: clip.id, sourceStart: snappedSourceStart)
-        } else {
-          let minEnd = min(session.maxAllowedSourceEnd, session.anchorStart + TimelineClip.minDuration)
-          let rawSourceEnd = min(max(session.anchorEnd + delta, minEnd), session.maxAllowedSourceEnd)
-          let sequenceEdge = session.anchorActiveEnd + (rawSourceEnd - session.anchorEnd)
-          let snapped = VideoEditorTimelineSnapper.snap(
-            time: sequenceEdge,
-            candidates: session.anchorSnapCandidates,
-            pixelsPerSecond: pps,
-            isDisabled: bypassSnap
-          )
-          state.timelineSnapGuide.update(snapped.target)
-          let snappedSourceEnd = min(
-            max(session.anchorEnd + (snapped.time - session.anchorActiveEnd), minEnd),
-            session.maxAllowedSourceEnd
-          )
-          state.updateClip(id: clip.id, sourceEnd: snappedSourceEnd)
         }
       }
       .onEnded { _ in
+        autoScroller.stop()
         if drag?.didBeginTrimMutation == true {
           state.endClipTrim()
         }
@@ -674,6 +681,61 @@ struct VideoEditorClipStripView: View, Equatable {
           NSCursor.arrow.set()
         }
       }
+  }
+
+  /// Applies a trim drag update at `contentX` and reports whether the trimmed edge
+  /// still has room to move further left or right (gating edge auto-scroll).
+  private func applyTrimDrag(
+    clipId: UUID,
+    isLeading: Bool,
+    contentX: CGFloat,
+    session: DragSession
+  ) -> (left: Bool, right: Bool) {
+    let pps = session.anchorPixelsPerSecond
+    let delta = TimeInterval((contentX - session.anchorX) / pps)
+    let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
+
+    if isLeading {
+      let maxStart = max(session.minAllowedSourceStart, session.anchorEnd - TimelineClip.minDuration)
+      let rawSourceStart = min(max(session.anchorStart + delta, session.minAllowedSourceStart), maxStart)
+      let sequenceEdge = session.anchorActiveStart + (rawSourceStart - session.anchorStart)
+      let snapped = VideoEditorTimelineSnapper.snap(
+        time: sequenceEdge,
+        candidates: session.anchorSnapCandidates,
+        pixelsPerSecond: pps,
+        isDisabled: bypassSnap
+      )
+      state.timelineSnapGuide.update(snapped.target)
+      let snappedSourceStart = min(
+        max(session.anchorStart + (snapped.time - session.anchorActiveStart), session.minAllowedSourceStart),
+        maxStart
+      )
+      state.updateClip(id: clipId, sourceStart: snappedSourceStart)
+      return (
+        left: snappedSourceStart > session.minAllowedSourceStart + 0.0001,
+        right: snappedSourceStart < maxStart - 0.0001
+      )
+    } else {
+      let minEnd = min(session.maxAllowedSourceEnd, session.anchorStart + TimelineClip.minDuration)
+      let rawSourceEnd = min(max(session.anchorEnd + delta, minEnd), session.maxAllowedSourceEnd)
+      let sequenceEdge = session.anchorActiveEnd + (rawSourceEnd - session.anchorEnd)
+      let snapped = VideoEditorTimelineSnapper.snap(
+        time: sequenceEdge,
+        candidates: session.anchorSnapCandidates,
+        pixelsPerSecond: pps,
+        isDisabled: bypassSnap
+      )
+      state.timelineSnapGuide.update(snapped.target)
+      let snappedSourceEnd = min(
+        max(session.anchorEnd + (snapped.time - session.anchorActiveEnd), minEnd),
+        session.maxAllowedSourceEnd
+      )
+      state.updateClip(id: clipId, sourceEnd: snappedSourceEnd)
+      return (
+        left: snappedSourceEnd > minEnd + 0.0001,
+        right: snappedSourceEnd < session.maxAllowedSourceEnd - 0.0001
+      )
+    }
   }
 
   // MARK: - Select / Move / Reorder / Empty-Lane Scrub
@@ -700,8 +762,13 @@ struct VideoEditorClipStripView: View, Equatable {
   }
 
   private func bodyGesture(_ placement: TimelineSequence.Placement) -> some Gesture {
-    DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.coordinateSpace))
+    // Measured in the fixed viewport space so live scroll-offset changes during edge
+    // auto-scroll never disagree with SwiftUI's pending layout transform by one frame.
+    DragGesture(minimumDistance: 0, coordinateSpace: .named(VideoTimelineView.viewportCoordinateSpace))
       .onChanged { value in
+        let viewport = state.timelineViewport
+        let viewportX = value.location.x
+        let contentX = viewport.scrollOffset + viewportX
         if drag == nil {
           drag = DragSession(
             clipId: placement.clip.id,
@@ -714,49 +781,46 @@ struct VideoEditorClipStripView: View, Equatable {
             anchorPlacements: state.placements,
             anchorSnapCandidates: state.timelineSnapCandidates(excludingClipId: placement.clip.id),
             resolvedStart: placement.activeStart,
-            anchorX: value.location.x
+            anchorX: contentX
           )
+          autoScroller.beginDrag(viewportX: viewportX)
           // Select on press, not on release, so activation is deterministic.
           state.selectClip(id: placement.clip.id)
         }
         guard var session = drag, session.clipId == placement.clip.id, !session.isTrimming else { return }
 
         if !session.isMoving {
-          guard abs(value.location.x - session.anchorX) > Self.dragThreshold else { return }
+          guard abs(contentX - session.anchorX) > Self.dragThreshold else { return }
           session.isMoving = true
           NSCursor.closedHand.set()
         }
 
-        let pps = session.anchorPixelsPerSecond
-        let deltaSeconds = TimeInterval((value.location.x - session.anchorX) / pps)
-        let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
-        let resolution = VideoEditorClipDragResolver.resolve(
-          fromIndex: session.fromIndex,
-          anchorActiveStart: session.anchorActiveStart,
-          anchorActiveEnd: session.anchorActiveEnd,
-          deltaSeconds: deltaSeconds,
-          placements: session.anchorPlacements,
-          pixelsPerSecond: pps,
-          snapCandidates: session.anchorSnapCandidates,
-          isSnappingDisabled: bypassSnap
-        )
+        applyBodyDrag(contentX: contentX, session: &session)
 
-        session.isReordering = resolution.isReordering
-        session.targetIndex = resolution.targetIndex
-        session.resolvedStart = resolution.resolvedStart
-        session.visualOffsetX = resolution.visualOffsetX
-
-        if let snapTarget = resolution.snapTarget {
-          state.timelineSnapGuide.update(snapTarget)
-        } else {
-          state.timelineSnapGuide.clear()
-        }
-
-        if drag != session {
-          drag = session
+        let clipId = placement.clip.id
+        let canMoveLeft = session.fromIndex > 0 || session.anchorActiveStart > 0.001
+        autoScroller.update(
+          viewportX: viewportX,
+          viewport: viewport,
+          canScrollLeft: canMoveLeft,
+          canScrollRight: true
+        ) { liveContentX in
+          guard var liveSession = drag,
+                liveSession.clipId == clipId,
+                liveSession.isMoving,
+                !liveSession.isTrimming,
+                state.clips.count == liveSession.anchorPlacements.count,
+                state.clips.contains(where: { $0.id == clipId })
+          else {
+            return (false, false)
+          }
+          applyBodyDrag(contentX: liveContentX, session: &liveSession)
+          let canContinueLeft = liveSession.fromIndex > 0 || liveSession.anchorActiveStart > 0.001
+          return (canContinueLeft, true)
         }
       }
       .onEnded { value in
+        autoScroller.stop()
         let endedSession = drag
         drag = nil
         state.timelineSnapGuide.clear()
@@ -771,9 +835,10 @@ struct VideoEditorClipStripView: View, Equatable {
         // A click on macOS can finish a zero-distance drag without `onChanged`.
         state.selectClip(id: placement.clip.id)
 
+        let endContentX = state.timelineViewport.scrollOffset + value.location.x
         guard let session = endedSession, session.clipId == placement.clip.id, !session.isTrimming else {
           guard endedSession == nil else { return }
-          let seconds = TimeInterval(value.location.x / max(pixelsPerSecond, 0.0001))
+          let seconds = TimeInterval(endContentX / max(pixelsPerSecond, 0.0001))
           state.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
           return
         }
@@ -784,10 +849,41 @@ struct VideoEditorClipStripView: View, Equatable {
           state.moveClipOnTimeline(id: placement.clip.id, toActiveStart: session.resolvedStart)
         } else if !session.isMoving {
           // A plain click parks the playhead where you clicked.
-          let seconds = TimeInterval(value.location.x / max(pixelsPerSecond, 0.0001))
+          let seconds = TimeInterval(endContentX / max(pixelsPerSecond, 0.0001))
           state.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
         }
       }
+  }
+
+  private func applyBodyDrag(contentX: CGFloat, session: inout DragSession) {
+    let pps = session.anchorPixelsPerSecond
+    let deltaSeconds = TimeInterval((contentX - session.anchorX) / pps)
+    let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
+    let resolution = VideoEditorClipDragResolver.resolve(
+      fromIndex: session.fromIndex,
+      anchorActiveStart: session.anchorActiveStart,
+      anchorActiveEnd: session.anchorActiveEnd,
+      deltaSeconds: deltaSeconds,
+      placements: session.anchorPlacements,
+      pixelsPerSecond: pps,
+      snapCandidates: session.anchorSnapCandidates,
+      isSnappingDisabled: bypassSnap
+    )
+
+    session.isReordering = resolution.isReordering
+    session.targetIndex = resolution.targetIndex
+    session.resolvedStart = resolution.resolvedStart
+    session.visualOffsetX = resolution.visualOffsetX
+
+    if let snapTarget = resolution.snapTarget {
+      state.timelineSnapGuide.update(snapTarget)
+    } else {
+      state.timelineSnapGuide.clear()
+    }
+
+    if drag != session {
+      drag = session
+    }
   }
 
   // MARK: - Gap Overlays & Transition Seam Controls
@@ -1354,5 +1450,189 @@ nonisolated enum VideoEditorClipDragResolver {
       }
     }
     return target
+  }
+
+  /// Edge hot-zone width in points near the viewport's leading/trailing edges.
+  static let autoScrollEdgeZone: CGFloat = 36
+  /// Minimum and maximum auto-scroll speeds in content points per second.
+  static let autoScrollMinSpeed: CGFloat = 180
+  static let autoScrollMaxSpeed: CGFloat = 1_200
+
+  /// Computes the horizontal scroll offset delta for one auto-scroll tick while dragging
+  /// near the viewport's leading or trailing edge on a zoomed-in timeline.
+  static func edgeAutoScrollDelta(
+    viewportX: CGFloat,
+    viewportWidth: CGFloat,
+    scrollOffset: CGFloat,
+    contentWidth: CGFloat,
+    dragDirectionX: CGFloat,
+    dt: TimeInterval,
+    canScrollLeft: Bool = true,
+    canScrollRight: Bool = true
+  ) -> CGFloat {
+    guard dt > 0, dt.isFinite,
+          viewportX.isFinite, viewportWidth.isFinite,
+          scrollOffset.isFinite, contentWidth.isFinite, dragDirectionX.isFinite,
+          viewportWidth > 0, contentWidth > viewportWidth + 0.5
+    else {
+      return 0
+    }
+
+    let clampedDt = CGFloat(min(dt, 0.05))
+    let maxOffset = contentWidth - viewportWidth
+    let clampedOffset = max(0, min(scrollOffset, maxOffset))
+    let edgeZone = min(autoScrollEdgeZone, viewportWidth * 0.25)
+    guard edgeZone > 0 else { return 0 }
+
+    if canScrollLeft, viewportX < edgeZone, clampedOffset > 0.001, dragDirectionX < 0 || viewportX <= 0 {
+      let depth = min(1, max(0, (edgeZone - viewportX) / edgeZone))
+      let speed = autoScrollMinSpeed + depth * depth * (autoScrollMaxSpeed - autoScrollMinSpeed)
+      return -min(clampedOffset, speed * clampedDt)
+    }
+
+    let trailingDist = viewportWidth - viewportX
+    if canScrollRight, trailingDist < edgeZone, clampedOffset < maxOffset - 0.001, dragDirectionX > 0 || trailingDist <= 0 {
+      let depth = min(1, max(0, (edgeZone - trailingDist) / edgeZone))
+      let speed = autoScrollMinSpeed + depth * depth * (autoScrollMaxSpeed - autoScrollMinSpeed)
+      return min(maxOffset - clampedOffset, speed * clampedDt)
+    }
+
+    return 0
+  }
+}
+
+/// Runs a 60 Hz `.common`-mode timer only while a clip drag/trim hovers inside a zoomed
+/// timeline's leading or trailing edge zone, stopping automatically at boundaries or release.
+@MainActor
+private final class VideoEditorClipDragAutoScroller: ObservableObject {
+  private var timer: Timer?
+  private var lastTickTime: CFTimeInterval = 0
+  private var anchorViewportX: CGFloat = 0
+  private var lastViewportX: CGFloat = 0
+  private var viewportX: CGFloat = 0
+  private var travelDirectionX: CGFloat = 0
+  private var canScrollLeft = true
+  private var canScrollRight = true
+  private weak var viewport: VideoEditorTimelineViewport?
+  private var onScroll: ((CGFloat) -> (left: Bool, right: Bool))?
+
+  /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
+  nonisolated deinit {}
+
+  func beginDrag(viewportX: CGFloat) {
+    stop()
+    anchorViewportX = viewportX
+    lastViewportX = viewportX
+    self.viewportX = viewportX
+    travelDirectionX = 0
+  }
+
+  func update(
+    viewportX: CGFloat,
+    viewport: VideoEditorTimelineViewport,
+    canScrollLeft: Bool,
+    canScrollRight: Bool,
+    onScroll: @escaping (CGFloat) -> (left: Bool, right: Bool)
+  ) {
+    let stepX = viewportX - lastViewportX
+    if abs(stepX) >= 0.5 {
+      travelDirectionX = stepX
+      lastViewportX = viewportX
+    } else if travelDirectionX == 0, abs(viewportX - anchorViewportX) >= 0.5 {
+      travelDirectionX = viewportX - anchorViewportX
+    }
+
+    if self.viewport !== viewport {
+      self.viewport?.isAutoScrolling = false
+    }
+    self.viewportX = viewportX
+    self.canScrollLeft = canScrollLeft
+    self.canScrollRight = canScrollRight
+    self.viewport = viewport
+    self.onScroll = onScroll
+
+    let probe = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: viewportX,
+      viewportWidth: viewport.viewportWidth,
+      scrollOffset: viewport.scrollOffset,
+      contentWidth: viewport.contentWidth,
+      dragDirectionX: travelDirectionX,
+      dt: 1.0 / 60.0,
+      canScrollLeft: canScrollLeft,
+      canScrollRight: canScrollRight
+    )
+    if abs(probe) > 0.001 {
+      startIfNeeded()
+    } else {
+      stop()
+    }
+  }
+
+  func stop() {
+    timer?.invalidate()
+    timer = nil
+    lastTickTime = 0
+    viewport?.isAutoScrolling = false
+    onScroll = nil
+    viewport = nil
+  }
+
+  private func startIfNeeded() {
+    guard timer == nil else { return }
+    viewport?.isAutoScrolling = true
+    lastTickTime = CACurrentMediaTime()
+    let scheduled = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
+      MainActor.assumeIsolated {
+        guard let self else {
+          timer.invalidate()
+          return
+        }
+        self.tick()
+      }
+    }
+    RunLoop.main.add(scheduled, forMode: .common)
+    timer = scheduled
+  }
+
+  private func tick() {
+    guard NSApp?.isActive == true,
+          let viewport,
+          let onScroll
+    else {
+      stop()
+      return
+    }
+    let now = CACurrentMediaTime()
+    let dt = max(0, now - lastTickTime)
+    lastTickTime = now
+    guard dt > 0 else { return }
+
+    let delta = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: viewportX,
+      viewportWidth: viewport.viewportWidth,
+      scrollOffset: viewport.scrollOffset,
+      contentWidth: viewport.contentWidth,
+      dragDirectionX: travelDirectionX,
+      dt: dt,
+      canScrollLeft: canScrollLeft,
+      canScrollRight: canScrollRight
+    )
+    guard abs(delta) > 0.001 else {
+      stop()
+      return
+    }
+    let before = viewport.scrollOffset
+    viewport.setScrollOffset(before + delta)
+    guard abs(viewport.scrollOffset - before) > 0.001 else {
+      stop()
+      return
+    }
+    let liveContentX = viewport.scrollOffset + viewportX
+    let allowed = onScroll(liveContentX)
+    canScrollLeft = allowed.left
+    canScrollRight = allowed.right
+    if (delta < 0 && !allowed.left) || (delta > 0 && !allowed.right) {
+      stop()
+    }
   }
 }

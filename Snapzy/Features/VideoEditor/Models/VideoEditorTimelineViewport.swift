@@ -27,6 +27,8 @@ final class VideoEditorTimelineViewport: ObservableObject {
   @Published var viewportWidth: CGFloat = 0
   /// Duration of the source video in seconds; pushed by the view.
   @Published var durationSeconds: TimeInterval = 0
+  /// True while drag/trim edge auto-scroll owns horizontal panning (pauses playhead auto-follow).
+  var isAutoScrolling = false
 
   static let minZoom: CGFloat = 1
   static let maxZoom: CGFloat = 20

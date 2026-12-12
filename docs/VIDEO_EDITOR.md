@@ -126,7 +126,11 @@ filename badge for inserted clips.
   black-screen gaps), while dragging into an adjacent clip glides smoothly over it and
   switches into **reorder** mode once the clip's leading edge (dragging left) or trailing
   edge (dragging right) crosses a neighbour's midpoint. Releasing before crossing the
-  midpoint settles cleanly without mutating trimmed slots.
+  midpoint settles cleanly without mutating trimmed slots. When zoomed in (`contentWidth > viewportWidth`),
+  dragging a clip body or trim handle into the leading/trailing 36 pt viewport edge zone
+  auto-scrolls the timeline smoothly (quadratic ramp 180–1200 pt/s, pausing playhead
+  auto-follow while active and stopping at source/timeline bounds or inward reversal), and
+  an off-screen reorder drop indicator pins to the visible viewport edge.
 - A drag on the empty part of the lane **scrubs the playhead**, as does the ruler above.
 - A selected clip's chevron trim handles stay inside the clip at normal widths (≥ 36 pt,
   with 4 pt inward reach at ≥ 48 pt and zero outward bleed) and require 2 px of travel so
@@ -168,7 +172,7 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 - Zoom in/out: pinch on the timeline (anchored at the playhead), ⌘+scroll wheel over the timeline (anchored at the cursor), the −/%/+ cluster in the playback controls bar's right section (`TimelineZoomControls`, tap the % to fit), or ⌘= / ⌘- / ⌘0 (fit).
 - Pan: plain scroll inside the timeline — two-finger/trackpad scrolling pans 1:1 (content follows the fingers) and a mouse wheel's vertical notches scroll the timeline forward/back (wheel down reveals later content), with momentum tail events included. Coarse (non-precise) wheel deltas are amplified (`VideoEditorTimelineViewport.pan`).
 - Scroll handling lives in `TimelineScrollCatcher` (`Components/VideoEditorTimelineScrollCatcher.swift`): a non-hit-testable background view running a local `NSEvent` monitor scoped to the timeline bounds. The timeline is an offset-panned container driven by `viewport.scrollOffset` (no `ScrollView`), so zoom anchoring and playhead follow write the offset directly.
-- While playing, the viewport page-scrolls to keep the playhead visible (skipped while scrubbing — the user is in control).
+- While playing, the viewport page-scrolls to keep the playhead visible (skipped while scrubbing or edge auto-scrolling a clip drag/trim — the user is in control).
 
 ## Zoom Segments
 

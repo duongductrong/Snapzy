@@ -22,6 +22,8 @@ struct VideoTimelineView: View {
 
   /// Gap kept between the playhead and the viewport edge when auto-following.
   private static let playheadFollowMargin: CGFloat = 24
+  /// Fixed (non-scrolling) coordinate space matching the clipped timeline viewport.
+  static let viewportCoordinateSpace = "VideoEditorTimelineViewport"
 
   init(state: VideoEditorState) {
     self.state = state
@@ -80,6 +82,7 @@ struct VideoTimelineView: View {
         .offset(x: -viewport.scrollOffset)
         .frame(width: viewportWidth, alignment: .topLeading)
         .clipped()
+        .coordinateSpace(name: Self.viewportCoordinateSpace)
         .background(TimelineScrollCatcher(viewport: viewport))
         .simultaneousGesture(magnificationGesture)
         .onAppear {
@@ -255,7 +258,7 @@ struct VideoTimelineView: View {
   // MARK: - Playhead Follow
 
   private func followPlayheadIfNeeded(_ contentX: CGFloat) {
-    guard playbackState.isPlaying, !playbackState.isScrubbing else { return }
+    guard playbackState.isPlaying, !playbackState.isScrubbing, !viewport.isAutoScrolling else { return }
     guard let target = viewport.targetScrollToKeepVisible(
       contentX: contentX,
       margin: Self.playheadFollowMargin

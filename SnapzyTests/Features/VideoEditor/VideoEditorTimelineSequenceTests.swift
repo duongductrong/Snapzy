@@ -821,4 +821,152 @@ final class VideoEditorTimelineSequenceTests: XCTestCase {
     XCTAssertEqual(wide.leading, .init(handleWidth: 12, inwardReach: 4, outwardOffset: 0))
     XCTAssertEqual(wide.trailing, .init(handleWidth: 12, inwardReach: 4, outwardOffset: 0))
   }
+
+  func testClipDragResolver_edgeAutoScrollDelta_guardsFitZoomCenterBoundariesAndInvalidInputs() {
+    let dt = 1.0 / 60.0
+
+    // Fit zoom (contentWidth <= viewportWidth): never auto-scrolls.
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 5, viewportWidth: 800, scrollOffset: 0, contentWidth: 800, dragDirectionX: -10, dt: dt
+      ),
+      0
+    )
+
+    // Center of zoomed viewport: never auto-scrolls.
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 400, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: 10, dt: dt
+      ),
+      0
+    )
+
+    // Already at leading / trailing boundaries: stops cleanly.
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 4, viewportWidth: 800, scrollOffset: 0, contentWidth: 4000, dragDirectionX: -10, dt: dt
+      ),
+      0
+    )
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 796, viewportWidth: 800, scrollOffset: 3200, contentWidth: 4000, dragDirectionX: 10, dt: dt
+      ),
+      0
+    )
+
+    // Disallowed directions (e.g. clip 0 at t=0 or trim handle at source limit) stay at 0.
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 4, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000,
+        dragDirectionX: -10, dt: dt, canScrollLeft: false, canScrollRight: true
+      ),
+      0
+    )
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 796, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000,
+        dragDirectionX: 10, dt: dt, canScrollLeft: true, canScrollRight: false
+      ),
+      0
+    )
+
+    // Non-finite, zero, or negative inputs never produce NaN or drift.
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: .nan, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: -10, dt: dt
+      ),
+      0
+    )
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 4, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: -10, dt: 0
+      ),
+      0
+    )
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 4, viewportWidth: 0, scrollOffset: 600, contentWidth: 4000, dragDirectionX: -10, dt: dt
+      ),
+      0
+    )
+    // Out-of-range negative scrollOffset clamps to 0 so left scroll is suppressed.
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 4, viewportWidth: 800, scrollOffset: -50, contentWidth: 4000, dragDirectionX: -10, dt: dt
+      ),
+      0
+    )
+  }
+
+  func testClipDragResolver_edgeAutoScrollDelta_rampsQuadraticallyRespectsDirectionAndClampsStep() {
+    let dt = 1.0 / 60.0
+
+    // Starting inside an edge zone and dragging inward (away from that edge) must not misfire.
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 2, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: 2, dt: dt
+      ),
+      0
+    )
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 798, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: -2, dt: dt
+      ),
+      0
+    )
+
+    // Halfway into the 36pt left edge zone (depth = 0.5): quadratic speed = 180 + 0.25 * 1020 = 435 pt/s.
+    let leftHalf = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: 18, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: -5, dt: dt
+    )
+    XCTAssertEqual(leftHalf, -435 * CGFloat(dt), accuracy: 0.01)
+
+    // At/past the leading viewport edge (depth = 1.0): full 1200 pt/s even if pointer wiggles slightly right.
+    let leftOutside = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: -10, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: 1, dt: dt
+    )
+    XCTAssertEqual(leftOutside, -1_200 * CGFloat(dt), accuracy: 0.01)
+    XCTAssertGreaterThan(abs(leftOutside), abs(leftHalf))
+
+    // Symmetric right edge ramp and outside-viewport behavior.
+    let rightHalf = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: 782, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: 5, dt: dt
+    )
+    XCTAssertEqual(rightHalf, 435 * CGFloat(dt), accuracy: 0.01)
+
+    let rightOutside = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: 812, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: -1, dt: dt
+    )
+    XCTAssertEqual(rightOutside, 1_200 * CGFloat(dt), accuracy: 0.01)
+
+    // Large dt hitch is capped at 0.05s (max 60pt per tick) to prevent teleporting.
+    let hitchStep = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: 0, viewportWidth: 800, scrollOffset: 600, contentWidth: 4000, dragDirectionX: -10, dt: 0.5
+    )
+    XCTAssertEqual(hitchStep, -60, accuracy: 0.01)
+
+    // Final step clamps cleanly to 0 and maxOffset without overshooting.
+    let clampLeft = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: 0, viewportWidth: 800, scrollOffset: 3, contentWidth: 4000, dragDirectionX: -10, dt: dt
+    )
+    XCTAssertEqual(clampLeft, -3, accuracy: 0.001)
+
+    let clampRight = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: 800, viewportWidth: 800, scrollOffset: 3197, contentWidth: 4000, dragDirectionX: 10, dt: dt
+    )
+    XCTAssertEqual(clampRight, 3, accuracy: 0.001)
+
+    // Narrow viewport caps edge zone to 25% of viewportWidth (20pt for 80pt viewport).
+    XCTAssertEqual(
+      VideoEditorClipDragResolver.edgeAutoScrollDelta(
+        viewportX: 25, viewportWidth: 80, scrollOffset: 100, contentWidth: 400, dragDirectionX: -5, dt: dt
+      ),
+      0
+    )
+    let narrowHalf = VideoEditorClipDragResolver.edgeAutoScrollDelta(
+      viewportX: 10, viewportWidth: 80, scrollOffset: 100, contentWidth: 400, dragDirectionX: -5, dt: dt
+    )
+    XCTAssertEqual(narrowHalf, -435 * CGFloat(dt), accuracy: 0.01)
+  }
 }
