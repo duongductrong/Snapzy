@@ -3,13 +3,13 @@
 //  Snapzy
 //
 //  URLSession delegate for OFL catalog downloads: byte ceiling on `Content-Length` and
-//  mid-stream, HTTP status check, and refusal of redirects that leave the pinned host.
+//  mid-stream, HTTP status check, and refusal of all HTTP redirects.
 //
 
 import Foundation
 
 /// Bounded HTTP fetcher: enforces the byte ceiling on `Content-Length` and mid-stream, and refuses
-/// any redirect that leaves HTTPS on the pinned host.
+/// all HTTP redirects (pinned `raw.githubusercontent.com` blobs must answer directly with HTTP 200).
 final nonisolated class BoundedFontDataDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
   nonisolated deinit {}
 
@@ -39,12 +39,9 @@ final nonisolated class BoundedFontDataDelegate: NSObject, URLSessionDataDelegat
     newRequest request: URLRequest,
     completionHandler: @escaping (URLRequest?) -> Void
   ) {
-    if VideoEditorOFLFontInstaller.isAllowedSource(request.url) {
-      completionHandler(request)
-    } else {
-      fail(VideoEditorFontDownloadError.disallowedHost(request.url?.host ?? request.url?.absoluteString ?? ""))
-      completionHandler(nil)
-    }
+    let target = request.url?.host ?? request.url?.absoluteString ?? ""
+    fail(VideoEditorFontDownloadError.redirectRefused(target))
+    completionHandler(nil)
   }
 
   func urlSession(
@@ -53,7 +50,12 @@ final nonisolated class BoundedFontDataDelegate: NSObject, URLSessionDataDelegat
     didReceive response: URLResponse,
     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
   ) {
-    if let http = response as? HTTPURLResponse, !(200 ... 299).contains(http.statusCode) {
+    guard let http = response as? HTTPURLResponse else {
+      fail(VideoEditorFontDownloadError.httpStatus(0))
+      completionHandler(.cancel)
+      return
+    }
+    guard (200 ... 299).contains(http.statusCode) else {
       fail(VideoEditorFontDownloadError.httpStatus(http.statusCode))
       completionHandler(.cancel)
       return
