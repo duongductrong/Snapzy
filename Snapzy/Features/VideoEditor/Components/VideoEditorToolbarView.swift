@@ -51,28 +51,19 @@ struct VideoEditorToolbarView: View {
   private static let emptyProjectContext = VideoEditorProjectContext()
 
   @ObservedObject private var projectContext: VideoEditorProjectContext
-  var onSaveProject: (() -> Void)?
-  var onSaveProjectAs: (() -> Void)?
-  var onOpenProjectOrVideo: (() -> Void)?
 
   init(
     state: VideoEditorState,
     isAuthoringLocked: Bool = false,
     aiChrome: VideoEditorAgentController.Chrome = .init(),
     aiLayout: VideoEditorAILayout = .defaultValue,
-    projectContext: VideoEditorProjectContext? = nil,
-    onSaveProject: (() -> Void)? = nil,
-    onSaveProjectAs: (() -> Void)? = nil,
-    onOpenProjectOrVideo: (() -> Void)? = nil
+    projectContext: VideoEditorProjectContext? = nil
   ) {
     self.state = state
     self.isAuthoringLocked = isAuthoringLocked
     self.aiChrome = aiChrome
     self.aiLayout = aiLayout
     self.projectContext = projectContext ?? Self.emptyProjectContext
-    self.onSaveProject = onSaveProject
-    self.onSaveProjectAs = onSaveProjectAs
-    self.onOpenProjectOrVideo = onOpenProjectOrVideo
     agent = state.agent
   }
 
@@ -82,10 +73,6 @@ struct VideoEditorToolbarView: View {
   @State private var renameError: String?
   @State private var leftSectionWidth: CGFloat = 0
   @State private var rightSectionWidth: CGFloat = 0
-  @State private var isProjectMenuOpen = false
-  @State private var isSaveHovering = false
-  @State private var isOpenHovering = false
-  @State private var projectMenuButtonView = WeakToolbarNSViewBox()
   @FocusState private var isFilenameFieldFocused: Bool
 
   var body: some View {
@@ -257,172 +244,15 @@ struct VideoEditorToolbarView: View {
 
   // MARK: - Right Section
 
-  /// Compact `.snapzy` project controls + AI assistant toggle.
-  /// Both `.snapzy` pills share the exact `ControlMetrics.toolbarButton` (28pt) height and
-  /// `Radius.controlRect` chrome so they align 1:1 with the toolbar icon buttons.
+  // The AI assistant toggle. The section is measured so the filename stays centered.
+  // Hidden while the panel is open: the panel's own close button takes its place on this line.
+  // `.snapzy` project actions live in the bottom bar next to Convert / Export.
   private var rightSection: some View {
     HStack(spacing: WindowSpacingConfiguration.default.toolbarItemSpacing) {
-      if !state.isGIF, onSaveProject != nil || onOpenProjectOrVideo != nil {
-        projectControlsGroup
-          .disabled(isAuthoringLocked || state.isExporting || projectContext.isSavingProject)
-      }
-
       if aiLayout == .sidebar, !state.isGIF, !aiChrome.isPromptPresented, agent.isAvailable || aiChrome.isRunning {
         aiPanelToggleButton
       }
     }
-  }
-
-  private var projectControlsGroup: some View {
-    HStack(spacing: 4) {
-      if let onSaveProject {
-        let isInPlaceLocked = state.sessionRestoreFailed && projectContext.hasProjectPackage
-        let saveAction: () -> Void = {
-          if isInPlaceLocked, let onSaveProjectAs {
-            onSaveProjectAs()
-          } else {
-            onSaveProject()
-          }
-        }
-        Button(action: saveAction) {
-          HStack(spacing: 5) {
-            Image(
-              systemName: isInPlaceLocked
-                ? "exclamationmark.triangle.fill"
-                : (projectContext.showsJustSavedBadge ? "checkmark.circle.fill" : "square.and.arrow.down")
-            )
-            .font(.system(size: 11, weight: .semibold))
-            .frame(width: 13, height: 13)
-            .foregroundStyle(
-              isInPlaceLocked
-                ? Color.orange
-                : (projectContext.showsJustSavedBadge ? Color.green : Color.primary)
-            )
-
-            Text(
-              projectContext.showsJustSavedBadge
-                ? L10n.VideoEditor.projectToolbarSaved
-                : L10n.VideoEditor.projectToolbarSave
-            )
-            .font(.system(size: 11.5, weight: .medium))
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-
-            if state.hasUnsavedChanges, !projectContext.showsJustSavedBadge {
-              Circle()
-                .fill(Color.accentColor)
-                .frame(width: 6, height: 6)
-            }
-          }
-          .padding(.horizontal, 10)
-          .frame(height: ControlMetrics.toolbarButton)
-          .contentShape(Rectangle())
-          .liquidGlassChrome(
-            shape: Radius.controlRect(forHeight: ControlMetrics.toolbarButton),
-            isVisible: true,
-            isActive: (projectContext.hasProjectPackage && !state.hasUnsavedChanges) || isSaveHovering
-          )
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-          withAnimation(LiquidGlassTokens.hoverSpring) { isSaveHovering = hovering }
-        }
-        .help(
-          isInPlaceLocked
-            ? L10n.VideoEditor.projectRestoreFailedMessage
-            : (projectContext.hasProjectPackage
-              ? "\(L10n.VideoEditor.projectMenuSave) (⌘S)"
-              : "\(L10n.VideoEditor.projectMenuSaveEllipsis) (⇧⌘S)")
-        )
-      }
-
-      Button {
-        presentProjectMenu()
-      } label: {
-        HStack(spacing: 5) {
-          Image(systemName: "shippingbox")
-            .font(.system(size: 11, weight: .semibold))
-            .frame(width: 13, height: 13)
-
-          Text(L10n.VideoEditor.projectToolbarOpen)
-            .font(.system(size: 11.5, weight: .medium))
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-
-          Image(systemName: "chevron.down")
-            .font(.system(size: 8, weight: .bold))
-            .opacity(0.62)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: ControlMetrics.toolbarButton)
-        .contentShape(Rectangle())
-        .liquidGlassChrome(
-          shape: Radius.controlRect(forHeight: ControlMetrics.toolbarButton),
-          isVisible: true,
-          isActive: isProjectMenuOpen || isOpenHovering
-        )
-      }
-      .buttonStyle(.plain)
-      .onHover { hovering in
-        withAnimation(LiquidGlassTokens.hoverSpring) { isOpenHovering = hovering }
-      }
-      .background(ToolbarMenuAnchorRepresentable(box: $projectMenuButtonView))
-      .help("\(L10n.VideoEditor.projectMenuOpenOrVideo) (⌘O)")
-    }
-  }
-
-  private func presentProjectMenu() {
-    guard let view = projectMenuButtonView.view else { return }
-    let menu = NSMenu()
-    menu.autoenablesItems = false
-
-    if let onOpenProjectOrVideo {
-      let openItem = ClosureMenuItem(
-        title: L10n.VideoEditor.projectMenuOpenOrVideo,
-        keyEquivalent: "o"
-      ) {
-        onOpenProjectOrVideo()
-      }
-      openItem.keyEquivalentModifierMask = [.command]
-      openItem.image = NSImage(systemSymbolName: "folder.badge.plus", accessibilityDescription: nil)
-      menu.addItem(openItem)
-    }
-
-    if onOpenProjectOrVideo != nil, onSaveProject != nil || onSaveProjectAs != nil {
-      menu.addItem(.separator())
-    }
-
-    let isInPlaceLocked = state.sessionRestoreFailed && projectContext.hasProjectPackage
-    if let onSaveProject, !isInPlaceLocked, projectContext.hasProjectPackage {
-      let saveItem = ClosureMenuItem(
-        title: L10n.VideoEditor.projectMenuSave,
-        keyEquivalent: "s"
-      ) {
-        onSaveProject()
-      }
-      saveItem.keyEquivalentModifierMask = [.command]
-      saveItem.image = NSImage(systemSymbolName: "square.and.arrow.down", accessibilityDescription: nil)
-      menu.addItem(saveItem)
-    }
-
-    if let onSaveProjectAs {
-      let saveAsItem = ClosureMenuItem(
-        title: projectContext.hasProjectPackage
-          ? L10n.VideoEditor.projectMenuSaveAs
-          : L10n.VideoEditor.projectMenuSaveEllipsis,
-        keyEquivalent: "s"
-      ) {
-        onSaveProjectAs()
-      }
-      saveAsItem.keyEquivalentModifierMask = [.command, .shift]
-      saveAsItem.image = NSImage(systemSymbolName: "plus.square.on.square", accessibilityDescription: nil)
-      menu.addItem(saveAsItem)
-    }
-
-    isProjectMenuOpen = true
-    let origin = NSPoint(x: 0, y: view.isFlipped ? view.bounds.height + 4 : -4)
-    menu.popUp(positioning: nil, at: origin, in: view)
-    isProjectMenuOpen = false
   }
 
   private var aiPanelToggleButton: some View {
@@ -498,34 +328,6 @@ struct VideoEditorToolbarView: View {
       renameError = nil
     } catch {
       renameError = error.localizedDescription
-    }
-  }
-}
-
-private struct WeakToolbarNSViewBox {
-  weak var view: NSView?
-}
-
-private struct ToolbarMenuAnchorRepresentable: NSViewRepresentable {
-  @Binding var box: WeakToolbarNSViewBox
-
-  func makeNSView(context _: Context) -> NSView {
-    let view = NSView()
-    DispatchQueue.main.async {
-      if box.view !== view {
-        box.view = view
-      }
-    }
-    return view
-  }
-
-  func updateNSView(_ nsView: NSView, context _: Context) {
-    if box.view !== nsView {
-      DispatchQueue.main.async {
-        if box.view !== nsView {
-          box.view = nsView
-        }
-      }
     }
   }
 }

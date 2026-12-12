@@ -2,7 +2,7 @@
 //  VideoEditorBottomBar.swift
 //  Snapzy
 //
-//  Bottom bar for video editor with Cancel, Cloud Upload, and Convert actions
+//  Bottom bar for video editor with Cancel, Cloud Upload, .snapzy project and Convert actions
 //
 
 import SwiftUI
@@ -15,6 +15,10 @@ struct VideoEditorBottomBar: View {
   var primaryActionTitle: String = L10n.VideoEditor.convert
   var onCancel: () -> Void
   var onConvert: () -> Void
+  /// `.snapzy` actions; the split button is shown only when all are wired and not for GIFs.
+  var onSaveProject: (() -> Void)?
+  var onSaveProjectAs: (() -> Void)?
+  var onOpenProjectOrVideo: (() -> Void)?
 
   @ObservedObject private var cloudManager = CloudManager.shared
 
@@ -101,6 +105,19 @@ struct VideoEditorBottomBar: View {
               }
             }
             .disabled(isCloudUploading || alreadyUploadedToCloud)
+          }
+
+          if !state.isGIF,
+             let onSaveProject,
+             let onSaveProjectAs,
+             let onOpenProjectOrVideo {
+            VideoEditorProjectSplitButton(
+              state: state,
+              projectContext: projectContext,
+              onSaveProject: onSaveProject,
+              onSaveProjectAs: onSaveProjectAs,
+              onOpenProjectOrVideo: onOpenProjectOrVideo
+            )
           }
 
           // Primary action (right). Shortcuts live in `VideoEditorMainView`: ⌘S runs this

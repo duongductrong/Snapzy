@@ -117,10 +117,7 @@ struct VideoEditorMainView: View {
           isAuthoringLocked: isAuthoringLocked,
           aiChrome: aiChrome,
           aiLayout: aiLayout,
-          projectContext: projectContext,
-          onSaveProject: onSaveProject,
-          onSaveProjectAs: onSaveProjectAs,
-          onOpenProjectOrVideo: onOpenProjectOrVideo
+          projectContext: projectContext
         )
 
         Divider()
@@ -138,7 +135,10 @@ struct VideoEditorMainView: View {
             projectContext: projectContext ?? Self.standaloneProjectContext,
             primaryActionTitle: primaryActionTitle,
             onCancel: { onCancel?() },
-            onConvert: { onSave?() }
+            onConvert: { onSave?() },
+            onSaveProject: onSaveProject,
+            onSaveProjectAs: onSaveProjectAs,
+            onOpenProjectOrVideo: onOpenProjectOrVideo
           )
           .disabled(isAuthoringLocked)
         }
