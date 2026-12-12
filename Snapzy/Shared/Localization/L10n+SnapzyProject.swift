@@ -114,6 +114,12 @@ extension L10n.VideoEditor {
 
   // MARK: - History ↔ .snapzy Linked Project UI
 
+  nonisolated static let projectLinkedBadgeLabel = L10n.string(
+    "video-editor.project-linked-badge-label",
+    defaultValue: "Project",
+    comment: "Short label on the Capture History card badge marking a video that is saved as a .snapzy project"
+  )
+
   nonisolated static func projectLinkedBadgeTooltip(_ projectName: String) -> String {
     L10n.format(
       "video-editor.project-linked-badge-tooltip",

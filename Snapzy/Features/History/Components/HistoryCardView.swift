@@ -181,12 +181,11 @@ struct HistoryCardView: View, Equatable {
           .padding(10)
         }
 
-        HStack(spacing: 6) {
-          if let linkedProjectDisplayName {
-            linkedProjectBadge(projectName: linkedProjectDisplayName)
-          }
-          typeBadge
-        }
+        HistoryCaptureTypeBadge(
+          systemIconName: record.captureType.systemIconName,
+          linkedProjectName: linkedProjectDisplayName,
+          height: 30
+        )
         .padding(10)
 
         if let uploadState = manager.cloudUploadState(for: record) {
@@ -280,37 +279,6 @@ struct HistoryCardView: View, Equatable {
 
   private var timeLabelColor: Color {
     colorScheme == .dark ? .white.opacity(0.82) : .primary.opacity(0.7)
-  }
-
-  private func linkedProjectBadge(projectName: String) -> some View {
-    HStack(spacing: 4) {
-      Image(systemName: "shippingbox.fill")
-        .font(.system(size: 10, weight: .semibold))
-      Text(".snapzy")
-        .font(.system(size: 10, weight: .semibold))
-    }
-    .foregroundColor(.white)
-    .padding(.horizontal, 8)
-    .frame(height: 30)
-    .background(Color.accentColor.opacity(0.88), in: Capsule())
-    .overlay(
-      Capsule()
-        .stroke(Color.white.opacity(0.28), lineWidth: 1)
-    )
-    .help(L10n.VideoEditor.projectLinkedBadgeTooltip(projectName))
-  }
-
-  private var typeBadge: some View {
-    Image(systemName: iconName)
-      .font(.system(size: 11, weight: .semibold))
-      .foregroundColor(.primary.opacity(0.78))
-      .frame(width: 30, height: 30)
-      .background(.regularMaterial)
-      .clipShape(Circle())
-      .overlay(
-        Circle()
-          .stroke(Color.white.opacity(colorScheme == .dark ? 0.12 : 0.6), lineWidth: 1)
-      )
   }
 
   private var iconName: String {
