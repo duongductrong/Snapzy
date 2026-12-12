@@ -15822,7 +15822,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "截圖"
+            "value": "螢幕擷取"
           }
         }
       }
@@ -15893,7 +15893,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "雲"
+            "value": "雲端"
           }
         }
       }
@@ -16035,7 +16035,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "通用"
+            "value": "一般"
           }
         }
       }
@@ -16318,7 +16318,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "快速訪問"
+            "value": "快速取用"
           }
         }
       }
