@@ -3423,8 +3423,10 @@ final class VideoEditorState: ObservableObject {
     guard let from = clips.firstIndex(where: { $0.id == id }) else { return }
     let target = max(0, min(index, clips.count - 1))
     guard target != from else { return }
-    let clip = clips.remove(at: from)
-    clips.insert(clip, at: target)
+    var updated = clips
+    let clip = updated.remove(at: from)
+    updated.insert(clip, at: target)
+    clips = updated
   }
 
   /// Re-anchor the preview decoder to the current playhead after an undo/redo clip mutation
@@ -3439,10 +3441,16 @@ final class VideoEditorState: ObservableObject {
   }
 
   func selectClip(id: UUID?) {
-    selectedClipId = id
+    if selectedClipId != id {
+      selectedClipId = id
+    }
     if id != nil {
-      selectedAudioClipId = nil
-      selectedTextOverlayId = nil
+      if selectedAudioClipId != nil {
+        selectedAudioClipId = nil
+      }
+      if selectedTextOverlayId != nil {
+        selectedTextOverlayId = nil
+      }
     }
     updateClipActionAvailability()
   }
@@ -3849,12 +3857,15 @@ final class VideoEditorState: ObservableObject {
       clips = updated
       recordAction(.replaceClips(old: oldClips, new: updated))
     } else {
-      let clip = clips.remove(at: from)
-      clips.insert(clip, at: target)
+      var updated = clips
+      let clip = updated.remove(at: from)
+      updated.insert(clip, at: target)
+      clips = updated
       recordAction(.moveClip(id: id, fromIndex: from, toIndex: target))
     }
     moveRecordingAudio(from: oldPlacements)
     syncPlayerAudioWithExportSettings()
+    refreshPlayerFrameAtPlayhead()
     updateClipActionAvailability()
   }
 

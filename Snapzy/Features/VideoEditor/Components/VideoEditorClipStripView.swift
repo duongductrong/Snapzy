@@ -67,6 +67,18 @@ struct VideoEditorClipStripView: View, Equatable {
 
   /// One in-flight pointer gesture on a clip body or trim handle.
   private struct DragSession: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+      lhs.clipId == rhs.clipId
+        && lhs.fromIndex == rhs.fromIndex
+        && lhs.isMoving == rhs.isMoving
+        && lhs.isReordering == rhs.isReordering
+        && lhs.isTrimming == rhs.isTrimming
+        && lhs.didBeginTrimMutation == rhs.didBeginTrimMutation
+        && lhs.targetIndex == rhs.targetIndex
+        && abs(lhs.visualOffsetX - rhs.visualOffsetX) < 0.25
+        && abs(lhs.resolvedStart - rhs.resolvedStart) < 0.0001
+    }
+
     let clipId: UUID
     let fromIndex: Int
     var visualOffsetX: CGFloat = 0
@@ -85,6 +97,8 @@ struct VideoEditorClipStripView: View, Equatable {
     var anchorDuration: TimeInterval = 0
     var anchorPixelsPerSecond: CGFloat = 1
     var anchorPlacements: [TimelineSequence.Placement] = []
+    /// Snap targets captured once on drag start so high-frequency pointer ticks avoid reallocating.
+    var anchorSnapCandidates: [VideoEditorTimelineSnapper.SnapTarget] = []
     /// Target timeline start where the clip will land on drop when not reordering.
     var resolvedStart: TimeInterval = 0
     /// In/out points as they stood when a trim drag began.
@@ -130,7 +144,7 @@ struct VideoEditorClipStripView: View, Equatable {
       if state.isExtractingFrames, state.frameThumbnails.isEmpty {
         loadingRow
       } else {
-        ForEach(state.removableVideoGaps) { gap in
+        ForEach(renderedGaps) { gap in
           videoGapOverlay(gap)
         }
 
@@ -138,8 +152,9 @@ struct VideoEditorClipStripView: View, Equatable {
           clipBlock(placement)
         }
 
-        ForEach(state.abuttingClipSeams) { seam in
+        ForEach(renderedSeams) { seam in
           transitionSeamButton(seam)
+            .allowsHitTesting(drag?.isMoving != true)
         }
 
         if let session = drag, session.isReordering, session.targetIndex != session.fromIndex {
@@ -150,7 +165,7 @@ struct VideoEditorClipStripView: View, Equatable {
       // Sticky V1 NLE track badge
       videoTrackBadge
         .offset(x: max(4, min(stickyLeadingX + 4, max(4, timelineWidth - 40))), y: -trackHeight / 2 + 14)
-        .zIndex(6)
+        .zIndex(7)
         .allowsHitTesting(false)
     }
     .frame(width: timelineWidth, height: trackHeight, alignment: .leading)
@@ -179,6 +194,31 @@ struct VideoEditorClipStripView: View, Equatable {
       placement.clip.id == drag?.clipId || placement.clip.id == state.selectedClipId
         || (x(for: placement.activeEnd) >= visibleRange.lowerBound
           && x(for: placement.activeStart) <= visibleRange.upperBound)
+    }
+  }
+
+  private var renderedGaps: [VideoEditorState.VideoTimelineGap] {
+    let gaps = state.removableVideoGaps
+    guard let visibleRange else { return gaps }
+    return gaps.filter { gap in
+      gap.clipIndex == hoveredGapClipIndex
+        || (x(for: gap.end) >= visibleRange.lowerBound
+          && x(for: gap.start) <= visibleRange.upperBound)
+    }
+  }
+
+  private var renderedSeams: [VideoEditorState.AbuttingClipSeam] {
+    let seams = state.abuttingClipSeams
+    guard let visibleRange else { return seams }
+    let pps = pixelsPerSecond
+    return seams.filter { seam in
+      if seam.incomingClipId == transitionPopoverClipId {
+        return true
+      }
+      let seamX = x(for: seam.cutTime)
+      let halfSpan = max(12, CGFloat(seam.effectiveDuration) * pps / 2)
+      return seamX + halfSpan >= visibleRange.lowerBound
+        && seamX - halfSpan <= visibleRange.upperBound
     }
   }
 
@@ -233,7 +273,7 @@ struct VideoEditorClipStripView: View, Equatable {
       .frame(width: 3, height: trackHeight)
       .shadow(color: Self.selectionGold.opacity(0.65), radius: 4)
       .offset(x: indicatorX - 1.5)
-      .zIndex(5)
+      .zIndex(6)
       .allowsHitTesting(false)
   }
 
@@ -250,13 +290,30 @@ struct VideoEditorClipStripView: View, Equatable {
     let rawWidth = x(for: placement.activeEnd) - x(for: placement.activeStart)
     let width = max(12, rawWidth - Self.clipGap)
     let offsetX = x(for: placement.activeStart) + Self.clipGap / 2
+    let renderedOffsetX = offsetX + (isMoving ? (drag?.visualOffsetX ?? 0) : 0)
+
+    let handleLayout = isSelected
+      ? VideoEditorClipDragResolver.trimHandleLayout(
+        forClipWidth: width,
+        leadingSpace: max(0, offsetX),
+        trailingSpace: max(0, timelineWidth - (offsetX + width)),
+        defaultHandleWidth: Self.handleWidth,
+        defaultReach: Self.handleReach
+      )
+      : nil
+    let outerLeading = handleLayout?.leading.outwardOffset ?? 0
+    let outerTrailing = handleLayout?.trailing.outwardOffset ?? 0
+    let outerWidth = width + outerLeading + outerTrailing
+    let frameOffsetX = renderedOffsetX - outerLeading
 
     ZStack(alignment: .leading) {
-      thumbnails(for: clip, blockWidth: width)
+      thumbnails(for: clip, blockWidth: width, placementStart: renderedOffsetX)
+        .offset(x: outerLeading)
         .accessibilityHidden(true)
 
       if !clip.isPrimary {
         insertedClipChrome(clip, width: width)
+          .offset(x: outerLeading)
       }
 
       if clip.isAudioDetached, width > 44 {
@@ -307,8 +364,7 @@ struct VideoEditorClipStripView: View, Equatable {
         )
         .allowsHitTesting(false)
     }
-    .frame(width: width, height: trackHeight)
-    .clipShape(Radius.rect(Radius.tile))
+    .frame(width: outerWidth, height: trackHeight, alignment: .leading)
     .contentShape(Rectangle())
     .onHover { hovering in
       if hovering {
@@ -326,19 +382,27 @@ struct VideoEditorClipStripView: View, Equatable {
       }
     }
     .overlay(alignment: .leading) {
-      if isSelected {
-        trimHandle(placement: placement, isLeading: true)
+      if let handleLayout {
+        trimHandle(placement: placement, layout: handleLayout.leading, isLeading: true)
       }
     }
     .overlay(alignment: .trailing) {
-      if isSelected {
-        trimHandle(placement: placement, isLeading: false)
+      if let handleLayout {
+        trimHandle(placement: placement, layout: handleLayout.trailing, isLeading: false)
       }
     }
-    .shadow(color: .black.opacity(isMoving ? 0.5 : 0), radius: isMoving ? 8 : 0)
+    .clipShape(Radius.rect(Radius.tile))
     .opacity(isMoving ? 0.88 : 1)
-    .offset(x: offsetX + (isMoving ? (drag?.visualOffsetX ?? 0) : 0))
-    .zIndex(isMoving ? 3 : (isSelected ? 1 : 0))
+    .background {
+      if isMoving {
+        Radius.rect(Radius.tile)
+          .fill(Color.black.opacity(0.45))
+          .shadow(color: .black.opacity(0.5), radius: 8)
+          .allowsHitTesting(false)
+      }
+    }
+    .offset(x: frameOffsetX)
+    .zIndex(isMoving ? 5 : (isSelected ? 1 : 0))
     .gesture(bodyGesture(placement))
     .contextMenu { contextMenu(placement) }
     .accessibilityLabel(tooltip(for: clip))
@@ -381,7 +445,7 @@ struct VideoEditorClipStripView: View, Equatable {
   /// Scales using `clip.duration` so trimming crops away individual frames cleanly
   /// instead of squishing the thumbnail strip horizontally.
   @ViewBuilder
-  private func thumbnails(for clip: TimelineClip, blockWidth: CGFloat) -> some View {
+  private func thumbnails(for clip: TimelineClip, blockWidth: CGFloat, placementStart: CGFloat) -> some View {
     let images = images(for: clip)
 
     if images.isEmpty {
@@ -396,8 +460,6 @@ struct VideoEditorClipStripView: View, Equatable {
       let cellWidth = fullWidth / CGFloat(images.count)
 
       let sourceOffset = scale * CGFloat(clip.sourceStart)
-      let placementStart = state.placements.first(where: { $0.clip.id == clip.id })
-        .map { x(for: $0.activeStart) + Self.clipGap / 2 } ?? 0
       let localLower = max(0, (visibleRange?.lowerBound ?? placementStart) - placementStart)
       let localUpper = min(blockWidth, (visibleRange?.upperBound ?? (placementStart + blockWidth)) - placementStart)
       let first = max(
@@ -459,22 +521,34 @@ struct VideoEditorClipStripView: View, Equatable {
   /// Yellow chevron handles matching the editor's trim affordance. Dragging one moves
   /// the clip's in/out point within its backing asset so trimmed frames can be restored
   /// non-destructively into any available gap space.
-  private func trimHandle(placement: TimelineSequence.Placement, isLeading: Bool) -> some View {
-    let visual = Radius.rect(Radius.ornament)
+  private func trimHandle(
+    placement: TimelineSequence.Placement,
+    layout: VideoEditorClipDragResolver.TrimHandleEdgeLayout,
+    isLeading: Bool
+  ) -> some View {
+    // Plain rectangle clipped by the clip block's outer `Radius.tile` shape so outer corners
+    // match the frame seamlessly while the inner edge meets the top/bottom rails flush.
+    let visual = Rectangle()
       .fill(Self.selectionGold)
-      .frame(width: Self.handleWidth, height: trackHeight)
-      .overlay(
-        Image(systemName: isLeading ? "chevron.compact.left" : "chevron.compact.right")
-          .font(.system(size: 14, weight: .bold))
-          .foregroundColor(.black.opacity(0.65))
-      )
+      .frame(width: layout.handleWidth, height: trackHeight)
+      .overlay {
+        if layout.handleWidth >= 7 {
+          Image(systemName: isLeading ? "chevron.compact.left" : "chevron.compact.right")
+            .font(.system(size: layout.handleWidth >= 10 ? 14 : 11, weight: .bold))
+            .foregroundColor(.black.opacity(0.65))
+        }
+      }
 
     return HStack(spacing: 0) {
       if isLeading {
         visual
-        Color.clear.frame(width: Self.handleReach)
+        if layout.inwardReach > 0 {
+          Color.clear.frame(width: layout.inwardReach)
+        }
       } else {
-        Color.clear.frame(width: Self.handleReach)
+        if layout.inwardReach > 0 {
+          Color.clear.frame(width: layout.inwardReach)
+        }
         visual
       }
     }
@@ -507,6 +581,17 @@ struct VideoEditorClipStripView: View, Equatable {
           let extraRightRoom: TimeInterval = (placement.index + 1 < state.clips.count)
             ? max(0, state.clips[placement.index + 1].leadingGap)
             : max(0, clip.sourceDuration - clip.slotEnd)
+          let minAllowedSourceStart = max(0, clip.slotStart - clip.leadingGap)
+          let maxAllowedSourceEnd = min(clip.sourceDuration, clip.slotEnd + extraRightRoom)
+          let allowedMinTimeline: TimeInterval = isLeading
+            ? placement.activeStart - (clip.sourceStart - minAllowedSourceStart)
+            : placement.activeStart + TimelineClip.minDuration
+          let allowedMaxTimeline: TimeInterval = isLeading
+            ? placement.activeEnd - TimelineClip.minDuration
+            : placement.activeEnd + (maxAllowedSourceEnd - clip.sourceEnd)
+          let filteredCandidates = state
+            .timelineSnapCandidates(excludingClipId: clip.id)
+            .filter { $0.time >= allowedMinTimeline - 0.001 && $0.time <= allowedMaxTimeline + 0.001 }
           drag = DragSession(
             clipId: clip.id,
             fromIndex: placement.index,
@@ -516,10 +601,11 @@ struct VideoEditorClipStripView: View, Equatable {
             anchorActiveEnd: placement.activeEnd,
             anchorDuration: clip.duration,
             anchorPixelsPerSecond: max(pixelsPerSecond, 0.0001),
+            anchorSnapCandidates: filteredCandidates,
             anchorStart: clip.sourceStart,
             anchorEnd: clip.sourceEnd,
-            minAllowedSourceStart: max(0, clip.slotStart - clip.leadingGap),
-            maxAllowedSourceEnd: min(clip.sourceDuration, clip.slotEnd + extraRightRoom),
+            minAllowedSourceStart: minAllowedSourceStart,
+            maxAllowedSourceEnd: maxAllowedSourceEnd,
             anchorX: value.location.x
           )
           NSCursor.resizeLeftRight.set()
@@ -543,16 +629,10 @@ struct VideoEditorClipStripView: View, Equatable {
         if isLeading {
           let maxStart = max(session.minAllowedSourceStart, session.anchorEnd - TimelineClip.minDuration)
           let rawSourceStart = min(max(session.anchorStart + delta, session.minAllowedSourceStart), maxStart)
-          let allowedMinTimeline = session.anchorActiveStart - (session.anchorStart - session.minAllowedSourceStart)
-          let allowedMaxTimeline = session.anchorActiveEnd - TimelineClip.minDuration
-          let candidates = state
-            .timelineSnapCandidates(excludingClipId: clip.id)
-            .filter { $0.time >= allowedMinTimeline - 0.001 && $0.time <= allowedMaxTimeline + 0.001 }
-
           let sequenceEdge = session.anchorActiveStart + (rawSourceStart - session.anchorStart)
           let snapped = VideoEditorTimelineSnapper.snap(
             time: sequenceEdge,
-            candidates: candidates,
+            candidates: session.anchorSnapCandidates,
             pixelsPerSecond: pps,
             isDisabled: bypassSnap
           )
@@ -565,16 +645,10 @@ struct VideoEditorClipStripView: View, Equatable {
         } else {
           let minEnd = min(session.maxAllowedSourceEnd, session.anchorStart + TimelineClip.minDuration)
           let rawSourceEnd = min(max(session.anchorEnd + delta, minEnd), session.maxAllowedSourceEnd)
-          let allowedMinTimeline = session.anchorActiveStart + TimelineClip.minDuration
-          let allowedMaxTimeline = session.anchorActiveEnd + (session.maxAllowedSourceEnd - session.anchorEnd)
-          let candidates = state
-            .timelineSnapCandidates(excludingClipId: clip.id)
-            .filter { $0.time >= allowedMinTimeline - 0.001 && $0.time <= allowedMaxTimeline + 0.001 }
-
           let sequenceEdge = session.anchorActiveEnd + (rawSourceEnd - session.anchorEnd)
           let snapped = VideoEditorTimelineSnapper.snap(
             time: sequenceEdge,
-            candidates: candidates,
+            candidates: session.anchorSnapCandidates,
             pixelsPerSecond: pps,
             isDisabled: bypassSnap
           )
@@ -638,11 +712,11 @@ struct VideoEditorClipStripView: View, Equatable {
             anchorDuration: placement.clip.duration,
             anchorPixelsPerSecond: max(pixelsPerSecond, 0.0001),
             anchorPlacements: state.placements,
+            anchorSnapCandidates: state.timelineSnapCandidates(excludingClipId: placement.clip.id),
             resolvedStart: placement.activeStart,
             anchorX: value.location.x
           )
           // Select on press, not on release, so activation is deterministic.
-          state.selectedAudioClipId = nil
           state.selectClip(id: placement.clip.id)
         }
         guard var session = drag, session.clipId == placement.clip.id, !session.isTrimming else { return }
@@ -655,56 +729,27 @@ struct VideoEditorClipStripView: View, Equatable {
 
         let pps = session.anchorPixelsPerSecond
         let deltaSeconds = TimeInterval((value.location.x - session.anchorX) / pps)
-        let rawStart = max(0, session.anchorActiveStart + deltaSeconds)
-        let rawCenter = rawStart + session.anchorDuration / 2
-
-        let candidateIndex = reorderTargetIndex(
-          forCenter: rawCenter,
+        let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
+        let resolution = VideoEditorClipDragResolver.resolve(
           fromIndex: session.fromIndex,
-          in: session.anchorPlacements
+          anchorActiveStart: session.anchorActiveStart,
+          anchorActiveEnd: session.anchorActiveEnd,
+          deltaSeconds: deltaSeconds,
+          placements: session.anchorPlacements,
+          pixelsPerSecond: pps,
+          snapCandidates: session.anchorSnapCandidates,
+          isSnappingDisabled: bypassSnap
         )
 
-        if candidateIndex != session.fromIndex {
-          // Crossing another clip's midpoint switches into reorder mode.
-          session.isReordering = true
-          session.targetIndex = candidateIndex
-          session.resolvedStart = rawStart
-          session.visualOffsetX = CGFloat(rawStart - session.anchorActiveStart) * pps
-          state.timelineSnapGuide.clear()
+        session.isReordering = resolution.isReordering
+        session.targetIndex = resolution.targetIndex
+        session.resolvedStart = resolution.resolvedStart
+        session.visualOffsetX = resolution.visualOffsetX
+
+        if let snapTarget = resolution.snapTarget {
+          state.timelineSnapGuide.update(snapTarget)
         } else {
-          // Moving freely in open timeline space without overlapping neighbours.
-          session.isReordering = false
-          session.targetIndex = session.fromIndex
-
-          let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
-          let snapped = VideoEditorTimelineSnapper.snapRange(
-            start: rawStart,
-            duration: session.anchorDuration,
-            candidates: state.timelineSnapCandidates(excludingClipId: placement.clip.id),
-            pixelsPerSecond: pps,
-            isDisabled: bypassSnap
-          )
-
-          let minStart = session.fromIndex > 0
-            ? session.anchorPlacements[session.fromIndex - 1].activeEnd
-            : 0
-          let nextStart: TimeInterval? = (session.fromIndex + 1 < session.anchorPlacements.count)
-            ? session.anchorPlacements[session.fromIndex + 1].activeStart
-            : nil
-
-          var clampedStart = max(minStart, snapped.start)
-          if let nextStart {
-            clampedStart = min(clampedStart, max(minStart, nextStart - session.anchorDuration))
-          }
-
-          if abs(clampedStart - snapped.start) < 0.001 {
-            state.timelineSnapGuide.update(snapped.target)
-          } else {
-            state.timelineSnapGuide.clear()
-          }
-
-          session.resolvedStart = clampedStart
-          session.visualOffsetX = CGFloat(clampedStart - session.anchorActiveStart) * pps
+          state.timelineSnapGuide.clear()
         }
 
         if drag != session {
@@ -724,7 +769,6 @@ struct VideoEditorClipStripView: View, Equatable {
         }
 
         // A click on macOS can finish a zero-distance drag without `onChanged`.
-        state.selectedAudioClipId = nil
         state.selectClip(id: placement.clip.id)
 
         guard let session = endedSession, session.clipId == placement.clip.id, !session.isTrimming else {
@@ -736,47 +780,14 @@ struct VideoEditorClipStripView: View, Equatable {
 
         if session.isReordering, session.targetIndex != session.fromIndex {
           state.moveClip(id: placement.clip.id, toIndex: session.targetIndex)
-        } else if session.isMoving {
+        } else if session.isMoving, abs(session.resolvedStart - session.anchorActiveStart) > 0.001 {
           state.moveClipOnTimeline(id: placement.clip.id, toActiveStart: session.resolvedStart)
-        } else {
+        } else if !session.isMoving {
           // A plain click parks the playhead where you clicked.
           let seconds = TimeInterval(value.location.x / max(pixelsPerSecond, 0.0001))
           state.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
         }
       }
-  }
-
-  /// Target reorder index when the dragged clip's center crosses another clip's midpoint.
-  /// Returns `fromIndex` while moving within open space so the clip repositions freely.
-  private func reorderTargetIndex(
-    forCenter centerTime: TimeInterval,
-    fromIndex: Int,
-    in placements: [TimelineSequence.Placement]
-  ) -> Int {
-    guard placements.count > 1, placements.indices.contains(fromIndex) else {
-      return min(max(0, fromIndex), max(0, placements.count - 1))
-    }
-    var target = fromIndex
-    for idx in stride(from: fromIndex - 1, through: 0, by: -1) {
-      let mid = (placements[idx].activeStart + placements[idx].activeEnd) / 2
-      if centerTime < mid {
-        target = idx
-      } else {
-        break
-      }
-    }
-    if target != fromIndex {
-      return target
-    }
-    for idx in (fromIndex + 1) ..< placements.count {
-      let mid = (placements[idx].activeStart + placements[idx].activeEnd) / 2
-      if centerTime > mid {
-        target = idx
-      } else {
-        break
-      }
-    }
-    return target
   }
 
   // MARK: - Gap Overlays & Transition Seam Controls
@@ -1118,5 +1129,230 @@ struct VideoEditorClipStripView: View, Equatable {
 
   private func tooltip(for clip: TimelineClip) -> String {
     clip.url?.lastPathComponent ?? L10n.VideoEditor.clipPrimaryLabel
+  }
+}
+
+/// Pure, allocation-free clip body drag resolution separating free gap positioning
+/// from clip reordering so clips move smoothly across abutting seams and unequal-length
+/// clips can always be swapped in either direction.
+nonisolated enum VideoEditorClipDragResolver {
+  struct TrimHandleEdgeLayout: Equatable, Sendable {
+    let handleWidth: CGFloat
+    let inwardReach: CGFloat
+    let outwardOffset: CGFloat
+
+    /// How many points of the clip's interior `[0, clipWidth]` this handle occupies.
+    var inwardFootprint: CGFloat {
+      max(0, handleWidth - outwardOffset) + inwardReach
+    }
+  }
+
+  struct TrimHandlePairLayout: Equatable, Sendable {
+    let leading: TrimHandleEdgeLayout
+    let trailing: TrimHandleEdgeLayout
+  }
+
+  /// Preferred grabbable body span kept between leading and trailing trim handles.
+  static let minGrabbableBodyWidth: CGFloat = 12
+
+  /// Computes leading and trailing trim handle geometries for a selected clip.
+  ///
+  /// - Clips >= 48 pt use standard inward handles (`12 pt` + `4 pt` reach, zero outward bleed).
+  /// - Clips 36...47 pt keep `12 pt` inward handles without extra reach (`0` bleed).
+  /// - Narrow clips (< 36 pt, e.g., clips trimmed down to `0.1 s` even at max 20× zoom) keep
+  ///   handles always accessible by shifting them outward into available strip space so the user
+  ///   can always extend the clip back out while leaving a grabbable body center for drag/swap.
+  static func trimHandleLayout(
+    forClipWidth clipWidth: CGFloat,
+    leadingSpace: CGFloat,
+    trailingSpace: CGFloat,
+    defaultHandleWidth: CGFloat = 12,
+    defaultReach: CGFloat = 4
+  ) -> TrimHandlePairLayout {
+    if clipWidth >= 48 {
+      let edge = TrimHandleEdgeLayout(
+        handleWidth: defaultHandleWidth,
+        inwardReach: defaultReach,
+        outwardOffset: 0
+      )
+      return TrimHandlePairLayout(leading: edge, trailing: edge)
+    }
+
+    if clipWidth >= 36 {
+      let edge = TrimHandleEdgeLayout(
+        handleWidth: defaultHandleWidth,
+        inwardReach: 0,
+        outwardOffset: 0
+      )
+      return TrimHandlePairLayout(leading: edge, trailing: edge)
+    }
+
+    let desiredBody = min(minGrabbableBodyWidth, max(8, clipWidth - 4))
+    let inwardBudget = max(2, floor((clipWidth - desiredBody) / 2))
+    let targetHandleWidth: CGFloat = clipWidth >= 32 ? defaultHandleWidth : min(defaultHandleWidth, 9)
+    let neededOutward = max(0, targetHandleWidth - inwardBudget)
+
+    func edge(availableOutwardSpace: CGFloat) -> TrimHandleEdgeLayout {
+      let outward = min(neededOutward, max(0, availableOutwardSpace))
+      let width = min(targetHandleWidth, max(4, inwardBudget + outward))
+      return TrimHandleEdgeLayout(handleWidth: width, inwardReach: 0, outwardOffset: outward)
+    }
+
+    return TrimHandlePairLayout(
+      leading: edge(availableOutwardSpace: leadingSpace),
+      trailing: edge(availableOutwardSpace: trailingSpace)
+    )
+  }
+
+  struct Resolution: Equatable, Sendable {
+    let isReordering: Bool
+    let targetIndex: Int
+    let resolvedStart: TimeInterval
+    let visualOffsetX: CGFloat
+    let snapTarget: VideoEditorTimelineSnapper.SnapTarget?
+  }
+
+  static func resolve(
+    fromIndex: Int,
+    anchorActiveStart: TimeInterval,
+    anchorActiveEnd: TimeInterval,
+    deltaSeconds: TimeInterval,
+    placements: [TimelineSequence.Placement],
+    pixelsPerSecond: CGFloat,
+    snapCandidates: [VideoEditorTimelineSnapper.SnapTarget],
+    isSnappingDisabled: Bool
+  ) -> Resolution {
+    let duration = max(0, anchorActiveEnd - anchorActiveStart)
+    let unclampedStart = anchorActiveStart + deltaSeconds
+    let unclampedEnd = anchorActiveEnd + deltaSeconds
+
+    let candidateIndex = reorderTargetIndex(
+      unclampedStart: unclampedStart,
+      unclampedEnd: unclampedEnd,
+      deltaSeconds: deltaSeconds,
+      fromIndex: fromIndex,
+      in: placements
+    )
+
+    if candidateIndex != fromIndex {
+      let visualStart = max(0, unclampedStart)
+      return Resolution(
+        isReordering: true,
+        targetIndex: candidateIndex,
+        resolvedStart: visualStart,
+        visualOffsetX: CGFloat(visualStart - anchorActiveStart) * pixelsPerSecond,
+        snapTarget: nil
+      )
+    }
+
+    let minStart: TimeInterval = (fromIndex > 0 && placements.indices.contains(fromIndex - 1))
+      ? placements[fromIndex - 1].activeEnd
+      : 0
+    let nextStart: TimeInterval? = (fromIndex + 1 < placements.count)
+      ? placements[fromIndex + 1].activeStart
+      : nil
+    let maxFreeStart: TimeInterval? = nextStart.map { max(minStart, $0 - duration) }
+
+    // Fast path: pushing directly into an abutting neighbour (no gap to close) skips
+    // snap-target scanning completely and glides smoothly toward reorder.
+    let hasLeftGap = fromIndex > 0 && anchorActiveStart > minStart + 0.001
+    let hasRightGap = maxFreeStart.map { $0 > anchorActiveStart + 0.001 } ?? false
+    if !hasLeftGap, fromIndex > 0, unclampedStart < minStart {
+      let visualStart = max(0, unclampedStart)
+      return Resolution(
+        isReordering: false,
+        targetIndex: fromIndex,
+        resolvedStart: minStart,
+        visualOffsetX: CGFloat(visualStart - anchorActiveStart) * pixelsPerSecond,
+        snapTarget: nil
+      )
+    }
+    if !hasRightGap, let maxFreeStart, unclampedStart > maxFreeStart {
+      let visualStart = max(0, unclampedStart)
+      return Resolution(
+        isReordering: false,
+        targetIndex: fromIndex,
+        resolvedStart: maxFreeStart,
+        visualOffsetX: CGFloat(visualStart - anchorActiveStart) * pixelsPerSecond,
+        snapTarget: nil
+      )
+    }
+
+    let rawStart = max(0, unclampedStart)
+    let snapped = VideoEditorTimelineSnapper.snapRange(
+      start: rawStart,
+      duration: duration,
+      candidates: snapCandidates,
+      pixelsPerSecond: pixelsPerSecond,
+      isDisabled: isSnappingDisabled
+    )
+
+    var clampedStart = max(minStart, snapped.start)
+    if let maxFreeStart {
+      clampedStart = min(clampedStart, maxFreeStart)
+    }
+
+    // Preserve magnetic detent when closing a real gap against a neighbour,
+    // then break smoothly over the neighbour once past the snap radius.
+    let snappedToLeftNeighbor = hasLeftGap && abs(snapped.start - minStart) < 0.001
+    let snappedToRightNeighbor = hasRightGap && (maxFreeStart.map { abs(snapped.start - $0) < 0.001 } ?? false)
+
+    let isPushingLeftIntoNeighbor = fromIndex > 0 && unclampedStart < minStart && !snappedToLeftNeighbor
+    let isPushingRightIntoNeighbor = (maxFreeStart.map { unclampedStart > $0 } ?? false) && !snappedToRightNeighbor
+
+    if isPushingLeftIntoNeighbor || isPushingRightIntoNeighbor {
+      let visualStart = max(0, unclampedStart)
+      return Resolution(
+        isReordering: false,
+        targetIndex: fromIndex,
+        resolvedStart: clampedStart,
+        visualOffsetX: CGFloat(visualStart - anchorActiveStart) * pixelsPerSecond,
+        snapTarget: nil
+      )
+    }
+
+    let snapTarget = abs(clampedStart - snapped.start) < 0.001 ? snapped.target : nil
+    return Resolution(
+      isReordering: false,
+      targetIndex: fromIndex,
+      resolvedStart: clampedStart,
+      visualOffsetX: CGFloat(clampedStart - anchorActiveStart) * pixelsPerSecond,
+      snapTarget: snapTarget
+    )
+  }
+
+  /// Target reorder index when the dragged clip's leading edge (dragging left) or
+  /// trailing edge (dragging right) crosses a neighbour's midpoint.
+  static func reorderTargetIndex(
+    unclampedStart: TimeInterval,
+    unclampedEnd: TimeInterval,
+    deltaSeconds: TimeInterval,
+    fromIndex: Int,
+    in placements: [TimelineSequence.Placement]
+  ) -> Int {
+    guard placements.count > 1, placements.indices.contains(fromIndex) else {
+      return min(max(0, fromIndex), max(0, placements.count - 1))
+    }
+    var target = fromIndex
+    if deltaSeconds < 0 {
+      for idx in stride(from: fromIndex - 1, through: 0, by: -1) {
+        let mid = (placements[idx].activeStart + placements[idx].activeEnd) / 2
+        if unclampedStart < mid {
+          target = idx
+        } else {
+          break
+        }
+      }
+    } else if deltaSeconds > 0 {
+      for idx in (fromIndex + 1) ..< placements.count {
+        let mid = (placements[idx].activeStart + placements[idx].activeEnd) / 2
+        if unclampedEnd > mid {
+          target = idx
+        } else {
+          break
+        }
+      }
+    }
+    return target
   }
 }

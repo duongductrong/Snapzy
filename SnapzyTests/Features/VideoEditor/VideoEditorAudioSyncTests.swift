@@ -343,6 +343,103 @@ final class VideoEditorAudioSyncTests: XCTestCase {
     try await assertExport(state, ["s2+m2", "s3+m3"])
   }
 
+  func testSwapRespectsDetachRelationshipAcrossSystemAudioAndMic() async throws {
+    let state = try await makeTwoSourceState(seconds: 4)
+    split(state, at: 2)
+
+    // Detach only clip 1; clip 0 keeps its linked Sys + Mic relationship.
+    let detachedVideoId = state.clips[1].id
+    _ = await state.detachAudio(fromClipId: detachedVideoId)
+    let detachedAudioBefore = state.audioClips
+      .filter { $0.isPrimary && $0.timelineStart >= 1.9 }
+      .sorted { ($0.sourceTrack ?? 0) < ($1.sourceTrack ?? 0) }
+    XCTAssertEqual(detachedAudioBefore.count, 2)
+
+    let beforeSwapAudio = state.audioClips
+    state.moveClip(id: detachedVideoId, toIndex: 0)
+
+    // Clip 1's detached Sys + Mic stay fixed at [2..4] on their original lanes.
+    for clip in detachedAudioBefore {
+      let live = try XCTUnwrap(state.audioClips.first { $0.id == clip.id })
+      XCTAssertEqual(live.timelineStart, clip.timelineStart, accuracy: 0.01)
+      XCTAssertEqual(live.trackIndex, clip.trackIndex)
+    }
+
+    // Clip 0's still-linked Sys + Mic follow Clip 0 from [0..2] to [2..4] on free non-overlapping lanes.
+    let movedLinked = state.audioClips.filter { clip in
+      clip.isPrimary && !detachedAudioBefore.contains(where: { $0.id == clip.id })
+    }
+    XCTAssertEqual(movedLinked.count, 2)
+    for clip in movedLinked {
+      XCTAssertEqual(clip.timelineStart, 2.0, accuracy: 0.01)
+      XCTAssertEqual(clip.sourceStart, 0.0, accuracy: 0.01)
+    }
+    // No two audio clips share the same lane while overlapping in time.
+    for i in state.audioClips.indices {
+      for j in (i + 1) ..< state.audioClips.count where state.audioClips[i].trackIndex == state.audioClips[j].trackIndex {
+        let a = state.audioClips[i]
+        let b = state.audioClips[j]
+        XCTAssertFalse(a.timelineStart < b.timelineEnd - 0.001 && b.timelineStart < a.timelineEnd - 0.001)
+      }
+    }
+
+    // Single Undo restores both video order and linked audio cleanly.
+    state.undo()
+    XCTAssertEqual(state.audioClips, beforeSwapAudio)
+  }
+
+  func testSwapWhenBothClipsDetachedLeavesAllAudioInPlace() async throws {
+    let state = try await makeTwoSourceState(seconds: 4)
+    split(state, at: 2)
+    _ = await state.detachAudio(fromClipId: state.clips[0].id)
+    _ = await state.detachAudio(fromClipId: state.clips[1].id)
+    let audioBefore = state.audioClips
+
+    state.moveClip(id: state.clips[1].id, toIndex: 0)
+    XCTAssertEqual(state.audioClips, audioBefore)
+    try await assertExport(state, ["s0+m0", "s1+m1", "s2+m2", "s3+m3"])
+  }
+
+  func testSwapKeepsHandMovedMicInPlaceWhileMovingLinkedTracks() async throws {
+    let state = try await makeTwoSourceState(seconds: 4)
+    split(state, at: 2)
+    let handMovedMic = try XCTUnwrap(state.audioClips.first { $0.sourceTrack == 1 && $0.timelineStart >= 1.9 })
+    state.moveAudioClip(id: handMovedMic.id, to: 0.5, trackIndex: 2)
+
+    state.moveClip(id: state.clips[1].id, toIndex: 0)
+
+    let liveHandMoved = try XCTUnwrap(state.audioClips.first { $0.id == handMovedMic.id })
+    XCTAssertEqual(liveHandMoved.timelineStart, 0.5, accuracy: 0.01)
+    XCTAssertEqual(liveHandMoved.trackIndex, 2)
+
+    // Both Sys pieces and the linked Mic piece still swapped cleanly with their video clips.
+    let sysPieces = state.audioClips
+      .filter { $0.sourceTrack == 0 }
+      .sorted { $0.timelineStart < $1.timelineStart }
+    XCTAssertEqual(sysPieces.count, 2)
+    XCTAssertEqual(sysPieces[0].timelineStart, 0, accuracy: 0.01)
+    XCTAssertEqual(sysPieces[0].sourceStart, 2, accuracy: 0.01)
+    XCTAssertEqual(sysPieces[1].timelineStart, 2, accuracy: 0.01)
+    XCTAssertEqual(sysPieces[1].sourceStart, 0, accuracy: 0.01)
+
+    let linkedMic = try XCTUnwrap(state.audioClips.first { $0.sourceTrack == 1 && $0.id != handMovedMic.id })
+    XCTAssertEqual(linkedMic.timelineStart, 2, accuracy: 0.01)
+    XCTAssertEqual(linkedMic.sourceStart, 0, accuracy: 0.01)
+  }
+
+  func testConsecutiveSwapsKeepBothRecordingSourcesSynced() async throws {
+    let state = try await makeTwoSourceState(seconds: 4)
+    split(state, at: 2)
+
+    state.moveClip(id: state.clips[1].id, toIndex: 0)
+    try await assertExport(state, ["s2+m2", "s3+m3", "s0+m0", "s1+m1"])
+
+    state.moveClip(id: state.clips[1].id, toIndex: 0)
+    XCTAssertEqual(Set(state.audioClips.filter { $0.sourceTrack == 0 }.map(\.trackIndex)), [0])
+    XCTAssertEqual(Set(state.audioClips.filter { $0.sourceTrack == 1 }.map(\.trackIndex)), [1])
+    try await assertExport(state, ["s0+m0", "s1+m1", "s2+m2", "s3+m3"])
+  }
+
   func testFadingOneSourceLeavesTheOther() async throws {
     let state = try await makeTwoSourceState(seconds: 4)
     let mic = try XCTUnwrap(state.audioClips.first { $0.sourceTrack == 1 })

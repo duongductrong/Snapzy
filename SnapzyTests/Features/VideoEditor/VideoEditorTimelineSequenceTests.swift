@@ -540,4 +540,285 @@ final class VideoEditorTimelineSequenceTests: XCTestCase {
     XCTAssertEqual(decoded.leadingGap, 0, accuracy: eps)
     XCTAssertEqual(decoded.duration, 8.0, accuracy: eps)
   }
+
+  // MARK: - Clip Drag & Swap Resolution
+
+  func testClipDragResolver_splitAtMidpoint_allowsDraggingSecondClipLeftToSwap() {
+    // Regression: clamping rawStart = max(0, ...) previously made swapping the second half
+    // left over the first half mathematically impossible for any split at <= 50%.
+    let clips = [primary(sourceDuration: 10, 0, 5), primary(sourceDuration: 10, 5, 10)]
+    let placements = TimelineSequence.layout(clips)
+    let pps: CGFloat = 100
+    let snapAtSeam = [VideoEditorTimelineSnapper.SnapTarget(time: 5, kind: .playhead)]
+
+    // Immediately past drag threshold, visual offset moves smoothly instead of freezing at 0.
+    let early = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 5,
+      anchorActiveEnd: 10,
+      deltaSeconds: -0.5,
+      placements: placements,
+      pixelsPerSecond: pps,
+      snapCandidates: snapAtSeam,
+      isSnappingDisabled: false
+    )
+    XCTAssertFalse(early.isReordering)
+    XCTAssertEqual(early.targetIndex, 1)
+    XCTAssertEqual(early.resolvedStart, 5, accuracy: eps)
+    XCTAssertEqual(early.visualOffsetX, -50, accuracy: 0.5)
+    XCTAssertNil(early.snapTarget)
+
+    // Crossing Clip 0's midpoint (2.5s) triggers reorder to index 0.
+    let swapped = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 5,
+      anchorActiveEnd: 10,
+      deltaSeconds: -2.6,
+      placements: placements,
+      pixelsPerSecond: pps,
+      snapCandidates: snapAtSeam,
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(swapped.isReordering)
+    XCTAssertEqual(swapped.targetIndex, 0)
+    XCTAssertEqual(swapped.visualOffsetX, -260, accuracy: 0.5)
+  }
+
+  func testClipDragResolver_unequalSplit_swapsLongerClipOverShorterInEitherDirection() {
+    // 20/80 split: Clip 0 = [0..2] (mid 1.0), Clip 1 = [2..10] (mid 6.0)
+    let leftShort = TimelineSequence.layout([
+      primary(sourceDuration: 10, 0, 2),
+      primary(sourceDuration: 10, 2, 10),
+    ])
+    let dragLongLeft = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 2,
+      anchorActiveEnd: 10,
+      deltaSeconds: -1.1,
+      placements: leftShort,
+      pixelsPerSecond: 100,
+      snapCandidates: [],
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(dragLongLeft.isReordering)
+    XCTAssertEqual(dragLongLeft.targetIndex, 0)
+    XCTAssertEqual(dragLongLeft.visualOffsetX, -110, accuracy: 0.5)
+
+    // Dragging even far past t = 0 clamps visual offset at 0 while staying in reorder mode.
+    let dragFarLeft = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 2,
+      anchorActiveEnd: 10,
+      deltaSeconds: -4.0,
+      placements: leftShort,
+      pixelsPerSecond: 100,
+      snapCandidates: [],
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(dragFarLeft.isReordering)
+    XCTAssertEqual(dragFarLeft.targetIndex, 0)
+    XCTAssertEqual(dragFarLeft.visualOffsetX, -200, accuracy: 0.5)
+
+    // 80/20 split: Clip 0 = [0..8] (mid 4.0), Clip 1 = [8..10] (mid 9.0)
+    let rightShort = TimelineSequence.layout([
+      primary(sourceDuration: 10, 0, 8),
+      primary(sourceDuration: 10, 8, 10),
+    ])
+    let dragLongRight = VideoEditorClipDragResolver.resolve(
+      fromIndex: 0,
+      anchorActiveStart: 0,
+      anchorActiveEnd: 8,
+      deltaSeconds: 1.1,
+      placements: rightShort,
+      pixelsPerSecond: 100,
+      snapCandidates: [],
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(dragLongRight.isReordering)
+    XCTAssertEqual(dragLongRight.targetIndex, 1)
+    XCTAssertEqual(dragLongRight.visualOffsetX, 110, accuracy: 0.5)
+  }
+
+  func testClipDragResolver_threeClips_movesAcrossMultipleNeighboursAndReversesCleanly() {
+    let placements = TimelineSequence.layout([
+      primary(sourceDuration: 10, 0, 2),
+      primary(sourceDuration: 10, 2, 6),
+      primary(sourceDuration: 10, 6, 10),
+    ])
+
+    // Clip 2 dragged past Clip 1's midpoint (4.0) targets index 1.
+    let pastMiddle = VideoEditorClipDragResolver.resolve(
+      fromIndex: 2,
+      anchorActiveStart: 6,
+      anchorActiveEnd: 10,
+      deltaSeconds: -2.2,
+      placements: placements,
+      pixelsPerSecond: 100,
+      snapCandidates: [],
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(pastMiddle.isReordering)
+    XCTAssertEqual(pastMiddle.targetIndex, 1)
+
+    // Continuing past Clip 0's midpoint (1.0) targets index 0.
+    let pastFirst = VideoEditorClipDragResolver.resolve(
+      fromIndex: 2,
+      anchorActiveStart: 6,
+      anchorActiveEnd: 10,
+      deltaSeconds: -5.2,
+      placements: placements,
+      pixelsPerSecond: 100,
+      snapCandidates: [],
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(pastFirst.isReordering)
+    XCTAssertEqual(pastFirst.targetIndex, 0)
+
+    // Middle clip dragged right past Clip 2's midpoint (8.0) targets index 2.
+    let middleRight = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 2,
+      anchorActiveEnd: 6,
+      deltaSeconds: 2.2,
+      placements: placements,
+      pixelsPerSecond: 100,
+      snapCandidates: [],
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(middleRight.isReordering)
+    XCTAssertEqual(middleRight.targetIndex, 2)
+  }
+
+  func testClipDragResolver_preservesGapCreationClosingSnapDetentAndReorderBreakthrough() {
+    // Clip 0 = [0..3] (mid 1.5), Gap = [3..5], Clip 1 = [5..8] (mid 6.5)
+    let clips = [
+      TimelineClip(source: .primary, sourceDuration: 8, sourceStart: 0, sourceEnd: 3),
+      TimelineClip(source: .primary, sourceDuration: 8, sourceStart: 3, sourceEnd: 6, leadingGap: 2),
+    ]
+    let placements = TimelineSequence.layout(clips)
+    let pps: CGFloat = 100
+    let snapTargets = [VideoEditorTimelineSnapper.SnapTarget(time: 3.0, kind: .clipBoundary)]
+
+    // Dragging Clip 1 right opens a larger gap freely.
+    let openGap = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 5,
+      anchorActiveEnd: 8,
+      deltaSeconds: 1.5,
+      placements: placements,
+      pixelsPerSecond: pps,
+      snapCandidates: snapTargets,
+      isSnappingDisabled: false
+    )
+    XCTAssertFalse(openGap.isReordering)
+    XCTAssertEqual(openGap.resolvedStart, 6.5, accuracy: eps)
+    XCTAssertEqual(openGap.visualOffsetX, 150, accuracy: 0.5)
+
+    // Dragging Clip 1 left slightly past 3.0 (within 7px snap radius) magnetically closes the gap.
+    let snapCloseGap = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 5,
+      anchorActiveEnd: 8,
+      deltaSeconds: -2.04,
+      placements: placements,
+      pixelsPerSecond: pps,
+      snapCandidates: snapTargets,
+      isSnappingDisabled: false
+    )
+    XCTAssertFalse(snapCloseGap.isReordering)
+    XCTAssertEqual(snapCloseGap.resolvedStart, 3.0, accuracy: eps)
+    XCTAssertEqual(snapCloseGap.visualOffsetX, -200, accuracy: 0.5)
+    XCTAssertEqual(snapCloseGap.snapTarget?.time ?? -1, 3.0, accuracy: eps)
+
+    // Pushing past the 7px detent glides smoothly over Clip 0 while drop still closes the gap if aborted early.
+    let pushingOver = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 5,
+      anchorActiveEnd: 8,
+      deltaSeconds: -2.5,
+      placements: placements,
+      pixelsPerSecond: pps,
+      snapCandidates: snapTargets,
+      isSnappingDisabled: false
+    )
+    XCTAssertFalse(pushingOver.isReordering)
+    XCTAssertEqual(pushingOver.resolvedStart, 3.0, accuracy: eps)
+    XCTAssertEqual(pushingOver.visualOffsetX, -250, accuracy: 0.5)
+    XCTAssertNil(pushingOver.snapTarget)
+
+    // Continuing past Clip 0's midpoint (1.5s) switches into reorder mode.
+    let reorderPastGap = VideoEditorClipDragResolver.resolve(
+      fromIndex: 1,
+      anchorActiveStart: 5,
+      anchorActiveEnd: 8,
+      deltaSeconds: -3.6,
+      placements: placements,
+      pixelsPerSecond: pps,
+      snapCandidates: snapTargets,
+      isSnappingDisabled: false
+    )
+    XCTAssertTrue(reorderPastGap.isReordering)
+    XCTAssertEqual(reorderPastGap.targetIndex, 0)
+  }
+
+  func testClipDragResolver_trimHandleLayoutStaysGrabbableAndExtensibleAtEveryWidth() {
+    // Regression: trimming down to minDuration (0.1s) even at max 20x zoom can produce a ~16pt clip
+    // at t = 0. Both trim handles must stay present so the user can always extend it back out,
+    // while leaving a grabbable body center for dragging/swapping.
+    let atStart = VideoEditorClipDragResolver.trimHandleLayout(
+      forClipWidth: 17,
+      leadingSpace: 1.5,
+      trailingSpace: 17_980
+    )
+    XCTAssertEqual(atStart.trailing.handleWidth, 9)
+    XCTAssertEqual(atStart.trailing.outwardOffset, 7)
+    XCTAssertGreaterThanOrEqual(atStart.leading.handleWidth, 4)
+    XCTAssertLessThanOrEqual(atStart.leading.outwardOffset, 1.5)
+    let startBody = 17 - atStart.leading.inwardFootprint - atStart.trailing.inwardFootprint
+    XCTAssertGreaterThanOrEqual(startBody, 12)
+
+    // Minimum-width (12pt) clip in the middle of the timeline keeps both full outward handles AND >= 8pt body.
+    let middleTiny = VideoEditorClipDragResolver.trimHandleLayout(
+      forClipWidth: 12,
+      leadingSpace: 400,
+      trailingSpace: 400
+    )
+    XCTAssertEqual(middleTiny.leading.handleWidth, 9)
+    XCTAssertEqual(middleTiny.trailing.handleWidth, 9)
+    let tinyBody = 12 - middleTiny.leading.inwardFootprint - middleTiny.trailing.inwardFootprint
+    XCTAssertGreaterThanOrEqual(tinyBody, 8)
+
+    // Trimmed to the far right edge keeps the full outward leading handle so user can pull left to restore.
+    let atEnd = VideoEditorClipDragResolver.trimHandleLayout(
+      forClipWidth: 16,
+      leadingSpace: 17_980,
+      trailingSpace: 1.5
+    )
+    XCTAssertEqual(atEnd.leading.handleWidth, 9)
+    XCTAssertEqual(atEnd.leading.outwardOffset, 7)
+    XCTAssertLessThanOrEqual(atEnd.trailing.outwardOffset, 1.5)
+
+    // Medium clips (36...47pt) keep handles fully inside with zero outward bleed and >= 12pt body.
+    for width in stride(from: CGFloat(36), through: 47, by: 1) {
+      let layout = VideoEditorClipDragResolver.trimHandleLayout(
+        forClipWidth: width,
+        leadingSpace: 200,
+        trailingSpace: 200
+      )
+      XCTAssertEqual(layout.leading.outwardOffset, 0)
+      XCTAssertEqual(layout.trailing.outwardOffset, 0)
+      XCTAssertEqual(layout.leading.inwardReach, 0)
+      let bodyWidth = width - layout.leading.inwardFootprint - layout.trailing.inwardFootprint
+      XCTAssertGreaterThanOrEqual(bodyWidth, VideoEditorClipDragResolver.minGrabbableBodyWidth)
+    }
+
+    // Standard clips (>= 48pt) preserve default 12pt handles + 4pt inward reach with zero outward bleed.
+    let wide = VideoEditorClipDragResolver.trimHandleLayout(
+      forClipWidth: 48,
+      leadingSpace: 200,
+      trailingSpace: 200
+    )
+    XCTAssertEqual(wide.leading, .init(handleWidth: 12, inwardReach: 4, outwardOffset: 0))
+    XCTAssertEqual(wide.trailing, .init(handleWidth: 12, inwardReach: 4, outwardOffset: 0))
+  }
 }
