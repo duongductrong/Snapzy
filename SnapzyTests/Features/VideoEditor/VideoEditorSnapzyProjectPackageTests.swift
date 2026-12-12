@@ -262,7 +262,7 @@ final class VideoEditorSnapzyProjectPackageTests: XCTestCase {
     XCTAssertEqual(clampedClip.sourceStart, 0, accuracy: 0.01)
   }
 
-  // MARK: - 3. Security: Oversized `> 8 MB` Manifest & Recording Metadata Rejected
+  // MARK: - 3. Security: Oversized Manifest (> 8 MB) & Metadata (> 256 MB) Rejected; Long Recording Metadata (> 8 MB) Supported
 
   func testSnapzyPackage_rejectsOversizedManifestAndOversizedRecordingMetadata() async throws {
     let videoURL = try await makeTestMovie(
@@ -287,21 +287,107 @@ final class VideoEditorSnapzyProjectPackageTests: XCTestCase {
 
     let manifestURL = pkgURL.appendingPathComponent("manifest.json")
     let cleanManifest = try Data(contentsOf: manifestURL)
-    let oversized = Data(repeating: 0x20, count: SnapzyProjectPackage.maxManifestBytes + 2048)
+    let oversizedManifest = Data(repeating: 0x20, count: SnapzyProjectPackage.maxManifestBytes + 2048)
 
-    // 1) Oversized `manifest.json`
-    try oversized.write(to: manifestURL, options: .atomic)
+    // 1) Oversized `manifest.json` (> 8 MB)
+    try oversizedManifest.write(to: manifestURL, options: .atomic)
     XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkgURL)) { err in
       XCTAssertEqual(err as? SnapzyProjectPackageError, .manifestTooLarge(SnapzyProjectPackage.maxManifestBytes))
     }
 
-    // 2) Valid `manifest.json` + oversized `Media/recording-metadata.json`
+    // 2) Valid `manifest.json` + oversized `Media/recording-metadata.json` (> 256 MB via zero-cost sparse file)
     try cleanManifest.write(to: manifestURL, options: .atomic)
     let recMetaURL = pkgURL.appendingPathComponent("Media/recording-metadata.json")
-    try oversized.write(to: recMetaURL, options: .atomic)
+    try Data().write(to: recMetaURL, options: .atomic)
+    let handle = try FileHandle(forWritingTo: recMetaURL)
+    try handle.truncate(atOffset: UInt64(SnapzyProjectPackage.maxMetadataBytes + 2048))
+    try handle.close()
     XCTAssertThrowsError(try SnapzyProjectPackage.load(from: pkgURL)) { err in
       XCTAssertEqual(err as? SnapzyProjectPackageError, .manifestTooLarge(SnapzyProjectPackage.maxMetadataBytes))
     }
+  }
+
+  func testSnapzyPackage_savesCompactLongRecordingMetadataExceeding8MB() async throws {
+    let videoURL = try await makeTestMovie(
+      in: tempDir,
+      name: "long_meta.mov",
+      durationSeconds: 2.0,
+      width: 320,
+      height: 180
+    )
+    let state = VideoEditorState(url: videoURL)
+    defer { state.cancelPendingPerformanceWork() }
+    await state.loadMetadata()
+
+    // ~100k samples ≈ ~9.5 MB compact JSON (would have been ~15+ MB pretty-printed and rejected by old 8 MB cap).
+    let sampleCount = 100_000
+    let samples = (0..<sampleCount).map { i in
+      RecordedMouseSample(
+        time: Double(i) / 120.0,
+        normalizedX: 0.123456789,
+        normalizedY: 0.987654321,
+        isInsideCapture: true
+      )
+    }
+    var session = VideoEditorSessionData.snapshot(from: state, sourceSnapshotURL: videoURL)
+    session.recordingMetadata = RecordingMetadata(
+      captureSize: CGSize(width: 1920, height: 1080),
+      samplesPerSecond: 120,
+      mouseSamples: samples
+    )
+
+    let pkgURL = tempDir.appendingPathComponent("LongRecording.snapzy", isDirectory: true)
+    let saved = try SnapzyProjectPackage.save(sessionData: session, to: pkgURL)
+    let metaURL = pkgURL.appendingPathComponent("Media/recording-metadata.json")
+    let rawMeta = try Data(contentsOf: metaURL)
+    XCTAssertGreaterThan(rawMeta.count, SnapzyProjectPackage.maxManifestBytes, "Metadata should exceed 8 MB")
+    XCTAssertFalse(rawMeta.contains(UInt8(ascii: "\n")), "recording-metadata.json should be compact (not pretty-printed)")
+    XCTAssertEqual(saved.sessionData.recordingMetadata?.mouseSamples.count, sampleCount)
+
+    let reloaded = try SnapzyProjectPackage.load(from: pkgURL)
+    XCTAssertEqual(reloaded.sessionData.recordingMetadata?.mouseSamples.count, sampleCount)
+  }
+
+  func testSaveProjectAsOverwritingAnotherPackage_doesNotInheritOtherPackageMetadataOrBackground() async throws {
+    let videoA = try await makeTestMovie(in: tempDir, name: "other_a.mov", durationSeconds: 2.0, width: 320, height: 180)
+    let videoB = try await makeTestMovie(in: tempDir, name: "fresh_b.mov", durationSeconds: 2.0, width: 320, height: 180)
+    let bgA = try makeTestPNG(in: tempDir, name: "other_bg.png")
+
+    let stateA = VideoEditorState(url: videoA)
+    defer { stateA.cancelPendingPerformanceWork() }
+    await stateA.loadMetadata()
+    stateA.backgroundStyle = .wallpaper(bgA)
+
+    let targetPkg = tempDir.appendingPathComponent("Target.snapzy", isDirectory: true)
+    _ = try SnapzyProjectPackage.save(
+      sessionData: VideoEditorSessionData.snapshot(from: stateA, sourceSnapshotURL: videoA),
+      referencedFontNames: ["OtherFont": "Other Font Display"],
+      to: targetPkg
+    )
+    // Backdate Target.snapzy's createdAt so any accidental inheritance is unmistakable.
+    let manifestURL = targetPkg.appendingPathComponent("manifest.json")
+    let oldData = try Data(contentsOf: manifestURL)
+    var oldJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: oldData) as? [String: Any])
+    oldJSON["createdAt"] = "2020-01-01T00:00:00Z"
+    try JSONSerialization.data(withJSONObject: oldJSON).write(to: manifestURL, options: .atomic)
+
+    // Now save a brand-new capture (`existingPackageURL == nil`) whose background points to a deleted file
+    // over `Target.snapzy`. It must NOT inherit Target.snapzy's createdAt, fonts, or background image.
+    let stateB = VideoEditorState(url: videoB)
+    defer { stateB.cancelPendingPerformanceWork() }
+    await stateB.loadMetadata()
+    var sessionB = VideoEditorSessionData.snapshot(from: stateB, sourceSnapshotURL: videoB)
+    sessionB.backgroundStyle = .wallpaper(tempDir.appendingPathComponent("missing_bg.png"))
+
+    let overwritten = try SnapzyProjectPackage.save(
+      sessionData: sessionB,
+      existingPackageURL: nil,
+      to: targetPkg
+    )
+    XCTAssertGreaterThan(overwritten.manifest.createdAt, Date(timeIntervalSince1970: 1_700_000_000))
+    XCTAssertNil(overwritten.manifest.referencedFontDisplayNames?["OtherFont"])
+    XCTAssertNil(overwritten.manifest.backgroundImageRelativePath)
+    XCTAssertEqual(overwritten.sessionData.backgroundStyle, .none)
   }
 
   // MARK: - 4. Restore-Failure Data-Loss Protection (Visible Alert Flag + In-Place Save Blocked)

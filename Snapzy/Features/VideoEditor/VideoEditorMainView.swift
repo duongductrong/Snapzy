@@ -28,6 +28,7 @@ struct VideoEditorMainView: View {
   /// Fully slid out: rendered at zero opacity so the off-window glass costs nothing.
   @State private var parksAIPanel = true
   @State private var aiPanelGeneration = 0
+  @State private var isSavingProject = false
   var projectContext: VideoEditorProjectContext?
   var initialPlayheadSeconds: Double?
   var primaryActionTitle: String = "Convert"
@@ -71,7 +72,7 @@ struct VideoEditorMainView: View {
     self.onMetadataLoaded = onMetadataLoaded
   }
 
-  private var isAuthoringLocked: Bool { aiChrome.isRunning }
+  private var isAuthoringLocked: Bool { aiChrome.isRunning || isSavingProject }
 
   /// Placeholder for previews / hosts that never attach a project (never becomes a project).
   private static let standaloneProjectContext = VideoEditorProjectContext()
@@ -173,8 +174,10 @@ struct VideoEditorMainView: View {
     // Apple Translation for the agent's translate_captions (needs a view to hand out sessions).
     .modifier(VideoEditorCaptionTranslationHost(translator: state.captionTranslator))
     .onReceive(agent.chromePublisher) { aiChrome = $0 }
+    .onReceive((projectContext ?? Self.standaloneProjectContext).$isSavingProject) { isSavingProject = $0 }
     .onAppear {
       aiChrome = agent.chrome
+      isSavingProject = (projectContext ?? Self.standaloneProjectContext).isSavingProject
       syncAIPanel(animated: false)
     }
     .onChange(of: isAIPanelVisible) { _ in syncAIPanel(animated: true) }

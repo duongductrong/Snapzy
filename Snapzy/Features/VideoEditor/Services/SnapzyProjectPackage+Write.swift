@@ -38,14 +38,12 @@ nonisolated extension SnapzyProjectPackage {
 
     let fallbackPkgURL: URL? = if let existingPackageURL, fm.fileExists(atPath: existingPackageURL.path) {
       existingPackageURL
-    } else if fm.fileExists(atPath: destinationURL.path) {
-      destinationURL
     } else {
       nil
     }
     let previousManifest = fallbackPkgURL.flatMap { try? readManifest(from: $0) }
-    let previousCreatedAt = previousManifest?.createdAt ?? Date()
     let now = Date()
+    let previousCreatedAt = previousManifest?.createdAt ?? now
 
     let stagingDirectory = parentDirectory.appendingPathComponent(
       // Keeps the `.snapzy` extension so the staged package can be fully verified by `loadCore`.
@@ -160,7 +158,7 @@ nonisolated extension SnapzyProjectPackage {
       let metaRel = "\(mediaDirectoryName)/\(recordingMetadataFileName)"
       let metaURL = stagingDirectory.appendingPathComponent(metaRel, isDirectory: false)
       let metaEncoder = JSONEncoder()
-      metaEncoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+      metaEncoder.outputFormatting = [.sortedKeys]
       try metaEncoder.encode(metadata).write(to: metaURL, options: .atomic)
       recordingMetadataRelPath = metaRel
 

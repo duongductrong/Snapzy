@@ -96,7 +96,7 @@ nonisolated extension SnapzyProjectPackage {
       throw SnapzyProjectPackageError.primaryMediaMissing(primaryMediaURL)
     }
 
-    // 2. Rehydrate RecordingMetadata (bounded <= 8 MB + unique track ID check) + optional Studio sidecars.
+    // 2. Rehydrate RecordingMetadata (bounded <= maxMetadataBytes + unique track ID check) + optional Studio sidecars.
     // Note: Font binaries are intentionally never installed from packages; missing fonts fall back to System Font.
     var recordingMetadata: RecordingMetadata?
     if let metaRelPath = manifest.recordingMetadataRelativePath {

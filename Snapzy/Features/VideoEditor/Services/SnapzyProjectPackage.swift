@@ -25,7 +25,8 @@ nonisolated enum SnapzyProjectPackage {
   static let mediaDirectoryName = "Media"
   static let recordingMetadataFileName = "recording-metadata.json"
   static let maxManifestBytes = 8_388_608 // 8 MB
-  static let maxMetadataBytes = 8_388_608 // 8 MB
+  /// Matches `RecordingMetadataStore.maxMetadataFileBytes` so multi-hour 120 Hz recordings package cleanly.
+  static let maxMetadataBytes = 268_435_456 // 256 MB
 
   @MainActor
   static var registeredFontDisplayNamesStorage: [String: String] = [:]
@@ -73,22 +74,32 @@ nonisolated enum SnapzyProjectPackage {
     return resolved.pathExtension.lowercased() == fileExtension
   }
 
-  /// Returns `true` if `url` is a `.snapzy` package or any file/folder nested inside one.
+  /// Returns `true` if `url` is an existing `.snapzy` package (directory containing `manifest.json`)
+  /// or any file/folder nested inside one.
   static func isInsideProjectPackage(_ url: URL) -> Bool {
     enclosingProjectPackageURL(for: url) != nil
   }
 
-  /// Resolves the enclosing `.snapzy` project package URL if `url` is a `.snapzy` package
-  /// or points to media nested inside one (e.g. `MyProject.snapzy/Media/primary.mov`).
+  /// Resolves the enclosing `.snapzy` project package URL if `url` is an existing `.snapzy` package
+  /// (directory containing `manifest.json`) or points to media nested inside one
+  /// (e.g. `MyProject.snapzy/Media/primary.mov`). Regular directories whose names merely end in
+  /// `.snapzy` without a `manifest.json` are never treated as project packages.
   static func enclosingProjectPackageURL(for url: URL) -> URL? {
+    let fm = FileManager.default
     let resolved = ((url as NSURL).filePathURL ?? url).standardizedFileURL
-    if resolved.pathExtension.lowercased() == fileExtension {
-      return resolved
-    }
-    var current = resolved.deletingLastPathComponent()
-    while current.path != "/", !current.path.isEmpty {
+    var current = resolved
+    while !current.path.isEmpty {
       if current.pathExtension.lowercased() == fileExtension {
-        return current.standardizedFileURL
+        var isDirectory: ObjCBool = false
+        let manifestURL = current.appendingPathComponent(manifestFileName, isDirectory: false)
+        if fm.fileExists(atPath: current.path, isDirectory: &isDirectory),
+           isDirectory.boolValue,
+           fm.fileExists(atPath: manifestURL.path) {
+          return current.standardizedFileURL
+        }
+      }
+      if current.path == "/" {
+        break
       }
       let parent = current.deletingLastPathComponent()
       if parent.path == current.path {
