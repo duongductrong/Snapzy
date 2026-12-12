@@ -2,7 +2,7 @@
 
 Global keyboard shortcuts, in-overlay capture shortcuts, Annotate editor shortcuts, conflict detection, the cheat-sheet overlay, and the `snapzy://` deep-link route table.
 
-Verified against `Snapzy/Services/Shortcuts/`, `Snapzy/Features/Shortcuts/`, `Snapzy/Features/Annotate/Services/AnnotateShortcutManager.swift`, `Snapzy/App/SnapzyDeepLinkHandler.swift`, `Snapzy/Services/Capture/CaptureOverlayShortcutSettings.swift` at HEAD (`v2.3.0-beta.13`).
+Verified against `Snapzy/Services/Shortcuts/`, `Snapzy/Features/Shortcuts/`, `Snapzy/Features/Annotate/Services/AnnotateShortcutManager.swift`, `Snapzy/App/SnapzyDeepLinkHandler.swift`, `Snapzy/Services/Capture/CaptureOverlayShortcutSettings.swift` at HEAD (`v2.3.0`).
 
 ## Global shortcut mechanism
 
@@ -62,7 +62,6 @@ All 24 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortc
 | `delayedFullscreen` | Delayed Fullscreen (countdown, then fullscreen screenshot) | **unbound** |
 | `pickColor` | Pick Color (live loupe, click copies the pixel's hex; pressing again cancels) | **unbound** |
 | `measureScreen` | Measure Screen (frozen screen ruler; pressing again cancels) | `⌥⇧M` |
-| `unifiedCapture` | Capture with Toolbar (#498: select an area, then pick Copy / Save / Upload / Record / … from a toolbar; hotkey signature id 27, TOML token `capture_toolbar`; `ShortcutAction.captureWithToolbar`) | **unbound** |
 
 - The eight unbound-by-default kinds are seeded into the cleared set on first launch (`seedDefaultClearedShortcutsOnFirstLaunchIfNeeded`) so they never shadow existing user config. `pauseResumeRecordingShortcut` keeps the recommended ⌘⇧Space as its backing value, but resolves to `nil` via `shortcut(for:)` until the user binds it.
 - Editing UI: Settings → Shortcuts (see [PREFERENCES.md](PREFERENCES.md)).
@@ -73,6 +72,7 @@ All 24 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortc
 
 - Two kinds: `applicationCapture` and `applicationRecording`; both default to single key **A** with no modifiers (child mode).
 - Child mode (modifiers == 0): pressed *inside* the area-selection / recording overlay to switch to application-window mode. Menu bar items show it as a suffix of the parent shortcut.
+  - The recording pre-record toolbar is non-activating and never becomes key while another app is frontmost, so its local monitor never sees the key and a global monitor can only observe it. During that phase a session `CGEventTap` (`RecordingShortcutKeyTap`) consumes only the toggle key and passes everything else through (including Escape, which still reaches the app beneath while the monitors cancel the session) — preventing the toggle key from also being typed into the focused text field. Requires Accessibility trust, the same permission global key monitors need to deliver those events at all; if the tap cannot be created the passive monitors remain (the toggle still fires, but the keystroke reaches the app beneath).
 - Independent mode (modifiers ≠ 0): registered as its own global hotkey (`applicationCaptureHotkeyRef` / `applicationRecordingHotkeyRef`) firing `.captureApplication` / `.recordApplication`.
 - Keys: `shortcuts.area.applicationCapture`, `shortcuts.recording.applicationCapture`.
 - During an area-screenshot selection, **Return** instantly completes with the last selected area (per-session opt-in `allowsRepeatAreaCompletion`; OCR/cutout selections are unaffected). See [CAPTURE.md](CAPTURE.md).
@@ -192,7 +192,6 @@ Dispatch: AppleEvent `kAEGetURL` → `AppDelegate` (queued pre-launch) → `AppC
 | `snapzy://capture/application` | Application-window capture |
 | `snapzy://capture/active-window` | Capture active window |
 | `snapzy://capture/area-annotate` | Capture area → Annotate |
-| `snapzy://capture/toolbar` | Capture with Toolbar (aliases `capture-toolbar`, `toolbar`, `capture/unified`) |
 | `snapzy://capture/scrolling` | Scrolling capture |
 | `snapzy://capture/ocr` | OCR capture |
 | `snapzy://capture/translate` | Snip to Translate |
@@ -238,4 +237,3 @@ Dispatch: AppleEvent `kAEGetURL` → `AppDelegate` (queued pre-launch) → `AppC
 - [VIDEO_EDITOR.md](VIDEO_EDITOR.md) — video editor keys
 - [CONFIGURATION.md](CONFIGURATION.md) — TOML control of shortcut prefs
 - [AUTOMATIONS.md](AUTOMATIONS.md) — automation triggers, external gate, rejection reasons, recipe import
-- [CAPTURE.md](CAPTURE.md#capture-toolbar-498) — capture toolbar

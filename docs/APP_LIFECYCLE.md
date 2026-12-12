@@ -2,7 +2,7 @@
 
 How Snapzy launches, runs onboarding, lives in the menu bar, and shuts down. Covers `Snapzy/App/`, splash/onboarding, app identity, theme, data migrations, and the entitlements/Info.plist contract.
 
-Current as of HEAD (`v2.3.0-beta.13`, build 246, macOS 13.0+ deployment target).
+Current as of HEAD (`v2.3.0`, build 255, macOS 13.0+ deployment target).
 
 ## Platform shape
 
@@ -110,7 +110,7 @@ State machine (`SplashScreen`): `splash` → `language` → `sponsor` (only when
   - Check for Updates, Preferences `⌘,`, Quit `⌘Q`.
   - Configured shortcut key equivalents are attached to menu items via `applyConfiguredShortcut(_:for:using:)`; overlay shortcuts (Application Capture/Recording) render as child-key suffixes (see [SHORTCUTS.md](SHORTCUTS.md)).
 - Menu customization (`MenuBarCustomizationStore`, Preferences → Menu Bar): capture/recording/tools items can be hidden and reordered within their group (`menuBar.itemOrder`, `menuBar.hiddenItems`); `buildMenu()` filters via `orderedVisibleItems(for:)`, renders separators only between non-empty groups, and keeps Check for Updates/Preferences/Quit pinned (Check for Updates is hideable). Hidden actions still work via shortcuts and the URL scheme.
-- Icon customization (`MenuBarIconRenderer` + `MenuBarIconStyle`, `menuBar.iconStyle`): bundled default (occupancy-normalized), SF Symbol alternates, or custom PNG from `Application Support/Snapzy/MenuBarIcon/custom.png` (alpha-bounds normalized, template-rendered monochrome). The cached idle image invalidates on style or custom-file change.
+- Icon customization (`MenuBarIconRenderer` + `MenuBarIconStyle`, `menuBar.iconStyle`): bundled default (keep the `MenubarIcon` source high-res: the status item draws it at ~21 pt, and a small pre-downsampled asset made the icon visibly blurrier than SF Symbols; the `0.7528` source-occupancy constant is guarded by `MenuBarItemImageTests` occupancy + golden-mask tests), SF Symbol alternates, or custom PNG from `Application Support/Snapzy/MenuBarIcon/custom.png` (alpha-bounds normalized, template-rendered monochrome). The cached idle image invalidates on style or custom-file change; `MenuBarIconRenderer.statusImage(for:)` is itself memoized per style + custom-file stamp.
 - Recording state rendering: while recording, the title shows a monospaced-digit timer (`recorder.formattedDuration`); when paused it is prefixed with `|| `; tooltip mirrors state. `setProcessing(_:)` swaps the icon for an `NSProgressIndicator` spinner (used e.g. during OCR) on Core Animation so it keeps animating.
 - Visibility: `showMenuBarIcon` pref toggles the status item (`syncStatusItemVisibility`).
 - File drops: `AutomationStatusItemDropTarget` registers the status item's window for `.fileURL` drags (attached on setup and again after 2 s, when the window surely exists) and becomes its delegate only when it has none. Image / video / GIF files highlight the icon; a drop opens the automation picker (`invocation: .menuBarDrop`).
@@ -162,7 +162,7 @@ The Permissions tab reflects unhealthy identity as `grantedButUnavailableDueToAp
 - `NSMicrophoneUsageDescription`, `NSScreenCaptureUsageDescription`.
 - Sparkle keys: `SUFeedURL`, `SUPublicEDKey`, `SUEnableInstallerLauncherService` — see [UPDATES.md](UPDATES.md).
 
-Security-scoped bookmarks persisted in UserDefaults: `exportLocation.bookmark` (save folder), `configuration.fileBookmark` / `configuration.directoryBookmark` (TOML config), `wallpaper.directoryBookmark` / `wallpaper.customBookmarks`.
+Security-scoped bookmarks persisted in UserDefaults: `exportLocation.bookmark` (save folder; sandbox only — unsandboxed builds ignore and delete it, since a bookmark follows the folder inode into the Trash), `configuration.fileBookmark` / `configuration.directoryBookmark` (TOML config), `wallpaper.directoryBookmark` / `wallpaper.customBookmarks`.
 
 ## Deep link dispatch
 

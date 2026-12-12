@@ -1,6 +1,6 @@
 # Preferences
 
-Reference for the Settings window: tab structure, every section, and how preferences are stored. Verified against `Snapzy/Features/Preferences/` at HEAD (`v2.3.0-beta.13`).
+Reference for the Settings window: tab structure, every section, and how preferences are stored. Verified against `Snapzy/Features/Preferences/` at HEAD (`v2.3.0`).
 
 ## Root
 
@@ -14,6 +14,15 @@ Reference for the Settings window: tab structure, every section, and how prefere
 - `PreferencesWindowController` (`Snapzy/Features/Preferences/PreferencesWindowController.swift`) — Dedicated `NSWindowController` directly managing window lifecycle, activation policy transitions (`.regular` ↔ `.accessory`), fullSizeContentView, and titlebar transparency.
 - Selection driven by `PreferencesNavigationState.shared.selectedTab` (`Models/PreferencesNavigationState.swift`, `PreferencesTab` enum) — supports back/forward history stacks (`⌘[` and `⌘]`), last-visited tab persistence, and programmatical routing from menu bar, deep links (`snapzy://settings?tab=`, see [SHORTCUTS.md](SHORTCUTS.md)), and the shortcut overlay.
 
+## Memory rules for settings views
+
+- Never decode full-resolution bundled art in a settings view or a `static let`: bundled wallpapers are 6016 px (~52 MB decoded). Use `CGImageSourceCreateThumbnailAtIndex` sized to the view (see `QuickAccessSettingsPreviewThumbnail`) held in an `NSCache`.
+- Don't use `Image("MenubarIcon")` (3714 px) in chrome; use `MenuBarIconRenderer.shared.bundledGlyphImage()`. `statusImage(for:)` is cached per style and custom-file stamp.
+- `NSEvent` monitors in settings views go through `PreferencesDragEndMouseUpMonitor` in a `@StateObject`; `onDisappear` does not fire when `PreferencesWindowController` releases the hosting view, so `deinit` is the guarantee.
+- Preview backdrops use `CloudSkyBackdrop` (`Snapzy/Shared/Components/`): `Resources/Backdrops/cloud-sky.webp` decoded once via ImageIO into one shared ~2.2 MB cropped bitmap. Don't move it into the asset catalog (CoreUI keeps an IOSurface copy).
+- No forever-looping animation in settings previews: a looping Capture preview cost ~19% app CPU + ~14% WindowServer (Debug, warm) while visible; one pass + still frame idles at ~0.1%. `CaptureSettingsPreview` plays one pass on appear / setting change, then rests on a still frame.
+- Verify with `plans/261206-2310-preferences-memory-retention/measure-prefs-memory.sh` (footprint, IOSurface, `leaks`).
+
 ## Storage pattern
 
 - Simple prefs: `@AppStorage(PreferencesKeys.*)` directly in views; keys centralized in `Snapzy/Features/Preferences/Models/PreferencesKeys.swift`.
@@ -26,7 +35,7 @@ Reference for the Settings window: tab structure, every section, and how prefere
 
 - **Startup**: Start at Login (`LoginItemManager` / SMAppService), Play Sounds (`playSounds`), Show Menu Bar Icon (`showMenuBarIcon`).
 - **Appearance**: Language row (`PreferencesLanguageSettingRow`), theme picker (`AppearanceModePicker` → `appearanceMode`).
-- **Storage**: Save Location (`exportLocation` + `exportLocation.bookmark`, via `SandboxFileAccessManager`).
+- **Storage**: Save Location (`exportLocation`, via `SandboxFileAccessManager`). Unsandboxed builds (the shipped config) store the path only and drop any `exportLocation.bookmark`; the path is the source of truth. A saved path inside the Trash (`.Trash` / `.Trashes`) is invalid: it is reset to `~/Desktop/Snapzy` on the next read with a warning toast, and picking a Trash folder is rejected. The `.bookmark` key is only written/trusted when sandboxed.
 - **Updates**: Check Automatically / Download Automatically (bound to `SPUUpdater`), Last Checked — see [UPDATES.md](UPDATES.md).
 - **Help**: Restart Onboarding (`OnboardingFlowView.resetOnboarding()` + `.showOnboarding`), Report Issue (opens bug-report page; full bundle flow in [UPDATES.md](UPDATES.md)).
 
@@ -67,7 +76,7 @@ Segmented into four panes (`CaptureSettingsPane`): General / Screenshot / Record
     - A removed or unavailable custom endpoint falls back to Built-in OCR (`OCRModelResolver`). Legacy downloadable selections are treated as Built-in OCR.
   - Notifications: OCR Notifications (`ocr.successNotificationEnabled`, default on — posts a native macOS notification with a preview of the recognized text; falls back to an in-app toast when notifications are unavailable). When the toggle is on, an inline row surfaces the macOS-level permission only when it would block delivery: `notDetermined` shows an "Allow" button that triggers the system prompt in place, `denied` shows an orange hint plus "Open Settings". A granted (or unavailable) state renders nothing, so a healthy setup stays uncluttered. The row refreshes on `NSApplication.didBecomeActiveNotification`, so returning from System Settings updates it.
   - Text Actions: Link Detection (`ocr.linkDetectionEnabled`).
-  - Snip to Translate (`PreferencesTranslateSettingsSection`): Translate to (`translate.targetLanguage`, empty = "Ask on first use") and Translation engine (`translate.selectedEngine`, `builtin` = Apple Translation, or one of the custom endpoints from the OCR Model list). On macOS 13/14 the Apple option reads "requires macOS 15" and a hint explains how to translate with a custom endpoint; choosing an endpoint shows that text is sent to it. Exported/imported under `[capture.translate]` (`target_language`, `selected_engine`).
+  - Snip to Translate settings moved to their own **Translate** tab (see below).
 
 ### Annotate (`PreferencesAnnotateSettingsView.swift`)
 
@@ -80,6 +89,10 @@ Segmented into four panes (`CaptureSettingsPane`): General / Screenshot / Record
   - Clipboard image open behavior (`annotate.clipboardImageOpenBehavior`): `ask` (default) / `loadAutomatically` / `doNothing` (`AnnotateClipboardImageBehavior`).
   - Close After Drag (`annotate.closeAfterDrag`, default on).
   - Bring Forward After Drag (`annotate.bringForwardAfterDrag`, default off; disabled when Close After Drag is on).
+
+### Translate
+
+Sidebar tab after AI (`PreferencesTab.translate`, `TranslateSettingsView` in `PreferencesTranslateSettingsView.swift`; deep link `snapzy://settings/translate`, aliases `translation`, `translations`). Hero, then Language and Translation engine sections, then the Auto Translate note. Translation errors' Open Settings (Snip to Translate card, Annotate Auto Translate) land here. Translate to (`translate.targetLanguage`, empty = "Ask on first use") and Translation engine (`translate.selectedEngine`: `builtin` = Apple Translation, `cli:<kind>` = an agent CLI from Settings › AI, or `custom:<uuid>` = a custom endpoint from the OCR Model list), shown as a gallery of Liquid Glass tiles grouped On this Mac / Agent CLIs / Custom endpoints (CLI tiles show version · model, dimmed when not installed). On macOS 13/14 the Apple tile reads "Needs macOS 15" and a hint explains how to translate with a custom endpoint; choosing an endpoint shows that text is sent to it. A CLI tile's gear opens a glass detail card under the CLI row: path/version, **AI Settings…**, Translation model (`translate.cli.<kind>.model`; "Same as AI settings (…)" = empty, catalog models, Custom…) with a "Translation only" badge when overridden, privacy note, and **Try It** (translates a sample sentence into the target language and shows the reply time). Exported/imported under `[capture.translate]` (`target_language`, `selected_engine`). Tiles: resting = faint glass + hairline; selected = denser glass (`liquidGlassChrome` active), top-left specular rim with a faint accent hairline and a small accent check seal (no accent fill, no shadow). CLI settings open from the tile's gear, under the CLI row. Custom endpoints group links to Capture › OCR (**Manage Endpoints…**, dashed Add tile when empty).
 
 ### AI (`PreferencesAISettingsView.swift`)
 

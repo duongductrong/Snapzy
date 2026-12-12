@@ -480,7 +480,6 @@ struct CaptureSettingsView: View {
             }
           }
 
-          PreferencesTranslateSettingsSection()
         }
 
         if selectedPane == .general {
@@ -841,8 +840,6 @@ struct CaptureSettingsView: View {
                 .labelsHidden()
             }
           }
-
-          CaptureToolbarSettingsSection()
         }
       }
       .formStyle(.grouped)

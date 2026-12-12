@@ -133,14 +133,15 @@ final class QuickAccessPinImageScrollView: NSScrollView {
     }
   }
 
-  private func handleMagnify(_ event: NSEvent) {
-    let windowPoint = event.locationInWindow
+  func handleMagnify(delta: CGFloat, atWindowPoint windowPoint: CGPoint) {
+    guard !isLockedProvider(), delta.isFinite else { return }
     let viewportPoint = convert(windowPoint, from: nil)
     let contentPoint = contentView.convert(windowPoint, from: nil)
-    guard !isLockedProvider() else { return }
-    let delta = event.magnification
-    guard delta.isFinite else { return }
     applyMagnificationDelta(delta, centeredAtContentPoint: contentPoint, windowPoint: viewportPoint)
+  }
+
+  private func handleMagnify(_ event: NSEvent) {
+    handleMagnify(delta: event.magnification, atWindowPoint: event.locationInWindow)
   }
 
   override func magnify(with event: NSEvent) {

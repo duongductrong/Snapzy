@@ -343,6 +343,7 @@ extension PreferencesTab {
     case .automations: return PreferencesIconTint(hue: 52, saturation: 0.8)
     case .annotate: return PreferencesIconTint(hue: 350)
     case .ai: return PreferencesIconTint(hue: 282, saturation: 0.55)
+    case .translate: return PreferencesIconTint(hue: 150, saturation: 0.6)
     case .history: return PreferencesIconTint(hue: 40, saturation: 0.66)
     case .menuBar: return PreferencesIconTint(hue: 174)
     case .cloud: return PreferencesIconTint(hue: 198)
@@ -396,11 +397,15 @@ struct PreferencesSidebarIcon: View {
     } else if tab == .about {
       PreferencesIconTile(size: size, tint: tab.iconTint) {
         // MenubarIcon's visible mark fills ~75% of its canvas; scale so it matches symbol weight.
-        Image("MenubarIcon")
-          .renderingMode(.template)
-          .resizable()
-          .scaledToFit()
-          .frame(width: size * 0.78, height: size * 0.78)
+        // Pre-rendered small bitmap, not `Image("MenubarIcon")`: the 3714 px asset would keep a
+        // 26 MB decoded CoreUI surface resident for as long as the app runs.
+        if let glyph = MenuBarIconRenderer.shared.bundledGlyphImage() {
+          Image(nsImage: glyph)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size * 0.78, height: size * 0.78)
+        }
       }
     } else {
       PreferencesSymbolTile(symbol: tab.symbol, size: size, tint: tab.iconTint, duotone: duotone)

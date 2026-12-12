@@ -34,6 +34,11 @@ nonisolated struct VideoEditorSessionData: Equatable {
   var cameraSettings: VideoEditorCameraSettings?
   var captions: VideoEditorCaptions?
   var motionBlurSettings: VideoEditorMotionBlurSettings?
+  /// Independent audio timeline clips, ruler bookmarks, and text overlays (optional for legacy manifests).
+  var audioClips: [AudioTimelineClip]?
+  var mutedAudioLanes: Set<Int>?
+  var timelineBookmarks: [TimeInterval]?
+  var textOverlays: [VideoEditorTextOverlay]?
 
   init(
     sourceSnapshotURL: URL,
@@ -52,7 +57,11 @@ nonisolated struct VideoEditorSessionData: Equatable {
     cursorSettings: VideoEditorCursorSettings? = nil,
     cameraSettings: VideoEditorCameraSettings? = nil,
     captions: VideoEditorCaptions? = nil,
-    motionBlurSettings: VideoEditorMotionBlurSettings? = nil
+    motionBlurSettings: VideoEditorMotionBlurSettings? = nil,
+    audioClips: [AudioTimelineClip]? = nil,
+    mutedAudioLanes: Set<Int>? = nil,
+    timelineBookmarks: [TimeInterval]? = nil,
+    textOverlays: [VideoEditorTextOverlay]? = nil
   ) {
     self.sourceSnapshotURL = sourceSnapshotURL
     self.recordingMetadata = recordingMetadata
@@ -71,6 +80,10 @@ nonisolated struct VideoEditorSessionData: Equatable {
     self.cameraSettings = cameraSettings
     self.captions = captions
     self.motionBlurSettings = motionBlurSettings
+    self.audioClips = audioClips
+    self.mutedAudioLanes = mutedAudioLanes
+    self.timelineBookmarks = timelineBookmarks
+    self.textOverlays = textOverlays
   }
 }
 
@@ -96,12 +109,17 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
   var cameraSettings: VideoEditorCameraSettings?
   var captions: VideoEditorCaptions?
   var motionBlurSettings: VideoEditorMotionBlurSettings?
+  var audioClips: [AudioTimelineClip]?
+  var mutedAudioLanes: Set<Int>?
+  var timelineBookmarks: [TimeInterval]?
+  var textOverlays: [VideoEditorTextOverlay]?
 
   private enum CodingKeys: String, CodingKey {
     case clips, zoomSegments, speedSegments, backgroundStyle
     case backgroundPadding, backgroundShadowIntensity, backgroundCornerRadius
     case backgroundAlignment, backgroundAspectRatio, exportSettings, isMuted
     case cursorSettings, cameraSettings, captions, motionBlurSettings
+    case audioClips, mutedAudioLanes, timelineBookmarks, textOverlays
   }
 
   init(from decoder: Decoder) throws {
@@ -127,6 +145,30 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
     cameraSettings = try c.decodeIfPresent(VideoEditorCameraSettings.self, forKey: .cameraSettings)
     captions = try c.decodeIfPresent(VideoEditorCaptions.self, forKey: .captions)
     motionBlurSettings = try c.decodeIfPresent(VideoEditorMotionBlurSettings.self, forKey: .motionBlurSettings)
+    if let rawAudio = try c.decodeIfPresent([AudioTimelineClip].self, forKey: .audioClips) {
+      audioClips = Self.deduplicateAudioClips(Array(rawAudio.prefix(Self.maxDecodedItems)))
+    } else {
+      audioClips = nil
+    }
+    if let rawLanes = try c.decodeIfPresent(Set<Int>.self, forKey: .mutedAudioLanes) {
+      mutedAudioLanes = Set(rawLanes.filter { $0 >= 0 && $0 < AudioTimelineClip.maxTrackCount })
+    } else {
+      mutedAudioLanes = nil
+    }
+    if let rawBookmarks = try c.decodeIfPresent([TimeInterval].self, forKey: .timelineBookmarks) {
+      timelineBookmarks = Array(
+        rawBookmarks
+          .filter { $0.isFinite && $0 >= 0 && $0 <= 864_000 }
+          .prefix(Self.maxDecodedItems)
+      )
+    } else {
+      timelineBookmarks = nil
+    }
+    if let rawOverlays = try c.decodeIfPresent([VideoEditorTextOverlay].self, forKey: .textOverlays) {
+      textOverlays = Self.deduplicateTextOverlays(Array(rawOverlays.prefix(Self.maxDecodedItems)))
+    } else {
+      textOverlays = nil
+    }
   }
 
   private static func deduplicateClips(_ items: [TimelineClip]) -> [TimelineClip] {
@@ -142,7 +184,37 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
           sourceStart: item.sourceStart,
           sourceEnd: item.sourceEnd,
           slotStart: item.slotStart,
-          slotEnd: item.slotEnd
+          slotEnd: item.slotEnd,
+          leadingGap: item.leadingGap,
+          isAudioDetached: item.isAudioDetached,
+          leadingTransition: item.leadingTransition
+        )
+      }
+      seen.insert(item.id)
+      return item
+    }
+  }
+
+  private static func deduplicateAudioClips(_ items: [AudioTimelineClip]) -> [AudioTimelineClip] {
+    var seen: Set<UUID> = []
+    return items.map { item in
+      guard !seen.contains(item.id) else {
+        let freshId = UUID()
+        seen.insert(freshId)
+        return AudioTimelineClip(
+          id: freshId,
+          source: item.source,
+          name: item.name,
+          timelineStart: item.timelineStart,
+          sourceDuration: item.sourceDuration,
+          sourceStart: item.sourceStart,
+          sourceEnd: item.sourceEnd,
+          volume: item.volume,
+          isMuted: item.isMuted,
+          fadeIn: item.fadeIn,
+          fadeOut: item.fadeOut,
+          trackIndex: item.trackIndex,
+          sourceTrack: item.sourceTrack
         )
       }
       seen.insert(item.id)
@@ -152,40 +224,36 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
 
   private static func deduplicateZooms(_ items: [ZoomSegment]) -> [ZoomSegment] {
     var seen: Set<UUID> = []
-    return items.map { item in
-      guard !seen.contains(item.id) else {
-        let freshId = UUID()
-        seen.insert(freshId)
-        return ZoomSegment(
-          id: freshId,
-          startTime: item.startTime,
-          duration: item.duration,
-          zoomLevel: item.zoomLevel,
-          zoomCenter: item.zoomCenter,
-          zoomType: item.zoomType,
-          followSpeed: item.followSpeed,
-          focusMargin: item.focusMargin,
-          isEnabled: item.isEnabled,
-          smartKeyframes: item.smartKeyframes
-        )
-      }
-      seen.insert(item.id)
-      return item
-    }
+    return items.filter { seen.insert($0.id).inserted }
   }
 
   private static func deduplicateSpeeds(_ items: [SpeedSegment]) -> [SpeedSegment] {
+    var seen: Set<UUID> = []
+    return items.filter { seen.insert($0.id).inserted }
+  }
+
+  private static func deduplicateTextOverlays(_ items: [VideoEditorTextOverlay]) -> [VideoEditorTextOverlay] {
     var seen: Set<UUID> = []
     return items.map { item in
       guard !seen.contains(item.id) else {
         let freshId = UUID()
         seen.insert(freshId)
-        return SpeedSegment(
+        return VideoEditorTextOverlay(
           id: freshId,
+          text: item.text,
           startTime: item.startTime,
           duration: item.duration,
-          rate: item.rate,
-          isEnabled: item.isEnabled
+          normalizedX: item.normalizedX,
+          normalizedY: item.normalizedY,
+          fontSize: item.fontSize,
+          textColorHex: item.textColorHex,
+          backgroundColorHex: item.backgroundColorHex,
+          hasBackground: item.hasBackground,
+          isBold: item.isBold,
+          isEnabled: item.isEnabled,
+          animation: item.animation,
+          style: item.style,
+          trackIndex: item.trackIndex
         )
       }
       seen.insert(item.id)
@@ -210,6 +278,10 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
     cameraSettings = sessionData.cameraSettings
     captions = sessionData.captions
     motionBlurSettings = sessionData.motionBlurSettings
+    audioClips = sessionData.audioClips
+    mutedAudioLanes = sessionData.mutedAudioLanes
+    timelineBookmarks = sessionData.timelineBookmarks
+    textOverlays = sessionData.textOverlays
   }
 
   func sessionData(
@@ -233,7 +305,11 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
       cursorSettings: cursorSettings,
       cameraSettings: cameraSettings,
       captions: captions,
-      motionBlurSettings: motionBlurSettings
+      motionBlurSettings: motionBlurSettings,
+      audioClips: audioClips,
+      mutedAudioLanes: mutedAudioLanes,
+      timelineBookmarks: timelineBookmarks,
+      textOverlays: textOverlays
     )
   }
 }
@@ -309,8 +385,12 @@ extension VideoEditorSessionData {
       isMuted: state.isMuted,
       cursorSettings: state.hasEditableCursor ? state.cursorSettings : nil,
       cameraSettings: state.hasEditableCamera ? state.cameraSettings : nil,
-      captions: state.captions.isEmpty ? nil : state.captions,
-      motionBlurSettings: state.motionBlurSettings
+      captions: (state.captions.isEmpty && state.captions.settings == .default) ? nil : state.captions,
+      motionBlurSettings: state.motionBlurSettings,
+      audioClips: (!state.clips.isEmpty || !state.audioClips.isEmpty) ? state.audioClips : nil,
+      mutedAudioLanes: state.mutedAudioLanes.isEmpty ? nil : state.mutedAudioLanes,
+      timelineBookmarks: state.timelineBookmarks.isEmpty ? nil : state.timelineBookmarks,
+      textOverlays: state.textOverlays.isEmpty ? nil : state.textOverlays
     )
   }
 }

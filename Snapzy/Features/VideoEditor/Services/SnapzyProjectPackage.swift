@@ -740,7 +740,10 @@ nonisolated enum SnapzyProjectPackage {
             sourceStart: clip.sourceStart,
             sourceEnd: clip.sourceEnd,
             slotStart: clip.slotStart,
-            slotEnd: clip.slotEnd
+            slotEnd: clip.slotEnd,
+            leadingGap: clip.leadingGap,
+            isAudioDetached: clip.isAudioDetached,
+            leadingTransition: clip.leadingTransition
           )
         )
       }
@@ -898,7 +901,10 @@ nonisolated enum SnapzyProjectPackage {
             sourceStart: clip.sourceStart,
             sourceEnd: clip.sourceEnd,
             slotStart: clip.slotStart,
-            slotEnd: clip.slotEnd
+            slotEnd: clip.slotEnd,
+            leadingGap: clip.leadingGap,
+            isAudioDetached: clip.isAudioDetached,
+            leadingTransition: clip.leadingTransition
           )
         )
       }

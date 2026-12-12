@@ -16,7 +16,7 @@ struct MenuBarSettingsView: View {
   @ObservedObject private var store = MenuBarCustomizationStore.shared
   @State private var draggedItem: MenuBarItemKind?
   @State private var activeDragID: UUID?
-  @State private var mouseUpMonitor: Any?
+  @StateObject private var dragEndMonitor = PreferencesDragEndMouseUpMonitor()
   @State private var iconRefreshID = UUID()
   @State private var showImportError = false
   @State private var isCustomDropTargeted = false
@@ -65,6 +65,18 @@ struct MenuBarSettingsView: View {
       }
     }
     .formStyle(.grouped)
+    .onAppear {
+      // Authoritative drag-end signal: leftMouseUp always fires on the main thread at the
+      // end of every drag, even when SwiftUI replaces a row's drop delegate mid-reorder.
+      // One monitor for the whole page (not per group section) so none can be orphaned.
+      let dragged = $draggedItem
+      let active = $activeDragID
+      dragEndMonitor.start {
+        if dragged.wrappedValue != nil { dragged.wrappedValue = nil }
+        if active.wrappedValue != nil { active.wrappedValue = nil }
+      }
+    }
+    .onDisappear { dragEndMonitor.stop() }
     .alert(L10n.PreferencesMenuBar.importFailedTitle, isPresented: $showImportError) {
       Button(L10n.Common.ok, role: .cancel) {}
     } message: {
@@ -230,26 +242,6 @@ struct MenuBarSettingsView: View {
         }
       }
       .padding(.vertical, 4)
-      .onAppear {
-        // Authoritative drag-end signal: leftMouseUp always fires on the main
-        // thread at the end of every drag, even when SwiftUI replaces a row's
-        // drop delegate mid-reorder.
-        mouseUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { event in
-          if self.draggedItem != nil {
-            self.draggedItem = nil
-          }
-          if self.activeDragID != nil {
-            self.activeDragID = nil
-          }
-          return event
-        }
-      }
-      .onDisappear {
-        if let monitor = mouseUpMonitor {
-          NSEvent.removeMonitor(monitor)
-          mouseUpMonitor = nil
-        }
-      }
     }
   }
 

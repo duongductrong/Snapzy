@@ -285,6 +285,77 @@
         }
       }
     },
+    "file-access.export-folder-reset-toast": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr Speicherordner wurde gelöscht oder befindet sich im Papierkorb. Snapzy hat ihn auf den Standardordner zurückgesetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your save folder was deleted or is in the Trash. Snapzy reset it to the default folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu carpeta de guardado se eliminó o está en la Papelera. Snapzy la restableció a la carpeta predeterminada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dossier d’enregistrement a été supprimé ou se trouve dans la Corbeille. Snapzy l’a réinitialisé sur le dossier par défaut."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיקיית השמירה נמחקה או נמצאת באשפה. Snapzy איפס אותה לתיקיית ברירת המחדל."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先フォルダが削除されたか、ゴミ箱に入っています。Snapzy はデフォルトのフォルダにリセットしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장 폴더가 삭제되었거나 휴지통에 있습니다. Snapzy가 기본 폴더로 재설정했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка сохранения удалена или находится в Корзине. Snapzy сбросил её на папку по умолчанию."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục lưu đã bị xoá hoặc nằm trong Thùng rác. Snapzy đã đặt lại về thư mục mặc định."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存文件夹已被删除或位于废纸篓中。Snapzy 已将其重置为默认文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存檔案夾已被刪除或位於垃圾桶中。Snapzy 已將其重設為預設檔案夾。"
+          }
+        }
+      }
+    },
     "file-access.grant-access-prompt": {
       "extractionState": "stale",
       "localizations": {

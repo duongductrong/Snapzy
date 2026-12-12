@@ -203,7 +203,7 @@ radius cannot drift apart. The Annotate bottom-bar zoom picker and mode switch b
 Containers are **not** proportional — a 400pt inspector does not want a 144pt radius — so they stay
 semantic: `ornament` 4 (badges, keycap plates, hairline frames, progress tracks), `tile` 8 (grid
 thumbnails, preset tiles, icon plates, inline previews), `card` 14 (cards, list rows, banners,
-toasts, floating bars), `panel` 20 (popovers, inspectors, sheets, empty-state panels), `window` 26
+wrapped toasts, floating bars; a one-line `AppToastManager` toast is a capsule), `panel` 20 (popovers, inspectors, sheets, empty-state panels), `window` 26
 (window backdrops).
 
 ### Shape families

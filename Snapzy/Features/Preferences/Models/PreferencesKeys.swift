@@ -139,8 +139,9 @@ enum PreferencesKeys {
   static let ocrCustomModels = "ocr.customModels"
   /// Snip to Translate target language (BCP-47). Unset = ask on first use.
   static let translateTargetLanguage = "translate.targetLanguage"
-  /// Snip to Translate engine: `builtin` (Apple Translation) or `custom:<uuid>`.
+  /// Snip to Translate engine: `builtin` (Apple Translation), `custom:<uuid>` or `cli:<kind>`.
   static let translateSelectedEngine = "translate.selectedEngine"
+  // Per-CLI translation model override: `translate.cli.<kind>.model` (TranslationAgentCLISettings).
 
   // Floating Screenshot (Quick Access)
   static let floatingEnabled = "floatingScreenshot.enabled"
@@ -260,8 +261,6 @@ enum PreferencesKeys {
   static let automationsSeeded = "automations.seeded"
   /// Milestone 6: the two default after-capture automations (JSON array).
   static let automationsSystemDefaults = "automations.systemDefaults"
-  /// Milestone 6 (#498): capture toolbar items, accelerators and double-click action (JSON).
-  static let captureToolbarConfiguration = "captureToolbar.configuration"
   /// JSON `[UUID: {bookmark, path}]` of folders picked for Save to Folder steps.
   static let automationFolders = "automations.folders"
   /// Keep the Activity run log (on by default).

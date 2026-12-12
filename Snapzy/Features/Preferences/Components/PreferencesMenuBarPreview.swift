@@ -32,7 +32,7 @@ struct MenuBarSettingsPreview: View {
 
   private var screen: some View {
     ZStack(alignment: .topLeading) {
-      PaintedSkyBackdrop()
+      CloudSkyBackdrop()
 
       menuBar
     }

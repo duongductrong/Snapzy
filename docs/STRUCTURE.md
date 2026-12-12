@@ -163,7 +163,6 @@ Snapzy/
     Annotate/
     Automations/
     Capture/
-    CaptureToolbar/
     CommandLine/
     CrashReport/
     Onboarding/
@@ -273,7 +272,6 @@ SnapzyUITests/
 | `Features/Preferences/` | General, Capture, Quick Access, Shortcuts, Permissions, History storage/retention, Cloud, Advanced, About tabs |
 | `Features/Shortcuts/` | Keyboard shortcut cheat-sheet overlay |
 | `Features/Automations/` | Automation model, store, runner + step handlers, Settings → Automations (see [`AUTOMATIONS.md`](AUTOMATIONS.md)). Subfolders: `Models/` (incl. `AutomationSystemDefaults`, `AutomationAIConfigs`), `Engine/` (incl. `StandardCaptureRunEnvironment`), `Steps/` (incl. `AutomationAISteps`), `Services/`, `Settings/` (incl. `AutomationSystemDefaultViews`), `Sharing/` (`.snapzyautomation` codec, gallery, import sheet), `Triggers/`, `UI/` |
-| `Features/CaptureToolbar/` | Unified capture toolbar (#498): configuration + store, controller, view, Capture settings section (see [`CAPTURE.md`](CAPTURE.md#capture-toolbar-498)) |
 | `Features/Updates/` | Sparkle menu binding and update UI bridge |
 | `Features/CrashReport/` | Crash report prompt and diagnostics UX |
 | `Features/CommandLine/` | Approval prompt for apps using the `snapzy` command |
@@ -412,7 +410,7 @@ Directory structure mirrors the app: `SnapzyTests/Services/Cloud/AWSV4SignerTest
 | `Services/Capture/TempCaptureManager` | Unit | **P1** | File lifecycle, mock `FileManager` |
 | `Services/Capture/PostCaptureActionHandler` | Unit | **P1** | Routing logic, protocol DI |
 | `Services/Cloud/CloudManager` | Integration | **P2** | Facade, mock providers |
-| `Features/Automations` default automations, recipes, AI steps; `Features/CaptureToolbar` | Unit | **P1** | Parity vs legacy effects, fake run environment |
+| `Features/Automations` default automations, recipes, AI steps | Unit | **P1** | Parity vs legacy effects, fake run environment |
 | `Features/Capture/CaptureViewModel` | Unit | **P2** | State transitions only, high coupling |
 | `Features/Onboarding/`, `Features/Preferences/` | UI | **P3** | XCUITest |
 
@@ -432,7 +430,7 @@ Directory structure mirrors the app: `SnapzyTests/Services/Cloud/AWSV4SignerTest
 | Localization, String Catalog, alert copy, translated display labels | `Resources/Localization/manifest.json`, `tools/localization/CatalogTool.swift`, `Shared/Localization/L10n.swift`, `docs/LOCALIZATION.md` |
 | New screenshot mode or capture behavior | `Features/Capture/CaptureViewModel.swift`, `Services/Capture/AreaSelectionWindow.swift`, `Services/Capture/SmartElement/`, `Services/Capture/ScreenCaptureManager.swift`, `Services/Capture/WindowSelectionQueryService.swift`, `docs/CAPTURE.md` |
 | Scrolling capture UX or stitching | `Services/Capture/ScrollingCapture/`, `docs/SCROLLING_CAPTURE.md` |
-| OCR result feedback or native notifications | `Features/Capture/OCRResultNotifier.swift`, `Services/Notifications/`, `docs/CAPTURE.md` |
+| OCR result feedback or native notifications | `Features/Capture/OCRResultNotifier.swift`, `Features/Capture/OCRDelivery.swift`, `Features/Capture/OCRPendingResultPrompt.swift`, `Services/Notifications/`, `docs/CAPTURE.md` |
 | Recording toolbar, overlays, GIF flow | `Features/Recording/`, `Services/Capture/ScreenRecordingManager.swift`, `docs/RECORDING.md` |
 | Post-capture actions or temp-file logic | `Features/Preferences/PreferencesManager.swift`, `Services/Capture/PostCaptureActionHandler.swift`, `Services/Capture/TempCaptureManager.swift`, `Features/QuickAccess/`, `docs/POST_CAPTURE.md`, `docs/QUICK_ACCESS.md` |
 | Annotate editor (full + inline) | `Features/Annotate/`, `docs/ANNOTATE.md` |

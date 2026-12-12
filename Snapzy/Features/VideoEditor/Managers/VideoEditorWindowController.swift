@@ -64,9 +64,15 @@ final class VideoEditorProjectContext: ObservableObject {
 enum VideoEditorSaveTarget: Equatable {
   case quickAccessTemp
   case destination
+  /// The source is a private copy deleted with the window (a drop from Photos), so there
+  /// is no original to replace.
+  case copyOnly
 
-  static func resolve(isTempCapture: Bool) -> Self {
-    isTempCapture ? .quickAccessTemp : .destination
+  static func resolve(isTempCapture: Bool, isTemporaryDrop: Bool = false) -> Self {
+    if isTempCapture {
+      return .quickAccessTemp
+    }
+    return isTemporaryDrop ? .copyOnly : .destination
   }
 }
 
@@ -148,9 +154,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       originalFileAccess = fileAccessManager.beginAccessingURL(originalURL)
     }
     sourceURL = url
-    let parentDir = url.deletingLastPathComponent()
-    if parentDir.lastPathComponent.hasPrefix("VideoEditor_"),
-       parentDir.path.hasPrefix(FileManager.default.temporaryDirectory.path) {
+    let parentDir = url.deletingLastPathComponent().standardizedFileURL
+    let tempRoot = FileManager.default.temporaryDirectory.standardizedFileURL
+    if url.standardizedFileURL != originalURL?.standardizedFileURL,
+       parentDir.deletingLastPathComponent() == tempRoot,
+       parentDir.lastPathComponent.hasPrefix("VideoEditor_") {
       ownedTempDropDirectoryURL = parentDir
     }
     self.sessionData = sessionData
@@ -266,6 +274,44 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       guard state?.isExporting != true else { return }
       state?.togglePlayback()
     }
+    (window as? VideoEditorWindow)?.onSelectAllTrackItems = { [weak state] in
+      guard let state, !state.isExporting, !state.isEditingTextOverlayField else { return false }
+      return state.selectAllInActiveTrack()
+    }
+    (window as? VideoEditorWindow)?.onTransportKey = { [weak state] key in
+      guard let state,
+            !state.isGIF,
+            !state.isExporting,
+            !state.isEditingTextOverlayField,
+            !state.agent.chrome.isRunning,
+            state.agent.chrome.allowsPlainKeyShortcuts
+      else { return false }
+      switch key {
+      case .shuttleReverse:
+        state.shuttleReverse()
+      case .shuttlePause:
+        state.shuttlePause()
+      case .shuttleForward:
+        state.shuttleForward()
+      case .stepBackward:
+        state.stepFrame(forward: false)
+      case .stepForward:
+        state.stepFrame(forward: true)
+      case .trimStartToPlayhead:
+        guard state.canTrimLeftAtPlayhead else { return false }
+        state.trimSelectedLeftToPlayhead()
+      case .trimEndToPlayhead:
+        guard state.canTrimRightAtPlayhead else { return false }
+        state.trimSelectedRightToPlayhead()
+      case .addTextOverlay:
+        state.addTextOverlayAtPlayheadAndOpenPanel()
+      case .toggleBookmark:
+        state.toggleBookmarkAtPlayhead()
+      case .toggleSnapping:
+        state.isSnappingEnabled.toggle()
+      }
+      return true
+    }
     (window as? VideoEditorWindow)?.onAIPromptShortcut = { [weak state, weak window] in
       guard let state, !state.isExporting else { return false }
       let agent = state.agent
@@ -280,6 +326,8 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     bindDocumentEditedState(to: nil)
     bindAutoRecovery(to: nil)
     (window as? VideoEditorWindow)?.onTogglePlayback = nil
+    (window as? VideoEditorWindow)?.onSelectAllTrackItems = nil
+    (window as? VideoEditorWindow)?.onTransportKey = nil
     (window as? VideoEditorWindow)?.onAIPromptShortcut = nil
     let emptyView = VideoEditorEmptyStateView { [weak self] url, originalURL in
       self?.onVideoLoaded?(url, originalURL)
@@ -372,7 +420,10 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private var saveTarget: VideoEditorSaveTarget {
-    VideoEditorSaveTarget.resolve(isTempCapture: isTempCaptureSource)
+    VideoEditorSaveTarget.resolve(
+      isTempCapture: isTempCaptureSource,
+      isTemporaryDrop: ownedTempDropDirectoryURL != nil
+    )
   }
 
   private var primaryActionTitle: String {
@@ -399,6 +450,9 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
   private func flushActiveTextEditing() {
     window?.makeFirstResponder(nil)
+    if state?.isEditingTextOverlayField == true {
+      state?.isEditingTextOverlayField = false
+    }
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -832,6 +886,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       return
     }
 
+    if saveTarget == .copyOnly {
+      performSaveAsCopy()
+      return
+    }
+
     let alert = NSAlert()
     alert.messageText = L10n.VideoEditor.saveEditedVideoTitle
     alert.informativeText = L10n.VideoEditor.saveEditedVideoMessage(state.filename)
@@ -880,6 +939,10 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     // videos: resize into staging, then replace the current temp file.
     if saveTarget == .quickAccessTemp {
       performGIFReplaceOriginal()
+      return
+    }
+    if saveTarget == .copyOnly {
+      performGIFSaveAsCopy()
       return
     }
 
@@ -965,6 +1028,9 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
         invalidateEditedCloudState()
         guard await persistSessionAfterCommit(for: state, preparedSource: preparedSource) else {
+          if let preparedSource {
+            VideoEditorSessionStore.shared.discardPreparedSourceSnapshot(preparedSource)
+          }
           state.isExporting = false
           showExportError(VideoEditorSessionStore.StoreError.packageUnavailable)
           return
@@ -985,7 +1051,17 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         }
         DiagnosticLogger.shared.logError(.export, error, "GIF replace original failed")
         state.isExporting = false
-        showExportError(error)
+        if case VideoEditorSessionStore.StoreError.sessionQuarantined = error {
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: false) { [weak self] in
+            self?.performGIFReplaceOriginal()
+          }
+        } else if case VideoEditorSessionStore.StoreError.newerSchemaSession = error {
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: true) { [weak self] in
+            self?.performGIFReplaceOriginal()
+          }
+        } else {
+          showExportError(error)
+        }
       }
     }
   }
@@ -1070,6 +1146,9 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         }
         invalidateEditedCloudState()
         guard await persistSessionAfterCommit(for: state, preparedSource: preparedSource) else {
+          if let preparedSource {
+            VideoEditorSessionStore.shared.discardPreparedSourceSnapshot(preparedSource)
+          }
           state.isExporting = false
           showExportError(VideoEditorSessionStore.StoreError.packageUnavailable)
           return
@@ -1096,7 +1175,15 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         }
         DiagnosticLogger.shared.logError(.export, error, "Video replace original failed")
         state.isExporting = false
-        if error.isPermissionDenied {
+        if case VideoEditorSessionStore.StoreError.sessionQuarantined = error {
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: false) { [weak self] in
+            self?.performReplaceOriginal(offerPostExportUpload: offerPostExportUpload)
+          }
+        } else if case VideoEditorSessionStore.StoreError.newerSchemaSession = error {
+          showQuarantinedSessionRecoveryAlert(for: state.originalURL, isNewerSchema: true) { [weak self] in
+            self?.performReplaceOriginal(offerPostExportUpload: offerPostExportUpload)
+          }
+        } else if error.isPermissionDenied {
           showReplaceOriginalPermissionFallback(error)
         } else {
           showExportError(error)
@@ -1201,16 +1288,19 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       return false
     }
 
+    let hadCommittedSession = sessionData != nil
     let snapshot = VideoEditorSessionData.snapshot(
       from: state,
       sourceSnapshotURL: sourceSnapshotURL
     )
-    if let quickAccessItemID {
-      VideoEditorManager.shared.saveSessionData(snapshot, for: quickAccessItemID)
-    } else {
-      VideoEditorManager.shared.saveSessionData(snapshot, for: state.originalURL)
+    if hadCommittedSession {
+      if let quickAccessItemID {
+        VideoEditorManager.shared.saveSessionData(snapshot, for: quickAccessItemID)
+      } else {
+        VideoEditorManager.shared.saveSessionData(snapshot, for: state.originalURL)
+      }
+      sessionData = snapshot
     }
-    sessionData = snapshot
 
     let didPersist = await VideoEditorSessionStore.shared.persistOffMain(
       snapshot,
@@ -1221,7 +1311,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       DiagnosticLogger.shared.log(
         .warning,
         .editor,
-        "Video Editor session disk persistence failed; in-memory session retained",
+        "Video Editor session disk persistence failed; in-memory session retained if backed by committed snapshot",
         context: ["fileName": state.originalURL.lastPathComponent]
       )
       return false
@@ -1286,6 +1376,49 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     alert.alertStyle = .critical
     alert.addButton(withTitle: L10n.Common.ok)
     alert.beginSheetModal(for: window)
+  }
+
+  private func showQuarantinedSessionRecoveryAlert(
+    for sourceURL: URL,
+    isNewerSchema: Bool,
+    retryReplace: @escaping () -> Void
+  ) {
+    guard let window else { return }
+    let preservedURL: URL? = if isNewerSchema {
+      VideoEditorSessionStore.shared.liveOriginalSnapshotURL(for: sourceURL)
+    } else {
+      VideoEditorSessionStore.shared.quarantinedOriginalSnapshotURL(for: sourceURL)
+        ?? VideoEditorSessionStore.shared.quarantinedDirectory(for: sourceURL)
+    }
+
+    let alert = NSAlert()
+    alert.messageText = L10n.VideoEditor.exportFailedTitle
+    alert.informativeText = isNewerSchema
+      ? L10n.VideoEditor.newerSchemaSessionRecoveryMessage
+      : L10n.VideoEditor.quarantinedSessionRecoveryMessage
+    alert.alertStyle = .warning
+    let discardButton = alert.addButton(withTitle: L10n.VideoEditor.discardBackupAndReplace)
+    if #available(macOS 11.0, *) {
+      discardButton.hasDestructiveAction = true
+    }
+    if preservedURL != nil {
+      alert.addButton(withTitle: L10n.Common.openInFinder)
+    }
+    alert.addButton(withTitle: L10n.Common.cancel)
+
+    alert.beginSheetModal(for: window) { response in
+      switch response {
+      case .alertFirstButtonReturn:
+        VideoEditorSessionStore.shared.deleteSession(for: sourceURL)
+        retryReplace()
+      case .alertSecondButtonReturn where preservedURL != nil:
+        if let preservedURL {
+          NSWorkspace.shared.activateFileViewerSelecting([preservedURL])
+        }
+      default:
+        break
+      }
+    }
   }
 
   private func showReplaceOriginalPermissionFallback(_ error: Error) {
@@ -1378,6 +1511,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private func forceClose() {
+    state?.agentIfLoaded?.stop()
     state?.pause()
     state?.hasUnsavedChanges = false
     window?.close()
