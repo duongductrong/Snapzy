@@ -475,6 +475,11 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
         AVVideoCodecKey: AVVideoCodecType.h264,
         AVVideoWidthKey: width,
         AVVideoHeightKey: height,
+        AVVideoColorPropertiesKey: [
+          AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+          AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+          AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+        ],
       ]
     )
     videoInput.expectsMediaDataInRealTime = false
@@ -924,19 +929,26 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
       "Handoff from inserted .file clip back to primary clip with independent audio lane must mute AVPlayer immediately"
     )
     state.pause()
+    state.player.replaceCurrentItem(with: nil)
+    state.cancelPendingPerformanceWork()
 
     // 3. Export with an inserted `.file` clip and non-default global `audioVolume` (`0.25`) applies the volume!
     let exportStateUnity = VideoEditorState(url: primaryURL)
     await exportStateUnity.loadMetadata()
-    defer { exportStateUnity.cancelPendingPerformanceWork() }
     _ = await exportStateUnity.insertClip(url: insertedURL, at: 1)
 
     let unityOutURL = tempDir.appendingPathComponent("export_inserted_unity.mp4")
-    try await VideoEditorExporter.exportTrimmed(state: exportStateUnity, to: unityOutURL) { _ in }
+    do {
+      defer {
+        exportStateUnity.pause()
+        exportStateUnity.player.replaceCurrentItem(with: nil)
+        exportStateUnity.cancelPendingPerformanceWork()
+      }
+      try await VideoEditorExporter.exportTrimmed(state: exportStateUnity, to: unityOutURL) { _ in }
+    }
 
     let exportStateAttenuated = VideoEditorState(url: primaryURL)
     await exportStateAttenuated.loadMetadata()
-    defer { exportStateAttenuated.cancelPendingPerformanceWork() }
     _ = await exportStateAttenuated.insertClip(url: insertedURL, at: 1)
     var quietSettings = exportStateAttenuated.exportSettings
     quietSettings.audioMode = .custom
@@ -944,7 +956,14 @@ final class VideoEditorProNLEUpgradeTests: XCTestCase {
     exportStateAttenuated.updateExportSettings(quietSettings)
 
     let quietOutURL = tempDir.appendingPathComponent("export_inserted_quiet.mp4")
-    try await VideoEditorExporter.exportTrimmed(state: exportStateAttenuated, to: quietOutURL) { _ in }
+    do {
+      defer {
+        exportStateAttenuated.pause()
+        exportStateAttenuated.player.replaceCurrentItem(with: nil)
+        exportStateAttenuated.cancelPendingPerformanceWork()
+      }
+      try await VideoEditorExporter.exportTrimmed(state: exportStateAttenuated, to: quietOutURL) { _ in }
+    }
 
     // Measure peak PCM amplitude inside the inserted `.file` clip span (`2.3s ... 3.7s`).
     let unityInsertedPeak = try await measureAudioPeak(in: unityOutURL, range: 2.3 ... 3.7)
