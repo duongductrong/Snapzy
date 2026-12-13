@@ -105,7 +105,7 @@ final class ScreenshotPresetAutoApplier {
 
     do {
       try fileAccess.withScopedAccess(to: url.deletingLastPathComponent()) {
-        try renderedData.write(to: url, options: .atomic)
+        try ScreenshotMarker.writeImage(renderedData, to: url, preservingMarkerFrom: url)
       }
     } catch {
       DiagnosticLogger.shared.logError(
@@ -160,7 +160,7 @@ final class ScreenshotPresetAutoApplier {
     else {
       throw AutomationStepError.renderFailed
     }
-    try renderedData.write(to: destination, options: .atomic)
+    try ScreenshotMarker.writeImage(renderedData, to: destination, preservingMarkerFrom: source)
     DiagnosticLogger.shared.log(
       .info,
       .annotate,

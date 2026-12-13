@@ -1511,6 +1511,7 @@ final class ScreenCaptureManager: ObservableObject {
       // Verify file is fully written
       let verified = await Self.verifyFileWritten(at: fileURL)
       if verified {
+        ScreenshotMarker.mark(at: fileURL)
         return .success(fileURL)
       } else {
         return .failure(.saveFailed(L10n.ScreenCapture.fileWriteVerificationFailed(fileURL.lastPathComponent)))
