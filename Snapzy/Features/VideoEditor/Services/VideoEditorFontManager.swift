@@ -3,9 +3,10 @@
 //  Snapzy
 //
 //  Resolves the macOS system font (SF Pro), installed device font families
-//  (`NSFontManager.shared.availableFontFamilies`), and user-imported local
-//  `.ttf` / `.otf` / `.ttc` files stored in Application Support. Provides
-//  thread-safe CoreText descriptor resolution with explicit Weight (400-900),
+//  (`NSFontManager.shared.availableFontFamilies`), opt-in SHA-256 verified
+//  SIL Open Font License 1.1 families from a pinned `google/fonts` commit,
+//  and user-imported local `.ttf` / `.otf` / `.ttc` files stored in Application Support.
+//  Provides thread-safe CoreText descriptor resolution with explicit Weight (400-900),
 //  Bold, and Italic synthesis.
 //
 
@@ -70,11 +71,28 @@ nonisolated enum VideoEditorFontResolver {
     if let size = values.fileSize, size < 0 || size > maxBytes {
       throw CocoaError(.fileReadTooLarge)
     }
-    let data = try Data(contentsOf: url, options: [.mappedIfSafe])
+    let data = try Data(contentsOf: url)
     guard data.count <= maxBytes else {
       throw CocoaError(.fileReadTooLarge)
     }
     return data
+  }
+
+  /// Lowercase ASCII slug safe as a single directory component under `VideoEditorFonts/`
+  /// (never empty, `.`, `..`, or containing path separators).
+  static func isValidSafeDirectoryComponent(_ id: String) -> Bool {
+    guard !id.isEmpty, id.count <= 255, !id.hasPrefix("-"), !id.hasSuffix("-") else { return false }
+    return id.allSatisfy {
+      ($0 >= "a" && $0 <= "z") || ($0 >= "0" && $0 <= "9") || $0 == "-"
+    }
+  }
+
+  /// Imported font IDs must live under `custom-<slug>` so `imported_fonts.json` can never
+  /// traverse outside `VideoEditorFonts/` or shadow an OFL catalog family ID.
+  static func isValidImportedFamilyId(_ id: String) -> Bool {
+    guard id.hasPrefix("custom-") else { return false }
+    let slug = String(id.dropFirst("custom-".count))
+    return isValidSafeDirectoryComponent(slug)
   }
 
   static func storageRootURL() -> URL {
@@ -148,32 +166,40 @@ nonisolated enum VideoEditorFontResolver {
         }
       }
     }
+    registerManifestFonts(under: root)
+    VideoEditorOFLFontInstaller.registerVerifiedCatalogFonts(under: root)
+
+    lock.lock()
+    didBoot = true
+    lock.unlock()
+  }
+
+  /// Registers user-imported families listed in the manifest. Only valid `custom-<slug>` IDs
+  /// whose stored files pass bounded font validation are loaded; catalog IDs and paths outside
+  /// the storage root are rejected.
+  static func registerManifestFonts(under root: URL) {
     let manifestURL = root.appendingPathComponent("imported_fonts.json")
     if let manifestData = try? readBoundedData(from: manifestURL, maxBytes: maxManifestBytes),
        let records = try? JSONDecoder().decode([VideoEditorImportedFontRecord].self, from: manifestData) {
       for record in records.prefix(500) {
+        guard isValidImportedFamilyId(record.id) else { continue }
         let dir = root.appendingPathComponent(record.id, isDirectory: true)
         let fontFiles = record.filenames
-          .map { dir.appendingPathComponent(URL(fileURLWithPath: $0).lastPathComponent) }
-          .filter { url in
+          .compactMap { rawName -> URL? in
+            let safeName = URL(fileURLWithPath: rawName).lastPathComponent
+            guard !safeName.isEmpty, safeName != ".", safeName != ".." else { return nil }
+            let url = dir.appendingPathComponent(safeName)
             guard ["ttf", "otf", "ttc"].contains(url.pathExtension.lowercased()),
-                  let vals = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-                  vals.isRegularFile == true,
-                  let size = vals.fileSize,
-                  size > 0,
-                  size <= maxImportedFontFileBytes
-            else { return false }
-            return true
+                  let data = try? readBoundedData(from: url, maxBytes: maxImportedFontFileBytes),
+                  (try? VideoEditorFontFileValidator.validateFont(data, fileName: safeName)) != nil
+            else { return nil }
+            return url
           }
         if !fontFiles.isEmpty {
           registerFontFiles(urls: fontFiles, forFamilyId: record.id)
         }
       }
     }
-
-    lock.lock()
-    didBoot = true
-    lock.unlock()
   }
 
   static func availableInstalledFamilies() -> [VideoEditorInstalledFontFamily] {
@@ -208,6 +234,14 @@ nonisolated enum VideoEditorFontResolver {
     return !(facesByFamilyId[familyId]?.isEmpty ?? true)
   }
 
+  static func unregisterFamily(_ familyId: String) {
+    lock.lock()
+    facesByFamilyId.removeValue(forKey: familyId)
+    previewFontCache.removeAll()
+    previewFontOrder.removeAll()
+    lock.unlock()
+  }
+
   static func installedFamilyName(for familyId: String) -> String? {
     ensureBootstrapped()
     lock.lock()
@@ -234,8 +268,12 @@ nonisolated enum VideoEditorFontResolver {
     var detectedFamilyName: String?
 
     for url in urls {
-      if let vals = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-         vals.isRegularFile != true || (vals.fileSize ?? 0) > maxImportedFontFileBytes {
+      guard let vals = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+            vals.isRegularFile == true,
+            let size = vals.fileSize,
+            size > 0,
+            size <= maxImportedFontFileBytes
+      else {
         continue
       }
       CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
@@ -485,29 +523,51 @@ nonisolated enum VideoEditorFontResolver {
 }
 
 /// Main-actor observable font registry exposing macOS system & installed font families
-/// first, plus user-imported local `.ttf` / `.otf` / `.ttc` font files.
+/// first, opt-in SHA-256 verified SIL OFL 1.1 font downloads from a pinned `google/fonts`
+/// commit, and user-imported local `.ttf` / `.otf` / `.ttc` font files.
 @MainActor
 final class VideoEditorFontManager: ObservableObject {
   static let shared = VideoEditorFontManager()
-
   @Published private(set) var installedFamilies: [VideoEditorInstalledFontFamily] = []
+  @Published private(set) var downloadedCatalogIds: Set<String> = []
+  @Published private(set) var downloadingIds: Set<String> = []
   @Published private(set) var importedFonts: [VideoEditorImportedFontRecord] = []
   @Published private(set) var lastErrorMessage: String?
+  /// Catalog families removed at launch because a stored file no longer matched its pinned SHA-256.
+  @Published private(set) var integrityWarningIds: Set<String> = []
   @Published private(set) var revision: Int = 0
 
   private static let maxManifestBytes: Int = 1_048_576
+  private static let maxLicenseBytes: Int = 262_144
   private nonisolated static let maxImportedFontFileBytes: Int = 33_554_432
-  private nonisolated static let importLock = NSLock()
+  /// Serializes every write inside the font storage root (imports and catalog installs).
+  nonisolated static let importLock = NSLock()
 
   /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
   nonisolated deinit {}
 
+  let storageRootURL: URL
+  private let urlSessionConfiguration: URLSessionConfiguration
+
   private var manifestURL: URL {
-    VideoEditorFontResolver.storageRootURL().appendingPathComponent("imported_fonts.json")
+    storageRootURL.appendingPathComponent("imported_fonts.json")
   }
 
-  private init() {
+  init(
+    storageRootURL: URL = VideoEditorFontResolver.storageRootURL(),
+    urlSessionConfiguration: URLSessionConfiguration? = nil
+  ) {
+    self.storageRootURL = storageRootURL
+    if let urlSessionConfiguration {
+      self.urlSessionConfiguration = urlSessionConfiguration
+    } else {
+      self.urlSessionConfiguration = VideoEditorOFLFontInstaller.defaultSessionConfiguration()
+    }
     VideoEditorFontResolver.ensureBootstrapped()
+    if storageRootURL != VideoEditorFontResolver.storageRootURL() {
+      VideoEditorFontResolver.registerManifestFonts(under: storageRootURL)
+      VideoEditorOFLFontInstaller.registerVerifiedCatalogFonts(under: storageRootURL)
+    }
     reloadDiskState()
   }
 
@@ -528,21 +588,43 @@ final class VideoEditorFontManager: ObservableObject {
       installedFamilies = VideoEditorFontResolver.availableInstalledFamilies()
     }
 
+    var detectedCatalog: Set<String> = []
+    for family in Self.curatedCatalog {
+      let dir = storageRootURL.appendingPathComponent(family.id, isDirectory: true)
+      let licenseURL = dir.appendingPathComponent(family.licenseAsset.fileName)
+      let hasAllFiles = family.files.allSatisfy { asset in
+        FileManager.default.fileExists(atPath: dir.appendingPathComponent(asset.fileName).path)
+      } && FileManager.default.fileExists(atPath: licenseURL.path)
+      if hasAllFiles, VideoEditorFontResolver.isFamilyRegistered(family.id) {
+        detectedCatalog.insert(family.id)
+      }
+    }
+    downloadedCatalogIds = detectedCatalog
+    integrityWarningIds = VideoEditorOFLFontInstaller.integrityFailures().subtracting(detectedCatalog)
+
     if let data = try? VideoEditorFontResolver.readBoundedData(from: manifestURL, maxBytes: Self.maxManifestBytes),
        let decoded = try? JSONDecoder().decode([VideoEditorImportedFontRecord].self, from: data) {
-      importedFonts = Array(decoded.prefix(500)).filter { VideoEditorFontResolver.isFamilyRegistered($0.id) }
+      importedFonts = Array(decoded.prefix(500)).filter {
+        VideoEditorFontResolver.isValidImportedFamilyId($0.id) && VideoEditorFontResolver.isFamilyRegistered($0.id)
+      }
     } else {
       importedFonts = []
     }
   }
 
   func isFontAvailable(_ familyId: String) -> Bool {
-    VideoEditorFontResolver.isFamilyAvailable(familyId)
+    if downloadedCatalogIds.contains(familyId) {
+      return true
+    }
+    return VideoEditorFontResolver.isFamilyAvailable(familyId)
   }
 
   func displayName(for familyId: String) -> String {
     if familyId.isEmpty || familyId == VideoEditorFontResolver.defaultFamilyId {
       return L10n.VideoEditor.systemFontDisplayName
+    }
+    if let catalog = Self.curatedCatalog.first(where: { $0.id == familyId }) {
+      return catalog.displayName
     }
     if let imp = importedFonts.first(where: { $0.id == familyId }) {
       return imp.displayName
@@ -556,10 +638,65 @@ final class VideoEditorFontManager: ObservableObject {
     return L10n.VideoEditor.systemFontDisplayName
   }
 
+  nonisolated static func sha256Hex(of data: Data) -> String {
+    VideoEditorOFLFontInstaller.sha256Hex(of: data)
+  }
+
+  func dismissIntegrityWarning(_ familyId: String) {
+    integrityWarningIds.remove(familyId)
+    VideoEditorOFLFontInstaller.clearIntegrityFailure(familyId)
+  }
+
+  /// Returns the locally stored `OFL.txt` license text for a downloaded catalog family.
+  func licenseText(for familyId: String) -> String? {
+    guard VideoEditorFontResolver.isValidSafeDirectoryComponent(familyId) else { return nil }
+    let licenseURL = storageRootURL
+      .appendingPathComponent(familyId, isDirectory: true)
+      .appendingPathComponent("OFL.txt")
+    guard let data = try? VideoEditorFontResolver.readBoundedData(from: licenseURL, maxBytes: Self.maxLicenseBytes)
+    else {
+      return nil
+    }
+    return String(data: data, encoding: .utf8)
+  }
+
+  /// Opt-in download of a SIL OFL 1.1 family from the pinned `google/fonts` commit. Call only after
+  /// the user confirmed it in the UI; agent tools never call this. Transfer, size cap, SHA-256,
+  /// content and license checks, staging, and CoreText registration all run off `@MainActor`.
+  func downloadCatalogFont(_ family: VideoEditorCatalogFontFamily) async throws {
+    guard !downloadingIds.contains(family.id) else { return }
+    downloadingIds.insert(family.id)
+    lastErrorMessage = nil
+    defer { downloadingIds.remove(family.id) }
+
+    let rootURL = storageRootURL
+    let sessionConfig = urlSessionConfiguration
+    let maxBytes = Self.maxDownloadAssetBytes
+
+    do {
+      try await Task.detached(priority: .userInitiated) {
+        try await VideoEditorOFLFontInstaller.install(
+          family: family,
+          storageRootURL: rootURL,
+          sessionConfiguration: sessionConfig,
+          maxBytes: maxBytes
+        )
+      }.value
+      downloadedCatalogIds.insert(family.id)
+      integrityWarningIds.remove(family.id)
+      lastErrorMessage = nil
+      revision += 1
+    } catch {
+      lastErrorMessage = error.localizedDescription
+      throw error
+    }
+  }
+
   /// Stage, validate, atomically install, and register font files without leaving partial files
   /// behind or losing an existing family directory if replacement fails.
   private nonisolated static func stageAndRegisterFontFiles(
-    from urls: [URL]
+    from urls: [URL],
+    storageRootURL: URL = VideoEditorFontResolver.storageRootURL()
   ) throws -> VideoEditorImportedFontRecord? {
     importLock.lock()
     defer { importLock.unlock() }
@@ -572,7 +709,7 @@ final class VideoEditorFontManager: ObservableObject {
       .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
       .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     let familyId = "custom-\(slugBase.isEmpty ? UUID().uuidString.prefix(8).lowercased() : slugBase)"
-    let root = VideoEditorFontResolver.storageRootURL()
+    let root = storageRootURL
     let stagingDir = root.appendingPathComponent(".staging-\(UUID().uuidString)", isDirectory: true)
     let destDir = root.appendingPathComponent(familyId, isDirectory: true)
     let backupDir = root.appendingPathComponent(".backup-\(familyId)", isDirectory: true)
@@ -589,20 +726,16 @@ final class VideoEditorFontManager: ObservableObject {
           src.stopAccessingSecurityScopedResource()
         }
       }
-      let vals = try src.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-      guard vals.isRegularFile == true,
-            let size = vals.fileSize,
-            size > 0,
-            size <= maxImportedFontFileBytes
-      else {
-        throw CocoaError(.fileReadTooLarge)
-      }
+      // Read once (bounded), validate the bytes in memory, then write exactly those bytes:
+      // no window between the size check and the copy, and nothing unparsable reaches disk.
+      let data = try VideoEditorFontResolver.readBoundedData(from: src, maxBytes: maxImportedFontFileBytes)
       let safeFileName = URL(fileURLWithPath: src.lastPathComponent).lastPathComponent
+      try VideoEditorFontFileValidator.validateFont(data, fileName: safeFileName)
       let stagedFileURL = stagingDir.appendingPathComponent(safeFileName)
       if FileManager.default.fileExists(atPath: stagedFileURL.path) {
         try FileManager.default.removeItem(at: stagedFileURL)
       }
-      try FileManager.default.copyItem(at: src, to: stagedFileURL)
+      try data.write(to: stagedFileURL, options: .atomic)
       stagedNames.append(safeFileName)
     }
 
@@ -649,9 +782,10 @@ final class VideoEditorFontManager: ObservableObject {
   /// using serialized atomic staging so UI frames never stall and failed replacements restore the prior font.
   @discardableResult
   func importFontFilesAsync(from urls: [URL]) async -> String? {
+    let rootURL = storageRootURL
     do {
       let record = try await Task.detached(priority: .userInitiated) {
-        try Self.stageAndRegisterFontFiles(from: urls)
+        try Self.stageAndRegisterFontFiles(from: urls, storageRootURL: rootURL)
       }.value
       guard let record else { return nil }
       importedFonts.removeAll { $0.id == record.id }
@@ -669,7 +803,7 @@ final class VideoEditorFontManager: ObservableObject {
   private func persistManifest() {
     guard let data = try? JSONEncoder().encode(importedFonts) else { return }
     try? FileManager.default.createDirectory(
-      at: VideoEditorFontResolver.storageRootURL(),
+      at: storageRootURL,
       withIntermediateDirectories: true
     )
     try? data.write(to: manifestURL, options: .atomic)

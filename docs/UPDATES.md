@@ -2,7 +2,7 @@
 
 Sparkle-based app updates, local diagnostic logging, crash detection, and the manual problem-report bundle. No telemetry anywhere — logs stay on the user's Mac.
 
-Verified against `Snapzy/Services/Updates/UpdaterManager.swift`, `Snapzy/Features/Updates/`, `Snapzy/Services/Diagnostics/`, `Snapzy/Features/CrashReport/`, `Snapzy/Resources/Info.plist`, and `appcast.xml` at HEAD (`v2.3.0`).
+Verified against `Snapzy/Services/Updates/UpdaterManager.swift`, `Snapzy/Features/Updates/`, `Snapzy/Services/Diagnostics/`, `Snapzy/Features/CrashReport/`, `Snapzy/Resources/Info.plist`, and `appcast.xml` at HEAD (`v2.3.2`).
 
 ## Sparkle updates
 
@@ -19,8 +19,8 @@ flowchart TD
 ```
 
 - `UpdaterManager.shared` (`Snapzy/Services/Updates/UpdaterManager.swift`) wraps `SPUStandardUpdaterController` (auto-started on first access) and implements `SPUUpdaterDelegate` with lifecycle logging in the `.update` category (appcast load, update found/downloaded/installing, aborts).
-- Feed: `SUFeedURL` = `https://raw.githubusercontent.com/duongductrong/Snapzy/master/appcast.xml` (`Snapzy/Resources/Info.plist`), EdDSA signed via `SUPublicEDKey`; `appcast.xml` lives at the repo root.
-- Channels: `UpdateChannel { stable, beta }` persisted under `updates.channel` (`PreferencesKeys.updateChannel`); `allowedChannels(for:)` returns `["beta"]` on beta, `[]` on stable. The appcast mixes untagged stable items with `<sparkle:channel>beta</sparkle:channel>` items, so beta users see both, stable users only untagged.
+- Feed: `SUFeedURL` = `https://raw.githubusercontent.com/duongductrong/Snapzy/master/appcast.xml` (`Snapzy/Resources/Info.plist`), EdDSA signed via `SUPublicEDKey`; `appcast.xml` lives at the repo root on `master` (serving releases published from both `master` and `stable/X.Y` maintenance branches).
+- Channels: `UpdateChannel { stable, beta }` persisted under `updates.channel` (`PreferencesKeys.updateChannel`); `allowedChannels(for:)` returns `["beta"]` on beta, `[]` on stable. The appcast mixes untagged stable items with `<sparkle:channel>beta</sparkle:channel>` items, so beta users see both, stable users only untagged. Because build numbers are SemVer-deterministic, both upgrade paths (`prev-stable → new-stable` and `beta.N → promoted-stable`) converge cleanly without downgrades.
 - `SUEnableInstallerLauncherService` = true, paired with the mach-lookup entitlements `$(PRODUCT_BUNDLE_IDENTIFIER)-spks` / `-spki` (see [APP_LIFECYCLE.md](APP_LIFECYCLE.md)).
 - Entry points:
   - Menu bar → Check for Updates → `UpdaterManager.shared.checkForUpdates()`.

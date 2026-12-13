@@ -2,17 +2,21 @@ name: CI Build Check
 
 on:
   push:
-    branches: [master, beta]
+    branches: [master, 'stable/*']
     paths-ignore:
       - 'docs/**'
       - 'plans/**'
       - '**/*.md'
+      - 'appcast.xml'
+      - 'Casks/**'
   pull_request:
-    branches: [master, beta]
+    branches: [master, 'stable/*']
     paths-ignore:
       - 'docs/**'
       - 'plans/**'
       - '**/*.md'
+      - 'appcast.xml'
+      - 'Casks/**'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -214,15 +218,25 @@ jobs:
             build/ci-test.xcresult
 
   release-build:
+    # Skip duplicate release build on push for release bump commits: the PR
+    # already passed CI checks/test/arm64 release-build, and Release Publish
+    # immediately builds both architectures + #725 guard on this SHA.
+    if: >-
+      github.event_name != 'push' ||
+      (!startsWith(github.event.head_commit.message, 'chore: bump version to v') &&
+      !contains(github.event.head_commit.message, '/release/v'))
     runs-on: macos-15
-    # Universal Release builds on master/beta pushes regularly ran past 60 min on
-    # slow macOS runners and were cancelled; match release-publish headroom.
-    timeout-minutes: 120
+    # Single-arch Release builds finish in ~14-24 min on macos-15 (avoiding the
+    # 7 GB RAM swap thrashing seen when arm64 + x86_64 compile simultaneously).
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pull requests build arm64 only to keep the Release (WMO) compile short;
+        # pushes to master/stable/* build arm64 and x86_64 in parallel on separate runners.
+        arch: ${{ fromJSON(github.event_name == 'pull_request' && '["arm64"]' || '["arm64", "x86_64"]') }}
     env:
-      # Pull requests build arm64 only to keep the Release (WMO) compile short; the
-      # SIL optimizer is arch-independent, so optimizer crashes still surface.
-      # Pushes to master/beta build universal exactly like release-publish.yml.
-      BUILD_MODE: ${{ github.event_name == 'pull_request' && 'arm64' || 'universal' }}
+      BUILD_ARCH: ${{ matrix.arch }}
 
     steps:
       - name: Checkout
@@ -239,17 +253,12 @@ jobs:
         # "... already exists in file system".
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
-      - name: Build Release
+      - name: Build Release (${{ matrix.arch }})
         run: |
           set -euo pipefail
           mkdir -p build
 
-          if [ "$BUILD_MODE" = "universal" ]; then
-            arch_args=(ONLY_ACTIVE_ARCH=NO)
-          else
-            arch_args=(ARCHS=arm64 ONLY_ACTIVE_ARCH=YES)
-          fi
-          echo "Build mode: $BUILD_MODE (${arch_args[*]})"
+          echo "Build arch: $BUILD_ARCH (ARCHS=$BUILD_ARCH ONLY_ACTIVE_ARCH=NO)"
 
           start=$(date +%s)
           set +e
@@ -258,23 +267,23 @@ jobs:
             -scheme Snapzy \
             -configuration Release \
             -derivedDataPath build/DerivedData \
+            -showBuildTimingSummary \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            "${arch_args[@]}" \
+            ARCHS="$BUILD_ARCH" \
+            ONLY_ACTIVE_ARCH=NO \
             build > build/ci-build.log 2>&1
           status=$?
           set -e
           elapsed=$(( $(date +%s) - start ))
 
-          {
-            echo "### Release build ($BUILD_MODE)"
-            echo ""
-            echo "| Result | Duration |"
-            echo "| --- | --- |"
-            if [ "$status" -eq 0 ]; then result="success"; else result="failed ($status)"; fi
-            printf '| %s | %dm %02ds |\n' "$result" $((elapsed / 60)) $((elapsed % 60))
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 0 ]; then result="success"; else result="failed ($status)"; fi
+          bash scripts/summarize-xcode-build-timing.sh \
+            build/ci-build.log \
+            "Release build ($BUILD_ARCH)" \
+            "$elapsed" \
+            "$result"
 
           if [ "$status" -ne 0 ]; then
             tail -100 build/ci-build.log
@@ -285,6 +294,7 @@ jobs:
 
       - name: Verify app bundle
         run: |
+          set -euo pipefail
           APP_PATH="build/DerivedData/Build/Products/Release/Snapzy.app"
           if [ ! -d "$APP_PATH" ]; then
             echo "::error::Snapzy.app not found at expected path"
@@ -297,16 +307,20 @@ jobs:
             echo "::error::snapzy command line tool not embedded at $CLI_HELPER"
             exit 1
           fi
-          # With no app running and --no-launch the CLI must fail cleanly (exit 5), not crash.
-          set +e
-          SNAPZY_SOCKET="$RUNNER_TEMP/snapzy-ci.sock" "$CLI_HELPER" version --no-launch
-          CLI_EXIT=$?
-          set -e
-          if [ "$CLI_EXIT" -ne 5 ]; then
-            echo "::error::snapzy version --no-launch exited $CLI_EXIT, expected 5"
-            exit 1
+          if [ "$BUILD_ARCH" = "arm64" ]; then
+            # With no app running and --no-launch the CLI must fail cleanly (exit 5), not crash.
+            set +e
+            SNAPZY_SOCKET="$RUNNER_TEMP/snapzy-ci.sock" "$CLI_HELPER" version --no-launch
+            CLI_EXIT=$?
+            set -e
+            if [ "$CLI_EXIT" -ne 5 ]; then
+              echo "::error::snapzy version --no-launch exited $CLI_EXIT, expected 5"
+              exit 1
+            fi
+            echo "Embedded snapzy CLI verified natively (arm64)"
+          else
+            echo "Embedded snapzy CLI present (live execution verified on arm64 slice)"
           fi
-          echo "Embedded snapzy CLI verified"
 
       # Release-only crash class (#725): optimized builds call macOS 15+ Swift
       # runtime symbols without a fallback, so the app dies at launch on 13/14.
@@ -316,19 +330,16 @@ jobs:
           set -euo pipefail
           bash scripts/check-runtime-weak-imports.sh build/DerivedData/Build/Products/Release/Snapzy.app
 
-      - name: Verify universal binaries
-        if: env.BUILD_MODE == 'universal'
+      - name: Verify slice architecture
         run: |
           set -euo pipefail
           APP_PATH="build/DerivedData/Build/Products/Release/Snapzy.app"
           APP_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")
           for bin in "$APP_PATH/Contents/MacOS/$APP_EXEC" "$APP_PATH/Contents/Helpers/snapzy"; do
-            archs=$(lipo -archs "$bin")
+            archs=$(lipo -archs "$bin" | xargs)
             echo "$bin: $archs"
-            for want in x86_64 arm64; do
-              if ! grep -qw "$want" <<<"$archs"; then
-                echo "::error::$bin is missing $want (has: $archs)"
-                exit 1
-              fi
-            done
+            if [ "$archs" != "$BUILD_ARCH" ]; then
+              echo "::error::$bin expected arch '$BUILD_ARCH', got '$archs'"
+              exit 1
+            fi
           done

@@ -29,6 +29,9 @@ nonisolated struct AnnotationRenderer {
   /// Blur/redact annotations in image space, baked into magnified pixels so a lens never
   /// reveals what a blur hides. Empty for renderers that draw no magnifiers.
   var magnifierBlurItems: [AnnotationItem]
+  /// When true, a blur cache miss fills an opaque cover instead of a translucent
+  /// placeholder so sensitive pixels beneath a magnifier lens are never glimpsed.
+  var usesOpaqueBlurPlaceholder: Bool
 
   init(
     context: CGContext,
@@ -42,7 +45,8 @@ nonisolated struct AnnotationRenderer {
     embeddedImageProvider: ((UUID) -> NSImage?)? = nil,
     embeddedCGImageProvider: ((UUID) -> CGImage?)? = nil,
     sourceImageOrigin: CGPoint = .zero,
-    magnifierBlurItems: [AnnotationItem] = []
+    magnifierBlurItems: [AnnotationItem] = [],
+    usesOpaqueBlurPlaceholder: Bool = false
   ) {
     self.context = context
     self.editingTextId = editingTextId
@@ -59,6 +63,7 @@ nonisolated struct AnnotationRenderer {
     self.embeddedCGImageProvider = embeddedCGImageProvider
     self.sourceImageOrigin = sourceImageOrigin
     self.magnifierBlurItems = magnifierBlurItems
+    self.usesOpaqueBlurPlaceholder = usesOpaqueBlurPlaceholder
   }
 
   func draw(_ annotation: AnnotationItem) {
@@ -156,6 +161,8 @@ nonisolated struct AnnotationRenderer {
         sourceCGImage: sourceCGImage ?? sourceImage?.cgImage(forProposedRect: nil, context: nil, hints: nil),
         sourceImageOrigin: sourceImageOrigin,
         blurItems: magnifierBlurItems,
+        blurCacheManager: blurCacheManager,
+        interactiveBlurAnnotationIds: interactiveBlurAnnotationIds,
         in: context
       )
 
@@ -775,6 +782,9 @@ nonisolated struct AnnotationRenderer {
           context.interpolationQuality = .high
           context.draw(cachedImage, in: renderBounds)
         }
+      } else if usesOpaqueBlurPlaceholder {
+        context.setFillColor(NSColor.gray.cgColor)
+        context.fill(visibleBounds)
       } else {
         BlurEffectRenderer.drawBlurPlaceholder(in: context, region: visibleBounds)
       }

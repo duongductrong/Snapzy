@@ -14,6 +14,18 @@ private struct AnnotateViewportMetrics: Equatable {
   let fitScale: CGFloat
 }
 
+/// Observes only `AnnotateLiveCanvasModel` so per-frame auto-expand growth
+/// re-evaluates the scaled canvas content without rebuilding the toolbar,
+/// quick properties bar, sidebar, bottom bar, or AI dock.
+private struct AnnotateLiveCanvasObserver<Content: View>: View {
+  @ObservedObject var model: AnnotateLiveCanvasModel
+  @ViewBuilder let content: (CGRect?) -> Content
+
+  var body: some View {
+    content(model.liveCanvasBounds)
+  }
+}
+
 struct AnnotateDroppedImage {
   let image: NSImage
   let data: Data?
@@ -228,6 +240,48 @@ struct AnnotateCanvasView: View {
   }
 
   private func canvasContent(in containerSize: CGSize) -> some View {
+    ZStack {
+      AnnotateLiveCanvasObserver(model: state.liveCanvasModel) { liveCanvasBounds in
+        scaledCanvasGroup(in: containerSize, liveCanvasBounds: liveCanvasBounds)
+      }
+
+      // Keep AppKit input aligned with the transformed visual footprint. SwiftUI
+      // scales the canvas layer but leaves the representable's hit frame at its
+      // fit size, which otherwise makes portions of a zoomed tall capture inert.
+      // Native text input is registered with the bridge and receives priority
+      // within its transformed bounds. Perspective mockups have non-rectangular
+      // projected bounds, so the rectangular proxy yields to their existing interaction
+      // path rather than accepting clicks in visually empty corners.
+      if !shouldShowMockupTransforms {
+        CanvasInteractionProxy(bridge: canvasInteractionBridge)
+          .frame(width: containerSize.width, height: containerSize.height)
+      }
+    }
+    .contentShape(Rectangle())
+    .overlay(alignment: .bottom) {
+      // Status pill floats above the AI dock; both stay outside the zoom/pan transform.
+      VStack(spacing: 10) {
+        AnnotateAgentNoticePill(agent: state.agent, state: state)
+        AnnotateAutoTranslatePill(state: state)
+        AnnotateAIDockView(state: state, maxWidth: containerSize.width - 32)
+      }
+      .padding(.bottom, 16)
+    }
+    .contextMenu {
+      Button {
+        state.extractText()
+      } label: {
+        Label(L10n.AnnotateUI.extractText, systemImage: "text.viewfinder")
+      }
+      .disabled(!state.canExtractText)
+
+      Divider()
+
+      AnnotateImageTransformMenuItems(state: state)
+    }
+  }
+
+  private func scaledCanvasGroup(in containerSize: CGSize, liveCanvasBounds: CGRect?) -> some View {
     let margin: CGFloat = 40
     let availableWidth = max(containerSize.width - margin * 2, 1)
     let availableHeight = max(containerSize.height - margin * 2, 1)
@@ -296,6 +350,7 @@ struct AnnotateCanvasView: View {
       baseCanvasSize: CGSize(width: bgWidth, height: bgHeight),
       fitScale: scale
     )
+    let isLiveExpanding = liveCanvasBounds != nil
 
     let foregroundWidth = foregroundBounds.width * scale
     let foregroundHeight = foregroundBounds.height * scale
@@ -311,7 +366,7 @@ struct AnnotateCanvasView: View {
     let canvasGrowthAnchorOffset: CGPoint
     if state.isCombineMode {
       canvasGrowthAnchorOffset = displayOffset(for: foregroundBounds, in: fitBounds, scale: scale)
-    } else if state.liveCanvasBounds != nil, !state.isCropActive {
+    } else if isLiveExpanding, !state.isCropActive {
       let fitBackgroundSize = state.aspectRatio.canvasSize(
         for: fitBounds.size,
         padding: currentPadding,
@@ -333,77 +388,87 @@ struct AnnotateCanvasView: View {
     }
 
     return ZStack {
-      // Scaled content group
-      ZStack {
-        // Background layer (scaled canvas with padding) - NOT transformed
-        backgroundLayer(width: bgWidth, height: bgHeight)
+      // Background layer (scaled canvas with padding) - NOT transformed
+      backgroundLayer(width: bgWidth, height: bgHeight)
 
-        // GROUP: Image + Annotations (transformed together in mockup mode)
-        Group {
-          sourceImageLayer(visibleBounds: foregroundBounds, scale: scale)
+      // GROUP: Image + Annotations (transformed together in mockup mode)
+      Group {
+        sourceImageLayer(visibleBounds: foregroundBounds, scale: scale)
 
-          CanvasDrawingView(
+        CanvasDrawingView(
+          state: state,
+          displayScale: scale,
+          canvasBounds: foregroundBounds,
+          interactionBridge: canvasInteractionBridge
+        )
+        .frame(width: foregroundWidth, height: foregroundHeight)
+
+        // Text editing overlay (when editing a text annotation)
+        if state.editingTextAnnotationId != nil {
+          TextEditOverlay(
             state: state,
-            displayScale: scale,
+            scale: scale,
             canvasBounds: foregroundBounds,
             interactionBridge: canvasInteractionBridge
           )
           .frame(width: foregroundWidth, height: foregroundHeight)
-
-          // Text editing overlay (when editing a text annotation)
-          if state.editingTextAnnotationId != nil {
-            TextEditOverlay(
-              state: state,
-              scale: scale,
-              canvasBounds: foregroundBounds,
-              interactionBridge: canvasInteractionBridge
-            )
-            .frame(width: foregroundWidth, height: foregroundHeight)
-            .clipped()
-          }
-        }
-        .offset(x: offset.x, y: offset.y)
-        .modifier(MockupTransformModifier(state: state, isEnabled: shouldShowMockupTransforms))
-
-        // Crop overlay - ONLY shown during active crop editing (NOT when crop is just applied)
-        // This prevents CropSolidMask from covering the gradient/wallpaper background
-        if state.selectedTool == .crop && state.isCropActive {
-          CropOverlayView(
-            state: state,
-            scale: scale,
-            canvasBounds: foregroundBounds
-          )
-          .frame(width: foregroundWidth, height: foregroundHeight)
-          .offset(x: offset.x, y: offset.y)
-        }
-
-        // Cut out overlay - strip highlight + size badge while the tool is active.
-        if state.selectedTool == .cutOut && state.isCutOutActive {
-          CutOutOverlayView(
-            state: state,
-            scale: scale,
-            canvasBounds: foregroundBounds
-          )
-          .frame(width: foregroundWidth, height: foregroundHeight)
-          .offset(x: offset.x, y: offset.y)
-        }
-
-        // Translate Area marquee while picking the area to translate.
-        if state.isTranslateAreaSelecting {
-          AnnotateTranslateAreaSelectionView(
-            state: state,
-            scale: scale,
-            canvasBounds: foregroundBounds
-          )
-          .frame(width: foregroundWidth, height: foregroundHeight)
           .clipped()
-          .offset(x: offset.x, y: offset.y)
-          .transition(.opacity.animation(.easeOut(duration: 0.15)))
         }
+      }
+      .offset(x: offset.x, y: offset.y)
+      .modifier(MockupTransformModifier(state: state, isEnabled: shouldShowMockupTransforms))
 
-        // AI prompt: reading veil, target marks and the agent cursor.
-        AnnotateAgentOverlayView(
-          agent: state.agent,
+      // Crop overlay - ONLY shown during active crop editing (NOT when crop is just applied)
+      // This prevents CropSolidMask from covering the gradient/wallpaper background
+      if state.selectedTool == .crop && state.isCropActive {
+        CropOverlayView(
+          state: state,
+          scale: scale,
+          canvasBounds: foregroundBounds
+        )
+        .frame(width: foregroundWidth, height: foregroundHeight)
+        .offset(x: offset.x, y: offset.y)
+      }
+
+      // Cut out overlay - strip highlight + size badge while the tool is active.
+      if state.selectedTool == .cutOut && state.isCutOutActive {
+        CutOutOverlayView(
+          state: state,
+          scale: scale,
+          canvasBounds: foregroundBounds
+        )
+        .frame(width: foregroundWidth, height: foregroundHeight)
+        .offset(x: offset.x, y: offset.y)
+      }
+
+      // Translate Area marquee while picking the area to translate.
+      if state.isTranslateAreaSelecting {
+        AnnotateTranslateAreaSelectionView(
+          state: state,
+          scale: scale,
+          canvasBounds: foregroundBounds
+        )
+        .frame(width: foregroundWidth, height: foregroundHeight)
+        .clipped()
+        .offset(x: offset.x, y: offset.y)
+        .transition(.opacity.animation(.easeOut(duration: 0.15)))
+      }
+
+      // AI prompt: reading veil, target marks and the agent cursor.
+      AnnotateAgentOverlayView(
+        agent: state.agent,
+        scale: scale,
+        canvasBounds: foregroundBounds,
+        cornerRadius: state.effectiveCornerRadius
+      )
+      .frame(width: foregroundWidth, height: foregroundHeight)
+      .clipped()
+      .offset(x: offset.x, y: offset.y)
+
+      // Auto Translate loading overlay (reading → translating → resolving).
+      if state.isAutoTranslateRunning {
+        AnnotateAutoTranslateOverlayView(
+          state: state,
           scale: scale,
           canvasBounds: foregroundBounds,
           cornerRadius: state.effectiveCornerRadius
@@ -411,69 +476,22 @@ struct AnnotateCanvasView: View {
         .frame(width: foregroundWidth, height: foregroundHeight)
         .clipped()
         .offset(x: offset.x, y: offset.y)
-
-        // Auto Translate loading overlay (reading → translating → resolving).
-        if state.isAutoTranslateRunning {
-          AnnotateAutoTranslateOverlayView(
-            state: state,
-            scale: scale,
-            canvasBounds: foregroundBounds,
-            cornerRadius: state.effectiveCornerRadius
-          )
-          .frame(width: foregroundWidth, height: foregroundHeight)
-          .clipped()
-          .offset(x: offset.x, y: offset.y)
-          .transition(.opacity.animation(.easeOut(duration: 0.18)))
-        }
-      }
-      .modifier(CombineCanvasClipModifier(
-        isEnabled: state.isCombineMode,
-        cornerRadius: state.effectiveCornerRadius * scale
-      ))
-      // While a drag grows the canvas, keep the pre-gesture area where it was on
-      // screen: the canvas extends toward the pointer instead of re-centring.
-      .offset(x: canvasGrowthAnchorOffset.x, y: canvasGrowthAnchorOffset.y)
-      .scaleEffect(state.zoomLevel)
-      .offset(x: state.panOffset.width, y: state.panOffset.height)
-      // AppKit conversion exposes the layout transform, not a Core Animation
-      // presentation transform. Apply zoom atomically so a pointer cannot be
-      // mapped through a completed transform while pixels are mid-animation.
-      .animation(nil, value: state.zoomLevel)
-
-      // Keep AppKit input aligned with the transformed visual footprint. SwiftUI
-      // scales the canvas layer but leaves the representable's hit frame at its
-      // fit size, which otherwise makes portions of a zoomed tall capture inert.
-      // Native text input is registered with the bridge and receives priority
-      // within its transformed bounds. Perspective mockups have non-rectangular
-      // projected bounds, so the rectangular proxy yields to their existing interaction
-      // path rather than accepting clicks in visually empty corners.
-      if !shouldShowMockupTransforms {
-        CanvasInteractionProxy(bridge: canvasInteractionBridge)
-          .frame(width: containerSize.width, height: containerSize.height)
+        .transition(.opacity.animation(.easeOut(duration: 0.18)))
       }
     }
-    .contentShape(Rectangle())
-    .overlay(alignment: .bottom) {
-      // Status pill floats above the AI dock; both stay outside the zoom/pan transform.
-      VStack(spacing: 10) {
-        AnnotateAgentNoticePill(agent: state.agent, state: state)
-        AnnotateAutoTranslatePill(state: state)
-        AnnotateAIDockView(state: state, maxWidth: containerSize.width - 32)
-      }
-      .padding(.bottom, 16)
-    }
-    .contextMenu {
-      Button {
-        state.extractText()
-      } label: {
-        Label(L10n.AnnotateUI.extractText, systemImage: "text.viewfinder")
-      }
-      .disabled(!state.canExtractText)
-
-      Divider()
-
-      AnnotateImageTransformMenuItems(state: state)
-    }
+    .modifier(CombineCanvasClipModifier(
+      isEnabled: state.isCombineMode,
+      cornerRadius: state.effectiveCornerRadius * scale
+    ))
+    // While a drag grows the canvas, keep the pre-gesture area where it was on
+    // screen: the canvas extends toward the pointer instead of re-centring.
+    .offset(x: canvasGrowthAnchorOffset.x, y: canvasGrowthAnchorOffset.y)
+    .scaleEffect(state.zoomLevel)
+    .offset(x: state.panOffset.width, y: state.panOffset.height)
+    // AppKit conversion exposes the layout transform, not a Core Animation
+    // presentation transform. Apply zoom atomically so a pointer cannot be
+    // mapped through a completed transform while pixels are mid-animation.
+    .animation(nil, value: state.zoomLevel)
     .onAppear {
       state.updateViewportMetrics(
         containerSize: viewportMetrics.containerSize,
@@ -482,10 +500,19 @@ struct AnnotateCanvasView: View {
       )
     }
     .onChange(of: viewportMetrics) { newMetrics in
+      guard !isLiveExpanding else { return }
       state.updateViewportMetrics(
         containerSize: newMetrics.containerSize,
         baseCanvasSize: newMetrics.baseCanvasSize,
         fitScale: newMetrics.fitScale
+      )
+    }
+    .onChange(of: isLiveExpanding) { expanding in
+      guard !expanding else { return }
+      state.updateViewportMetrics(
+        containerSize: viewportMetrics.containerSize,
+        baseCanvasSize: viewportMetrics.baseCanvasSize,
+        fitScale: viewportMetrics.fitScale
       )
     }
   }
@@ -512,61 +539,58 @@ struct AnnotateCanvasView: View {
   private func backgroundLayer(width: CGFloat, height: CGFloat) -> some View {
     let currentShadowIntensity = state.effectiveShadowIntensity
 
-    Group {
-      switch state.backgroundStyle {
-      case .none:
-        EmptyView()
+    switch state.backgroundStyle {
+    case .none:
+      EmptyView()
 
-      case .gradient(let preset):
+    case .gradient(let preset):
+      Rectangle()
+        .fill(LinearGradient(
+          colors: preset.colors,
+          startPoint: .topLeading,
+          endPoint: .bottomTrailing
+        ))
+        .frame(width: width, height: height)
+        .shadow(
+          color: currentShadowIntensity > 0 ? .black.opacity(currentShadowIntensity) : .clear,
+          radius: currentShadowIntensity > 0 ? 20 : 0,
+          x: 0,
+          y: currentShadowIntensity > 0 ? 10 : 0
+        )
+
+    case .wallpaper(let url):
+      // Check if this is a preset wallpaper
+      if url.scheme == "preset", let presetName = url.host,
+         let preset = WallpaperPreset(rawValue: presetName) {
         Rectangle()
-          .fill(LinearGradient(
-            colors: preset.colors,
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-          ))
+          .fill(preset.gradient)
           .frame(width: width, height: height)
           .shadow(
-            color: .black.opacity(currentShadowIntensity),
-            radius: 20,
+            color: currentShadowIntensity > 0 ? .black.opacity(currentShadowIntensity) : .clear,
+            radius: currentShadowIntensity > 0 ? 20 : 0,
             x: 0,
-            y: 10
+            y: currentShadowIntensity > 0 ? 10 : 0
           )
-
-      case .wallpaper(let url):
-        // Check if this is a preset wallpaper
-        if url.scheme == "preset", let presetName = url.host,
-           let preset = WallpaperPreset(rawValue: presetName) {
-          Rectangle()
-            .fill(preset.gradient)
-            .frame(width: width, height: height)
-            .shadow(
-              color: .black.opacity(currentShadowIntensity),
-              radius: 20,
-              x: 0,
-              y: 10
-            )
-        } else {
-          wallpaperLayer(url: url, width: width, height: height)
-        }
-
-      case .blurred(let url):
-        if url.scheme == "preset" {
-          EmptyView()
-        } else {
-          wallpaperLayer(url: url, width: width, height: height, forceBlurred: true)
-        }
-
-      case .solidColor(let color):
-        solidColorLayer(color, width: width, height: height)
-          .shadow(
-            color: .black.opacity(currentShadowIntensity),
-            radius: 20,
-            x: 0,
-            y: 10
-          )
+      } else {
+        wallpaperLayer(url: url, width: width, height: height)
       }
+
+    case .blurred(let url):
+      if url.scheme == "preset" {
+        EmptyView()
+      } else {
+        wallpaperLayer(url: url, width: width, height: height, forceBlurred: true)
+      }
+
+    case .solidColor(let color):
+      solidColorLayer(color, width: width, height: height)
+        .shadow(
+          color: currentShadowIntensity > 0 ? .black.opacity(currentShadowIntensity) : .clear,
+          radius: currentShadowIntensity > 0 ? 20 : 0,
+          x: 0,
+          y: currentShadowIntensity > 0 ? 10 : 0
+        )
     }
-    .drawingGroup() // Rasterize to Metal texture for performance
   }
 
   @ViewBuilder
@@ -623,6 +647,7 @@ struct AnnotateCanvasView: View {
         .brightness(effect.brightness)
         .overlay(effect.tintColor.opacity(effect.tintOpacity))
         .clipped()
+        .drawingGroup() // Rasterize live blur/color filter chain to Metal texture
     } else {
       Image(nsImage: nsImage)
         .resizable()
@@ -643,6 +668,7 @@ struct AnnotateCanvasView: View {
     let imageOffset = displayOffset(for: imageBounds, in: visibleBounds, scale: scale)
 
     if let sourceImage = state.effectiveSourceImage {
+      let showsShadow = state.backgroundStyle != .none && currentShadowIntensity > 0
       Image(nsImage: sourceImage)
         .resizable()
         .interpolation(.high)
@@ -653,10 +679,10 @@ struct AnnotateCanvasView: View {
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: currentCornerRadius, style: .continuous))
         .shadow(
-          color: .black.opacity(state.backgroundStyle != .none ? currentShadowIntensity : 0),
-          radius: AnnotateCanvasDefaults.shadowRadius,
-          x: AnnotateCanvasDefaults.shadowOffsetX,
-          y: AnnotateCanvasDefaults.shadowOffsetY
+          color: showsShadow ? .black.opacity(currentShadowIntensity) : .clear,
+          radius: showsShadow ? AnnotateCanvasDefaults.shadowRadius : 0,
+          x: showsShadow ? AnnotateCanvasDefaults.shadowOffsetX : 0,
+          y: showsShadow ? AnnotateCanvasDefaults.shadowOffsetY : 0
         )
     }
   }

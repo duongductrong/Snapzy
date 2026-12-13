@@ -10,6 +10,10 @@ import Foundation
 
 @MainActor
 final class VideoEditorSessionStore {
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   static let shared = VideoEditorSessionStore()
 
   struct PreparedSourceSnapshot: Sendable {
@@ -248,6 +252,52 @@ final class VideoEditorSessionStore {
   }
 
   // MARK: - Persist
+
+  /// Off-main-thread auto-recovery draft persistence so copying large video sources never
+  /// blocks `@MainActor` during editing.
+  nonisolated func persistDraftOffMain(
+    snapshot: VideoEditorSessionData,
+    existingSourceSnapshotURL: URL?,
+    for targetURL: URL
+  ) async -> VideoEditorSessionData? {
+    guard !SnapzyProjectPackage.isInsideProjectPackage(targetURL) else { return nil }
+    let sourceURL = existingSourceSnapshotURL ?? snapshot.sourceSnapshotURL
+    guard FileManager.default.fileExists(atPath: sourceURL.path) else { return nil }
+
+    let normalizedTargetPath = Self.normalizedPath(for: targetURL)
+    let pathHash = Self.pathHash(for: normalizedTargetPath)
+    let existingCommittedDir = rootDirectory.appendingPathComponent(pathHash, isDirectory: true)
+    let alreadyInCommittedStore = sourceURL.standardizedFileURL.path
+      .hasPrefix(existingCommittedDir.standardizedFileURL.path + "/")
+
+    var prepared: PreparedSourceSnapshot?
+    if !alreadyInCommittedStore {
+      prepared = try? await prepareSourceSnapshot(from: sourceURL, for: targetURL)
+    }
+
+    var finalSnapshot = snapshot
+    if let prepared {
+      finalSnapshot.sourceSnapshotURL = prepared.sourceURL
+    }
+    let didPersist = await persistOffMain(
+      finalSnapshot,
+      for: targetURL,
+      preparedSourceDirectory: prepared?.directoryURL
+    )
+    guard didPersist else {
+      if let prepared {
+        discardPreparedSourceSnapshot(prepared)
+      }
+      return nil
+    }
+    if prepared != nil {
+      finalSnapshot.sourceSnapshotURL = committedSourceSnapshotURL(
+        for: targetURL,
+        fileName: finalSnapshot.sourceSnapshotURL.lastPathComponent
+      )
+    }
+    return finalSnapshot
+  }
 
   @discardableResult
   func persist(

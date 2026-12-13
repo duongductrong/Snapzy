@@ -18,8 +18,8 @@ if [ ! -d "$DOCS_DIR" ]; then
   exit 1
 fi
 
-if ! [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
-  echo "::error::Build number must be an integer: $BUILD_NUMBER"
+if ! [[ "$BUILD_NUMBER" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+  echo "::error::Build number must be 1 to 3 dot-separated integers (CFBundleVersion format): $BUILD_NUMBER"
   exit 1
 fi
 
@@ -44,7 +44,7 @@ for file in "$DOCS_DIR"/*.md; do
 
   # Detailed stamp: Current as of HEAD (`v…`, build N, macOS X.Y+ deployment target)
   sed -i '' -E \
-    "s/Current as of HEAD \(\`v[^\`]+\`, build [0-9]+, macOS [0-9]+(\.[0-9]+)*\+ deployment target\)/Current as of HEAD (\`v${VERSION}\`, build ${BUILD_NUMBER}, macOS ${DEPLOYMENT_TARGET}+ deployment target)/g" \
+    "s/Current as of HEAD \(\`v[^\`]+\`, build [0-9]+(\.[0-9]+)*, macOS [0-9]+(\.[0-9]+)*\+ deployment target\)/Current as of HEAD (\`v${VERSION}\`, build ${BUILD_NUMBER}, macOS ${DEPLOYMENT_TARGET}+ deployment target)/g" \
     "$file"
 
   after=$(cksum <"$file")

@@ -36,8 +36,7 @@ struct CanvasDrawingView: NSViewRepresentable {
       nsView.invalidateDrawing()
     }
     if nsView.canvasBounds != canvasBounds {
-      nsView.canvasBounds = canvasBounds
-      nsView.invalidateDrawing()
+      nsView.updateCanvasBounds(canvasBounds)
     }
     nsView.acceptsInactiveWindowMouse = acceptsFirstMouse
     nsView.interactionBridge = interactionBridge
@@ -266,6 +265,7 @@ final class CanvasLayerView: NSView {
   init() {
     super.init(frame: .zero)
     wantsLayer = true
+    layerContentsRedrawPolicy = .onSetNeedsDisplay
     layer?.backgroundColor = NSColor.clear.cgColor
   }
 
@@ -277,6 +277,108 @@ final class CanvasLayerView: NSView {
   override func draw(_ dirtyRect: NSRect) {
     super.draw(dirtyRect)
     drawBody?(dirtyRect)
+  }
+
+  override func hitTest(_: NSPoint) -> NSView? {
+    nil
+  }
+
+  override var acceptsFirstResponder: Bool {
+    false
+  }
+}
+
+/// Static annotation layer backed by an explicit child `CALayer` so live canvas
+/// expansion can shift its origin across left/bottom/top/right growth without
+/// AppKit invalidating or reallocating the cached backing store.
+final class StaticCanvasLayerView: NSView {
+  private final class ContentLayer: CALayer {
+    nonisolated(unsafe) var drawHandler: ((CGContext) -> Void)?
+
+    override nonisolated func action(forKey _: String) -> (any CAAction)? {
+      NSNull()
+    }
+
+    override nonisolated func draw(in ctx: CGContext) {
+      drawHandler?(ctx)
+    }
+  }
+
+  var drawBody: ((NSRect) -> Void)?
+  private let contentLayer = ContentLayer()
+
+  var contentFrame: CGRect {
+    get { contentLayer.frame }
+    set {
+      guard contentLayer.frame != newValue else { return }
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      contentLayer.frame = newValue
+      CATransaction.commit()
+    }
+  }
+
+  var contentBounds: CGRect {
+    contentLayer.bounds
+  }
+
+  init() {
+    super.init(frame: .zero)
+    wantsLayer = true
+    layerContentsRedrawPolicy = .onSetNeedsDisplay
+    layer?.backgroundColor = NSColor.clear.cgColor
+    contentLayer.isOpaque = false
+    contentLayer.backgroundColor = NSColor.clear.cgColor
+    contentLayer.needsDisplayOnBoundsChange = false
+    contentLayer.contentsScale = NSScreen.main?.backingScaleFactor ?? 2.0
+    contentLayer.drawHandler = { [weak self] ctx in
+      MainActor.assumeIsolated {
+        guard let self else { return }
+        let dirtyRect = ctx.boundingBoxOfClipPath
+        let nsContext = NSGraphicsContext(cgContext: ctx, flipped: false)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = nsContext
+        self.effectiveAppearance.performAsCurrentDrawingAppearance {
+          self.drawBody?(dirtyRect)
+        }
+        NSGraphicsContext.restoreGraphicsState()
+      }
+    }
+    layer?.addSublayer(contentLayer)
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    syncBackingScale()
+  }
+
+  override func viewDidChangeBackingProperties() {
+    super.viewDidChangeBackingProperties()
+    syncBackingScale()
+  }
+
+  private func syncBackingScale() {
+    let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+    guard contentLayer.contentsScale != scale else { return }
+    contentLayer.contentsScale = scale
+    contentLayer.setNeedsDisplay()
+  }
+
+  func invalidateContent() {
+    contentLayer.setNeedsDisplay()
+  }
+
+  func invalidateContent(in rect: CGRect) {
+    contentLayer.setNeedsDisplay(rect)
+  }
+
+  func displayContentIfNeeded() {
+    contentLayer.displayIfNeeded()
   }
 
   override func hitTest(_: NSPoint) -> NSView? {
@@ -308,6 +410,9 @@ final class DrawingCanvasNSView: NSView {
   weak var interactionBridge: CanvasInteractionBridge?
   private let shortcutManager = AnnotateShortcutManager.shared
   private var currentPath: [CGPoint] = []
+  /// Incremental axis-aligned bounding box of `currentPath` for O(1) edge checks
+  /// during live freehand drawing.
+  private var drawingPathBounds: CGRect?
   /// Text-snapped highlighter bars for the in-progress drag. Empty means the
   /// gesture stays freehand (no text nearby, snapping off, or ⌘ held).
   private var snappedHighlightSegments: [AnnotateTextSnapSegment] = []
@@ -412,13 +517,13 @@ final class DrawingCanvasNSView: NSView {
   // → static-above → preview → selection-chrome.
   private let overlayLayerView = CanvasLayerView()
   private let selectionUnderlayLayerView = CanvasLayerView()
-  private let staticBelowLayerView = CanvasLayerView()
+  private let staticBelowLayerView = StaticCanvasLayerView()
   private let draggedLayerView = CanvasLayerView()
-  private let staticAboveLayerView = CanvasLayerView()
+  private let staticAboveLayerView = StaticCanvasLayerView()
   private let previewLayerView = CanvasLayerView()
   private let selectionChromeLayerView = CanvasLayerView()
 
-  private var layerViews: [CanvasLayerView] {
+  private var orderedLayerViews: [NSView] {
     [
       overlayLayerView,
       selectionUnderlayLayerView,
@@ -435,6 +540,24 @@ final class DrawingCanvasNSView: NSView {
     [overlayLayerView, selectionUnderlayLayerView, draggedLayerView, previewLayerView, selectionChromeLayerView]
   }
 
+  /// Static layers that keep their cached backing store across live-expand frame shifts.
+  private var staticLayerViews: [StaticCanvasLayerView] {
+    [staticBelowLayerView, staticAboveLayerView]
+  }
+
+  /// Bounds and scale the two static layers were last rasterized against.
+  private var staticLayerCanvasBounds: CGRect = .zero
+  private var staticLayerDisplayScale: CGFloat = 0
+
+  /// Tracks whether each live layer currently holds non-empty pixels so idle
+  /// empty layers are not needlessly cleared and re-uploaded every drag frame,
+  /// while still getting one clearing pass the frame they become empty.
+  private var overlayLayerHasContent = false
+  private var selectionUnderlayLayerHasContent = false
+  private var draggedLayerHasContent = false
+  private var previewLayerHasContent = false
+  private var selectionChromeLayerHasContent = false
+
   private var stateObservers = Set<AnyCancellable>()
   /// flagsChanged reaches only the first responder; this local monitor keeps
   /// the Option hover cursor current while focus is elsewhere in the window.
@@ -447,7 +570,15 @@ final class DrawingCanvasNSView: NSView {
     setupView()
     observeStateChanges()
     blurCacheManager.onRenderCompleted = { [weak self] _, imageBounds in
-      self?.invalidateDisplay(forImageRect: imageBounds)
+      guard let self else { return }
+      self.invalidateDisplay(forImageRect: imageBounds)
+      for item in self.currentDisplayItems() {
+        guard case .magnifier(let geometry) = item.type else { continue }
+        let sourceRect = geometry.sourceRect(forLens: item.bounds.standardized)
+        if sourceRect.intersects(imageBounds) {
+          self.invalidateDisplay(forImageRect: item.renderBounds)
+        }
+      }
     }
   }
 
@@ -478,20 +609,69 @@ final class DrawingCanvasNSView: NSView {
     }
   }
 
+  /// True when live canvas growth is expanding bounds at an unchanged displayScale
+  /// during a gesture whose static items haven't moved — static layers can be shifted
+  /// via frame origin without reallocating or redrawing their backing stores.
+  private var canPreserveStaticLayersAcrossBoundsChange: Bool {
+    guard staticLayerDisplayScale > 0,
+          abs(staticLayerDisplayScale - displayScale) <= 0.0001,
+          staticBelowLayerView.contentFrame.width > 0,
+          staticBelowLayerView.contentFrame.height > 0 else { return false }
+    return (isDrawing || usesDragLayerSplit) && state.growsCanvasLive
+  }
+
+  private func syncStaticLayerFrames(resetToFullBounds: Bool) {
+    if resetToFullBounds {
+      staticLayerCanvasBounds = effectiveCanvasBounds
+      staticLayerDisplayScale = displayScale
+      for layerView in staticLayerViews where layerView.contentFrame != bounds {
+        layerView.contentFrame = bounds
+      }
+      return
+    }
+    let dx = (staticLayerCanvasBounds.minX - effectiveCanvasBounds.minX) * displayScale
+    let dy = (staticLayerCanvasBounds.minY - effectiveCanvasBounds.minY) * displayScale
+    let shiftedOrigin = CGPoint(x: dx, y: dy)
+    for layerView in staticLayerViews where layerView.contentFrame.origin != shiftedOrigin {
+      layerView.contentFrame.origin = shiftedOrigin
+    }
+  }
+
+  func updateCanvasBounds(_ newBounds: CGRect) {
+    guard canvasBounds != newBounds else { return }
+    canvasBounds = newBounds
+    if canPreserveStaticLayersAcrossBoundsChange {
+      syncStaticLayerFrames(resetToFullBounds: false)
+      invalidateLiveLayers()
+    } else {
+      invalidateDrawing()
+    }
+  }
+
   override func setFrameSize(_ newSize: NSSize) {
+    let sizeChanged = frame.size != newSize
     super.setFrameSize(newSize)
-    // Resized layers keep scaled stale content until redrawn (.onSetNeedsDisplay).
-    invalidateDrawing()
+    guard sizeChanged else { return }
+    if canPreserveStaticLayersAcrossBoundsChange {
+      syncStaticLayerFrames(resetToFullBounds: false)
+      invalidateLiveLayers()
+    } else {
+      // Resized layers keep scaled stale content until redrawn (.onSetNeedsDisplay).
+      invalidateDrawing()
+    }
   }
 
   private func setupView() {
     wantsLayer = true
     layer?.backgroundColor = NSColor.clear.cgColor
 
-    for layerView in layerViews {
+    for layerView in orderedLayerViews {
       layerView.autoresizingMask = [.width, .height]
       layerView.frame = bounds
       addSubview(layerView)
+    }
+    for layerView in staticLayerViews {
+      layerView.contentFrame = bounds
     }
     overlayLayerView.drawBody = { [weak self] dirtyRect in self?.drawSpotlightOverlay(dirtyRect: dirtyRect) }
     selectionUnderlayLayerView.drawBody = { [weak self] dirtyRect in self?.drawSelectionUnderlays(dirtyRect: dirtyRect) }
@@ -523,6 +703,9 @@ final class DrawingCanvasNSView: NSView {
     // Any selection change after an auto-select (an explicit click, select
     // all, undo, …) makes the selection the user's own.
     state.$selectedAnnotationIds
+      .sink { [weak self] _ in self?.autoSelectedAnnotationId = nil }
+      .store(in: &stateObservers)
+    state.explicitSelectionSubject
       .sink { [weak self] _ in self?.autoSelectedAnnotationId = nil }
       .store(in: &stateObservers)
     state.$selectedAnnotationId
@@ -562,13 +745,17 @@ final class DrawingCanvasNSView: NSView {
 
   /// Redraw all layers (content changed).
   func invalidateDrawing() {
-    for layerView in layerViews {
+    syncStaticLayerFrames(resetToFullBounds: true)
+    for layerView in liveLayerViews {
       layerView.needsDisplay = true
+    }
+    for layerView in staticLayerViews {
+      layerView.invalidateContent()
     }
   }
 
-  /// Redraw only the per-frame layers (overlay/dragged/preview) — the static
-  /// layers keep compositing their existing backing store.
+  /// Redraw only the live layers that currently have (or must clear) visible content —
+  /// unchanged static layers and empty live layers keep compositing without CPU redraw.
   private func invalidateLiveLayers() {
     // When the manipulated items can't be split into the dragged layer (a
     // multi-select drag), their gesture-local copies live in the static layers,
@@ -577,26 +764,96 @@ final class DrawingCanvasNSView: NSView {
       invalidateDrawing()
       return
     }
-    for layerView in liveLayerViews {
-      layerView.needsDisplay = true
+    if needsSpotlightOverlayLayer || overlayLayerHasContent {
+      overlayLayerView.needsDisplay = true
     }
+    if needsSelectionUnderlayLayer || selectionUnderlayLayerHasContent {
+      selectionUnderlayLayerView.needsDisplay = true
+    }
+    if usesDragLayerSplit || draggedLayerHasContent {
+      draggedLayerView.needsDisplay = true
+    }
+    if needsGesturePreviewLayer || previewLayerHasContent {
+      previewLayerView.needsDisplay = true
+    }
+    if needsSelectionChromeLayer || selectionChromeLayerHasContent {
+      selectionChromeLayerView.needsDisplay = true
+    }
+  }
+
+  /// Hover previews (Measure, Magnifier) paint only on `previewLayerView`.
+  private func invalidatePreviewLayer() {
+    if needsGesturePreviewLayer || previewLayerHasContent {
+      previewLayerView.needsDisplay = true
+    }
+  }
+
+  private var needsSpotlightOverlayLayer: Bool {
+    if isDrawing && state.selectedTool == .spotlight { return true }
+    return currentDisplayItems().contains {
+      if case .spotlight = $0.type { return true }
+      return false
+    }
+  }
+
+  private var needsSelectionUnderlayLayer: Bool {
+    guard state.hasSelectedAnnotations else { return false }
+    return currentDisplayItems().contains { item in
+      guard state.isAnnotationSelected(item.id) else { return false }
+      switch item.type {
+      case .path, .highlight: return true
+      default: return false
+      }
+    }
+  }
+
+  private var needsGesturePreviewLayer: Bool {
+    isDrawing
+      || isSelectingArea
+      || state.combineDropPreview != nil
+      || (state.selectedTool == .measure && measureHoverItem != nil)
+      || (state.selectedTool == .magnifier && !isDrawing && magnifierHoverItem != nil)
+  }
+
+  private var needsSelectionChromeLayer: Bool {
+    state.hasSelectedAnnotations
+      || (isResizingAnnotation && activeResizeHandle == .rotation)
   }
 
   /// Redraw only the editor-only selection layers. This keeps zooming smooth by
   /// retaining the static annotation backing stores.
   private func invalidateSelectionChrome() {
-    selectionUnderlayLayerView.needsDisplay = true
-    selectionChromeLayerView.needsDisplay = true
+    if needsSelectionUnderlayLayer || selectionUnderlayLayerHasContent {
+      selectionUnderlayLayerView.needsDisplay = true
+    }
+    if needsSelectionChromeLayer || selectionChromeLayerHasContent {
+      selectionChromeLayerView.needsDisplay = true
+    }
   }
 
   private func invalidateDisplay(forImageRect imageRect: CGRect) {
     let imagePadding = max(12, 24 / max(displayScale, 0.0001))
-    let dirtyRect = imageToDisplay(imageRect.insetBy(dx: -imagePadding, dy: -imagePadding)).intersection(bounds)
-    for layerView in layerViews {
+    let paddedImageRect = imageRect.insetBy(dx: -imagePadding, dy: -imagePadding)
+    let dirtyRect = imageToDisplay(paddedImageRect).intersection(bounds)
+    for layerView in liveLayerViews {
       if dirtyRect.isNull || dirtyRect.isEmpty {
         layerView.needsDisplay = true
       } else {
         layerView.setNeedsDisplay(dirtyRect)
+      }
+    }
+    let staticBounds = staticLayerCanvasBounds.isEmpty ? effectiveCanvasBounds : staticLayerCanvasBounds
+    for layerView in staticLayerViews {
+      let staticDirty = CGRect(
+        x: (paddedImageRect.origin.x - staticBounds.minX) * displayScale,
+        y: (paddedImageRect.origin.y - staticBounds.minY) * displayScale,
+        width: paddedImageRect.width * displayScale,
+        height: paddedImageRect.height * displayScale
+      ).intersection(layerView.contentBounds)
+      if staticDirty.isNull || staticDirty.isEmpty {
+        layerView.invalidateContent()
+      } else {
+        layerView.invalidateContent(in: staticDirty)
       }
     }
   }
@@ -1133,12 +1390,66 @@ final class DrawingCanvasNSView: NSView {
   /// being drawn.
   private func updateLiveCanvas() {
     guard growsCanvasDuringGesture else { return }
+    if isDrawing, gestureLocalItems.isEmpty,
+       state.liveCanvasBounds == nil,
+       let frozen = state.frozenCanvasBounds,
+       isDrawingStrokeGuaranteedInside(frozen) {
+      return
+    }
     var footprints = gestureLocalItems.values.compactMap(AnnotateState.canvasFootprint(of:))
     if isDrawing, let preview = drawingPreviewItemForCanvasGrowth(),
        let footprint = AnnotateState.canvasFootprint(of: preview) {
       footprints.append(footprint)
     }
     state.updateLiveCanvas(including: footprints)
+  }
+
+  /// O(1) conservative check that the in-progress stroke's full visual footprint
+  /// stays strictly inside `bounds`, avoiding per-mouseDragged `AnnotationFactory`
+  /// allocations and O(P) path scans while drawing inside the image.
+  private func isDrawingStrokeGuaranteedInside(_ bounds: CGRect) -> Bool {
+    guard let start = dragStart else { return false }
+    let tool = state.selectedTool
+    let strokeWidth = max(0, state.annotationCreationProperties(for: tool).strokeWidth)
+    switch tool {
+    case .pencil:
+      let pathRect = drawingPathBounds ?? CGRect(origin: start, size: .zero)
+      let pad = max(strokeWidth * 2, 16)
+      return bounds.contains(pathRect.insetBy(dx: -pad, dy: -pad))
+    case .highlighter:
+      guard snappedHighlightSegments.isEmpty else { return false }
+      let pathRect = drawingPathBounds ?? CGRect(origin: start, size: .zero)
+      let pad = max(strokeWidth * 2, 16)
+      return bounds.contains(pathRect.insetBy(dx: -pad, dy: -pad))
+    case .rectangle, .filledRectangle, .oval, .line, .blur, .spotlight:
+      let end = currentPath.last ?? drawingRawEndPoint ?? start
+      let raw = CGRect(
+        x: min(start.x, end.x),
+        y: min(start.y, end.y),
+        width: abs(end.x - start.x),
+        height: abs(end.y - start.y)
+      )
+      let pad = max(strokeWidth, 16)
+      return bounds.contains(raw.insetBy(dx: -pad, dy: -pad))
+    case .arrow where state.arrowStyle == .straight:
+      let end = currentPath.last ?? drawingRawEndPoint ?? start
+      let raw = CGRect(
+        x: min(start.x, end.x),
+        y: min(start.y, end.y),
+        width: abs(end.x - start.x),
+        height: abs(end.y - start.y)
+      )
+      let pad = max(strokeWidth * 2 + 12, 24)
+      return bounds.contains(raw.insetBy(dx: -pad, dy: -pad))
+    default:
+      return false
+    }
+  }
+
+  private func appendToCurrentPath(_ point: CGPoint) {
+    currentPath.append(point)
+    let pointRect = CGRect(origin: point, size: .zero)
+    drawingPathBounds = drawingPathBounds?.union(pointRect) ?? pointRect
   }
 
   /// The item the current drawing would commit, for sizing the live canvas.
@@ -1342,6 +1653,7 @@ final class DrawingCanvasNSView: NSView {
     switch state.selectedTool {
     case .pencil, .highlighter:
       currentPath = [imagePoint]
+      drawingPathBounds = CGRect(origin: imagePoint, size: .zero)
       snappedHighlightSegments = []
     case .text:
       // Only create new text annotation when not already editing one
@@ -1660,11 +1972,11 @@ final class DrawingCanvasNSView: NSView {
 
     switch state.selectedTool {
     case .highlighter:
-      currentPath.append(imagePoint)
+      appendToCurrentPath(imagePoint)
       snappedHighlightSegments = resolveHighlightSnap(current: imagePoint, event: event)
       invalidateLiveLayers()
     case .pencil:
-      currentPath.append(imagePoint)
+      appendToCurrentPath(imagePoint)
       invalidateLiveLayers()
     default:
       drawingRawEndPoint = imagePoint
@@ -2201,6 +2513,7 @@ final class DrawingCanvasNSView: NSView {
     drawingStartDisplayPoint = nil
     drawingDragDistance = 0
     currentPath = []
+    drawingPathBounds = nil
     drawingCounterValue = nil
     snappedHighlightSegments = []
     clearGestureState()
@@ -2394,31 +2707,41 @@ final class DrawingCanvasNSView: NSView {
   // MARK: Layer draw bodies (invoked by CanvasLayerView, on that view's context)
 
   private func drawStaticBelow(dirtyRect: NSRect) {
-    drawAnnotationItems(partitionedDisplayItems().below, dirtyRect: dirtyRect)
+    let originBounds = staticLayerCanvasBounds.isEmpty ? effectiveCanvasBounds : staticLayerCanvasBounds
+    drawAnnotationItems(partitionedDisplayItems().below, dirtyRect: dirtyRect, originBounds: originBounds)
   }
 
   private func drawDraggedItems(dirtyRect: NSRect) {
-    drawAnnotationItems(partitionedDisplayItems().dragged, dirtyRect: dirtyRect)
+    let items = partitionedDisplayItems().dragged
+    draggedLayerHasContent = !items.isEmpty
+    drawAnnotationItems(items, dirtyRect: dirtyRect, originBounds: effectiveCanvasBounds)
   }
 
   private func drawStaticAbove(dirtyRect: NSRect) {
-    drawAnnotationItems(partitionedDisplayItems().above, dirtyRect: dirtyRect)
+    let originBounds = staticLayerCanvasBounds.isEmpty ? effectiveCanvasBounds : staticLayerCanvasBounds
+    drawAnnotationItems(partitionedDisplayItems().above, dirtyRect: dirtyRect, originBounds: originBounds)
   }
 
   /// Draws annotation content. Selection chrome is composited in dedicated
   /// layers so zooming does not invalidate these static backing stores.
-  private func drawAnnotationItems(_ items: [AnnotationItem], dirtyRect: NSRect) {
+  private func drawAnnotationItems(_ items: [AnnotationItem], dirtyRect: NSRect, originBounds: CGRect) {
     guard !items.isEmpty,
           let context = NSGraphicsContext.current?.cgContext else { return }
 
     let (sourceImage, sourceCGImage) = prepareRenderInputs()
     context.saveGState()
     context.scaleBy(x: displayScale, y: displayScale)
-    context.translateBy(x: -effectiveCanvasBounds.minX, y: -effectiveCanvasBounds.minY)
+    context.translateBy(x: -originBounds.minX, y: -originBounds.minY)
 
     let renderer = makeRenderer(sourceImage: sourceImage, sourceCGImage: sourceCGImage, in: context)
     let cullingPadding = max(24, 8 / max(displayScale, 0.0001))
-    let imageDirtyRect = displayToImage(dirtyRect).insetBy(dx: -cullingPadding, dy: -cullingPadding)
+    let scale = max(displayScale, 0.0001)
+    let imageDirtyRect = CGRect(
+      x: dirtyRect.origin.x / scale + originBounds.minX,
+      y: dirtyRect.origin.y / scale + originBounds.minY,
+      width: dirtyRect.width / scale,
+      height: dirtyRect.height / scale
+    ).insetBy(dx: -cullingPadding, dy: -cullingPadding)
 
     for annotation in items {
       guard annotation.renderBounds.intersects(imageDirtyRect) else { continue }
@@ -2431,11 +2754,6 @@ final class DrawingCanvasNSView: NSView {
   /// Unified Spotlight overlay pass (below annotations, above base image).
   /// Opacity is sourced from each item's own properties so slider changes reflect immediately.
   private func drawSpotlightOverlay(dirtyRect _: NSRect) {
-    guard let context = NSGraphicsContext.current?.cgContext else { return }
-    context.saveGState()
-    context.scaleBy(x: displayScale, y: displayScale)
-    context.translateBy(x: -effectiveCanvasBounds.minX, y: -effectiveCanvasBounds.minY)
-
     let spotlightCreationProps = state.annotationCreationProperties(for: .spotlight)
     let spotlightRegions = currentDisplayItems().compactMap { a -> SpotlightRegion? in
       guard case .spotlight = a.type else { return nil }
@@ -2462,19 +2780,27 @@ final class DrawingCanvasNSView: NSView {
         }
       }
       : nil
+    let hasOverlay = !spotlightRegions.isEmpty || spotlightPreview != nil
+    overlayLayerHasContent = hasOverlay
+    guard hasOverlay, let context = NSGraphicsContext.current?.cgContext else { return }
+
+    context.saveGState()
+    context.scaleBy(x: displayScale, y: displayScale)
+    context.translateBy(x: -effectiveCanvasBounds.minX, y: -effectiveCanvasBounds.minY)
     SpotlightCompositor.drawOverlay(
       regions: spotlightRegions,
       previewRegion: spotlightPreview,
       canvasRect: effectiveCanvasBounds,
       in: context
     )
-
     context.restoreGState()
   }
 
   /// Live gesture previews: in-progress stroke and area-selection rect.
   private func drawGesturePreview(dirtyRect _: NSRect) {
-    guard let context = NSGraphicsContext.current?.cgContext else { return }
+    let hasPreview = needsGesturePreviewLayer
+    previewLayerHasContent = hasPreview
+    guard hasPreview, let context = NSGraphicsContext.current?.cgContext else { return }
     let (sourceImage, sourceCGImage) = prepareRenderInputs()
     context.saveGState()
     context.scaleBy(x: displayScale, y: displayScale)
@@ -2514,12 +2840,18 @@ final class DrawingCanvasNSView: NSView {
   }
 
   private func drawSelectionUnderlays(dirtyRect: NSRect) {
+    let hasUnderlay = needsSelectionUnderlayLayer
+    selectionUnderlayLayerHasContent = hasUnderlay
+    guard hasUnderlay else { return }
     drawSelectionItems(dirtyRect: dirtyRect) { annotation, context in
       drawSelectionUnderlay(for: annotation, in: context)
     }
   }
 
   private func drawSelectionChrome(dirtyRect: NSRect) {
+    let hasChrome = needsSelectionChromeLayer
+    selectionChromeLayerHasContent = hasChrome
+    guard hasChrome else { return }
     drawSelectionItems(dirtyRect: dirtyRect) { [self] annotation, context in
       drawSelectionAffordance(
         for: annotation,
@@ -2998,7 +3330,7 @@ final class DrawingCanvasNSView: NSView {
     }
     guard item?.type != magnifierHoverItem?.type || item?.bounds != magnifierHoverItem?.bounds else { return }
     magnifierHoverItem = item
-    invalidateLiveLayers()
+    invalidatePreviewLayer()
   }
 
   // MARK: - Measure
@@ -3018,7 +3350,7 @@ final class DrawingCanvasNSView: NSView {
     }
     guard item?.type != measureHoverItem?.type || item?.bounds != measureHoverItem?.bounds else { return }
     measureHoverItem = item
-    invalidateLiveLayers()
+    invalidatePreviewLayer()
   }
 
   /// Commits a Measure gesture: a click pins the span under it, a drag measures a box that

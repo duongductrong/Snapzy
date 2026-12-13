@@ -16,6 +16,8 @@ extension Notification.Name {
 
 /// Custom NSWindow for video editing with dark mode appearance
 class VideoEditorWindow: NSWindow {
+  nonisolated deinit {}
+
   enum TransportKey {
     case shuttleReverse
     case shuttlePause
@@ -109,6 +111,21 @@ class VideoEditorWindow: NSWindow {
 
   func restoreRestingLevel() {
     level = restingLevel
+  }
+
+  override func close() {
+    if let hostedContent = contentView {
+      contentView = nil
+      // Defer `NSHostingView.deinit` onto a raw C RunLoop turn outside any active Swift
+      // Concurrency `Task` frame: releasing it inside one aborts in the macOS 15
+      // `swift_task_deinitOnExecutorMainActorBackDeploy` path. Lives here (not in
+      // `windowWillClose`) so it also runs when the window was never ordered front.
+      CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) {
+        withExtendedLifetime(hostedContent) {}
+      }
+      CFRunLoopWakeUp(CFRunLoopGetMain())
+    }
+    super.close()
   }
 
   func syncLevelWithFocusState() {

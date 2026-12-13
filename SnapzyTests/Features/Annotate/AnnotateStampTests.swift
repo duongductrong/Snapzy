@@ -188,4 +188,27 @@ final class AnnotateStampTests: XCTestCase {
     state.undo()
     XCTAssertEqual(state.annotations[0].bounds, item.bounds)
   }
+
+  func testCachedDieCutCompositeRendersOpaqueBorderAndContentConsistently() throws {
+    let imageStamp = try pngStampImage(width: 60, height: 30)
+    for content in [StampContent.emoji("🔥"), .image(imageStamp)] {
+      let stamp = StampAnnotation(content: content, isStickerStyle: true)
+      var renderedBytes: [Data] = []
+      for _ in 0..<2 {
+        let context = try XCTUnwrap(CGContext(
+          data: nil, width: 120, height: 120, bitsPerComponent: 8, bytesPerRow: 0,
+          space: CGColorSpace(name: CGColorSpace.sRGB)!,
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        AnnotateStampRenderer.draw(stamp, in: CGRect(x: 10, y: 10, width: 100, height: 100), opacity: 0.8, context: context)
+        let data = try XCTUnwrap(context.data)
+        renderedBytes.append(Data(bytes: data, count: context.bytesPerRow * 120))
+        let ptr = data.assumingMemoryBound(to: UInt8.self)
+        XCTAssertGreaterThan(ptr[60 * context.bytesPerRow + 60 * 4 + 3], 150, "\(content)")
+        XCTAssertEqual(ptr[0 * context.bytesPerRow + 0 * 4 + 3], 0, "\(content)")
+      }
+      // Second (cache-hit) draw must match the first draw byte-for-byte.
+      XCTAssertEqual(renderedBytes[0], renderedBytes[1], "\(content)")
+    }
+  }
 }

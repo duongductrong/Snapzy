@@ -1,6 +1,6 @@
 cask "snapzy" do
-  version "2.3.0"
-  sha256 "b6272767c972ab61bc067b7fa8d0f9c4cd7c8491bb33c6559dc21c3d86c2f44b"
+  version "2.3.2"
+  sha256 "deb843d1c1a84414cdb933247365b3ffaf00e01b5f6e7213d231a234b83b438a"
 
   url "https://github.com/duongductrong/Snapzy/releases/download/v#{version}/Snapzy-v#{version}.dmg"
   name "Snapzy"
