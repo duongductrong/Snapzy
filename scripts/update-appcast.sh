@@ -29,6 +29,11 @@ if [ ! -f "$APPCAST_FILE" ]; then
   exit 1
 fi
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "${SCRIPT_DIR}/validate-build-number.sh" ]; then
+  bash "${SCRIPT_DIR}/validate-build-number.sh" "$VERSION" "$BUILD_NUMBER" "$APPCAST_FILE"
+fi
+
 # Detect minimum macOS system version
 get_minimum_macos_version() {
   local app_plist="build/Snapzy.app/Contents/Info.plist"

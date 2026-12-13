@@ -118,19 +118,26 @@ Both channels read [`master/appcast.xml`](https://raw.githubusercontent.com/duon
 
 | Release | Marketing version | Git tag | Build number (`sparkle:version`) |
 |---------|------------------|---------|-------------------------------|
-| Stable | `1.29.0` | `v1.29.0` | Branch build + 1 |
-| Beta | `1.29.0-beta.1`, `-beta.2`, … | `v1.29.0-beta.N` | Branch build + 1 |
+| Stable (`>= 2.4.0`) | `2.4.0`, `2.4.1`, … | `v2.4.0`, `v2.4.1` | `MAJOR * 10_000_000 + MINOR * 100_000 + PATCH * 1_000 + 999` (e.g. `20400999`, `20401999`) |
+| Beta (`>= 2.4.0`) | `2.4.0-beta.2`, … | `v2.4.0-beta.N` | `MAJOR * 10_000_000 + MINOR * 100_000 + PATCH * 1_000 + N` (e.g. `20400002`, `20500001`) |
+| Legacy `2.3.x` bridge | `2.3.1`, `2.3.2`, … | `v2.3.1`, `v2.3.2` | `255.<PATCH>` for stable (`255.1`), `255.<PATCH-1>.<N>` for beta (`255.0.1`) |
 
-[`bump-version.sh`](../scripts/bump-version.sh) increments `CURRENT_PROJECT_VERSION` in the selected branch. Two branches can independently generate the same number. Sparkle compares build numbers, and beta users also see stable items.
+[`bump-version.sh`](../scripts/bump-version.sh) computes `CURRENT_PROJECT_VERSION` deterministically from the target semantic version (bounds: `MINOR <= 99`, `PATCH <= 99`, `1 <= N <= 998`). Because build numbers depend only on the target version rather than an independent per-branch counter, `master` and `beta` can ship in parallel without ever colliding or inverting Sparkle's update order:
 
-**Check the proposed build against both channels in the live feed before merging a release PR.** A patch for an older stable line must rank below any active beta for the next version. The promoted stable build must rank above all betas of that version. If the proposed build collides or violates that order, stop and resolve the numbering before publishing.
+- Stable patches for an older line always rank below any active beta of the next line (`20401999 < 20500001`; and for legacy `2.3.x`, `255 < 255.1 < 256`), so beta users are never downgraded.
+- Promoting a beta line to stable always ranks above every beta of that line (`20400002 < 20400999`), so beta users converge smoothly onto the promoted stable build.
+- [`validate-build-number.sh`](../scripts/validate-build-number.sh) runs in both `Release Prepare` and `Release Publish` (and inside `update-appcast.sh`) against the live `master` `appcast.xml`, failing fast if any duplicate build number or SemVer/Sparkle ordering inversion is detected.
 
 ### Patching Stable
 
-1. Merge a focused fix into `master`. Check that the diff excludes unreleased beta features.
-2. Run **Actions → Release Prepare** on `master` with `stable` and `patch`. Review the version, build number, and changelog before merging the generated PR.
-3. Wait for Release Publish to finish. Verify the stable appcast entry, Homebrew cask, and README install URL.
-4. Bring the fix into `beta`. Before the first beta of a new cycle, merge `master` into `beta` to carry over the stable version and build number. If a beta cycle is already underway, carry over the fix while preserving the active beta version and the latest shared feed.
+1. Merge a focused fix into `master` (squash merge or merge commit). Check that the diff excludes unreleased beta features.
+2. `.github/workflows/backport-to-beta.yml` automatically cherry-picks non-release PRs merged into `master` onto a `backport/pr-<N>-to-beta` PR targeting `beta`, preserving `beta`'s `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` without rebasing or force-pushing `beta`:
+   - Add label `skip-backport` on a `master`-only PR to skip auto-backport.
+   - Add label `release:beta` on urgent hotfix PRs if merging the backport PR into `beta` should automatically dispatch **Release Prepare (`patch`, `beta`)**. Otherwise the fix rides along in the next scheduled beta build without extra macOS CI time.
+   - If the cherry-pick hits conflicts, the workflow comments on the source PR with the conflicting files and exact commands to resolve manually.
+3. Run **Actions → Release Prepare** on `master` with `stable` and `patch`. The workflow derives the deterministic build number and validates it against `appcast.xml` before opening the release PR.
+4. Wait for Release Publish to finish. Verify the stable appcast entry, Homebrew cask, and README install URL.
+5. When `beta` is later promoted to `master`, `generate-changelog.sh` automatically skips backported commits already shipped in the previous stable tag so they are not duplicated in the promoted release notes.
 
 ### Releasing a Beta
 
