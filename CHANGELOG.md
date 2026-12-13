@@ -4,6 +4,20 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.2] - 2026-12-13
+
+### Bug Fixes
+- improve Traditional Chinese localization (#866) (bb776ee4)
+- harden changelog deduplication across rebase, merge, and backports (#881) (2d64ba88)
+
+### Chore
+- ci: parallelize arm64 and x86_64 release and CI builds (#878) (#880) (feb88763)
+- ci: add build timing summary, skip duplicate release CI, and harden publish (#875) (8141e6be)
+
+### Contributors
+- @duongductrong
+- @jay900604
+
 ## [2.3.1] - 2026-12-13
 
 ### Bug Fixes
