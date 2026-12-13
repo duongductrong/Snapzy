@@ -308,6 +308,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   }
 
   private func hideVisibleNormalWindowsIfNeeded(_ shouldHide: Bool) -> HiddenWindowSession {
+    quickAccessManager.dismissEdgeSidebarImmediatelyIfNeeded()
     guard shouldHide else { return HiddenWindowSession() }
 
     let visibleNormalWindows = NSApp.windows.filter {
@@ -466,6 +467,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       DiagnosticLogger.shared.log(.debug, .capture, "pickColor blocked: another capture tool is active")
       return
     }
+    quickAccessManager.dismissEdgeSidebarImmediatelyIfNeeded()
     ColorPickerController.shared.start()
   }
 
@@ -485,6 +487,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       DiagnosticLogger.shared.log(.debug, .capture, "measureScreen blocked: another capture tool is active")
       return
     }
+    quickAccessManager.dismissEdgeSidebarImmediatelyIfNeeded()
     let captureManager = captureManager
     let excludeDesktopIcons = DesktopIconManager.shared.isIconHidingEnabled
     let excludeDesktopWidgets = DesktopIconManager.shared.isWidgetHidingEnabled
@@ -558,6 +561,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   }
 
   func captureFullscreen(routing: PostCaptureRouting = .standard) {
+    quickAccessManager.dismissEdgeSidebarImmediatelyIfNeeded()
     Task {
       let targetDisplayID = ScreenUtility.activeDisplayID()
 
@@ -631,6 +635,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   }
 
   func captureActiveWindow(routing: PostCaptureRouting = .standard) {
+    quickAccessManager.dismissEdgeSidebarImmediatelyIfNeeded()
     Task {
       guard
         let resolvedSaveDirectory = fileAccessManager.ensureExportDirectoryForOperation(
@@ -741,6 +746,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       )
       return
     }
+    quickAccessManager.dismissEdgeSidebarImmediatelyIfNeeded()
     CaptureDelayCountdownController.shared.start(
       seconds: CaptureDelayOption.current().seconds,
       captureName: target.logName,

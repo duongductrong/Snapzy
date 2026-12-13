@@ -3,11 +3,8 @@
 //  Snapzy
 //
 //  Geometry for collapsed Quick Access cards that peek out of the screen
-//  edge (#591). Pure so it is unit tested without windows.
-//
-//  Each collapsed card lives in a fixed-size window flush with the screen
-//  edge. The window never resizes: rest, hover and enter/exit only move the
-//  full-size card inside it (a GPU transform), so motion stays smooth.
+//  edge (#591) and the expandable Edge Sidebar Panel that displays all
+//  parked screenshots and videos in full. Pure so it is unit tested.
 //
 
 import CoreGraphics
@@ -15,7 +12,9 @@ import CoreGraphics
 enum QuickAccessEdgePeekLayout {
   /// How much of the card shows while resting against the edge.
   static let restingVisibleWidth: CGFloat = 16
-  /// How much of the card shows while the pointer is over it (preview only).
+  /// How much of the card shows while the pointer is over a single strip.
+  /// Kept compact so macOS WindowServer handles transparent hit-testing natively
+  /// without mouse-event monitors; full inspection lives in the expandable sidebar.
   static let hoverVisibleWidth: CGFloat = 44
   /// Room around the card for its drop shadow (matches the stack's padding).
   static let shadowInset: CGFloat = QuickAccessLayout.containerPadding
@@ -25,6 +24,30 @@ enum QuickAccessEdgePeekLayout {
   static let spacing: CGFloat = QuickAccessLayout.cardSpacing
   /// Share of each card that must stay uncovered when the column has to overlap.
   static let minimumVisibleShare: CGFloat = 0.25
+
+  // MARK: - Sidebar Trigger Tab & Expanded Sidebar Panel
+
+  static let triggerTabVisibleWidth: CGFloat = 44
+  static let triggerTabHoverWidth: CGFloat = 50
+  static let triggerTabHeight: CGFloat = 30
+  static let triggerTabGap: CGFloat = 8
+  static let minimumDeckStepPoints: CGFloat = 10
+
+  static let sidebarWidth: CGFloat = 332
+  /// Flush 0pt against the screen bezel so `QuickAccessEdgeBladeShape`'s concave
+  /// ears fuse directly into the physical display edge.
+  static let sidebarEdgeInset: CGFloat = 0
+  /// Extra transparent gutter on the non-bezel side of `QuickAccessEdgeShelfWindow`
+  /// so the blade renders an in-view GPU drop shadow with `hasShadow = false`
+  /// (zero WindowServer shadow-mask recomputation during 120Hz morph animations).
+  static let sidebarShadowGutter: CGFloat = 18
+  static let sidebarEarRadius: CGFloat = 16
+  static let sidebarInnerCornerRadius: CGFloat = 22
+  static let sidebarVerticalMargin: CGFloat = 10
+  static let sidebarHeaderHeight: CGFloat = 44
+  static let sidebarCardEstimatedHeight: CGFloat = 188
+  static let sidebarCardSpacing: CGFloat = 10
+  static let sidebarContentPadding: CGFloat = 12
 
   static func cardSize(scale: CGFloat) -> CGSize {
     let scale = max(0.1, scale)
@@ -36,14 +59,30 @@ enum QuickAccessEdgePeekLayout {
 
   /// Vertical step between cards. Normal spacing when the column fits on
   /// screen; otherwise cards overlap like a deck so the column still fits.
-  static func cardSpacing(count: Int, cardHeight: CGFloat, availableHeight: CGFloat) -> CGFloat {
-    guard count > 1 else { return spacing }
+  /// When `reservingTriggerSpace` is true, reserves dedicated headroom for the
+  /// Sidebar trigger pill and allows tighter deck overlap so large decks never
+  /// overflow into the trigger pill or menu bar.
+  static func cardSpacing(
+    count: Int,
+    cardHeight: CGFloat,
+    availableHeight: CGFloat,
+    reservingTriggerSpace: Bool = false
+  ) -> CGFloat {
+    guard count > 1 else {
+      return spacing
+    }
 
-    let usable = availableHeight - edgePadding * 2
+    let triggerReserve = reservingTriggerSpace ? (triggerTabHeight + triggerTabGap) : 0
+    let usable = max(cardHeight + minimumDeckStepPoints, availableHeight - edgePadding * 2 - triggerReserve)
     let needed = CGFloat(count) * cardHeight + CGFloat(count - 1) * spacing
-    guard needed > usable else { return spacing }
+    guard needed > usable else {
+      return spacing
+    }
 
     let fitted = (usable - CGFloat(count) * cardHeight) / CGFloat(count - 1)
+    if reservingTriggerSpace {
+      return max(fitted, -cardHeight + minimumDeckStepPoints)
+    }
     return max(fitted, -cardHeight * (1 - minimumVisibleShare))
   }
 
@@ -53,23 +92,34 @@ enum QuickAccessEdgePeekLayout {
     count: Int,
     position: QuickAccessPosition,
     visibleFrame: CGRect,
-    scale: CGFloat
+    scale: CGFloat,
+    reservingTriggerSpace: Bool = false
   ) -> [CGRect] {
-    guard count > 0 else { return [] }
+    guard count > 0 else {
+      return []
+    }
 
     let height = cardSize(scale: scale).height
-    let step = cardSpacing(count: count, cardHeight: height, availableHeight: visibleFrame.height)
+    let step = cardSpacing(
+      count: count,
+      cardHeight: height,
+      availableHeight: visibleFrame.height,
+      reservingTriggerSpace: reservingTriggerSpace
+    )
     let columnHeight = CGFloat(count) * height + CGFloat(count - 1) * step
-    let columnTop: CGFloat
-    switch position {
+    let triggerReserve = reservingTriggerSpace ? (triggerTabHeight + triggerTabGap) : 0
+    let maxUsableColumnHeight = max(height, visibleFrame.height - edgePadding * 2 - triggerReserve)
+    let clampedColumnHeight = reservingTriggerSpace ? min(columnHeight, maxUsableColumnHeight) : columnHeight
+
+    let columnTop: CGFloat = switch position {
     case .topLeft, .topRight:
-      columnTop = visibleFrame.maxY - edgePadding
+      visibleFrame.maxY - edgePadding
     case .bottomLeft, .bottomRight:
-      columnTop = visibleFrame.minY + edgePadding + columnHeight
+      visibleFrame.minY + edgePadding + clampedColumnHeight
     }
 
     let x = position.isLeftSide ? visibleFrame.minX : visibleFrame.maxX - restingVisibleWidth
-    return (0..<count).map { index in
+    return (0 ..< count).map { index in
       let y = columnTop - CGFloat(index + 1) * height - CGFloat(index) * step
       return CGRect(x: x, y: y, width: restingVisibleWidth, height: height)
     }
@@ -101,4 +151,156 @@ enum QuickAccessEdgePeekLayout {
 
   /// Visible width used to hide the card, shadow included, while entering or leaving.
   static let hiddenVisibleWidth: CGFloat = -shadowInset
+
+  // MARK: - Sidebar Trigger Tab & Sidebar Panel Frames
+
+  /// Window frame for the compact edge-docked pill button that opens the full
+  /// parked sidebar panel. Positioned right above (bottom corners) or right
+  /// below (top corners) the strip column without overlapping strips when space
+  /// allows, clamped safely within `visibleFrame`.
+  static func triggerTabWindowFrame(
+    stripFrames: [CGRect],
+    position: QuickAccessPosition,
+    visibleFrame: CGRect
+  ) -> CGRect {
+    let windowWidth = triggerTabHoverWidth + shadowInset
+    let windowHeight = triggerTabHeight + shadowInset * 2
+    let x = position.isLeftSide ? visibleFrame.minX : visibleFrame.maxX - windowWidth
+
+    let targetTabMinY: CGFloat
+    switch position {
+    case .bottomLeft, .bottomRight:
+      let topStripMaxY = stripFrames.first?.maxY ?? (visibleFrame.minY + edgePadding)
+      let proposed = topStripMaxY + triggerTabGap
+      let ceiling = visibleFrame.maxY - edgePadding - triggerTabHeight
+      targetTabMinY = min(proposed, max(visibleFrame.minY + edgePadding, ceiling))
+    case .topLeft, .topRight:
+      let bottomStripMinY = stripFrames.last?.minY ?? (visibleFrame.maxY - edgePadding)
+      let proposed = bottomStripMinY - triggerTabGap - triggerTabHeight
+      let floor = visibleFrame.minY + edgePadding
+      targetTabMinY = max(proposed, min(floor, visibleFrame.maxY - edgePadding - triggerTabHeight))
+    }
+
+    return CGRect(
+      x: x,
+      y: targetTabMinY - shadowInset,
+      width: windowWidth,
+      height: windowHeight
+    )
+  }
+
+  /// Exact screen rect of the visible bezel-docked trigger pill (`44 x 42` flush
+  /// with the bezel), used as the `progress = 0` Dynamic Island morph origin.
+  static func triggerPillScreenFrame(
+    stripFrames: [CGRect],
+    position: QuickAccessPosition,
+    visibleFrame: CGRect
+  ) -> CGRect {
+    let winFrame = triggerTabWindowFrame(
+      stripFrames: stripFrames,
+      position: position,
+      visibleFrame: visibleFrame
+    )
+    let pillWidth = triggerTabVisibleWidth
+    let pillHeight = triggerTabHeight + 12
+    let x = position.isLeftSide ? visibleFrame.minX : visibleFrame.maxX - pillWidth
+    let y = winFrame.minY + max(0, shadowInset - 6)
+    return CGRect(x: x, y: y, width: pillWidth, height: pillHeight)
+  }
+
+  /// On-screen frame for the expanded Edge Blade drawer. Docks flush (`0pt`)
+  /// against the screen bezel so its concave Bezier ears merge directly into
+  /// the display edge; expands all the way up toward the menu bar as captures
+  /// accumulate so 4+ stream captures or 5+ grid captures use the full vertical height.
+  static func sidebarPanelFrame(
+    itemCount: Int,
+    position: QuickAccessPosition,
+    visibleFrame: CGRect,
+    preferFullStreamHeight _: Bool = false
+  ) -> CGRect {
+    let count = max(1, itemCount)
+    let maxHeight = max(260, visibleFrame.height - sidebarVerticalMargin * 2)
+    let minHeight = min(260, maxHeight)
+
+    let height: CGFloat
+    if count >= 4 {
+      height = maxHeight
+    } else {
+      let estimatedBodyHeight =
+        CGFloat(count) * sidebarCardEstimatedHeight
+          + CGFloat(max(0, count - 1)) * sidebarCardSpacing
+      let estimatedContentHeight =
+        sidebarEarRadius * 2
+          + sidebarHeaderHeight
+          + sidebarContentPadding * 2
+          + estimatedBodyHeight
+      height = min(maxHeight, max(minHeight, estimatedContentHeight))
+    }
+
+    let x = position.isLeftSide
+      ? visibleFrame.minX + sidebarEdgeInset
+      : visibleFrame.maxX - sidebarWidth - sidebarEdgeInset
+
+    let y: CGFloat = switch position {
+    case .bottomLeft, .bottomRight:
+      visibleFrame.minY + sidebarVerticalMargin
+    case .topLeft, .topRight:
+      visibleFrame.maxY - height - sidebarVerticalMargin
+    }
+
+    return CGRect(x: x, y: y, width: sidebarWidth, height: height)
+  }
+
+  /// Full-height stationary host window canvas spanning the usable vertical
+  /// bezel height so the Edge Blade can morph smoothly in-place between the
+  /// compact trigger pill (`triggerPillScreenFrame`) and any `sidebarPanelFrame`
+  /// at 120Hz without ever resizing or moving the `NSWindow`.
+  static func sidebarCanvasWindowFrame(
+    position: QuickAccessPosition,
+    visibleFrame: CGRect
+  ) -> CGRect {
+    let fullPanel = CGRect(
+      x: position.isLeftSide ? visibleFrame.minX : visibleFrame.maxX - sidebarWidth,
+      y: visibleFrame.minY + sidebarVerticalMargin,
+      width: sidebarWidth,
+      height: max(260, visibleFrame.height - sidebarVerticalMargin * 2)
+    )
+    return sidebarWindowFrame(forPanelFrame: fullPanel, position: position)
+  }
+
+  /// Stationary window frame hosting the Edge Blade drawer (`sidebarPanelFrame`
+  /// plus `sidebarShadowGutter` on the inner side and top/bottom so the blade
+  /// slides in/out purely via 120Hz GPU layer offset without moving the NSWindow).
+  static func sidebarWindowFrame(
+    forPanelFrame panelFrame: CGRect,
+    position: QuickAccessPosition
+  ) -> CGRect {
+    let gutter = sidebarShadowGutter
+    let x = position.isLeftSide ? panelFrame.minX : panelFrame.minX - gutter
+    return CGRect(
+      x: x,
+      y: panelFrame.minY - gutter,
+      width: panelFrame.width + gutter,
+      height: panelFrame.height + gutter * 2
+    )
+  }
+
+  /// Off-screen frame used to slide the Edge Sidebar Panel smoothly in and out
+  /// of its screen bezel.
+  static func sidebarOffscreenFrame(
+    for onscreenFrame: CGRect,
+    position: QuickAccessPosition,
+    visibleFrame: CGRect
+  ) -> CGRect {
+    let margin: CGFloat = 24
+    let offscreenX = position.isLeftSide
+      ? visibleFrame.minX - onscreenFrame.width - margin
+      : visibleFrame.maxX + margin
+    return CGRect(
+      x: offscreenX,
+      y: onscreenFrame.minY,
+      width: onscreenFrame.width,
+      height: onscreenFrame.height
+    )
+  }
 }

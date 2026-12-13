@@ -24,6 +24,7 @@ final class HeadlessCaptureService {
   func capture(_ request: HeadlessCaptureRequest) async throws -> HeadlessCaptureResult {
     // One headless capture at a time, and never on top of an interactive one.
     guard !isCapturing, !captureManager.isCapturing else { throw HeadlessCaptureError.busy }
+    QuickAccessManager.shared.dismissEdgeSidebarImmediatelyIfNeeded()
     isCapturing = true
     defer { isCapturing = false }
 
