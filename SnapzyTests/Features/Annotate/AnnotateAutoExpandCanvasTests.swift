@@ -8,6 +8,7 @@
 //
 
 import AppKit
+import Combine
 import CoreGraphics
 import XCTest
 @testable import Snapzy
@@ -278,6 +279,140 @@ final class AnnotateAutoExpandCanvasTests: XCTestCase {
     XCTAssertEqual(annotation.bounds.maxX, 480, accuracy: 0.0001)
     XCTAssertNil(state.liveCanvasBounds)
     XCTAssertEqual(state.activeAnnotationBounds.maxX, try footprint(annotation).maxX, accuracy: 0.0001)
+  }
+
+  // MARK: - Performance invariants
+
+  @MainActor
+  func testGestureInsideImageDoesNotPublishAnnotateStateChanges() throws {
+    let state = try makeState()
+    var statePublishes = 0
+    let cancellable = state.objectWillChange.sink { _ in statePublishes += 1 }
+    defer { cancellable.cancel() }
+
+    state.beginCanvasGesture()
+    state.updateLiveCanvas(including: [CGRect(x: 40, y: 40, width: 80, height: 60)])
+    state.endCanvasGesture()
+
+    XCTAssertEqual(statePublishes, 0)
+  }
+
+  @MainActor
+  func testLiveCanvasGrowthPublishesOnlyLiveCanvasModel() throws {
+    let state = try makeState()
+    var statePublishes = 0
+    var liveModelPublishes = 0
+    let stateCancellable = state.objectWillChange.sink { _ in statePublishes += 1 }
+    let liveCancellable = state.liveCanvasModel.objectWillChange.sink { _ in liveModelPublishes += 1 }
+    defer {
+      stateCancellable.cancel()
+      liveCancellable.cancel()
+    }
+
+    state.beginCanvasGesture()
+    state.updateLiveCanvas(including: [CGRect(x: 380, y: 280, width: 60, height: 60)])
+    XCTAssertNotNil(state.liveCanvasBounds)
+    state.endCanvasGesture()
+    XCTAssertNil(state.liveCanvasBounds)
+
+    XCTAssertEqual(statePublishes, 0)
+    XCTAssertEqual(liveModelPublishes, 2)
+  }
+
+  @MainActor
+  func testAutoExpandedCanvasRectCacheInvalidatesAcrossEditsCropAndUndo() throws {
+    let state = try makeState()
+    let inside = rectangle(CGRect(x: 40, y: 40, width: 80, height: 60))
+    state.annotations = [inside]
+    XCTAssertNil(state.autoExpandedCanvasRect)
+
+    // Move past edge via annotation mutation -> cache refreshes.
+    state.saveState()
+    state.updateAnnotationBounds(id: inside.id, bounds: CGRect(x: 350, y: 100, width: 120, height: 60))
+    let expanded = try XCTUnwrap(state.autoExpandedCanvasRect)
+    XCTAssertGreaterThan(expanded.maxX, Self.imageBounds.maxX)
+
+    // Apply crop tighter than image -> crop baseline pins item so auto-expand returns nil.
+    state.beginCropInteraction()
+    state.updateCropRect(CGRect(x: 0, y: 0, width: 200, height: 300))
+    state.applyCrop()
+    XCTAssertNil(state.autoExpandedCanvasRect)
+
+    // Undo crop restores pre-crop expanded bounds -> cache reflects expanded again.
+    state.undo()
+    XCTAssertEqual(state.autoExpandedCanvasRect, expanded)
+
+    // Undo move returns item inside image -> cache returns nil.
+    state.undo()
+    XCTAssertNil(state.autoExpandedCanvasRect)
+  }
+
+  @MainActor
+  func testStaticLayersShiftOriginWithoutResizingDuringLiveCanvasExpansion() throws {
+    let state = try makeState()
+    let staticItem = rectangle(CGRect(x: 30, y: 30, width: 80, height: 60))
+    let draggedItem = rectangle(CGRect(x: 300, y: 120, width: 80, height: 60))
+    state.annotations = [staticItem, draggedItem]
+    state.selectedTool = .selection
+    state.setSelectedAnnotationIds([draggedItem.id])
+
+    let window = NSWindow(
+      contentRect: CGRect(x: 0, y: 0, width: 300, height: 220),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    let canvas = DrawingCanvasNSView(state: state)
+    canvas.displayScale = 0.5
+    canvas.canvasBounds = Self.imageBounds
+    canvas.frame = CGRect(x: 0, y: 0, width: 200, height: 150)
+    window.contentView?.addSubview(canvas)
+    window.displayIfNeeded()
+
+    // Layer order: [0] overlay, [1] selUnderlay, [2] staticBelow, [3] dragged, [4] staticAbove, [5] preview, [6] selChrome
+    let staticBelow = try XCTUnwrap(canvas.subviews[2] as? StaticCanvasLayerView)
+    let staticAbove = try XCTUnwrap(canvas.subviews[4] as? StaticCanvasLayerView)
+    XCTAssertEqual(staticBelow.contentFrame, CGRect(x: 0, y: 0, width: 200, height: 150))
+
+    var staticBelowDraws = 0
+    let originalDraw = try XCTUnwrap(staticBelow.drawBody)
+    staticBelow.drawBody = { rect in
+      staticBelowDraws += 1
+      originalDraw(rect)
+    }
+
+    // Start dragging `draggedItem` and flush the initial split-layer redraw.
+    canvas.mouseDown(with: mouseEvent(.leftMouseDown, at: CGPoint(x: 170, y: 75)))
+    staticBelow.displayContentIfNeeded()
+    XCTAssertEqual(staticBelowDraws, 1)
+    staticBelowDraws = 0
+
+    // Simulate live expansion past the left and bottom edges (-40, -20).
+    let grownBounds = CGRect(x: -40, y: -20, width: 480, height: 340)
+    canvas.updateCanvasBounds(grownBounds)
+    canvas.setFrameSize(CGSize(width: 240, height: 170))
+    staticBelow.displayContentIfNeeded()
+
+    // Static layers keep their pre-gesture size, shift origin by (0 - -40)*0.5 = 20, (0 - -20)*0.5 = 10,
+    // and execute zero CPU redraws.
+    XCTAssertEqual(staticBelow.contentFrame, CGRect(x: 20, y: 10, width: 200, height: 150))
+    XCTAssertEqual(staticAbove.contentFrame, CGRect(x: 20, y: 10, width: 200, height: 150))
+    XCTAssertEqual(staticBelowDraws, 0)
+
+    // A second live expansion further left/bottom still triggers zero static redraws.
+    let furtherGrown = CGRect(x: -80, y: -50, width: 520, height: 370)
+    canvas.updateCanvasBounds(furtherGrown)
+    canvas.setFrameSize(CGSize(width: 260, height: 185))
+    staticBelow.displayContentIfNeeded()
+    XCTAssertEqual(staticBelow.contentFrame, CGRect(x: 40, y: 25, width: 200, height: 150))
+    XCTAssertEqual(staticBelowDraws, 0)
+
+    // Release snaps static layers back to the full canvas bounds and redraws once.
+    canvas.mouseUp(with: mouseEvent(.leftMouseUp, at: CGPoint(x: 210, y: 75)))
+    staticBelow.displayContentIfNeeded()
+    XCTAssertEqual(staticBelow.contentFrame, canvas.bounds)
+    XCTAssertEqual(staticAbove.contentFrame, canvas.bounds)
+    XCTAssertEqual(staticBelowDraws, 1)
   }
 
   private func mouseEvent(_ type: NSEvent.EventType, at location: CGPoint) -> NSEvent {

@@ -436,11 +436,24 @@ final class AnnotateState: ObservableObject {
   @Published private(set) var combineResolvedDirection: CombineImagesDirection = .horizontal
   @Published private(set) var combineGap: CGFloat = 0
   @Published private(set) var combineContentBounds: CGRect = .zero
-  @Published var frozenCanvasBounds: CGRect?
+  /// Bounds frozen for the duration of a pointer gesture so the viewport fit
+  /// scale stays anchored under the cursor while the canvas grows. Not `@Published`:
+  /// freezing to the current bounds does not change what is rendered until
+  /// `liveCanvasBounds` actually grows; `endCanvasGesture()` notifies if the
+  /// unfrozen fit bounds changed without a live growth (e.g. shrink-back).
+  var frozenCanvasBounds: CGRect?
+  /// Dedicated observable carrier for live canvas expansion during drags/draws.
+  /// Kept separate from `AnnotateState` so per-frame growth past the canvas edge
+  /// re-renders only the inner canvas surface — not the toolbar, quick properties
+  /// bar, sidebar, bottom bar, or AI dock.
+  let liveCanvasModel = AnnotateLiveCanvasModel()
   /// Canvas grown live while a layer is dragged or resized past the frozen bounds.
   /// The view keeps its fit scale from the frozen bounds and anchors the frozen area
   /// on screen, so the canvas grows around the pointer instead of rescaling under it.
-  @Published var liveCanvasBounds: CGRect?
+  var liveCanvasBounds: CGRect? {
+    get { liveCanvasModel.liveCanvasBounds }
+    set { liveCanvasModel.update(newValue) }
+  }
   /// Arrangement placed by dropping or dragging images on the canvas. nil means an
   /// automatic strip built from `combineDirection`; the arrangement buttons reset to it.
   @Published private(set) var combineStitchGrid: CombineStitchGrid?
@@ -480,7 +493,11 @@ final class AnnotateState: ObservableObject {
   /// that footprint was cut by the crop and never grows the canvas; once the user moves,
   /// resizes or restyles it, it counts again. Undo needs no extra state: restoring an
   /// item to its crop-time geometry makes it stop counting.
-  private(set) var cropBaselineFootprints: [UUID: CGRect] = [:]
+  private(set) var cropBaselineFootprints: [UUID: CGRect] = [:] {
+    didSet { autoExpandDependencyVersion &+= 1 }
+  }
+  private var autoExpandDependencyVersion: UInt64 = 0
+  private var cachedAutoExpandedCanvasRect: (version: UInt64, base: CGRect, value: CGRect?)?
   private var canvasAutoExpandDefaultsCancellable: AnyCancellable?
 
   /// Annotations grow the canvas past the image (or applied crop) instead of being clamped.
@@ -498,12 +515,19 @@ final class AnnotateState: ObservableObject {
   var autoExpandedCanvasRect: CGRect? {
     guard autoExpandsCanvas, !isCropActive else { return nil }
     let base = baseCanvasRect
+    if let cached = cachedAutoExpandedCanvasRect,
+       cached.version == autoExpandDependencyVersion,
+       cached.base == base {
+      return cached.value
+    }
     let grown = annotations.reduce(base) { result, item in
       guard let footprint = Self.canvasFootprint(of: item),
             cropBaselineFootprints[item.id] != footprint else { return result }
       return result.union(footprint)
     }
-    return grown == base ? nil : grown
+    let value: CGRect? = grown == base ? nil : grown
+    cachedAutoExpandedCanvasRect = (version: autoExpandDependencyVersion, base: base, value: value)
+    return value
   }
 
   /// Canvas shown and exported outside combine mode when it is not the plain image:
@@ -627,10 +651,18 @@ final class AnnotateState: ObservableObject {
     }
   }
 
-  /// End a combine-mode gesture. Content bounds are recomputed by the commit itself.
+  /// End a combine-mode or auto-expand gesture. Content bounds are recomputed by the commit itself.
   func endCanvasGesture() {
-    if frozenCanvasBounds != nil { frozenCanvasBounds = nil }
-    if liveCanvasBounds != nil { liveCanvasBounds = nil }
+    let previousFrozen = frozenCanvasBounds
+    frozenCanvasBounds = nil
+    if liveCanvasBounds != nil {
+      liveCanvasBounds = nil
+    } else if let previousFrozen {
+      let currentFit = isCombineMode ? combineContentBounds : (appliedCanvasRect ?? sourceImageBounds)
+      if previousFrozen != currentFit {
+        objectWillChange.send()
+      }
+    }
   }
 
   /// Stitched layer ids in reading order (row by row), base layer included.
@@ -1779,6 +1811,7 @@ final class AnnotateState: ObservableObject {
 
   @Published var annotations: [AnnotationItem] = [] {
     didSet {
+      autoExpandDependencyVersion &+= 1
       // Mutations outside `updateAnnotationProperties` are structural
       // (add/remove/undo/drag-commit) and can't be redrawn via dirty rects.
       if !isApplyingPropertyEdit {
@@ -1832,6 +1865,10 @@ final class AnnotateState: ObservableObject {
     }
   }
   @Published private(set) var selectedAnnotationIds: Set<UUID> = []
+  /// Fires whenever selection is set explicitly, even if the selected ID set is unchanged
+  /// (e.g. Select All on a single just-drawn item), so canvas auto-select tracking clears
+  /// without triggering redundant SwiftUI rebuilds on no-op deselections.
+  let explicitSelectionSubject = PassthroughSubject<Void, Never>()
   @Published var editingTextAnnotationId: UUID? {
     didSet {
       if editingTextAnnotationId == nil {
@@ -3300,9 +3337,7 @@ final class AnnotateState: ObservableObject {
     undoStack.append(.annotations(snapshot))
     capUndoStack()
     redoStack.removeAll()
-    canUndo = true
-    canRedo = false
-    hasUnsavedChanges = true
+    markUndoableChange()
   }
 
   private func pushImageTransformUndo(_ snapshot: ImageTransformSnapshot) {
@@ -3310,9 +3345,7 @@ final class AnnotateState: ObservableObject {
     undoStack.append(.imageTransform(snapshot))
     capUndoStack()
     redoStack.removeAll()
-    canUndo = true
-    canRedo = false
-    hasUnsavedChanges = true
+    markUndoableChange()
   }
 
   /// Records `previous` as one image-adjustment undo step (see AnnotateState+ImageAdjustments.swift).
@@ -3321,9 +3354,15 @@ final class AnnotateState: ObservableObject {
     undoStack.append(.imageAdjustments(previous))
     capUndoStack()
     redoStack.removeAll()
-    canUndo = true
-    canRedo = false
-    hasUnsavedChanges = true
+    markUndoableChange()
+  }
+
+  /// Guarded: `@Published` notifies even when assigning an equal value, and `saveState()`
+  /// runs on the first pixel of every drag/resize gesture.
+  private func markUndoableChange() {
+    if !canUndo { canUndo = true }
+    if canRedo { canRedo = false }
+    if !hasUnsavedChanges { hasUnsavedChanges = true }
   }
 
   private func capUndoStack() {
@@ -3437,7 +3476,9 @@ final class AnnotateState: ObservableObject {
   }
 
   func finishTextEditing() {
-    editingTextAnnotationId = nil
+    if editingTextAnnotationId != nil {
+      editingTextAnnotationId = nil
+    }
   }
 
   private func recordTextEditingUndoIfNeeded(id: UUID, newText: String) {
@@ -4985,9 +5026,15 @@ final class AnnotateState: ObservableObject {
     let filteredIds = ids.intersection(validIds)
     let primaryId = filteredIds.count == 1 ? filteredIds.first : nil
 
+    explicitSelectionSubject.send()
+    guard selectedAnnotationIds != filteredIds || selectedAnnotationId != primaryId else { return }
     isSynchronizingSelection = true
-    selectedAnnotationIds = filteredIds
-    selectedAnnotationId = primaryId
+    if selectedAnnotationIds != filteredIds {
+      selectedAnnotationIds = filteredIds
+    }
+    if selectedAnnotationId != primaryId {
+      selectedAnnotationId = primaryId
+    }
     isSynchronizingSelection = false
   }
 
@@ -7472,6 +7519,22 @@ nonisolated enum AnnotateTextLayout {
 }
 
 // MARK: - Zoom Display
+
+/// Observable carrier for live canvas bounds while a drag/resize/draw grows the canvas
+/// past its frozen edges. Kept separate from `AnnotateState` so per-frame growth re-renders
+/// only the inner canvas surface, leaving the toolbar, quick properties bar, sidebar,
+/// bottom bar, and AI dock untouched.
+@MainActor
+final class AnnotateLiveCanvasModel: ObservableObject {
+  @Published private(set) var liveCanvasBounds: CGRect?
+
+  nonisolated deinit {}
+
+  func update(_ newBounds: CGRect?) {
+    guard liveCanvasBounds != newBounds else { return }
+    liveCanvasBounds = newBounds
+  }
+}
 
 /// Observable carrier for the bottom-bar zoom readout. Kept separate from `AnnotateState` so
 /// fit-scale changes during a live resize re-render only the zoom pill, and only when the
