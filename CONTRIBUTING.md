@@ -37,32 +37,32 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for the current architecture guidance
 
 ## Choose a branch
 
-**Use `beta` for most pull requests.** GitHub defaults to `master`, so check the **base** branch before you submit. Start your work from the same branch you plan to target.
+**Target `master` for all regular pull requests** (GitHub's default branch). Snapzy uses a trunk-based release model:
 
-| Start from and target | Purpose | Examples |
+| Branch | Purpose | Examples |
 | --- | --- | --- |
-| `beta` | Development and testing for the next release | New features, refactors, UI improvements, fixes for beta-only bugs |
-| `master` | Maintenance of the current stable release | A focused fix for a crash or regression in the published app |
+| `master` | Primary development trunk (beta releases and next minor/major promotion) | New features, refactors, UI improvements, docs, bug fixes |
+| `stable/X.Y` | Short-lived maintenance branch for the current stable minor line (e.g. `stable/2.3`) | Urgent hotfixes backported from `master` (or stable-only patches if the subsystem was rewritten on `master`) |
 
-For documentation, target the branch that contains the behavior you describe. If a bug needs a stable patch and also affects `beta`, open one PR against `master` and mention both versions. Maintainers will bring the fix into `beta`.
+Always fix bugs on `master` first ("fix-forward") so beta and upcoming releases never regress. Mention in your PR description if the fix should also ship as a stable patch — maintainers will apply the `backport:stable/X.Y` label to cherry-pick it onto the active maintenance branch automatically.
 
-Maintainers merge tested changes from `beta` into `master` when the next stable release is ready. The [release workflow](docs/RELEASES.md#branch-model) creates temporary `release/v*` branches for version bumps and release notes. Leave those branches to the workflow.
+The [release workflow](docs/RELEASES.md#branch-model) creates temporary `release/v*` branches for version bumps and release notes. Leave those branches to the workflow.
 
 ## Contribution workflow
 
-After [cloning Snapzy](docs/DEVELOPMENT.md#clone-the-repository), create a short-lived branch for your change. This example starts a new feature from `beta`.
+After [cloning Snapzy](docs/DEVELOPMENT.md#clone-the-repository), create a short-lived branch from `master`:
 
 ```bash
 git fetch origin
-git switch --no-track -c feat/annotation-shortcut origin/beta
+git switch --no-track -c feat/annotation-shortcut origin/master
 ```
 
-For a stable fix, use `git switch --no-track -c fix/capture-crash origin/master` instead. If `origin` points to your fork, use the remote for `duongductrong/Snapzy` (usually `upstream`) in both commands and push your branch to your fork.
+If `origin` points to your fork, use the remote for `duongductrong/Snapzy` (usually `upstream`) and push your branch to your fork.
 
 1. Make one focused change and update any affected documentation.
 2. Validate the change locally and push your branch.
-3. Open a pull request in `duongductrong/Snapzy` with clear context and test notes.
-4. Check **Files changed** for unrelated changes. If a stable fix brings in beta features, create a clean branch from `master` and apply just the fix there.
+3. Open a pull request against `master` in `duongductrong/Snapzy` with clear context and test notes.
+4. Check **Files changed** for unrelated changes. If a fix needs backporting to `stable/X.Y`, keep it atomic (do not mix unrelated refactors) and add a unit test reproducing the bug.
 
 ## Coding guidelines
 
