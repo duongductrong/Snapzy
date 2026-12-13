@@ -4,6 +4,25 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.3] - 2026-12-13
+
+### Features
+- scroll through Smart Element targets with animated highlights (#871) (10eeb2f8)
+
+### Bug Fixes
+- isolate passthrough pixel buffers in ZoomVideoCompositorClass (2e0d1fb8)
+- improve Traditional Chinese localization (#866) (bb776ee4)
+- harden changelog deduplication across rebase, merge, and backports (#881) (2d64ba88)
+
+### Chore
+- docs: document trunk-based release model and stable maintenance branches (#889) (285a62f8)
+- ci: switch to trunk-based release workflow with stable maintenance branches (#886) (e2f91781)
+
+### Contributors
+- @Cople
+- @duongductrong
+- @jay900604
+
 ## [2.4.0-beta.2] - 2026-12-13
 
 ### Features
