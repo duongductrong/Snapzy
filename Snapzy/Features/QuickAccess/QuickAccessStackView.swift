@@ -13,6 +13,8 @@ struct QuickAccessStackView: View {
   @Environment(\.accessibilityReduceMotion) var reduceMotion
 
   var body: some View {
+    let scale = CGFloat(manager.overlayScale)
+    let runway = QuickAccessLayout.swipeRunway(scale)
     let visibleItems = manager.items.filter {
       $0.isShownInPanel(hideCardWhenWindowOpen: manager.hideCardWhenWindowOpen)
     }
@@ -29,8 +31,9 @@ struct QuickAccessStackView: View {
         .transition(cardTransition(for: item))
       }
     }
-    .frame(width: QuickAccessLayout.scaledCardWidth(manager.overlayScale))
-    .padding(QuickAccessLayout.containerPadding)
+    .frame(width: QuickAccessLayout.scaledCardWidth(scale))
+    .padding(.vertical, QuickAccessLayout.containerPadding)
+    .padding(.horizontal, QuickAccessLayout.containerPadding + runway)
     .animation(.spring(response: 0.3, dampingFraction: 0.8), value: visibleItems.count)
   }
 

@@ -92,7 +92,11 @@ final class QuickAccessManager: ObservableObject {
       UserDefaults.standard.set(overlayScale, forKey: Keys.overlayScale)
       // Live-resize panel when slider changes
       if panelController.isVisible {
-        panelController.updateSize(calculateMaxPanelSize())
+        let scale = CGFloat(overlayScale)
+        panelController.updateSize(
+          calculateMaxPanelSize(),
+          horizontalRunway: QuickAccessLayout.swipeRunway(scale)
+        )
       }
       refreshPanelInteractionMetrics()
       syncEdgePeeks()
@@ -1355,11 +1359,13 @@ final class QuickAccessManager: ObservableObject {
   private func showPanel() {
     let stackView = QuickAccessStackView(manager: self)
     let size = calculateMaxPanelSize()
+    let scale = CGFloat(overlayScale)
     panelController.show(
       stackView,
       size: size,
       itemCount: visiblePanelItemCount,
-      scale: CGFloat(overlayScale)
+      scale: scale,
+      horizontalRunway: QuickAccessLayout.swipeRunway(scale)
     )
     installEditHotKeyIfNeeded()
     DiagnosticLogger.shared.log(
@@ -1497,9 +1503,11 @@ final class QuickAccessManager: ObservableObject {
   }
 
   private func refreshPanelInteractionMetrics() {
+    let scale = CGFloat(overlayScale)
     panelController.updateInteractionMetrics(
       itemCount: visiblePanelItemCount,
-      scale: CGFloat(overlayScale)
+      scale: scale,
+      horizontalRunway: QuickAccessLayout.swipeRunway(scale)
     )
   }
 
@@ -1533,13 +1541,12 @@ final class QuickAccessManager: ObservableObject {
   private func calculateMaxPanelSize() -> CGSize {
     let itemCount = maxVisibleItems
     let scale = CGFloat(overlayScale)
-    let cardW = QuickAccessLayout.scaledCardWidth(scale)
     let cardH = QuickAccessLayout.scaledCardHeight(scale)
     let height =
       CGFloat(itemCount) * cardH
         + CGFloat(itemCount - 1) * QuickAccessLayout.cardSpacing
         + QuickAccessLayout.containerPadding * 2
-    let width = cardW + QuickAccessLayout.containerPadding * 2
+    let width = QuickAccessLayout.panelWidth(scale: scale, includeSwipeRunway: true)
     return CGSize(width: width, height: height)
   }
 
