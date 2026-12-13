@@ -3,7 +3,7 @@ name: Release Publish
 on:
   pull_request:
     types: [closed]
-    branches: [master, beta]
+    branches: [master, 'stable/*']
   # Recovery path: re-publish an already merged release PR with the current
   # workflow file. "Re-run jobs" replays the workflow as it was at merge time,
   # so fixes to this file never reach a re-run.
@@ -15,7 +15,9 @@ on:
         type: string
 
 concurrency:
-  group: release-publish
+  # Only serialize actual release publishes; non-release PR closes skip immediately
+  # without queuing behind an in-progress publish run.
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/v'))) && 'release-publish' || format('release-publish-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -65,13 +67,10 @@ jobs:
             HEAD_REF=$(echo "$PR_JSON" | jq -r '.head.ref')
             BASE_REF=$(echo "$PR_JSON" | jq -r '.base.ref')
             MERGE_SHA=$(echo "$PR_JSON" | jq -r '.merge_commit_sha')
-            case "$BASE_REF" in
-              master|beta) ;;
-              *)
-                echo "::error::PR #$INPUT_PR targets '$BASE_REF', expected master or beta"
-                exit 1
-                ;;
-            esac
+            if [ "$BASE_REF" != "master" ] && ! [[ "$BASE_REF" =~ ^stable/[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::PR #$INPUT_PR targets '$BASE_REF', expected master or stable/X.Y"
+              exit 1
+            fi
           else
             HEAD_REF="$EVENT_HEAD_REF"
             BASE_REF="$EVENT_BASE_REF"
@@ -116,14 +115,22 @@ jobs:
           echo "is_beta=$IS_BETA" >> "$GITHUB_OUTPUT"
           echo "target_branch=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
 
-          case "$TARGET_BRANCH:$IS_BETA" in
-            master:false|master:true|beta:true)
-              ;;
-            *)
-              echo "::error::Release channel does not match target branch: v${VERSION} -> ${TARGET_BRANCH}"
+          if [ "$TARGET_BRANCH" = "master" ]; then
+            : # master allows both stable (promotion/release) and beta channels
+          elif [[ "$TARGET_BRANCH" =~ ^stable/([0-9]+\.[0-9]+)$ ]]; then
+            EXPECTED_LINE="${BASH_REMATCH[1]}"
+            if [ "$IS_BETA" = "true" ]; then
+              echo "::error::Maintenance branch '${TARGET_BRANCH}' cannot publish beta release v${VERSION}"
               exit 1
-              ;;
-          esac
+            fi
+            if [[ "$VERSION" != "${EXPECTED_LINE}."* ]]; then
+              echo "::error::Release v${VERSION} does not match maintenance branch '${TARGET_BRANCH}' (expected ${EXPECTED_LINE}.*)"
+              exit 1
+            fi
+          else
+            echo "::error::Release channel does not match target branch: v${VERSION} -> ${TARGET_BRANCH}"
+            exit 1
+          fi
 
           echo "Release version: v${VERSION} (${TARGET_BRANCH} channel)"
 
@@ -1101,8 +1108,9 @@ jobs:
             echo "::error::ED_SIGNATURE is empty — refusing to publish. The app sets SUPublicEDKey, so an appcast item without an EdDSA signature would be rejected by all clients."
             exit 1
           fi
-          if [ "$TARGET_BRANCH" = "beta" ]; then
+          if [ "$TARGET_BRANCH" != "master" ]; then
             # appcast.xml is served from master for both stable and opted-in beta clients.
+            # Seed from origin/master so releases on stable/X.Y preserve all active beta items.
             git fetch origin master --no-tags
             git show origin/master:appcast.xml > appcast.xml
           fi
@@ -1140,6 +1148,7 @@ jobs:
           sed -i '' "s|/Snapzy/v[0-9][0-9.]*\/install.sh|/Snapzy/v${VERSION}/install.sh|g" README.md
 
       - name: Update docs version stamps
+        if: needs.resolve.outputs.is_beta != 'true'
         run: |
           chmod +x scripts/update-docs-version-stamps.sh
           ./scripts/update-docs-version-stamps.sh \
@@ -1156,60 +1165,81 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # The build ran from the exact release merge commit. Attach the
-          # metadata commit to the current tip of the PR target branch, which
-          # may have moved past the merge commit (e.g. a manual re-publish).
-          git fetch origin "$TARGET_BRANCH"
-          STASHED=false
-          if [ -n "$(git status --porcelain -- appcast.xml Casks/snapzy.rb README.md docs)" ]; then
-            git stash push --include-untracked -- appcast.xml Casks/snapzy.rb README.md docs
-            STASHED=true
+          # Snapshot the modified metadata files into a temp dir so we can cleanly
+          # re-apply on top of origin/$TARGET_BRANCH (with push retry if concurrent
+          # non-release commits land while the build was running).
+          META_TMP=$(mktemp -d)
+          trap 'rm -rf "$META_TMP"' EXIT
+          for f in appcast.xml Casks/snapzy.rb README.md; do
+            if [ -f "$f" ] && [ -n "$(git status --porcelain -- "$f")" ]; then
+              mkdir -p "$META_TMP/$(dirname "$f")"
+              cp "$f" "$META_TMP/$f"
+            fi
+          done
+          if [ "$IS_BETA" != "true" ]; then
+            for f in docs/*.md; do
+              if [ -f "$f" ] && [ -n "$(git status --porcelain -- "$f")" ]; then
+                mkdir -p "$META_TMP/$(dirname "$f")"
+                cp "$f" "$META_TMP/$f"
+              fi
+            done
           fi
-          git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
-          if ! git merge-base --is-ancestor "$MERGE_SHA" HEAD; then
-            echo "::error::$TARGET_BRANCH no longer contains release commit $MERGE_SHA"
-            exit 1
-          fi
-          if [ "$STASHED" = "true" ]; then
-            git stash pop
-          fi
-          git add appcast.xml Casks/snapzy.rb README.md docs/*.md
-          if git diff --cached --quiet; then
-            echo "No appcast/cask/readme/docs changes to commit"
-          else
+
+          for attempt in 1 2 3; do
+            git reset --hard >/dev/null
+            git fetch origin "$TARGET_BRANCH" --no-tags
+            git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
+            if ! git merge-base --is-ancestor "$MERGE_SHA" HEAD; then
+              echo "::error::$TARGET_BRANCH no longer contains release commit $MERGE_SHA"
+              exit 1
+            fi
+            # Copy snapshotted metadata files onto latest tip
+            (cd "$META_TMP" && find . -type f) | while IFS= read -r rel; do
+              rel="${rel#./}"
+              cp "$META_TMP/$rel" "$rel"
+            done
+            git add appcast.xml Casks/snapzy.rb README.md docs/*.md
+            if git diff --cached --quiet; then
+              echo "No appcast/cask/readme/docs changes to commit"
+              break
+            fi
             if [ "$IS_BETA" = "true" ]; then
-              git commit -m "chore: update appcast and docs for v${VERSION}"
+              git commit -m "chore: update appcast for v${VERSION}"
             else
               git commit -m "chore: update appcast, cask, readme, and docs for v${VERSION}"
             fi
-            git push origin "HEAD:$TARGET_BRANCH"
-          fi
+            if git push origin "HEAD:$TARGET_BRANCH"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Failed to push release metadata to $TARGET_BRANCH after 3 attempts"
+              exit 1
+            fi
+            echo "::warning::Push to $TARGET_BRANCH raced with another commit (attempt $attempt/3); retrying..."
+            sleep $((attempt * 5))
+          done
 
-      - name: Sync beta appcast to stable feed
-        if: needs.resolve.outputs.is_beta == 'true' && needs.resolve.outputs.target_branch != 'master'
+      - name: Sync stable release metadata to master
+        if: needs.resolve.outputs.target_branch != 'master'
         env:
           VERSION: ${{ needs.resolve.outputs.version }}
+          TARGET_BRANCH: ${{ needs.resolve.outputs.target_branch }}
+          SHA256: ${{ steps.sha256.outputs.sha256 }}
           APPCAST_SOURCE: ${{ github.workspace }}/appcast.xml
         run: |
           set -euo pipefail
-          git fetch origin master --no-tags
-          METADATA_WORKTREE="$RUNNER_TEMP/snapzy-master-metadata"
-          cleanup() {
-            git worktree remove --force "$METADATA_WORKTREE" >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
-
-          git worktree add --detach "$METADATA_WORKTREE" origin/master
-          cp "$APPCAST_SOURCE" "$METADATA_WORKTREE/appcast.xml"
-          git -C "$METADATA_WORKTREE" config user.name "github-actions[bot]"
-          git -C "$METADATA_WORKTREE" config user.email "github-actions[bot]@users.noreply.github.com"
-          git -C "$METADATA_WORKTREE" add appcast.xml
-          if git -C "$METADATA_WORKTREE" diff --cached --quiet; then
-            echo "Canonical master appcast is already current"
-          else
-            git -C "$METADATA_WORKTREE" commit -m "chore: publish beta appcast for v${VERSION}"
-            git -C "$METADATA_WORKTREE" push origin "HEAD:master"
+          HAS_CLI_HELPER="false"
+          if [ -x "build/Snapzy.app/Contents/Helpers/snapzy" ]; then
+            HAS_CLI_HELPER="true"
           fi
+          chmod +x scripts/sync-stable-metadata-to-master.sh
+          ./scripts/sync-stable-metadata-to-master.sh \
+            --version "$VERSION" \
+            --target-branch "$TARGET_BRANCH" \
+            --appcast "$APPCAST_SOURCE" \
+            --sha256 "$SHA256" \
+            --source-changelog "CHANGELOG.md" \
+            --has-cli-helper "$HAS_CLI_HELPER"
 
       - name: Write release receipt
         env:
