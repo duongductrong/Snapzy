@@ -4,6 +4,20 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.1] - 2026-12-13
+
+### Bug Fixes
+- Eliminate v2.3 annotate editor drag and auto-expand lag (#867) (#869) (63ac7e5a)
+
+### Chore
+- ci: add deterministic SemVer build numbers and auto-backport to beta (cd23737e)
+- docs: explain branch selection for contributions and stable and beta releases (dee09238)
+- ci: raise macOS release build timeouts (80e7fa4c)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.3.0] - 2026-12-11
 
 ### Features
