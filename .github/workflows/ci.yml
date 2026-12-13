@@ -2,7 +2,7 @@ name: CI Build Check
 
 on:
   push:
-    branches: [master, beta]
+    branches: [master, 'stable/*']
     paths-ignore:
       - 'docs/**'
       - 'plans/**'
@@ -10,7 +10,7 @@ on:
       - 'appcast.xml'
       - 'Casks/**'
   pull_request:
-    branches: [master, beta]
+    branches: [master, 'stable/*']
     paths-ignore:
       - 'docs/**'
       - 'plans/**'
@@ -233,7 +233,7 @@ jobs:
       fail-fast: false
       matrix:
         # Pull requests build arm64 only to keep the Release (WMO) compile short;
-        # pushes to master/beta build arm64 and x86_64 in parallel on separate runners.
+        # pushes to master/stable/* build arm64 and x86_64 in parallel on separate runners.
         arch: ${{ fromJSON(github.event_name == 'pull_request' && '["arm64"]' || '["arm64", "x86_64"]') }}
     env:
       BUILD_ARCH: ${{ matrix.arch }}
