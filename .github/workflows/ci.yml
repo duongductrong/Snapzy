@@ -7,12 +7,16 @@ on:
       - 'docs/**'
       - 'plans/**'
       - '**/*.md'
+      - 'appcast.xml'
+      - 'Casks/**'
   pull_request:
     branches: [master, beta]
     paths-ignore:
       - 'docs/**'
       - 'plans/**'
       - '**/*.md'
+      - 'appcast.xml'
+      - 'Casks/**'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -214,6 +218,13 @@ jobs:
             build/ci-test.xcresult
 
   release-build:
+    # Skip duplicate universal build on push for release bump commits: the PR
+    # already passed CI checks/test/arm64 release-build, and Release Publish
+    # immediately builds the full universal archive + #725 guard on this SHA.
+    if: >-
+      github.event_name != 'push' ||
+      (!startsWith(github.event.head_commit.message, 'chore: bump version to v') &&
+      !contains(github.event.head_commit.message, '/release/v'))
     runs-on: macos-15
     # Universal Release builds on master/beta pushes regularly ran past 60 min on
     # slow macOS runners and were cancelled; match release-publish headroom.
@@ -258,6 +269,7 @@ jobs:
             -scheme Snapzy \
             -configuration Release \
             -derivedDataPath build/DerivedData \
+            -showBuildTimingSummary \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -267,14 +279,12 @@ jobs:
           set -e
           elapsed=$(( $(date +%s) - start ))
 
-          {
-            echo "### Release build ($BUILD_MODE)"
-            echo ""
-            echo "| Result | Duration |"
-            echo "| --- | --- |"
-            if [ "$status" -eq 0 ]; then result="success"; else result="failed ($status)"; fi
-            printf '| %s | %dm %02ds |\n' "$result" $((elapsed / 60)) $((elapsed % 60))
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 0 ]; then result="success"; else result="failed ($status)"; fi
+          bash scripts/summarize-xcode-build-timing.sh \
+            build/ci-build.log \
+            "Release build ($BUILD_MODE)" \
+            "$elapsed" \
+            "$result"
 
           if [ "$status" -ne 0 ]; then
             tail -100 build/ci-build.log
