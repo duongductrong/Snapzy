@@ -35,13 +35,34 @@ Snapzy uses a feature-based structure with limited nesting.
 
 See [docs/STRUCTURE.md](docs/STRUCTURE.md) for the current architecture guidance.
 
+## Choose a branch
+
+**Use `beta` for most pull requests.** GitHub defaults to `master`, so check the **base** branch before you submit. Start your work from the same branch you plan to target.
+
+| Start from and target | Purpose | Examples |
+| --- | --- | --- |
+| `beta` | Development and testing for the next release | New features, refactors, UI improvements, fixes for beta-only bugs |
+| `master` | Maintenance of the current stable release | A focused fix for a crash or regression in the published app |
+
+For documentation, target the branch that contains the behavior you describe. If a bug needs a stable patch and also affects `beta`, open one PR against `master` and mention both versions. Maintainers will bring the fix into `beta`.
+
+Maintainers merge tested changes from `beta` into `master` when the next stable release is ready. The [release workflow](docs/RELEASES.md#branch-model) creates temporary `release/v*` branches for version bumps and release notes. Leave those branches to the workflow.
+
 ## Contribution workflow
 
-1. Create a branch from `main`.
-2. Make one focused change.
-3. Update documentation when behavior, setup, or workflow changes.
-4. Validate the change locally.
-5. Open a pull request with clear context and test notes.
+After [cloning Snapzy](docs/DEVELOPMENT.md#clone-the-repository), create a short-lived branch for your change. This example starts a new feature from `beta`.
+
+```bash
+git fetch origin
+git switch --no-track -c feat/annotation-shortcut origin/beta
+```
+
+For a stable fix, use `git switch --no-track -c fix/capture-crash origin/master` instead. If `origin` points to your fork, use the remote for `duongductrong/Snapzy` (usually `upstream`) in both commands and push your branch to your fork.
+
+1. Make one focused change and update any affected documentation.
+2. Validate the change locally and push your branch.
+3. Open a pull request in `duongductrong/Snapzy` with clear context and test notes.
+4. Check **Files changed** for unrelated changes. If a stable fix brings in beta features, create a clean branch from `master` and apply just the fix there.
 
 ## Coding guidelines
 
@@ -64,6 +85,7 @@ If your change affects capture, recording, annotation, export, onboarding, or up
 
 ## Pull request checklist
 
+- Confirm the PR base matches the [branch you chose](#choose-a-branch)
 - Describe what changed and why
 - Link the related issue when one exists
 - Keep the pull request focused and reviewable
