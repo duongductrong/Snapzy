@@ -13,9 +13,21 @@ Maintainers can jump to the [release branches and workflows](#branch-model). Con
 | Self-signed cert | `SELF_SIGNED_CERT_P12`, `SELF_SIGNED_CERT_PASSWORD` | No |
 | Ad-hoc | `ALLOW_ADHOC_RELEASE=true` (repo variable) | No |
 
-## CI Signing Architecture
+## CI Build & Signing Architecture
 
-The release workflow uses manual `codesign` for all signing strategies. The binary is extracted from the Xcode archive via `ditto` and signed component-by-component (inside-out for Sparkle framework).
+`Release Publish` runs as a three-stage pipeline on standard GitHub-hosted runners (`ubuntu-latest` and `macos-15`):
+
+```
+resolve (ubuntu-latest)
+   ├── build [arm64]  (macos-15) ─┐
+   └── build [x86_64] (macos-15) ─┴─▶ package-and-publish (macos-15)
+```
+
+1. **`resolve`**: validates the merged `release/v*` PR, channel/branch pairing, and build number against `origin/master:appcast.xml` via [`validate-build-number.sh`](../scripts/validate-build-number.sh) before allocating macOS runners.
+2. **`build` (`arm64` ∥ `x86_64`)**: archives each architecture in parallel (`ARCHS=<arch> ONLY_ACTIVE_ARCH=NO`), checks architecture and [`check-runtime-weak-imports.sh`](../scripts/check-runtime-weak-imports.sh) (`#725`), logs Xcode timing and swap telemetry via [`summarize-xcode-build-timing.sh`](../scripts/summarize-xcode-build-timing.sh), and uploads a SHA-256 verified slice tarball (retained for 1 day for fast `Re-run failed jobs` recovery). The `arm64` slice also bundles the resolved Sparkle `sign_update` tool.
+3. **`package-and-publish`**: verifies slice manifests and SHA-256 digests, merges both slices into a Universal `Snapzy.app` and Universal `dSYMs` via [`merge-universal-archive.sh`](../scripts/merge-universal-archive.sh) (enforcing directory/symlink/resource parity, `lipo -create` on all single-arch Mach-O binaries, and per-architecture `dwarfdump --uuid` parity against dSYMs), runs `#725` + native CLI smoke checks, signs, creates and notarizes the DMG, verifies the final mounted DMG, signs the DMG with Sparkle EdDSA **before** creating the GitHub Release, updates `appcast.xml` idempotently via [`update-appcast.sh`](../scripts/update-appcast.sh), commits release metadata, and uploads a `release-receipt` artifact.
+
+The release workflow uses manual `codesign` for all signing strategies. The merged Universal bundle is signed component-by-component (inside-out for Sparkle framework, then `Contents/Helpers/snapzy`, then `Snapzy.app`).
 
 - **Developer ID builds** use `--timestamp` (secure timestamp from Apple) and hardened runtime (`-o runtime`) — both required for notarization.
 - **Self-signed and ad-hoc builds** use `--timestamp=none` (no Apple server access needed) but still enable hardened runtime.
@@ -248,10 +260,10 @@ Release notifications are handled by a **separate workflow** (`release-notify.ym
 **Architecture:**
 
 ```
-release-publish.yml (build → sign → release)
+release-publish.yml (resolve → parallel arm64/x86_64 build → merge/sign/release + receipt)
         ↓ workflow_run trigger
 release-notify.yml
-  ├── prepare  (fetch release metadata from GitHub API)
+  ├── prepare  (read release-receipt artifact → fetch exact tag from GitHub API; fallback to latest)
   ├── discord  (parallel)
   ├── slack    (parallel, add when needed)
   └── telegram (parallel, add when needed)
