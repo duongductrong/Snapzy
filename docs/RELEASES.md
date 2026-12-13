@@ -171,6 +171,8 @@ Promotion requires a fresh stable build because the signed binary contains the b
 > **Breaking changes:** commits titled `BREAKING CHANGE: …`, `type!: …` / `type(scope)!: …`, or carrying a `BREAKING CHANGE:` footer are listed in a `### Breaking Changes` section at the top of the generated changelog. Commits are classified on their subject line only.
 >
 > **Changelog folding:** the stable entry is the single source of truth for the whole beta cycle. `generate-changelog.sh` filters release-automation commits (`chore: bump version …`, `chore: update appcast …`, `chore: release v…`) out of every generated changelog, and `update-changelog.sh` removes the `## [X.Y.Z-beta.N]` sections of the same base version from `CHANGELOG.md` when the stable `X.Y.Z` entry is prepended — beta entries never appear alongside their stable promotion. Beta entries of abandoned lines (different base version) are left untouched.
+>
+> **Changelog deduplication:** `generate-changelog.sh` deduplicates across merge commits, rebase-and-merge, cherry-pick backports, and rebased beta branches using four layers: (1) patch-ID matching (`git cherry` and `git patch-id --stable`) against the previous tag's diverged/recent window, (2) two-way `(cherry picked from commit …)` / `Backported-from:` trailer tracking against both already-shipped and in-range commits, (3) scoped normalized-subject deduplication (preferring the canonical human commit over bot backports while never suppressing `Revert` commits), and (4) `### Contributors` attribution restricted strictly to surviving non-bot changelog commits (resolving human `Co-authored-by:` handles when needed).
 
 ### Switching Back from Beta (Downgrade Policy)
 
