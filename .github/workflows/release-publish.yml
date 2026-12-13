@@ -179,17 +179,32 @@ jobs:
           set -euo pipefail
           mkdir -p build
 
-          if ! xcodebuild archive \
+          start=$(date +%s)
+          set +e
+          xcodebuild archive \
             -project Snapzy.xcodeproj \
             -scheme Snapzy \
             -configuration Release \
             -archivePath build/Snapzy.xcarchive \
             -derivedDataPath build/DerivedData \
+            -showBuildTimingSummary \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             ONLY_ACTIVE_ARCH=NO \
-            > build/archive.log 2>&1; then
+            > build/archive.log 2>&1
+          status=$?
+          set -e
+          elapsed=$(( $(date +%s) - start ))
+
+          if [ "$status" -eq 0 ]; then result="success"; else result="failed ($status)"; fi
+          bash scripts/summarize-xcode-build-timing.sh \
+            build/archive.log \
+            "Release Archive (universal)" \
+            "$elapsed" \
+            "$result"
+
+          if [ "$status" -ne 0 ]; then
             tail -100 build/archive.log
             exit 1
           fi
@@ -610,59 +625,32 @@ jobs:
           name: Snapzy-v${{ steps.version.outputs.version }}
           path: ${{ env.dmg_path }}
 
-      # v3 creates a draft release first, uploads assets, then publishes it.
-      # If the asset upload hits a transient GitHub error (e.g. HTTP 500
-      # "Unicorn" page on uploads.github.com), the job fails and leaves the
-      # orphan draft in place; a retry (or job re-run) reuses that draft and
-      # uploads into it before publishing.
-      - name: Create GitHub Release
-        id: create_release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          target_commitish: ${{ steps.pr.outputs.merge_sha }}
-          name: v${{ steps.version.outputs.version }}
-          body_path: ${{ steps.changelog.outputs.changelog_path }}
-          draft: false
-          prerelease: ${{ steps.version.outputs.is_beta == 'true' }}
-          files: ${{ env.dmg_path }}
-          generate_release_notes: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Wait before release retry
-        if: failure() && steps.create_release.conclusion == 'failure'
-        run: sleep 60
-
-      - name: Retry GitHub Release on transient upload failure
-        if: failure() && steps.create_release.conclusion == 'failure'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          target_commitish: ${{ steps.pr.outputs.merge_sha }}
-          name: v${{ steps.version.outputs.version }}
-          body_path: ${{ steps.changelog.outputs.changelog_path }}
-          draft: false
-          prerelease: ${{ steps.version.outputs.is_beta == 'true' }}
-          files: ${{ env.dmg_path }}
-          generate_release_notes: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Extract build number
         id: build
         run: |
+          set -euo pipefail
           BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' Snapzy.xcodeproj/project.pbxproj | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+          if [ -z "$BUILD" ]; then
+            echo "::error::Could not extract CURRENT_PROJECT_VERSION from Snapzy.xcodeproj/project.pbxproj"
+            exit 1
+          fi
           echo "number=$BUILD" >> "$GITHUB_OUTPUT"
           echo "Build number: $BUILD"
 
+      # Sign DMG with Sparkle EdDSA BEFORE publishing the GitHub Release so a
+      # missing key or sign_update failure never leaves a live release without
+      # a matching appcast entry.
       - name: Sign DMG with Sparkle EdDSA key
         id: sparkle_sign
-        if: env.HAS_SPARKLE_KEY == 'true'
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           set +e  # Disable exit-on-error; we handle failures manually
+
+          if [ "${HAS_SPARKLE_KEY}" != "true" ]; then
+            echo "::error::SPARKLE_PRIVATE_KEY secret is not configured — refusing to publish. The app sets SUPublicEDKey, so an appcast item without an EdDSA signature would be rejected by all clients."
+            exit 1
+          fi
 
           # Write private key to temp file
           PRIVATE_KEY_FILE="$RUNNER_TEMP/sparkle_private_key.pem"
@@ -671,45 +659,33 @@ jobs:
           SIGN_UPDATE=""
           SIGNATURE=""
 
-          # Diagnostic: show what Sparkle checkout contains
-          SPARKLE_SRC="build/DerivedData/SourcePackages/checkouts/Sparkle"
-          echo "--- Sparkle checkout contents ---"
-          ls -la "$SPARKLE_SRC/" 2>/dev/null || echo "Sparkle checkout dir not found"
-
-          # Strategy 1: Build sign_update from Sparkle SPM checkout
-          if [ -d "$SPARKLE_SRC/sign_update" ]; then
-            echo "Found sign_update source, building..."
-            if swift build --package-path "$SPARKLE_SRC/sign_update" -c release; then
-              BIN_PATH=$(swift build --package-path "$SPARKLE_SRC/sign_update" -c release --show-bin-path 2>/dev/null)
-              SIGN_UPDATE="$BIN_PATH/sign_update"
-              echo "Built sign_update at: $SIGN_UPDATE"
-            else
-              echo "::warning::swift build for sign_update failed"
+          # Strategy 1 (fast path): Find pre-built universal sign_update in SPM artifacts
+          echo "Searching for pre-built sign_update in artifacts..."
+          SIGN_UPDATE_ALT=$(find build/DerivedData/SourcePackages/artifacts -name "sign_update" -type f ! -path "*/old_dsa_scripts/*" 2>/dev/null | head -1)
+          if [ -n "$SIGN_UPDATE_ALT" ]; then
+            chmod +x "$SIGN_UPDATE_ALT" 2>/dev/null || true
+            if [ -x "$SIGN_UPDATE_ALT" ]; then
+              SIGN_UPDATE="$SIGN_UPDATE_ALT"
+              echo "Found pre-built sign_update at: $SIGN_UPDATE"
             fi
-          else
-            echo "::notice::sign_update source dir not found at $SPARKLE_SRC/sign_update"
           fi
 
-          # Strategy 2: Find pre-built sign_update in SPM artifacts
+          # Strategy 2 (fallback): Build sign_update from Sparkle SPM checkout
           if [ -z "$SIGN_UPDATE" ] || [ ! -x "$SIGN_UPDATE" ]; then
-            echo "Searching for pre-built sign_update in artifacts..."
-            SIGN_UPDATE_ALT=$(find build/DerivedData/SourcePackages/artifacts -name "sign_update" -type f 2>/dev/null | head -1)
-            if [ -n "$SIGN_UPDATE_ALT" ]; then
-              chmod +x "$SIGN_UPDATE_ALT" 2>/dev/null || true
-              if [ -x "$SIGN_UPDATE_ALT" ]; then
-                SIGN_UPDATE="$SIGN_UPDATE_ALT"
-                echo "Found pre-built sign_update at: $SIGN_UPDATE"
+            SPARKLE_SRC="build/DerivedData/SourcePackages/checkouts/Sparkle"
+            echo "--- Sparkle checkout contents ---"
+            ls -la "$SPARKLE_SRC/" 2>/dev/null || echo "Sparkle checkout dir not found"
+            if [ -d "$SPARKLE_SRC/sign_update" ]; then
+              echo "Found sign_update source, building..."
+              if swift build --package-path "$SPARKLE_SRC/sign_update" -c release; then
+                BIN_PATH=$(swift build --package-path "$SPARKLE_SRC/sign_update" -c release --show-bin-path 2>/dev/null)
+                SIGN_UPDATE="$BIN_PATH/sign_update"
+                echo "Built sign_update at: $SIGN_UPDATE"
+              else
+                echo "::warning::swift build for sign_update failed"
               fi
-            fi
-          fi
-
-          # Strategy 3: Find generate_appcast which can also sign
-          if [ -z "$SIGN_UPDATE" ] || [ ! -x "$SIGN_UPDATE" ]; then
-            echo "Searching for generate_appcast binary..."
-            GEN_APPCAST=$(find build/DerivedData/SourcePackages/artifacts -name "generate_appcast" -type f 2>/dev/null | head -1)
-            if [ -n "$GEN_APPCAST" ] && [ -x "$GEN_APPCAST" ]; then
-              echo "Found generate_appcast at: $GEN_APPCAST"
-              # generate_appcast doesn't sign individual files the same way; skip
+            else
+              echo "::notice::sign_update source dir not found at $SPARKLE_SRC/sign_update"
             fi
           fi
 
@@ -787,6 +763,46 @@ jobs:
           RELEASE_NOTES_PATH="build/release-notes.html"
           printf '%s' "$NOTES_HTML" > "$RELEASE_NOTES_PATH"
           echo "release_notes_path=$RELEASE_NOTES_PATH" >> "$GITHUB_OUTPUT"
+
+      # v3 creates a draft release first, uploads assets, then publishes it.
+      # If the asset upload hits a transient GitHub error (e.g. HTTP 500
+      # "Unicorn" page on uploads.github.com), the job fails and leaves the
+      # orphan draft in place; a retry (or job re-run) reuses that draft and
+      # uploads into it before publishing.
+      - name: Create GitHub Release
+        id: create_release
+        continue-on-error: true
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ steps.pr.outputs.merge_sha }}
+          name: v${{ steps.version.outputs.version }}
+          body_path: ${{ steps.changelog.outputs.changelog_path }}
+          draft: false
+          prerelease: ${{ steps.version.outputs.is_beta == 'true' }}
+          files: ${{ env.dmg_path }}
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Wait before release retry
+        if: steps.create_release.outcome == 'failure'
+        run: sleep 60
+
+      - name: Retry GitHub Release on transient upload failure
+        if: steps.create_release.outcome == 'failure'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ steps.pr.outputs.merge_sha }}
+          name: v${{ steps.version.outputs.version }}
+          body_path: ${{ steps.changelog.outputs.changelog_path }}
+          draft: false
+          prerelease: ${{ steps.version.outputs.is_beta == 'true' }}
+          files: ${{ env.dmg_path }}
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update appcast.xml
         env:
@@ -912,3 +928,41 @@ jobs:
             git -C "$METADATA_WORKTREE" commit -m "chore: publish beta appcast for v${VERSION}"
             git -C "$METADATA_WORKTREE" push origin "HEAD:master"
           fi
+
+      - name: Write release receipt
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.build.outputs.number }}
+          IS_BETA: ${{ steps.version.outputs.is_beta }}
+          TARGET_BRANCH: ${{ steps.version.outputs.target_branch }}
+          MERGE_SHA: ${{ steps.pr.outputs.merge_sha }}
+          DMG_NAME: ${{ env.dmg_name }}
+          SHA256: ${{ steps.sha256.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          python3 - <<'PY'
+          import json, os
+          receipt = {
+              "tag": f"v{os.environ['VERSION']}",
+              "version": os.environ["VERSION"],
+              "build_number": os.environ["BUILD_NUMBER"],
+              "is_beta": os.environ["IS_BETA"] == "true",
+              "target_branch": os.environ["TARGET_BRANCH"],
+              "merge_sha": os.environ["MERGE_SHA"],
+              "dmg_name": os.environ["DMG_NAME"],
+              "sha256": os.environ["SHA256"],
+          }
+          with open("build/release-receipt.json", "w", encoding="utf-8") as f:
+              json.dump(receipt, f, indent=2)
+              f.write("\n")
+          PY
+          cat build/release-receipt.json
+
+      - name: Upload release receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-receipt
+          path: build/release-receipt.json
+          retention-days: 7
+          if-no-files-found: error

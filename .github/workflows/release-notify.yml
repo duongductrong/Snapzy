@@ -12,6 +12,9 @@ jobs:
   prepare:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       version: ${{ steps.release.outputs.version }}
       release_url: ${{ steps.release.outputs.release_url }}
@@ -19,16 +22,36 @@ jobs:
       body: ${{ steps.release.outputs.body }}
       is_beta: ${{ steps.release.outputs.is_beta }}
     steps:
-      - name: Fetch latest release
+      - name: Fetch published release
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
 
-          # Get the most recently created release, including prereleases
-          # (releases/latest skips prereleases and would announce the previous stable after a beta publish)
-          RELEASE_JSON=$(gh api "repos/${{ github.repository }}/releases?per_page=1" --jq '.[0]')
+          RECEIPT_DIR=$(mktemp -d)
+          trap 'rm -rf "$RECEIPT_DIR"' EXIT
+
+          RECEIPT_TAG=""
+          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" -R "$REPO" -n release-receipt -D "$RECEIPT_DIR" 2>/dev/null; then
+            RECEIPT_FILE=$(find "$RECEIPT_DIR" -name "release-receipt.json" -type f | head -1)
+            if [ -n "$RECEIPT_FILE" ]; then
+              RECEIPT_TAG=$(jq -r '.tag // empty' "$RECEIPT_FILE")
+            fi
+          fi
+
+          if [ -n "$RECEIPT_TAG" ]; then
+            echo "Loaded release receipt for ${RECEIPT_TAG} from Release Publish run ${RUN_ID}"
+            RELEASE_JSON=$(gh api "repos/${REPO}/releases/tags/${RECEIPT_TAG}")
+          else
+            echo "::notice::No release-receipt artifact found for run ${RUN_ID:-unknown}; falling back to latest release lookup"
+            # Fallback for older Release Publish runs without a receipt artifact
+            # (releases/latest skips prereleases and would announce the previous stable after a beta publish)
+            RELEASE_JSON=$(gh api "repos/${REPO}/releases?per_page=1" --jq '.[0]')
+          fi
 
           VERSION=$(echo "$RELEASE_JSON" | jq -r '.tag_name' | sed 's/^v//')
           RELEASE_URL=$(echo "$RELEASE_JSON" | jq -r '.html_url')
