@@ -31,6 +31,53 @@ else
   RANGE="HEAD"
 fi
 
+# Collect patch-equivalent commits from merged side branches (e.g. beta promoted
+# into master) that were already shipped in PREVIOUS_TAG via stable hotfixes.
+ALREADY_SHIPPED_SHAS=""
+if [ -n "$PREVIOUS_TAG" ] && git rev-parse --verify "${PREVIOUS_TAG}^{commit}" >/dev/null 2>&1; then
+  while IFS= read -r MERGE_PARENTS; do
+    [ -z "$MERGE_PARENTS" ] && continue
+    # Format: <merge_commit> <parent1> <parent2> [...]
+    read -r -a PARENTS_ARR <<< "$MERGE_PARENTS"
+    for ((i = 2; i < ${#PARENTS_ARR[@]}; i++)); do
+      SIDE_PARENT="${PARENTS_ARR[$i]}"
+      while IFS= read -r CHERRY_LINE; do
+        case "$CHERRY_LINE" in
+          "- "*)
+            ALREADY_SHIPPED_SHAS="${ALREADY_SHIPPED_SHAS}${CHERRY_LINE#- }"$'\n'
+            ;;
+        esac
+      done < <(git cherry "$PREVIOUS_TAG" "$SIDE_PARENT" 2>/dev/null || true)
+    done
+  done < <(git rev-list --merges --parents "$RANGE" 2>/dev/null || true)
+fi
+
+is_already_shipped_backport() {
+  local full_hash="$1"
+  local body="$2"
+  [ -z "$PREVIOUS_TAG" ] && return 1
+
+  # 1. Exact patch-id match already present in PREVIOUS_TAG
+  if [ -n "$ALREADY_SHIPPED_SHAS" ] && printf '%s' "$ALREADY_SHIPPED_SHAS" | grep -qxF "$full_hash"; then
+    return 0
+  fi
+
+  # 2. Explicit cherry-pick / backport trailer pointing to an ancestor of PREVIOUS_TAG
+  local src_sha
+  while IFS= read -r src_sha; do
+    [ -z "$src_sha" ] && continue
+    if git merge-base --is-ancestor "$src_sha" "$PREVIOUS_TAG" 2>/dev/null; then
+      return 0
+    fi
+  done < <(
+    printf '%s\n' "$body" | sed -nE \
+      -e 's/.*\(cherry picked from commit ([0-9a-f]{7,40})\).*/\1/p' \
+      -e 's/^Backported-from:[[:space:]]*([0-9a-f]{7,40}).*/\1/p'
+  )
+
+  return 1
+}
+
 # Collect commits by category, classifying on the subject line only (git's
 # --grep also matches body lines, which misfiles squash merges whose body lists
 # the original commits).
@@ -53,9 +100,13 @@ append() {
 TYPE_RE='^([a-z]+)(\([^)]*\))?(!)?:[[:space:]]*(.*)$'
 BREAKING_RE='^BREAKING[ -]CHANGE:[[:space:]]*(.*)$'
 
-while IFS=$'\x1f' read -r -d $'\x1e' HASH SUBJECT BODY; do
-  HASH="${HASH#$'\n'}"
+while IFS=$'\x1f' read -r -d $'\x1e' FULL_HASH HASH SUBJECT BODY; do
+  FULL_HASH="${FULL_HASH#$'\n'}"
   [ -z "$HASH" ] && continue
+
+  if is_already_shipped_backport "$FULL_HASH" "$BODY"; then
+    continue
+  fi
 
   if [[ "$SUBJECT" =~ $BREAKING_RE ]]; then
     append BREAKING "${BASH_REMATCH[1]} (${HASH})"
@@ -74,13 +125,13 @@ while IFS=$'\x1f' read -r -d $'\x1e' HASH SUBJECT BODY; do
       feat) append FEATURES "${DESC} (${HASH})" ;;
       fix) append FIXES "${DESC} (${HASH})" ;;
       chore | refactor | perf | style | ci | docs | build)
-        if ! printf '%s\n' "$SUBJECT" | grep -qE '^chore: (bump version to v|release v|update appcast)'; then
+        if ! printf '%s\n' "$SUBJECT" | grep -qE '^chore: (bump version to v|release v|update appcast|publish beta appcast)'; then
           append CHORES "${SUBJECT} (${HASH})"
         fi
         ;;
     esac
   fi
-done < <(git log "$RANGE" --pretty=format:'%h%x1f%s%x1f%b%x1e' 2>/dev/null || true)
+done < <(git log "$RANGE" --pretty=format:'%H%x1f%h%x1f%s%x1f%b%x1e' 2>/dev/null || true)
 
 # Collect contributors
 # Prefer GitHub usernames when running in CI with gh CLI available

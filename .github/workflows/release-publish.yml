@@ -146,6 +146,23 @@ jobs:
           echo "--- Changelog content ---"
           cat build/changelog.md
 
+      - name: Validate build number against live appcast
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' Snapzy.xcodeproj/project.pbxproj | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+          if [ -z "$BUILD" ]; then
+            echo "::error::Could not extract CURRENT_PROJECT_VERSION from Snapzy.xcodeproj/project.pbxproj"
+            exit 1
+          fi
+          git fetch origin master --no-tags
+          LIVE_APPCAST="$(mktemp)"
+          trap 'rm -f "$LIVE_APPCAST"' EXIT
+          git show origin/master:appcast.xml > "$LIVE_APPCAST"
+          chmod +x scripts/validate-build-number.sh
+          ./scripts/validate-build-number.sh "$VERSION" "$BUILD" "$LIVE_APPCAST"
+
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:

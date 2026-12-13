@@ -120,6 +120,19 @@ jobs:
           echo "build_number=$BUILD" >> "$GITHUB_OUTPUT"
           echo "Bumped: v${PREV_VERSION} -> v${VERSION} (build ${BUILD})"
 
+      - name: Validate build number against live appcast
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build_number }}
+        run: |
+          set -euo pipefail
+          git fetch origin master --no-tags
+          LIVE_APPCAST="$(mktemp)"
+          trap 'rm -f "$LIVE_APPCAST"' EXIT
+          git show origin/master:appcast.xml > "$LIVE_APPCAST"
+          chmod +x scripts/validate-build-number.sh
+          ./scripts/validate-build-number.sh "$VERSION" "$BUILD" "$LIVE_APPCAST"
+
       - name: Generate changelog
         id: changelog
         env:
@@ -173,8 +186,12 @@ jobs:
           git push --force origin "$BRANCH"
 
           # Build PR body
+          BUILD_NUM="${{ steps.version.outputs.build_number }}"
+          CHANNEL_NAME="${{ needs.check-release-trigger.outputs.channel || 'stable' }}"
           {
             echo "## Release ${VERSION}"
+            echo ""
+            echo "**Build:** \`${BUILD_NUM}\` · **Channel:** \`${CHANNEL_NAME}\`"
             echo ""
             cat build/changelog.md
             echo ""

@@ -14,11 +14,19 @@
 # bumped otherwise:
 #   1.33.0-beta.2 + patch -> 1.33.0   1.33.0-beta.2 + minor -> 1.33.0
 #   1.33.0-beta.2 + major -> 2.0.0    2.0.0-beta.1  + major -> 2.0.0
-# Build number always increments by 1 (global monotonic counter across channels).
+# Build number is derived deterministically from the target semantic version so
+# parallel master (stable) and beta branches can never collide or invert Sparkle
+# update order:
+#   >= 2.4.0 : MAJOR*10_000_000 + MINOR*100_000 + PATCH*1_000 + SLOT
+#              (SLOT = 1..998 for -beta.N, 999 for stable)
+#   2.3.x    : legacy bridge between already-shipped v2.3.0 (255) and
+#              v2.4.0-beta.1 (256):
+#              stable 2.3.PATCH        -> 255.PATCH         (e.g. 255.1)
+#              beta   2.3.PATCH-beta.N -> 255.(PATCH-1).N   (e.g. 255.0.1)
 
 set -euo pipefail
 
-PBXPROJ="Snapzy.xcodeproj/project.pbxproj"
+PBXPROJ="${PBXPROJ:-Snapzy.xcodeproj/project.pbxproj}"
 BUMP_TYPE="${1:-patch}"
 CHANNEL="${2:-stable}"
 
@@ -101,26 +109,91 @@ next_beta_number() {
   echo $((${last_n:-0} + 1))
 }
 
+escape_sed_pattern() {
+  printf '%s' "$1" | sed 's/[.[\*^$\/]/\\&/g'
+}
+
+compute_build_number() {
+  local major=$((10#$1))
+  local minor=$((10#$2))
+  local patch=$((10#$3))
+  local channel="$4"
+  local beta_num="${5:-0}"
+
+  if [ "$minor" -gt 99 ] || [ "$patch" -gt 99 ]; then
+    echo "::error::Version ${major}.${minor}.${patch} exceeds deterministic build-number bounds (minor <= 99, patch <= 99)" >&2
+    exit 1
+  fi
+
+  if [ "$channel" = "beta" ]; then
+    beta_num=$((10#$beta_num))
+    if [ "$beta_num" -lt 1 ] || [ "$beta_num" -gt 998 ]; then
+      echo "::error::Beta number ${beta_num} exceeds deterministic build-number bounds (1..998)" >&2
+      exit 1
+    fi
+  fi
+
+  if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 3 ]; } || { [ "$major" -eq 2 ] && [ "$minor" -eq 3 ] && [ "$patch" -eq 0 ]; }; then
+    echo "::error::Cannot encode build number for version <= 2.3.0 (legacy builds <= 255)" >&2
+    exit 1
+  fi
+
+  # Legacy bridge: v2.3.0 shipped as 255 and v2.4.0-beta.1 shipped as 256.
+  # Dotted CFBundleVersion keeps 2.3.x strictly between 255 and 256 under
+  # Sparkle's SUStandardVersionComparator so 2.4.0-beta.1 users never downgrade.
+  if [ "$major" -eq 2 ] && [ "$minor" -eq 3 ]; then
+    if [ "$channel" = "stable" ]; then
+      echo "255.${patch}"
+    else
+      echo "255.$((patch - 1)).${beta_num}"
+    fi
+    return
+  fi
+
+  local slot=999
+  if [ "$channel" = "beta" ]; then
+    slot="$beta_num"
+  fi
+  echo $((major * 10000000 + minor * 100000 + patch * 1000 + slot))
+}
+
 if [ "$CURRENT_IS_PRERELEASE" = "1" ]; then
   bump_prerelease_base
 else
   bump_base
 fi
 NEW_BASE="${MAJOR}.${MINOR}.${PATCH}"
+BETA_NUM=""
 
 if [ "$CHANNEL" = "stable" ]; then
   NEW_VERSION="$NEW_BASE"
 else
-  NEW_VERSION="${NEW_BASE}-beta.$(next_beta_number "$NEW_BASE")"
+  BETA_NUM="$(next_beta_number "$NEW_BASE")"
+  NEW_VERSION="${NEW_BASE}-beta.${BETA_NUM}"
 fi
 
-# Replace all occurrences of MARKETING_VERSION in pbxproj (anchor on trailing ';')
-sed "s/MARKETING_VERSION = ${CURRENT_VERSION};/MARKETING_VERSION = ${NEW_VERSION};/g" "$PBXPROJ" > "${PBXPROJ}.tmp" && mv "${PBXPROJ}.tmp" "$PBXPROJ"
+NEW_BUILD="$(compute_build_number "$MAJOR" "$MINOR" "$PATCH" "$CHANNEL" "$BETA_NUM")"
 
-# Bump build number (increment by 1)
+# Replace all occurrences of MARKETING_VERSION in pbxproj (anchor on trailing ';')
+CURRENT_VERSION_ESC="$(escape_sed_pattern "$CURRENT_VERSION")"
+sed "s/MARKETING_VERSION = ${CURRENT_VERSION_ESC};/MARKETING_VERSION = ${NEW_VERSION};/g" "$PBXPROJ" > "${PBXPROJ}.tmp" && mv "${PBXPROJ}.tmp" "$PBXPROJ"
+
+# Replace CURRENT_PROJECT_VERSION with the deterministic SemVer-derived build number
 CURRENT_BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' "$PBXPROJ" | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
-NEW_BUILD=$((CURRENT_BUILD + 1))
-sed "s/CURRENT_PROJECT_VERSION = ${CURRENT_BUILD};/CURRENT_PROJECT_VERSION = ${NEW_BUILD};/g" "$PBXPROJ" > "${PBXPROJ}.tmp" && mv "${PBXPROJ}.tmp" "$PBXPROJ"
+if [ -z "$CURRENT_BUILD" ]; then
+  echo "::error::Could not find CURRENT_PROJECT_VERSION in $PBXPROJ"
+  exit 1
+fi
+CURRENT_BUILD_ESC="$(escape_sed_pattern "$CURRENT_BUILD")"
+sed "s/CURRENT_PROJECT_VERSION = ${CURRENT_BUILD_ESC};/CURRENT_PROJECT_VERSION = ${NEW_BUILD};/g" "$PBXPROJ" > "${PBXPROJ}.tmp" && mv "${PBXPROJ}.tmp" "$PBXPROJ"
+
+# Verify the project file reflects the updated version and build number
+UPDATED_VERSION=$(grep -m1 'MARKETING_VERSION' "$PBXPROJ" | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+UPDATED_BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' "$PBXPROJ" | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+if [ "$UPDATED_VERSION" != "$NEW_VERSION" ] || [ "$UPDATED_BUILD" != "$NEW_BUILD" ]; then
+  echo "::error::Failed to update $PBXPROJ (expected v${NEW_VERSION} / build ${NEW_BUILD}, got v${UPDATED_VERSION} / build ${UPDATED_BUILD})"
+  exit 1
+fi
 
 echo "version=${NEW_VERSION}"
 echo "previous_version=${CURRENT_VERSION}"
