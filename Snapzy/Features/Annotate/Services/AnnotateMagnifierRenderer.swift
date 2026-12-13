@@ -43,6 +43,8 @@ nonisolated enum AnnotateMagnifierRenderer {
     sourceCGImage: CGImage?,
     sourceImageOrigin: CGPoint,
     blurItems: [AnnotationItem],
+    blurCacheManager: BlurCacheManager? = nil,
+    interactiveBlurAnnotationIds: Set<UUID> = [],
     in context: CGContext
   ) {
     guard case .magnifier(let geometry) = item.type else { return }
@@ -79,6 +81,8 @@ nonisolated enum AnnotateMagnifierRenderer {
         image: sourceCGImage,
         imageOrigin: sourceImageOrigin,
         blurItems: blurItems,
+        blurCacheManager: blurCacheManager,
+        interactiveBlurAnnotationIds: interactiveBlurAnnotationIds,
         geometry: geometry,
         lens: lens,
         source: source,
@@ -164,6 +168,8 @@ nonisolated enum AnnotateMagnifierRenderer {
     image: CGImage,
     imageOrigin: CGPoint,
     blurItems: [AnnotationItem],
+    blurCacheManager: BlurCacheManager?,
+    interactiveBlurAnnotationIds: Set<UUID>,
     geometry: MagnifierGeometry,
     lens: CGRect,
     source: CGRect,
@@ -208,7 +214,9 @@ nonisolated enum AnnotateMagnifierRenderer {
          imagePointRect: croppedImagePoints,
          scale: CGSize(width: scaleX, height: scaleY),
          sourceImage: sourceImage,
-         sourceCGImage: image
+         sourceCGImage: image,
+         blurCacheManager: blurCacheManager,
+         interactiveBlurAnnotationIds: interactiveBlurAnnotationIds
        ) {
       cropped = composited
     }
@@ -232,14 +240,18 @@ nonisolated enum AnnotateMagnifierRenderer {
   }
 
   /// Renders `blurs` over the cropped source pixels in an offscreen context laid out in image
-  /// space, through the deterministic (export) blur path, so canvas and export agree.
+  /// space. Interactive canvas draws reuse `blurCacheManager` so dragging a magnifier over a
+  /// blur never runs synchronous Core Image Gaussian blurs on the main thread; export paths
+  /// pass `nil` to render deterministically at full resolution.
   private static func compositeBlurs(
     _ blurs: [AnnotationItem],
     over cropped: CGImage,
     imagePointRect: CGRect,
     scale: CGSize,
     sourceImage: NSImage,
-    sourceCGImage: CGImage
+    sourceCGImage: CGImage,
+    blurCacheManager: BlurCacheManager?,
+    interactiveBlurAnnotationIds: Set<UUID>
   ) -> CGImage? {
     let colorSpace = cropped.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     guard let offscreen = CGContext(
@@ -254,7 +266,14 @@ nonisolated enum AnnotateMagnifierRenderer {
     offscreen.draw(cropped, in: CGRect(x: 0, y: 0, width: cropped.width, height: cropped.height))
     offscreen.scaleBy(x: scale.width, y: scale.height)
     offscreen.translateBy(x: -imagePointRect.minX, y: -imagePointRect.minY)
-    let renderer = AnnotationRenderer(context: offscreen, sourceImage: sourceImage, sourceCGImage: sourceCGImage)
+    let renderer = AnnotationRenderer(
+      context: offscreen,
+      sourceImage: sourceImage,
+      sourceCGImage: sourceCGImage,
+      blurCacheManager: blurCacheManager,
+      interactiveBlurAnnotationIds: interactiveBlurAnnotationIds,
+      usesOpaqueBlurPlaceholder: true
+    )
     for blur in blurs {
       renderer.draw(blur)
     }

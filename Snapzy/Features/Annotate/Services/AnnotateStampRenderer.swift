@@ -68,30 +68,39 @@ nonisolated enum AnnotateStampRenderer {
     if stamp.isStickerStyle {
       applyShadow(side: side, context: context)
     }
-    let usesLayer = stamp.isStickerStyle || alpha < 1
-    if usesLayer { context.beginTransparencyLayer(auxiliaryInfo: nil) }
 
     switch stamp.content {
     case .sticker(let sticker):
+      let usesLayer = stamp.isStickerStyle || alpha < 1
+      if usesLayer { context.beginTransparencyLayer(auxiliaryInfo: nil) }
       drawSticker(sticker, in: contentRect, outline: outline, deviceScale: deviceScale, context: context)
+      if usesLayer { context.endTransparencyLayer() }
     case .emoji(let emoji):
-      let pixels = pixelBucket(max(contentRect.width, contentRect.height) * deviceScale)
-      if let image = StampRasterCache.emoji(emoji, pixelSize: pixels) {
-        if outline > 0, let silhouette = StampRasterCache.silhouette(of: image, key: "emoji|\(emoji)|\(pixels)") {
-          drawDieCut(silhouette, in: contentRect, outline: outline, context: context)
+      if outline > 0 {
+        let bucket = pixelBucket(max(fitted.width, fitted.height) * deviceScale)
+        if let composite = StampRasterCache.dieCutEmoji(emoji, pixelSize: bucket) {
+          drawImage(composite, in: fitted, context: context)
+        } else if let image = StampRasterCache.emoji(emoji, pixelSize: bucket) {
+          drawImage(image, in: contentRect, context: context)
         }
-        drawImage(image, in: contentRect, context: context)
+      } else {
+        let pixels = pixelBucket(max(contentRect.width, contentRect.height) * deviceScale)
+        if let image = StampRasterCache.emoji(emoji, pixelSize: pixels) {
+          drawImage(image, in: contentRect, context: context)
+        }
       }
     case .image(let stampImage):
-      if let image = StampRasterCache.image(stampImage) {
-        if outline > 0, let silhouette = StampRasterCache.silhouette(of: image, key: "image|\(stampImage.id.uuidString)") {
-          drawDieCut(silhouette, in: contentRect, outline: outline, context: context)
+      if outline > 0 {
+        let bucket = pixelBucket(max(fitted.width, fitted.height) * deviceScale)
+        if let composite = StampRasterCache.dieCutImage(stampImage, pixelSize: bucket) {
+          drawImage(composite, in: fitted, context: context)
+        } else if let image = StampRasterCache.image(stampImage) {
+          drawImage(image, in: contentRect, context: context)
         }
+      } else if let image = StampRasterCache.image(stampImage) {
         drawImage(image, in: contentRect, context: context)
       }
     }
-
-    if usesLayer { context.endTransparencyLayer() }
   }
 
   private static func drawSticker(
@@ -169,7 +178,7 @@ nonisolated enum AnnotateStampRenderer {
   }
 
   /// A white sticker edge around any shape: the content's silhouette stamped in a ring.
-  private static func drawDieCut(_ silhouette: CGImage, in rect: CGRect, outline: CGFloat, context: CGContext) {
+  static func drawDieCut(_ silhouette: CGImage, in rect: CGRect, outline: CGFloat, context: CGContext) {
     let steps = 24
     for step in 0 ..< steps {
       let angle = CGFloat(step) / CGFloat(steps) * 2 * .pi
@@ -178,7 +187,7 @@ nonisolated enum AnnotateStampRenderer {
     drawImage(silhouette, in: rect, context: context)
   }
 
-  private static func drawImage(_ image: CGImage, in rect: CGRect, context: CGContext) {
+  static func drawImage(_ image: CGImage, in rect: CGRect, context: CGContext) {
     context.saveGState()
     context.interpolationQuality = .high
     context.draw(image, in: rect)
@@ -289,6 +298,56 @@ nonisolated enum StampRasterCache {
       guard let source = CGImageSourceCreateWithData(stampImage.pngData as CFData, nil) else { return nil }
       return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
+  }
+
+  /// Cached die-cut composite (24-step white sticker border + emoji) so interactive
+  /// drags draw a single cached CGImage instead of 25 high-quality draws + a
+  /// transparency layer on every frame.
+  static func dieCutEmoji(_ emoji: String, pixelSize: Int) -> CGImage? {
+    cached("diecut|emoji|\(emoji)|\(pixelSize)") {
+      guard let glyph = Self.emoji(emoji, pixelSize: pixelSize),
+            let silhouette = Self.silhouette(of: glyph, key: "emoji|\(emoji)|\(pixelSize)") else { return nil }
+      return makeDieCutComposite(
+        image: glyph,
+        silhouette: silhouette,
+        aspectRatio: 1,
+        longSidePixels: pixelSize
+      )
+    }
+  }
+
+  /// Cached die-cut composite for an image stamp at the requested pixel bucket.
+  static func dieCutImage(_ stampImage: StampImage, pixelSize: Int) -> CGImage? {
+    cached("diecut|image|\(stampImage.id.uuidString)|\(pixelSize)") {
+      guard let image = Self.image(stampImage),
+            let silhouette = Self.silhouette(of: image, key: "image|\(stampImage.id.uuidString)") else { return nil }
+      return makeDieCutComposite(
+        image: image,
+        silhouette: silhouette,
+        aspectRatio: StampContent.image(stampImage).aspectRatio,
+        longSidePixels: pixelSize
+      )
+    }
+  }
+
+  private static func makeDieCutComposite(
+    image: CGImage,
+    silhouette: CGImage,
+    aspectRatio: CGFloat,
+    longSidePixels: Int
+  ) -> CGImage? {
+    let ratio = max(aspectRatio, 0.01)
+    let longSide = CGFloat(max(longSidePixels, 32))
+    let width = max(Int((ratio >= 1 ? longSide : longSide * ratio).rounded()), 1)
+    let height = max(Int((ratio >= 1 ? longSide / ratio : longSide).rounded()), 1)
+    guard let context = makeContext(width: width, height: height) else { return nil }
+    let fullRect = CGRect(x: 0, y: 0, width: width, height: height)
+    let side = min(fullRect.width, fullRect.height)
+    let outline = side * AnnotateStampRenderer.outlineFraction
+    let contentRect = AnnotateStampRenderer.aspectFit(aspectRatio: ratio, in: fullRect.insetBy(dx: outline, dy: outline))
+    AnnotateStampRenderer.drawDieCut(silhouette, in: contentRect, outline: outline, context: context)
+    AnnotateStampRenderer.drawImage(image, in: contentRect, context: context)
+    return context.makeImage()
   }
 
   /// The image's alpha filled white, at most 512 px on the long side.
