@@ -112,12 +112,16 @@ final class SmartElementCaptureControllerTests: XCTestCase {
     controller.startCapture()
     let window = try XCTUnwrap(windowBox.windows.first)
     controller.smartElementOverlayWindow(window, scrolledBy: 12, hasPreciseScrollingDeltas: true)
+    controller.smartElementOverlayWindowDidResetScrollGesture(window)
     XCTAssertEqual(provider.scrollInputs.count, 1)
     XCTAssertEqual(provider.scrollInputs.first?.0, 12)
     XCTAssertEqual(provider.scrollInputs.first?.1, true)
+    XCTAssertEqual(provider.scrollGestureResetCount, 1)
     controller.cancel()
     controller.smartElementOverlayWindow(window, scrolledBy: -1, hasPreciseScrollingDeltas: false)
+    controller.smartElementOverlayWindowDidResetScrollGesture(window)
     XCTAssertEqual(provider.scrollInputs.count, 1)
+    XCTAssertEqual(provider.scrollGestureResetCount, 1)
   }
 
   private func makeController(

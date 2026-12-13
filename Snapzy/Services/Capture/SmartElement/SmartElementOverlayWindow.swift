@@ -93,6 +93,10 @@ extension SmartElementOverlayWindow: SmartElementOverlayViewDelegate {
     )
   }
 
+  func smartElementOverlayViewDidResetScrollGesture(_ view: SmartElementOverlayView) {
+    eventDelegate?.smartElementOverlayWindowDidResetScrollGesture(self)
+  }
+
   func smartElementOverlayViewDidCancel(_ view: SmartElementOverlayView) {
     eventDelegate?.smartElementOverlayWindowDidCancel(self)
   }

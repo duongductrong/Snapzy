@@ -18,12 +18,14 @@ protocol SmartElementOverlayViewDelegate: AnyObject {
     scrolledBy delta: CGFloat,
     hasPreciseScrollingDeltas: Bool
   )
+  func smartElementOverlayViewDidResetScrollGesture(_ view: SmartElementOverlayView)
   func smartElementOverlayViewDidCancel(_ view: SmartElementOverlayView)
 }
 
 final class SmartElementOverlayView: NSView {
   weak var delegate: SmartElementOverlayViewDelegate?
   private(set) var currentHighlightRect: CGRect?
+  var reduceMotionProvider: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
   private var dimLayer: CALayer!
   private let dimMaskLayer = CAShapeLayer()
@@ -107,10 +109,19 @@ final class SmartElementOverlayView: NSView {
   override func scrollWheel(with event: NSEvent) {
     // Ignore trackpad inertia so the chosen element stops changing with the gesture.
     guard event.momentumPhase.isEmpty else { return }
-    let delta = event.scrollingDeltaY != 0 ? event.scrollingDeltaY : event.deltaY
-    guard delta != 0 else { return }
+    if event.phase == .began {
+      delegate?.smartElementOverlayViewDidResetScrollGesture(self)
+    }
+    defer {
+      if event.phase == .ended || event.phase == .cancelled {
+        delegate?.smartElementOverlayViewDidResetScrollGesture(self)
+      }
+    }
+    let deltaY = event.scrollingDeltaY != 0 ? event.scrollingDeltaY : event.deltaY
+    let deltaX = event.scrollingDeltaX != 0 ? event.scrollingDeltaX : event.deltaX
+    guard deltaY != 0, abs(deltaY) >= abs(deltaX) else { return }
     delegate?.smartElementOverlayView(
-      self, scrolledBy: delta, hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas
+      self, scrolledBy: deltaY, hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas
     )
   }
 
@@ -128,8 +139,8 @@ final class SmartElementOverlayView: NSView {
 
   func updateHighlight(_ screenRect: CGRect?) {
     guard currentHighlightRect != screenRect else { return }
-    let previousBorder = borderLayer.presentation()?.path ?? borderLayer.path
-    let previousMask = dimMaskLayer.presentation()?.path ?? dimMaskLayer.path
+    let previousBorder = currentPath(of: borderLayer)
+    let previousMask = currentPath(of: dimMaskLayer)
     currentHighlightRect = screenRect
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -139,10 +150,16 @@ final class SmartElementOverlayView: NSView {
     CATransaction.commit()
   }
 
+  private func currentPath(of shape: CAShapeLayer) -> CGPath? {
+    shape.animation(forKey: "highlightPath") != nil
+      ? (shape.presentation()?.path ?? shape.path)
+      : shape.path
+  }
+
   private func animateHighlightPath(on shape: CAShapeLayer, from previous: CGPath?) {
     shape.removeAnimation(forKey: "highlightPath")
     guard let previous, let target = shape.path,
-          !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+          !reduceMotionProvider(),
           !CFEqual(previous, target) else { return }
     let animation = CABasicAnimation(keyPath: "path")
     animation.fromValue = previous

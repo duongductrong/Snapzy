@@ -74,6 +74,33 @@ final class SmartElementScrollQueryTests: XCTestCase {
     XCTAssertNil(received[0])
   }
 
+  func testResetScrollGestureDiscardsPartialTrackpadRemainderAcrossGestures() throws {
+    let (leaf, parent) = makeTree()
+    let service = SmartElementQueryService(
+      snapshotProvider: CountingAXSnapshotProvider(snapshot: leaf),
+      permissionChecker: { true }
+    )
+    let parentRect = try XCTUnwrap(AXElementInspector.screenRect(forTopLeftRect: parent.rect))
+    let leafRect = try XCTUnwrap(AXElementInspector.screenRect(forTopLeftRect: leaf.rect))
+    var received: [CGRect?] = []
+    let enlarged = expectation(description: "Enlarged after fresh gesture reaches threshold")
+    service.elementDetectedPublisher.sink { rect in
+      received.append(rect)
+      if rect == parentRect { enlarged.fulfill() }
+    }.store(in: &cancellables)
+
+    service.queryElement(at: .zero, pid: 1)
+    XCTAssertEqual(received, [leafRect])
+
+    // Sub-threshold gesture ends; next gesture must start from 0 rather than carrying over +18.
+    service.handleScroll(delta: 18, hasPreciseScrollingDeltas: true)
+    service.resetScrollGesture()
+    service.handleScroll(delta: 12, hasPreciseScrollingDeltas: true)
+    service.handleScroll(delta: 12, hasPreciseScrollingDeltas: true)
+    wait(for: [enlarged], timeout: 1)
+    XCTAssertEqual(received, [leafRect, parentRect])
+  }
+
   private func makeTree() -> (AXElementSnapshot, AXElementSnapshot) {
     let parent = AXElementSnapshot(role: "AXGroup", position: CGPoint(x: 10, y: 10),
                                   size: CGSize(width: 200, height: 150))

@@ -51,6 +51,7 @@ final class FakeSmartElementQueryProvider: SmartElementQueryProviding {
   private(set) var updatedPIDs: [Int32?] = []
   private(set) var cancelCount = 0
   private(set) var scrollInputs: [(CGFloat, Bool)] = []
+  private(set) var scrollGestureResetCount = 0
 
   var elementDetectedPublisher: AnyPublisher<CGRect?, Never> {
     subject.eraseToAnyPublisher()
@@ -62,6 +63,10 @@ final class FakeSmartElementQueryProvider: SmartElementQueryProviding {
 
   func handleScroll(delta: CGFloat, hasPreciseScrollingDeltas: Bool) {
     scrollInputs.append((delta, hasPreciseScrollingDeltas))
+  }
+
+  func resetScrollGesture() {
+    scrollGestureResetCount += 1
   }
 
   func cancelPendingQueries() {

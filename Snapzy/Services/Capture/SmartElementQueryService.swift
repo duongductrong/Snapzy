@@ -43,6 +43,7 @@ final class SmartElementQueryService {
 
   private enum ScrollInput {
     case scroll(CGFloat, Bool, UInt64)
+    case resetScroll(UInt64)
     case reset(UInt64)
   }
 
@@ -93,6 +94,9 @@ final class SmartElementQueryService {
         switch input {
         case .reset(let epoch):
           _ = acceptEpoch(epoch)
+        case .resetScroll(let epoch):
+          guard acceptEpoch(epoch) else { return }
+          selection?.resetScrollAccumulator()
         case .scroll(let delta, let precise, let epoch):
           guard acceptEpoch(epoch), permissionChecker() else { return }
           guard selection?.scroll(delta: delta, precise: precise) == true else { return }
@@ -140,6 +144,11 @@ final class SmartElementQueryService {
     scrollSubject.send(.scroll(delta, hasPreciseScrollingDeltas, inputEpoch))
   }
 
+  /// Discard any sub-threshold trackpad scroll remainder when a gesture begins or ends.
+  func resetScrollGesture() {
+    scrollSubject.send(.resetScroll(inputEpoch))
+  }
+
   /// Clear the current highlight and forget the last emission so the next query
   /// will always emit (even if it matches the previous rect).
   func cancelPendingQueries() {
@@ -175,9 +184,13 @@ final class SmartElementQueryService {
 
   /// Direct query entry point. Public to the test target via `@testable import`;
   /// production callers go through `updateMouseLocation(pid:)` so the input is
-  /// debounced. Tests may call this directly to bypass timing.
+  /// debounced. Tests may call this directly to bypass timing while remaining
+  /// serialized with `queryQueue`.
   internal func queryElement(at point: CGPoint, pid: Int32?) {
-    queryElement(at: point, pid: pid, epoch: inputEpoch)
+    let epoch = inputEpoch
+    queryQueue.sync {
+      queryElement(at: point, pid: pid, epoch: epoch)
+    }
   }
 
   private func queryElement(at point: CGPoint, pid: Int32?, epoch: UInt64) {
@@ -185,7 +198,7 @@ final class SmartElementQueryService {
     guard permissionChecker() else {
       selection = nil
       logPermissionDeniedOnce()
-      emit(nil, epoch: epoch)
+      emitAXRect(nil, epoch: epoch)
       return
     }
 
@@ -194,7 +207,7 @@ final class SmartElementQueryService {
     guard let raw = snapshotProvider.snapshot(at: point, pid: pid) else {
       selection = nil
       DiagnosticLogger.shared.log(.debug, .capture, "snapshotProvider.snapshot returned nil")
-      emit(nil, epoch: epoch)
+      emitAXRect(nil, epoch: epoch)
       return
     }
 
@@ -208,7 +221,7 @@ final class SmartElementQueryService {
         "Smart element capture: no meaningful element after walk",
         context: ["rawRole": raw.role ?? "nil", "rawSize": "\(raw.size)"]
       )
-      emit(nil, epoch: epoch)
+      emitAXRect(nil, epoch: epoch)
       return
     }
 
@@ -230,14 +243,29 @@ final class SmartElementQueryService {
   }
 
   private func publishSelection(epoch: UInt64) {
-    let rect = selection.flatMap { AXElementInspector.screenRect(forTopLeftRect: $0.rect) }
-    emit(rect, epoch: epoch)
+    emitAXRect(selection?.rect, epoch: epoch)
   }
 
-  private func emit(_ rect: CGRect?, epoch: UInt64? = nil) {
+  private func emitAXRect(_ axRect: CGRect?, epoch: UInt64) {
     let block = { [weak self] in
       guard let self = self else { return }
-      if let epoch, epoch != self.inputEpoch { return }
+      guard epoch == self.inputEpoch else { return }
+      let rect: CGRect?
+      if let axRect {
+        if let flippedRect = AXElementInspector.screenRect(forTopLeftRect: axRect) {
+          rect = flippedRect
+        } else {
+          DiagnosticLogger.shared.log(
+            .warning,
+            .capture,
+            "Smart element capture: no screen contains AX rect",
+            context: ["axRect": "\(axRect)"]
+          )
+          rect = nil
+        }
+      } else {
+        rect = nil
+      }
       if self.hasEmittedAtLeastOnce && rect == self.lastEmittedRect { return }
       self.hasEmittedAtLeastOnce = true
       self.lastEmittedRect = rect

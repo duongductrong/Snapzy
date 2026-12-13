@@ -221,6 +221,11 @@ extension SmartElementCaptureController: SmartElementOverlayWindowDelegate {
     snapshotProvider.handleScroll(delta: delta, hasPreciseScrollingDeltas: hasPreciseScrollingDeltas)
   }
 
+  func smartElementOverlayWindowDidResetScrollGesture(_ window: SmartElementOverlayWindowProviding) {
+    guard isActive, !isCommitting else { return }
+    snapshotProvider.resetScrollGesture()
+  }
+
   func smartElementOverlayWindowDidCancel(_ window: SmartElementOverlayWindowProviding) {
     cancel()
   }

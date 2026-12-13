@@ -58,6 +58,19 @@ final class SmartElementSelectionTests: XCTestCase {
     XCTAssertEqual(selection.rect, inner.rect)
   }
 
+  func testResetScrollAccumulatorDiscardsPartialTrackpadRemainder() {
+    let outer = node(CGRect(x: 0, y: 0, width: 200, height: 200))
+    let inner = node(CGRect(x: 20, y: 20, width: 40, height: 30), parent: { outer })
+    var selection = SmartElementSelection(element: inner)
+
+    XCTAssertFalse(selection.scroll(delta: 18, precise: true))
+    selection.resetScrollAccumulator()
+    XCTAssertFalse(selection.scroll(delta: 10, precise: true))
+    XCTAssertEqual(selection.rect, inner.rect)
+    XCTAssertTrue(selection.scroll(delta: 14, precise: true))
+    XCTAssertEqual(selection.rect, outer.rect)
+  }
+
   func testAncestorWalkIsBoundedEvenWhenEveryFrameIsIdentical() {
     var reads = 0
     let rect = CGRect(x: 20, y: 20, width: 40, height: 30)

@@ -24,6 +24,10 @@ struct SmartElementSelection {
   var anchorRole: String? { path[0].role }
   var rect: CGRect { path[index].rect }
 
+  mutating func resetScrollAccumulator() {
+    accumulatedScroll = 0
+  }
+
   /// Wheel notches select one level. Trackpad deltas accumulate into deliberate
   /// steps, and reversing direction discards the previous gesture's remainder.
   mutating func scroll(delta: CGFloat, precise: Bool) -> Bool {
