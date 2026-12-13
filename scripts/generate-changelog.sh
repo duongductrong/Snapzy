@@ -39,7 +39,7 @@ exclude_prerelease = sys.argv[2].strip() == "1"
 head_ref = sys.argv[3].strip() or "HEAD"
 
 NOISE_RE = re.compile(
-    r"^chore:\s*(bump version to v|release v|update appcast|publish beta appcast)",
+    r"^chore:\s*(bump version to v|release v|update appcast|publish beta appcast|sync release metadata)",
     re.IGNORECASE,
 )
 TYPE_RE = re.compile(r"^([a-z]+)(\([^)]*\))?(!)?:\s*(.*)$")
@@ -196,10 +196,11 @@ commit_range = f"{previous_tag}..{head_ref}" if previous_tag else head_ref
 
 candidates = parse_commits([commit_range])
 
-# ── Layer 1 & 3a: Build already-shipped sets from PREVIOUS_TAG ────────────────
+# ── Layer 1, 2c & 3a: Build already-shipped sets from PREVIOUS_TAG ────────────
 shipped_shas_by_cherry = set()
 shipped_patch_ids = set()
 shipped_norm_subjects = set()
+shipped_source_shas = set()
 candidate_patch_ids = {}
 
 if previous_tag:
@@ -231,10 +232,17 @@ if previous_tag:
         recent_pids = compute_patch_ids(["-n", "250", previous_tag])
         shipped_patch_ids.update(recent_pids.values())
 
-    # 3a. Scoped normalized subjects from diverged commits (HEAD..PREVIOUS_TAG) +
-    #     the single release cycle ending at PREVIOUS_TAG (avoids ancient false positives).
+    # 2c & 3a. Collect reverse backport trailers + scoped normalized subjects from
+    #          diverged commits (HEAD..PREVIOUS_TAG) and the last release cycle.
+    #          Reverse trailers catch fix-forward commits on master that were later
+    #          cherry-picked onto a stable/X.Y maintenance branch (even if manually
+    #          edited during conflict resolution so patch-IDs differ).
     diverged_commits = parse_commits([f"{head_ref}..{previous_tag}"])
     for c in diverged_commits:
+        for src_sha in c["trailer_shas"]:
+            resolved = resolve_commit(src_sha)
+            if resolved:
+                shipped_source_shas.add(resolved)
         if not c["is_revert"] and len(c["norm_subject"]) >= 6 and not NOISE_RE.match(c["subject"]):
             shipped_norm_subjects.add(c["norm_subject"])
 
@@ -244,6 +252,10 @@ if previous_tag:
     else:
         prev_window_args = ["-n", "100", previous_tag]
     for c in parse_commits(prev_window_args):
+        for src_sha in c["trailer_shas"]:
+            resolved = resolve_commit(src_sha)
+            if resolved:
+                shipped_source_shas.add(resolved)
         if not c["is_revert"] and len(c["norm_subject"]) >= 6 and not NOISE_RE.match(c["subject"]):
             shipped_norm_subjects.add(c["norm_subject"])
 else:
@@ -272,6 +284,11 @@ for idx, c in enumerate(candidates):
                 shipped_by_trailer = True
                 break
         if shipped_by_trailer:
+            continue
+
+        # Layer 2c: reverse trailer — a shipped commit in PREVIOUS_TAG (e.g. on stable/X.Y)
+        #           explicitly records that it was cherry-picked / backported from this commit
+        if c["full_hash"] in shipped_source_shas:
             continue
 
         # Layer 3a: scoped normalized subject match against diverged/recent PREVIOUS_TAG commits

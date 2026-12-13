@@ -1,0 +1,372 @@
+name: Backport to Stable
+
+on:
+  pull_request:
+    types: [closed, labeled]
+    branches: [master, 'stable/*']
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Merged master PR number to backport'
+        required: true
+        type: string
+      target_branch:
+        description: 'Target stable maintenance branch (e.g. stable/2.3)'
+        required: true
+        type: string
+      trigger_stable_release:
+        description: 'Add release:stable label so merging the backport PR auto-prepares a patch release'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: backport-to-stable-${{ github.event.pull_request.number || inputs.pr_number || github.run_id }}-${{ github.event.label.name || inputs.target_branch || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  # ────────────────────────────────────────────────────────────────────────────
+  # Job 1: Opt-in cherry-pick of merged master fixes into a stable/X.Y branch
+  # Triggered by adding label `backport:stable/X.Y` (before or after merge)
+  # or manually via workflow_dispatch.
+  # ────────────────────────────────────────────────────────────────────────────
+  backport:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+      github.event.pull_request.base.ref == 'master' &&
+      !startsWith(github.event.pull_request.head.ref, 'release/v') &&
+      !startsWith(github.event.pull_request.head.ref, 'backport/') &&
+      (
+        (github.event.action == 'labeled' && startsWith(github.event.label.name, 'backport:stable/')) ||
+        (github.event.action == 'closed' && contains(join(github.event.pull_request.labels.*.name, ','), 'backport:stable/'))
+      ))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Resolve source PR and target branches
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.BACKPORT_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          EVENT_LABEL: ${{ github.event.label.name }}
+          INPUT_PR: ${{ inputs.pr_number }}
+          INPUT_TARGET: ${{ inputs.target_branch }}
+          INPUT_TRIGGER_STABLE: ${{ inputs.trigger_stable_release }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            PR_NUMBER="$INPUT_PR"
+          else
+            PR_NUMBER="$EVENT_PR"
+          fi
+
+          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::PR number must be numeric, got '$PR_NUMBER'"
+            exit 1
+          fi
+
+          PR_JSON=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
+          MERGED=$(echo "$PR_JSON" | jq -r '.merged')
+          BASE_REF=$(echo "$PR_JSON" | jq -r '.base.ref')
+          HEAD_REF=$(echo "$PR_JSON" | jq -r '.head.ref')
+          MERGE_SHA=$(echo "$PR_JSON" | jq -r '.merge_commit_sha // ""')
+          PR_TITLE=$(echo "$PR_JSON" | jq -r '.title')
+          PR_URL=$(echo "$PR_JSON" | jq -r '.html_url')
+          HAS_RELEASE_STABLE=$(echo "$PR_JSON" | jq -r '[.labels[].name] | index("release:stable") != null')
+
+          if [ "$MERGED" != "true" ]; then
+            echo "::error::PR #${PR_NUMBER} is not merged"
+            exit 1
+          fi
+
+          if [ "$BASE_REF" != "master" ]; then
+            echo "::error::PR #${PR_NUMBER} targets '${BASE_REF}', expected 'master'"
+            exit 1
+          fi
+
+          if [[ "$HEAD_REF" == release/v* ]] || [[ "$HEAD_REF" == backport/* ]]; then
+            echo "Skipping PR #${PR_NUMBER} (head branch '${HEAD_REF}' is excluded from backport)"
+            echo "should_backport=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if printf '%s\n' "$PR_TITLE" | grep -qE '^chore: (release v|bump version to v|update appcast|publish beta appcast|sync release metadata)'; then
+            echo "Skipping PR #${PR_NUMBER} (release-automation metadata PR)"
+            echo "should_backport=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -z "$MERGE_SHA" ]; then
+            echo "::error::PR #${PR_NUMBER} has no merge_commit_sha"
+            exit 1
+          fi
+
+          # Determine target stable/X.Y branch list
+          TARGETS=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TARGETS="$INPUT_TARGET"
+          elif [ "$EVENT_ACTION" = "labeled" ]; then
+            TARGETS="${EVENT_LABEL#backport:}"
+          else
+            TARGETS=$(echo "$PR_JSON" | jq -r '.labels[].name | select(startswith("backport:stable/")) | sub("^backport:"; "")' | sort -u | tr '\n' ' ' | xargs)
+          fi
+
+          if [ -z "$TARGETS" ]; then
+            echo "No valid backport:stable/X.Y targets found for PR #${PR_NUMBER}"
+            echo "should_backport=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          for t in $TARGETS; do
+            if ! [[ "$t" =~ ^stable/[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Invalid target maintenance branch '${t}' (expected stable/X.Y)"
+              exit 1
+            fi
+          done
+
+          TRIGGER_STABLE="false"
+          if [ "$HAS_RELEASE_STABLE" = "true" ] || [ "$INPUT_TRIGGER_STABLE" = "true" ]; then
+            TRIGGER_STABLE="true"
+          fi
+
+          EOF_MARKER="EOF_$(uuidgen | tr -d '-')"
+          {
+            echo "should_backport=true"
+            echo "pr_number=${PR_NUMBER}"
+            echo "merge_sha=${MERGE_SHA}"
+            echo "pr_url=${PR_URL}"
+            echo "target_branches=${TARGETS}"
+            echo "trigger_stable=${TRIGGER_STABLE}"
+            echo "pr_title<<${EOF_MARKER}"
+            echo "${PR_TITLE}"
+            echo "${EOF_MARKER}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Prepared backport metadata for PR #${PR_NUMBER} (${MERGE_SHA}) -> [${TARGETS}] (release:stable=${TRIGGER_STABLE})"
+
+      - name: Checkout repository
+        if: steps.source.outputs.should_backport == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: master
+          token: ${{ secrets.BACKPORT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Cherry-pick to target stable branch(es) and open PR(s)
+        if: steps.source.outputs.should_backport == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BACKPORT_TOKEN || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.source.outputs.pr_number }}
+          MERGE_SHA: ${{ steps.source.outputs.merge_sha }}
+          PR_TITLE: ${{ steps.source.outputs.pr_title }}
+          PR_URL: ${{ steps.source.outputs.pr_url }}
+          TARGET_BRANCHES: ${{ steps.source.outputs.target_branches }}
+          TRIGGER_STABLE: ${{ steps.source.outputs.trigger_stable }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin master --no-tags
+          git rev-parse --verify "${MERGE_SHA}^{commit}" >/dev/null
+
+          # Support both squash/rebase (1 parent) and merge commits (2+ parents)
+          PARENT_COUNT=$(git rev-list --parents -n 1 "$MERGE_SHA" | awk '{print NF - 1}')
+          CHERRY_ARGS=(-x)
+          if [ "$PARENT_COUNT" -ge 2 ]; then
+            CHERRY_ARGS=(-m 1 -x)
+          fi
+
+          FAILED=0
+          for TARGET_BRANCH in $TARGET_BRANCHES; do
+            BRANCH_SLUG="${TARGET_BRANCH//\//-}"
+            BACKPORT_BRANCH="backport/pr-${PR_NUMBER}-to-${BRANCH_SLUG}"
+            LINE="${TARGET_BRANCH#stable/}"
+
+            if ! git ls-remote --exit-code --heads origin "$TARGET_BRANCH" >/dev/null 2>&1; then
+              gh pr comment "$PR_NUMBER" --body "⚠️ Cannot backport #${PR_NUMBER}: maintenance branch \`${TARGET_BRANCH}\` does not exist on \`origin\`. Create it first with \`./scripts/cut-stable-branch.sh ${LINE}\`, then re-run **Backport to Stable**."
+              echo "::error::Target branch ${TARGET_BRANCH} does not exist on origin"
+              FAILED=1
+              continue
+            fi
+
+            git fetch origin "$TARGET_BRANCH" --no-tags
+
+            # Idempotency: skip if commit is already reachable from target branch
+            if git merge-base --is-ancestor "$MERGE_SHA" "origin/${TARGET_BRANCH}"; then
+              echo "Commit ${MERGE_SHA} is already an ancestor of origin/${TARGET_BRANCH} — skipping."
+              continue
+            fi
+
+            # Idempotency: skip if a backport PR for this source PR was already merged
+            MERGED_BP=$(gh pr list --head "$BACKPORT_BRANCH" --base "$TARGET_BRANCH" --state merged --json number --jq '.[0].number // ""')
+            if [ -n "$MERGED_BP" ]; then
+              echo "Backport PR #${MERGED_BP} (${BACKPORT_BRANCH}) is already merged into ${TARGET_BRANCH} — skipping."
+              continue
+            fi
+
+            git checkout -B "$BACKPORT_BRANCH" "origin/${TARGET_BRANCH}"
+
+            # Record maintenance branch version/build before cherry-pick as a safety invariant
+            BEFORE_VER=$(git show "origin/${TARGET_BRANCH}:Snapzy.xcodeproj/project.pbxproj" | grep -m1 'MARKETING_VERSION' | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+            BEFORE_BLD=$(git show "origin/${TARGET_BRANCH}:Snapzy.xcodeproj/project.pbxproj" | grep -m1 'CURRENT_PROJECT_VERSION' | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+
+            set +e
+            git cherry-pick "${CHERRY_ARGS[@]}" "$MERGE_SHA"
+            CHERRY_STATUS=$?
+            set -e
+
+            if [ "$CHERRY_STATUS" -ne 0 ]; then
+              CONFLICTS=$(git diff --name-only --diff-filter=U)
+              if [ -z "$CONFLICTS" ] && git diff --cached --quiet; then
+                git cherry-pick --abort >/dev/null 2>&1 || true
+                echo "Commit ${MERGE_SHA} introduces no diff on origin/${TARGET_BRANCH} — already applied."
+                gh pr comment "$PR_NUMBER" --body "Skipped backport to \`${TARGET_BRANCH}\`: commit \`${MERGE_SHA:0:9}\` is already present on \`${TARGET_BRANCH}\`."
+                continue
+              fi
+
+              git cherry-pick --abort >/dev/null 2>&1 || true
+
+              CONFLICT_LIST=$(printf '%s\n' "$CONFLICTS" | sed 's/^/- `/' | sed 's/$/`/')
+              COMMENT_FILE="$(mktemp)"
+              {
+                printf '⚠️ Backport of #%s (`%s`) to `%s` hit merge conflicts and requires manual resolution.\n\n' "$PR_NUMBER" "${MERGE_SHA:0:9}" "$TARGET_BRANCH"
+                printf '**Conflicting files:**\n%s\n\n' "$CONFLICT_LIST"
+                printf '**Resolve locally:**\n```bash\n'
+                printf 'git fetch origin master %s\n' "$TARGET_BRANCH"
+                printf 'git checkout -b %s origin/%s\n' "$BACKPORT_BRANCH" "$TARGET_BRANCH"
+                printf 'git cherry-pick %s %s\n' "${CHERRY_ARGS[*]}" "$MERGE_SHA"
+                printf '# resolve conflicts, verify build & tests, then:\n'
+                printf 'git cherry-pick --continue\n'
+                printf 'git push -u origin %s\n' "$BACKPORT_BRANCH"
+                printf 'gh pr create --base %s --head %s\n' "$TARGET_BRANCH" "$BACKPORT_BRANCH"
+                printf '```\n\n'
+                printf '> If this subsystem was rewritten on `master` and cannot be cleanly cherry-picked, open a focused stable-only fix PR targeting `%s` directly (include `Backported-from: %s` in the PR body if it addresses the same bug).\n' "$TARGET_BRANCH" "$MERGE_SHA"
+              } > "$COMMENT_FILE"
+              gh pr comment "$PR_NUMBER" --body-file "$COMMENT_FILE"
+              rm -f "$COMMENT_FILE"
+              echo "::error::Cherry-pick of ${MERGE_SHA} onto origin/${TARGET_BRANCH} failed with conflicts"
+              FAILED=1
+              continue
+            fi
+
+            # Safety guard: backport must never overwrite stable/X.Y MARKETING_VERSION or CURRENT_PROJECT_VERSION
+            AFTER_VER=$(grep -m1 'MARKETING_VERSION' Snapzy.xcodeproj/project.pbxproj | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+            AFTER_BLD=$(grep -m1 'CURRENT_PROJECT_VERSION' Snapzy.xcodeproj/project.pbxproj | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
+            if [ "$BEFORE_VER" != "$AFTER_VER" ] || [ "$BEFORE_BLD" != "$AFTER_BLD" ]; then
+              echo "::error::Backport altered ${TARGET_BRANCH} version/build (${BEFORE_VER}/${BEFORE_BLD} -> ${AFTER_VER}/${AFTER_BLD}); aborting."
+              FAILED=1
+              continue
+            fi
+
+            git push --force origin "$BACKPORT_BRANCH"
+
+            BACKPORT_TITLE="${PR_TITLE} (backport #${PR_NUMBER})"
+            BODY_FILE="$(mktemp)"
+            {
+              echo "Cherry-pick of #${PR_NUMBER} (\`${MERGE_SHA:0:9}\`) from \`master\` into \`${TARGET_BRANCH}\`."
+              echo ""
+              echo "- Source PR: ${PR_URL}"
+              echo "- Source commit: \`${MERGE_SHA}\`"
+              echo "- Target maintenance branch: \`${TARGET_BRANCH}\` (preserved \`v${AFTER_VER}\`, build \`${AFTER_BLD}\`)"
+              if [ "$TRIGGER_STABLE" = "true" ]; then
+                echo "- Auto-release: labeled \`release:stable\` — merging this PR into \`${TARGET_BRANCH}\` will automatically dispatch **Release Prepare** (\`patch\`, \`stable\`)."
+              else
+                echo "- Auto-release: off (fix will ship with the next patch release on \`${TARGET_BRANCH}\`; add label \`release:stable\` before merging to auto-prepare immediately)."
+              fi
+              echo ""
+              echo "> **CI Required:** Wait for full build and tests to pass on \`${TARGET_BRANCH}\` before merging (guards against semantic conflicts)."
+              echo ""
+              echo "Backported-from: ${MERGE_SHA}"
+            } > "$BODY_FILE"
+
+            EXISTING_PR=$(gh pr list --head "$BACKPORT_BRANCH" --base "$TARGET_BRANCH" --state open --json number --jq '.[0].number // ""')
+            if [ -n "$EXISTING_PR" ]; then
+              gh pr edit "$EXISTING_PR" \
+                --title "$BACKPORT_TITLE" \
+                --body-file "$BODY_FILE"
+              BP_PR_NUM="$EXISTING_PR"
+              echo "Updated existing backport PR #${BP_PR_NUM}"
+            else
+              BP_PR_URL=$(gh pr create \
+                --base "$TARGET_BRANCH" \
+                --head "$BACKPORT_BRANCH" \
+                --title "$BACKPORT_TITLE" \
+                --body-file "$BODY_FILE" | tail -n 1 | tr -d '[:space:]')
+              BP_PR_NUM=$(basename "$BP_PR_URL")
+              echo "Created backport PR #${BP_PR_NUM}: ${BP_PR_URL}"
+            fi
+            rm -f "$BODY_FILE"
+
+            if [ "$TRIGGER_STABLE" = "true" ]; then
+              gh label create "release:stable" \
+                --description "Auto-prepare a stable patch release after backport merges into stable/X.Y" \
+                --color "0E8A16" \
+                --force >/dev/null 2>&1 || true
+              gh pr edit "$BP_PR_NUM" --add-label "release:stable"
+            fi
+
+            if [ -z "$EXISTING_PR" ]; then
+              gh pr comment "$PR_NUMBER" --body "✅ Opened backport PR #${BP_PR_NUM} targeting \`${TARGET_BRANCH}\`."
+            fi
+          done
+
+          exit "$FAILED"
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # Job 2: Optional auto Release Prepare on stable/X.Y when a release:stable backport merges
+  # ────────────────────────────────────────────────────────────────────────────
+  trigger-stable-release:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.base.ref, 'stable/') &&
+      startsWith(github.event.pull_request.head.ref, 'backport/pr-') &&
+      contains(github.event.pull_request.labels.*.name, 'release:stable')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: write
+
+    steps:
+      - name: Dispatch Release Prepare for stable maintenance branch
+        env:
+          GH_TOKEN: ${{ secrets.BACKPORT_TOKEN || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$TARGET_BRANCH" =~ ^stable/[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid target branch '${TARGET_BRANCH}'"
+            exit 1
+          fi
+
+          # Guard: do not dispatch if a release PR is already open on this maintenance branch
+          OPEN_RELEASE_PR=$(gh pr list --base "$TARGET_BRANCH" --state open --json number,headRefName \
+            --jq '[.[] | select(.headRefName | startswith("release/v"))][0].number // ""')
+          if [ -n "$OPEN_RELEASE_PR" ]; then
+            gh pr comment "$PR_NUMBER" --body "ℹ️ Skipped automatic **Release Prepare** on \`${TARGET_BRANCH}\` because release PR #${OPEN_RELEASE_PR} is already open. Merge or re-run Release Prepare on that PR to include this backport."
+            echo "Open release PR #${OPEN_RELEASE_PR} exists on ${TARGET_BRANCH} — skipping dispatch."
+            exit 0
+          fi
+
+          gh workflow run release-prepare.yml \
+            --ref "$TARGET_BRANCH" \
+            -f version_type=patch \
+            -f channel=stable
+
+          gh pr comment "$PR_NUMBER" --body "🚀 Dispatched **Release Prepare** (\`patch\`, \`stable\`) for \`${TARGET_BRANCH}\`."
