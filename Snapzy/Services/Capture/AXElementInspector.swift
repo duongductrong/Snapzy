@@ -55,7 +55,11 @@ enum AXElementInspector {
     return nil
   }
 
-  static func isMeaningful(_ snapshot: AXElementSnapshot, atDepth depth: Int = 0) -> Bool {
+  static func isMeaningful(
+    _ snapshot: AXElementSnapshot,
+    atDepth depth: Int = 0,
+    allowWindowSized: Bool = false
+  ) -> Bool {
     guard let role = snapshot.role else {
       DiagnosticLogger.shared.log(.debug, .capture, "isMeaningful(depth: \(depth)): false (role is nil)")
       return false
@@ -66,20 +70,23 @@ enum AXElementInspector {
       return false
     }
     
-    if !acceptableRoles.contains(role) {
+    if !acceptableRoles.contains(role) && !(allowWindowSized && role == "AXWindow") {
       DiagnosticLogger.shared.log(.debug, .capture, "isMeaningful(depth: \(depth)): false (role not in acceptableRoles)", context: ["role": role])
       return false
     }
     
     let size = snapshot.size
-    guard size.width >= minSide, size.height >= minSide else {
+    guard snapshot.position.x.isFinite, snapshot.position.y.isFinite,
+          size.width.isFinite, size.height.isFinite,
+          size.width >= minSide, size.height >= minSide else {
       DiagnosticLogger.shared.log(.debug, .capture, "isMeaningful(depth: \(depth)): false (size too small)", context: ["role": role, "size": "\(size.width)x\(size.height)"])
       return false
     }
     
     if let windowSize = snapshot.containingWindowSize, windowSize.width > 0, windowSize.height > 0 {
       let areaRatio = (size.width * size.height) / (windowSize.width * windowSize.height)
-      if areaRatio > windowFillThreshold {
+      if (!allowWindowSized && areaRatio > windowFillThreshold)
+        || (allowWindowSized && (size.width > windowSize.width + 1 || size.height > windowSize.height + 1)) {
         DiagnosticLogger.shared.log(.debug, .capture, "isMeaningful(depth: \(depth)): false (window ratio > \(windowFillThreshold))", context: ["role": role, "ratio": "\(areaRatio)"])
         return false
       }

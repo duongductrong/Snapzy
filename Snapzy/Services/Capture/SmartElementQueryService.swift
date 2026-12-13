@@ -6,8 +6,8 @@
 //  AppKit bottom-left global coordinates for the AreaSelection overlay
 //  to render and capture.
 //
-//  All AX queries run on the main thread per Apple guidance. The input
-//  stream is debounced so that a still cursor triggers exactly one query.
+//  AX lookups and ancestor selection share a serial background queue.
+//  Highlight publication stays on the main thread.
 //
 
 import AppKit
@@ -17,12 +17,13 @@ import Foundation
 
 /// Resolves the AX element under the cursor and publishes its rect.
 ///
-/// Threading: all public methods must be called from the main thread.
-/// AX APIs are not safe to call off-main (researcher-01 §8), and the
-/// internal Combine pipeline uses `DispatchQueue.main` as its scheduler
-/// so the query closure also fires on the main thread.
+/// Public input methods are called on the main thread. AX work and selection
+/// state are serialized off-main; cancelled sessions cannot publish late results.
 final class SmartElementQueryService {
   static let shared = SmartElementQueryService()
+
+  // Subscriptions can release the last reference on the query queue.
+  nonisolated deinit {}
 
   // MARK: - Public Publisher
 
@@ -40,7 +41,19 @@ final class SmartElementQueryService {
 
   // MARK: - State
 
-  private let inputSubject = PassthroughSubject<(CGPoint, Int32?), Never>()
+  private enum ScrollInput {
+    case scroll(CGFloat, Bool, UInt64)
+    case reset(UInt64)
+  }
+
+  private let queryQueue = DispatchQueue(label: "com.trongduong.snapzy.element-query", qos: .userInteractive)
+  private let inputSubject = PassthroughSubject<(CGPoint, Int32?, UInt64), Never>()
+  private let scrollSubject = PassthroughSubject<ScrollInput, Never>()
+  private var inputEpoch: UInt64 = 0
+  // Only touched by the serial pipelines (or the synchronous query test seam).
+  private var selectionEpoch: UInt64 = 0
+  private var selection: SmartElementSelection?
+  private var selectionPID: Int32?
   private let detectedSubject = PassthroughSubject<CGRect?, Never>()
   private var cancellables = Set<AnyCancellable>()
   private var lastEmittedRect: CGRect?
@@ -67,9 +80,24 @@ final class SmartElementQueryService {
   private func bindPipeline() {
     inputSubject
       .throttle(for: .milliseconds(debounceMilliseconds), scheduler: DispatchQueue.main, latest: true)
-      .receive(on: DispatchQueue.global(qos: .userInteractive))
-      .sink { [weak self] point, pid in
-        self?.queryElement(at: point, pid: pid)
+      .receive(on: queryQueue)
+      .sink { [weak self] point, pid, epoch in
+        self?.queryElement(at: point, pid: pid, epoch: epoch)
+      }
+      .store(in: &cancellables)
+
+    scrollSubject
+      .receive(on: queryQueue)
+      .sink { [weak self] input in
+        guard let self else { return }
+        switch input {
+        case .reset(let epoch):
+          _ = acceptEpoch(epoch)
+        case .scroll(let delta, let precise, let epoch):
+          guard acceptEpoch(epoch), permissionChecker() else { return }
+          guard selection?.scroll(delta: delta, precise: precise) == true else { return }
+          publishSelection(epoch: epoch)
+        }
       }
       .store(in: &cancellables)
   }
@@ -88,7 +116,7 @@ final class SmartElementQueryService {
   /// `updateLocation(_:pid:)` instead.
   func updateMouseLocation(pid: Int32? = nil) {
     guard let location = CGEvent(source: nil)?.location else { return }
-    inputSubject.send((location, pid))
+    updateLocation(location, pid: pid)
   }
 
   /// Push an explicit screen point (Quartz global coordinates, top-left origin — the same
@@ -96,19 +124,27 @@ final class SmartElementQueryService {
   /// already have a live, correct cursor position and can't rely on `updateMouseLocation`'s
   /// internal re-read — see its doc comment for why that can go stale.
   func updateLocation(_ point: CGPoint, pid: Int32? = nil) {
-    inputSubject.send((point, pid))
+    inputSubject.send((point, pid, inputEpoch))
   }
 
   /// Push an explicit point through the debounced input pipeline.
   /// Internal so tests can exercise the debounce/dedup without depending on
   /// the real cursor position. Not part of the production call surface.
   internal func pushInputForTesting(point: CGPoint, pid: Int32?) {
-    inputSubject.send((point, pid))
+    updateLocation(point, pid: pid)
+  }
+
+  /// Positive wheel deltas choose a larger ancestor; negative deltas walk back
+  /// toward the original hit element. No AX hit-test is repeated while scrolling.
+  func handleScroll(delta: CGFloat, hasPreciseScrollingDeltas: Bool) {
+    scrollSubject.send(.scroll(delta, hasPreciseScrollingDeltas, inputEpoch))
   }
 
   /// Clear the current highlight and forget the last emission so the next query
   /// will always emit (even if it matches the previous rect).
   func cancelPendingQueries() {
+    inputEpoch += 1
+    scrollSubject.send(.reset(inputEpoch))
     lastEmittedRect = nil
     hasEmittedAtLeastOnce = false
     detectedSubject.send(nil)
@@ -141,60 +177,67 @@ final class SmartElementQueryService {
   /// production callers go through `updateMouseLocation(pid:)` so the input is
   /// debounced. Tests may call this directly to bypass timing.
   internal func queryElement(at point: CGPoint, pid: Int32?) {
+    queryElement(at: point, pid: pid, epoch: inputEpoch)
+  }
+
+  private func queryElement(at point: CGPoint, pid: Int32?, epoch: UInt64) {
+    guard acceptEpoch(epoch) else { return }
     guard permissionChecker() else {
+      selection = nil
       logPermissionDeniedOnce()
-      emit(nil)
+      emit(nil, epoch: epoch)
       return
     }
 
     DiagnosticLogger.shared.log(.debug, .capture, "queryElement(at: \(point), pid: \(pid ?? -1))")
 
     guard let raw = snapshotProvider.snapshot(at: point, pid: pid) else {
+      selection = nil
       DiagnosticLogger.shared.log(.debug, .capture, "snapshotProvider.snapshot returned nil")
-      emit(nil)
+      emit(nil, epoch: epoch)
       return
     }
 
     DiagnosticLogger.shared.log(.debug, .capture, "snapshot returned element: role=\(raw.role ?? "nil") size=\(raw.size)")
 
     guard let meaningful = AXElementInspector.findMeaningful(raw) else {
+      selection = nil
       DiagnosticLogger.shared.log(
         .debug,
         .capture,
         "Smart element capture: no meaningful element after walk",
         context: ["rawRole": raw.role ?? "nil", "rawSize": "\(raw.size)"]
       )
-      emit(nil)
+      emit(nil, epoch: epoch)
       return
     }
 
-    guard let flippedRect = AXElementInspector.screenRect(forTopLeftRect: meaningful.rect) else {
-      DiagnosticLogger.shared.log(
-        .warning,
-        .capture,
-        "Smart element capture: no screen contains AX rect",
-        context: ["axRect": "\(meaningful.rect)"]
-      )
-      emit(nil)
-      return
+    if selection?.anchorRect != meaningful.rect || selection?.anchorRole != meaningful.role || selectionPID != pid {
+      selection = SmartElementSelection(element: meaningful)
+      selectionPID = pid
     }
-
-    DiagnosticLogger.shared.log(
-      .debug,
-      .capture,
-      "Smart element capture: emit",
-      context: [
-        "role": meaningful.role ?? "nil",
-        "axRect": "\(meaningful.rect)",
-        "flippedRect": "\(flippedRect)",
-      ]
-    )
-    emit(flippedRect)
+    publishSelection(epoch: epoch)
   }
 
-  private func emit(_ rect: CGRect?) {
+  private func acceptEpoch(_ epoch: UInt64) -> Bool {
+    guard epoch >= selectionEpoch else { return false }
+    if epoch > selectionEpoch {
+      selection = nil
+      selectionPID = nil
+      selectionEpoch = epoch
+    }
+    return true
+  }
+
+  private func publishSelection(epoch: UInt64) {
+    let rect = selection.flatMap { AXElementInspector.screenRect(forTopLeftRect: $0.rect) }
+    emit(rect, epoch: epoch)
+  }
+
+  private func emit(_ rect: CGRect?, epoch: UInt64? = nil) {
     let block = { [weak self] in
       guard let self = self else { return }
+      if let epoch, epoch != self.inputEpoch { return }
       if self.hasEmittedAtLeastOnce && rect == self.lastEmittedRect { return }
       self.hasEmittedAtLeastOnce = true
       self.lastEmittedRect = rect

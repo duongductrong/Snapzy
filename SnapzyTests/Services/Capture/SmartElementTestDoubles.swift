@@ -11,7 +11,10 @@ import Combine
 import Foundation
 @testable import Snapzy
 
+// Avoid nested main-actor deinit back-deployment in the Xcode 26 test host.
 final class FakeAXSnapshotProvider: AXSnapshotProviding {
+  nonisolated deinit {}
+
   private var queue: [AXElementSnapshot?]
 
   init(snapshotForCall: [AXElementSnapshot?]) {
@@ -25,6 +28,8 @@ final class FakeAXSnapshotProvider: AXSnapshotProviding {
 }
 
 final class CountingAXSnapshotProvider: AXSnapshotProviding {
+  nonisolated deinit {}
+
   private let snapshot: AXElementSnapshot?
   private(set) var callCount = 0
 
@@ -39,10 +44,13 @@ final class CountingAXSnapshotProvider: AXSnapshotProviding {
 }
 
 final class FakeSmartElementQueryProvider: SmartElementQueryProviding {
+  nonisolated deinit {}
+
   let subject = PassthroughSubject<CGRect?, Never>()
   var permissionGranted = true
   private(set) var updatedPIDs: [Int32?] = []
   private(set) var cancelCount = 0
+  private(set) var scrollInputs: [(CGFloat, Bool)] = []
 
   var elementDetectedPublisher: AnyPublisher<CGRect?, Never> {
     subject.eraseToAnyPublisher()
@@ -50,6 +58,10 @@ final class FakeSmartElementQueryProvider: SmartElementQueryProviding {
 
   func updateMouseLocation(pid: Int32?) {
     updatedPIDs.append(pid)
+  }
+
+  func handleScroll(delta: CGFloat, hasPreciseScrollingDeltas: Bool) {
+    scrollInputs.append((delta, hasPreciseScrollingDeltas))
   }
 
   func cancelPendingQueries() {
@@ -63,6 +75,8 @@ final class FakeSmartElementQueryProvider: SmartElementQueryProviding {
 }
 
 final class FakeWindowOwnerResolver: SmartElementWindowOwnerResolving {
+  nonisolated deinit {}
+
   var owner: SmartElementWindowOwner?
   private(set) var points: [CGPoint] = []
 
@@ -74,6 +88,8 @@ final class FakeWindowOwnerResolver: SmartElementWindowOwnerResolving {
 
 @MainActor
 final class FakeSmartElementCapturePerformer: SmartElementCapturePerforming {
+  nonisolated deinit {}
+
   private(set) var capturedRects: [CGRect] = []
 
   func captureRect(_ rect: CGRect) async {
@@ -83,6 +99,8 @@ final class FakeSmartElementCapturePerformer: SmartElementCapturePerforming {
 
 @MainActor
 final class FakeSmartElementOverlayWindow: SmartElementOverlayWindowProviding {
+  nonisolated deinit {}
+
   var displayID: CGDirectDisplayID?
   var frame: CGRect
   var currentHighlightRect: CGRect?

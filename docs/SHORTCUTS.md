@@ -63,6 +63,8 @@ All 24 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortc
 | `pickColor` | Pick Color (live loupe, click copies the pixel's hex; pressing again cancels) | **unbound** |
 | `measureScreen` | Measure Screen (frozen screen ruler; pressing again cancels) | `⌥⇧M` |
 
+In Smart Element capture, hover over an element and scroll up to select a larger containing element. Scroll down to return to a smaller element. The highlight transitions smoothly between selections. Moving to a different element resets the selection.
+
 - The eight unbound-by-default kinds are seeded into the cleared set on first launch (`seedDefaultClearedShortcutsOnFirstLaunchIfNeeded`) so they never shadow existing user config. `pauseResumeRecordingShortcut` keeps the recommended ⌘⇧Space as its backing value, but resolves to `nil` via `shortcut(for:)` until the user binds it.
 - Editing UI: Settings → Shortcuts (see [PREFERENCES.md](PREFERENCES.md)).
 

@@ -43,7 +43,7 @@ final class SmartElementCaptureControllerTests: XCTestCase {
 
   func testMouseDownInsideRect_callsCapturePerformer() async throws {
     let screen = try XCTUnwrap(NSScreen.screens.first)
-    let (controller, _, _, performer, windowBox) = makeController()
+    let (controller, provider, _, performer, windowBox) = makeController()
     defer { controller.cancel() }
 
     controller.startCapture()
@@ -56,6 +56,7 @@ final class SmartElementCaptureControllerTests: XCTestCase {
     await Task.yield()
 
     XCTAssertEqual(performer.capturedRects, [rect])
+    XCTAssertEqual(provider.cancelCount, 1, "Committing also clears the selection for the next session.")
   }
 
   func testMouseDownOutsideRect_cancelsWithoutCapture() async throws {
@@ -106,6 +107,19 @@ final class SmartElementCaptureControllerTests: XCTestCase {
     XCTAssertEqual(provider.updatedPIDs.compactMap { $0 }, [owner.pid])
   }
 
+  func testScrollForwardedOnlyWhileCaptureIsActive() throws {
+    let (controller, provider, _, _, windowBox) = makeController()
+    controller.startCapture()
+    let window = try XCTUnwrap(windowBox.windows.first)
+    controller.smartElementOverlayWindow(window, scrolledBy: 12, hasPreciseScrollingDeltas: true)
+    XCTAssertEqual(provider.scrollInputs.count, 1)
+    XCTAssertEqual(provider.scrollInputs.first?.0, 12)
+    XCTAssertEqual(provider.scrollInputs.first?.1, true)
+    controller.cancel()
+    controller.smartElementOverlayWindow(window, scrolledBy: -1, hasPreciseScrollingDeltas: false)
+    XCTAssertEqual(provider.scrollInputs.count, 1)
+  }
+
   private func makeController(
     ownerResolver: FakeWindowOwnerResolver = FakeWindowOwnerResolver()
   ) -> (
@@ -134,5 +148,6 @@ final class SmartElementCaptureControllerTests: XCTestCase {
 
 @MainActor
 private final class FakeSmartElementWindowBox {
+  nonisolated deinit {}
   var windows: [FakeSmartElementOverlayWindow] = []
 }

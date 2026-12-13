@@ -83,6 +83,16 @@ extension SmartElementOverlayWindow: SmartElementOverlayViewDelegate {
     eventDelegate?.smartElementOverlayWindow(self, mouseDownAt: point)
   }
 
+  func smartElementOverlayView(
+    _ view: SmartElementOverlayView,
+    scrolledBy delta: CGFloat,
+    hasPreciseScrollingDeltas: Bool
+  ) {
+    eventDelegate?.smartElementOverlayWindow(
+      self, scrolledBy: delta, hasPreciseScrollingDeltas: hasPreciseScrollingDeltas
+    )
+  }
+
   func smartElementOverlayViewDidCancel(_ view: SmartElementOverlayView) {
     eventDelegate?.smartElementOverlayWindowDidCancel(self)
   }
