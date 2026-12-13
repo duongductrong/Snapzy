@@ -4,6 +4,25 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.1] - 2026-12-13
+
+### Features
+- add video editor AI tools and opt-in OFL font downloads (#819) (499a1f86)
+- add self-contained .snapzy video editor project format (#818) (52517d44)
+- add video editor multi-track audio, transitions, snapping, shuttle, and text overlays (#814) (89458bb1)
+
+### Bug Fixes
+- harden video editor font manifest, redirects, and catalog verifier (830f29d8)
+
+### Chore
+- docs: sync contributor and release guides from master (d4db260e)
+- docs: explain branch selection for contributions and stable and beta releases (dee09238)
+- ci: raise macOS release build timeouts (80e7fa4c)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.3.0] - 2026-12-11
 
 ### Features
