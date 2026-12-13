@@ -36,6 +36,7 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
   @State private var thumbnailImage: NSImage?
   @State private var isHovering = false
   @State private var fileExists = true
+  @State private var linkedProjectDisplayName: String?
   @State private var isVisible = false
   @State private var thumbnailReloadToken = 0
 
@@ -107,9 +108,16 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
     .onAppear {
       isVisible = true
       checkFileExistence()
+      checkLinkedProjectAvailability()
     }
     .onDisappear {
       isVisible = false
+    }
+    .onChange(of: record.projectPath) { _ in
+      checkLinkedProjectAvailability()
+    }
+    .onChange(of: record.projectBookmarkData) { _ in
+      checkLinkedProjectAvailability()
     }
     .task(id: thumbnailTaskID, priority: .utility) {
       guard isVisible else { return }
@@ -140,7 +148,7 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
             .foregroundColor(.secondary.opacity(0.55))
         }
 
-        if !fileExists {
+        if !fileExists && linkedProjectDisplayName == nil {
           Rectangle()
             .fill(Color.black.opacity(0.44))
 
@@ -164,9 +172,11 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
 
-        HStack(spacing: 8) {
-          typeBadge
-        }
+        HistoryCaptureTypeBadge(
+          systemIconName: record.captureType.systemIconName,
+          linkedProjectName: linkedProjectDisplayName,
+          height: 24
+        )
         .padding(8)
 
         if let uploadState = manager.cloudUploadState(for: record) {
@@ -245,18 +255,6 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
     return colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05)
   }
 
-  private var typeBadge: some View {
-    Image(systemName: record.captureType.systemIconName)
-      .font(.system(size: 10, weight: .semibold))
-      .foregroundColor(.primary.opacity(0.82))
-      .frame(width: 24, height: 24)
-      .background(.regularMaterial, in: Circle())
-      .overlay(
-        Circle()
-          .stroke(Color.white.opacity(colorScheme == .dark ? 0.1 : 0.55), lineWidth: 1)
-      )
-  }
-
   private func relativeTimeString(from date: Date) -> String {
     HistoryFormatterCache.relativeShort.localizedString(for: date, relativeTo: Date())
   }
@@ -301,8 +299,30 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
     }
   }
 
+  private func checkLinkedProjectAvailability() {
+    guard record.captureType == .video, record.hasLinkedProject else {
+      linkedProjectDisplayName = nil
+      return
+    }
+    let projectPath = record.projectPath
+    let bookmarkData = record.projectBookmarkData
+    Task { @MainActor in
+      let resolvedName = await Task.detached(priority: .utility) {
+        CaptureHistoryRecord.resolveLinkedProject(
+          projectPath: projectPath,
+          projectBookmarkData: bookmarkData
+        )?.url.lastPathComponent
+      }.value
+      guard !Task.isCancelled,
+            record.projectPath == projectPath,
+            record.projectBookmarkData == bookmarkData
+      else { return }
+      linkedProjectDisplayName = resolvedName
+    }
+  }
+
   private func openDefaultEditor() {
-    guard fileExists else { return }
+    guard fileExists || record.hasLinkedProject else { return }
     HistoryWindowController.shared.openItem(record)
   }
 }

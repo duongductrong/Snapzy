@@ -7,6 +7,7 @@
 
 import AppKit
 import Carbon.HIToolbox
+import UniformTypeIdentifiers
 
 extension Notification.Name {
   static let historyCopySelection = Notification.Name("historyCopySelection")
@@ -133,17 +134,94 @@ final class HistoryWindowController {
     )
   }
 
-  func openItem(_ record: CaptureHistoryRecord) {
-    guard record.fileExists else {
+  enum HistoryOpenResolution: Equatable {
+    case openProject(URL)
+    case missingLinkedProject(displayName: String, hasOriginalFile: Bool)
+    case openCaptureFile
+    case unavailable
+  }
+
+  func resolveOpenAction(
+    for record: CaptureHistoryRecord,
+    preferLinkedProject: Bool = true
+  ) -> HistoryOpenResolution {
+    if record.captureType == .video, preferLinkedProject, record.hasLinkedProject {
+      if let projectURL = CaptureHistoryStore.shared.resolveAndHealProjectURL(for: record) {
+        return .openProject(projectURL)
+      }
+      return .missingLinkedProject(
+        displayName: record.linkedProjectDisplayName
+          ?? SnapzyProjectPackage.suggestedProjectFilename(for: record.fileURL),
+        hasOriginalFile: record.fileExists
+      )
+    }
+    return record.fileExists ? .openCaptureFile : .unavailable
+  }
+
+  func openItem(_ record: CaptureHistoryRecord, preferLinkedProject: Bool = true) {
+    switch resolveOpenAction(for: record, preferLinkedProject: preferLinkedProject) {
+    case .openProject(let projectURL):
+      HistoryFloatingManager.shared.hide()
+      DiagnosticLogger.shared.log(
+        .info,
+        .history,
+        "History opening linked .snapzy project",
+        context: [
+          "fileName": record.fileName,
+          "project": projectURL.lastPathComponent,
+        ]
+      )
+      VideoEditorManager.shared.openProject(at: projectURL)
+
+    case .missingLinkedProject(let displayName, let hasOriginalFile):
+      DiagnosticLogger.shared.log(
+        .warning,
+        .history,
+        "History linked .snapzy project missing",
+        context: [
+          "fileName": record.fileName,
+          "project": displayName,
+          "hasOriginalFile": hasOriginalFile ? "true" : "false",
+        ]
+      )
+      guard !DatabaseManager.isRunningUnderXCTest else { return }
+      presentMissingLinkedProjectAlert(
+        for: record,
+        projectName: displayName,
+        hasOriginalFile: hasOriginalFile
+      )
+
+    case .openCaptureFile:
+      openOriginalCaptureItem(record)
+
+    case .unavailable:
       DiagnosticLogger.shared.log(
         .warning,
         .history,
         "History open skipped; file missing",
         context: ["fileName": record.fileName, "type": record.captureType.rawValue]
       )
+    }
+  }
+
+  func revealLinkedProject(_ record: CaptureHistoryRecord) {
+    guard record.captureType == .video, record.hasLinkedProject else { return }
+    if let projectURL = CaptureHistoryStore.shared.resolveAndHealProjectURL(for: record) {
+      FileRevealer.reveal([projectURL])
       return
     }
+    guard !DatabaseManager.isRunningUnderXCTest else { return }
+    let displayName = record.linkedProjectDisplayName
+      ?? SnapzyProjectPackage.suggestedProjectFilename(for: record.fileURL)
+    presentMissingLinkedProjectAlert(
+      for: record,
+      projectName: displayName,
+      hasOriginalFile: record.fileExists
+    )
+  }
 
+  private func openOriginalCaptureItem(_ record: CaptureHistoryRecord) {
+    guard record.fileExists else { return }
     HistoryFloatingManager.shared.hide()
 
     Task { @MainActor in
@@ -171,9 +249,69 @@ final class HistoryWindowController {
             "itemId": item.id.uuidString,
           ]
         )
-        VideoEditorManager.shared.openEditor(for: item)
+        VideoEditorManager.shared.openEditor(for: item, preferLinkedProject: false)
       }
     }
+  }
+
+  private func presentMissingLinkedProjectAlert(
+    for record: CaptureHistoryRecord,
+    projectName: String,
+    hasOriginalFile: Bool
+  ) {
+    let response = HistoryFloatingManager.shared.performModalInteraction {
+      let alert = NSAlert()
+      alert.alertStyle = .warning
+      alert.messageText = L10n.VideoEditor.projectMissingAlertTitle
+      alert.informativeText = L10n.VideoEditor.projectMissingAlertMessage(projectName)
+      if hasOriginalFile {
+        alert.addButton(withTitle: L10n.VideoEditor.projectMissingOpenOriginalAction)
+        alert.addButton(withTitle: L10n.VideoEditor.projectMissingLocateAction)
+        alert.addButton(withTitle: L10n.Common.cancel)
+      } else {
+        alert.addButton(withTitle: L10n.VideoEditor.projectMissingLocateAction)
+        alert.addButton(withTitle: L10n.Common.cancel)
+      }
+      return alert.runModal()
+    }
+
+    if hasOriginalFile {
+      switch response {
+      case .alertFirstButtonReturn:
+        CaptureHistoryStore.shared.updateProjectLink(id: record.id, projectURL: nil)
+        openOriginalCaptureItem(record)
+      case .alertSecondButtonReturn:
+        locateLinkedProject(for: record)
+      default:
+        break
+      }
+    } else if response == .alertFirstButtonReturn {
+      locateLinkedProject(for: record)
+    }
+  }
+
+  private func locateLinkedProject(for record: CaptureHistoryRecord) {
+    let selectedURL: URL? = HistoryFloatingManager.shared.performModalInteraction {
+      let panel = NSOpenPanel()
+      panel.title = L10n.VideoEditor.projectLocatePanelTitle
+      panel.allowsMultipleSelection = false
+      panel.canChooseDirectories = false
+      panel.canChooseFiles = true
+      panel.treatsFilePackagesAsDirectories = false
+      panel.allowedContentTypes = [SnapzyProjectPackage.projectUTType]
+      guard panel.runModal() == .OK,
+            let url = panel.url,
+            SnapzyProjectPackage.isProjectURL(url)
+      else {
+        return nil
+      }
+      return url
+    }
+
+    guard let selectedURL else { return }
+    CaptureHistoryStore.shared.updateProjectLink(id: record.id, projectURL: selectedURL)
+    HistoryFloatingManager.shared.hide()
+    VideoEditorManager.shared.openProject(at: selectedURL)
   }
 
   @discardableResult
