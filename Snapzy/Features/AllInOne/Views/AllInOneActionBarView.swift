@@ -77,6 +77,7 @@ struct AllInOneActionBarView: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.root")
     dockPods
       .fixedSize()
       .modifier(AllInOnePodGlassGroupModifier(enabled: usesNativeGlass))
@@ -219,6 +220,7 @@ private struct AllInOneScopeDropdownTile: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.scopeTile")
     Button {
       guard !isPreviewMode else { return }
       state.togglePopover(.scope)
@@ -295,6 +297,7 @@ private struct AllInOneActionTile: View {
   @State private var isHovered = false
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.actionTile")
     Button(action: action) {
       AllInOneUnifiedTileContent(
         systemName: kind.systemImage,
@@ -315,6 +318,26 @@ private struct AllInOneActionTile: View {
     }
     .help(tooltip)
     .accessibilityLabel(kind.title)
+  }
+}
+
+// MARK: - Live W × H Readout
+
+/// The only HUD view that observes live size, so a resize drag re-renders these leaf texts and
+/// nothing else in the glass container (#900). `field == nil` renders "W × H".
+private struct AllInOneLiveDimensionText: View {
+  @ObservedObject var dimensions: AllInOneLiveDimensions
+  let unit: AllInOneDimensionUnit
+  let field: AllInOneDimensionField?
+
+  var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.dimensionText")
+    let dims = dimensions.displayDimensions(unit: unit)
+    switch field {
+    case .width: Text(verbatim: "\(dims.width)")
+    case .height: Text(verbatim: "\(dims.height)")
+    case nil: Text(verbatim: "\(dims.width) × \(dims.height)")
+    }
   }
 }
 
@@ -356,7 +379,6 @@ private struct AllInOneGeometryPodView: View {
 
   private var unit: AllInOneDimensionUnit { store.configuration.dimensionUnit }
   private var isLocked: Bool { state.lockedAspectRatio != nil }
-  private var dims: (width: Int, height: Int) { state.displayDimensions(unit: unit) }
 
   /// Current ratio value ("Free", "16:9", …) — tells the user what is applied, not just what the button is.
   private var ratioValueTitle: String {
@@ -380,6 +402,7 @@ private struct AllInOneGeometryPodView: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.geometryPod")
     HStack(spacing: 6) {
       dimensionSection
       AllInOneEtchedHairline(height: isTallPod ? 28 : 20, usesNativeGlass: usesNativeGlass)
@@ -428,7 +451,6 @@ private struct AllInOneGeometryPodView: View {
       if state.isEditableArea {
         dimensionWell(
           field: .width,
-          displayValue: "\(dims.width)",
           draft: $widthDraft,
           isHovered: $isWidthHovered
         )
@@ -437,7 +459,6 @@ private struct AllInOneGeometryPodView: View {
           .foregroundStyle(.tertiary)
         dimensionWell(
           field: .height,
-          displayValue: "\(dims.height)",
           draft: $heightDraft,
           isHovered: $isHeightHovered
         )
@@ -450,7 +471,7 @@ private struct AllInOneGeometryPodView: View {
               .lineLimit(1)
               .frame(maxWidth: 112, alignment: .leading)
           }
-          Text(verbatim: "\(dims.width) × \(dims.height)")
+          AllInOneLiveDimensionText(dimensions: state.liveDimensions, unit: unit, field: nil)
             .font(.system(size: 12, weight: .medium, design: .monospaced))
             .monospacedDigit()
             .foregroundStyle(.primary)
@@ -490,7 +511,6 @@ private struct AllInOneGeometryPodView: View {
   @ViewBuilder
   private func dimensionWell(
     field: AllInOneDimensionField,
-    displayValue: String,
     draft: Binding<String>,
     isHovered: Binding<Bool>
   ) -> some View {
@@ -526,7 +546,7 @@ private struct AllInOneGeometryPodView: View {
           syncDraftsFromState()
           state.editingDimensionField = field
         } label: {
-          Text(verbatim: displayValue)
+          AllInOneLiveDimensionText(dimensions: state.liveDimensions, unit: unit, field: field)
             .font(.system(size: 12, weight: .medium, design: .monospaced))
             .monospacedDigit()
             .foregroundStyle(.primary)
@@ -640,6 +660,7 @@ private struct AllInOneRatioPopoverContent: View {
   private var isLocked: Bool { state.lockedAspectRatio != nil }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.ratioPopover")
     VStack(alignment: .leading, spacing: 10) {
       // Aspect ratio preset chips
       VStack(alignment: .leading, spacing: 6) {
@@ -741,6 +762,7 @@ private struct AllInOneOverflowDropdownTile: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.overflowTile")
     let isActive = state.activePopover == .overflow
     Button {
       guard !isPreviewMode else { return }
@@ -794,6 +816,7 @@ private struct AllInOneOverflowPopoverContent: View {
   let onOpenCustomize: () -> Void
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.overflowPopover")
     let hidden = store.configuration.hiddenEntries
 
     VStack(alignment: .leading, spacing: 3) {

@@ -20,18 +20,49 @@ enum AllInOneActivePopover: Equatable {
   case overflow
 }
 
+/// Live W × H of the framed target. Only the HUD's dimension readouts observe it, so a resize
+/// drag re-renders those leaf texts instead of every pod in the glass container (#900).
+@MainActor
+final class AllInOneLiveDimensions: ObservableObject {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
+  @Published fileprivate(set) var size: CGSize
+  @Published fileprivate(set) var displayScaleFactor: CGFloat = 2.0
+
+  init(size: CGSize) {
+    self.size = size
+  }
+
+  func displayDimensions(unit: AllInOneDimensionUnit) -> (width: Int, height: Int) {
+    let multiplier: CGFloat = unit == .pixels ? displayScaleFactor : 1.0
+    return (
+      width: max(1, Int((size.width * multiplier).rounded())),
+      height: max(1, Int((size.height * multiplier).rounded()))
+    )
+  }
+}
+
 @MainActor
 final class AllInOneSessionState: ObservableObject {
   /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
   nonisolated deinit {}
 
-  @Published var target: AllInOneSelectionTarget
+  /// Live geometry. Not `@Published`: a drag updates it once per frame, and publishing would
+  /// re-render the whole Liquid Glass HUD each time (#900). `updateTarget(_:)` publishes only
+  /// what the HUD shows: scope and window identity here, size through `liveDimensions`.
+  private(set) var target: AllInOneSelectionTarget
+  /// Fires on every geometry change, origin-only moves included, for AppKit consumers.
+  let targetDidChange = PassthroughSubject<AllInOneSelectionTarget, Never>()
+  let liveDimensions: AllInOneLiveDimensions
+
   @Published var lockedAspectRatio: CGFloat? = nil
   @Published var editingDimensionField: AllInOneDimensionField? = nil
   @Published var activePopover: AllInOneActivePopover? = nil
   @Published var hasLastAreaToRecall: Bool = false
-  @Published var displayScaleFactor: CGFloat = 2.0
   @Published var spansMultipleDisplays: Bool = false
+
+  var displayScaleFactor: CGFloat { liveDimensions.displayScaleFactor }
 
   var isEditingDimensions: Bool {
     editingDimensionField != nil
@@ -53,6 +84,7 @@ final class AllInOneSessionState: ObservableObject {
 
   init(target: AllInOneSelectionTarget) {
     self.target = target
+    self.liveDimensions = AllInOneLiveDimensions(size: target.rect.size)
     refreshDisplayMetrics()
   }
 
@@ -68,11 +100,7 @@ final class AllInOneSessionState: ObservableObject {
   }
 
   func displayDimensions(unit: AllInOneDimensionUnit) -> (width: Int, height: Int) {
-    let multiplier: CGFloat = unit == .pixels ? displayScaleFactor : 1.0
-    return (
-      width: max(1, Int((rect.width * multiplier).rounded())),
-      height: max(1, Int((rect.height * multiplier).rounded()))
-    )
+    liveDimensions.displayDimensions(unit: unit)
   }
 
   func formattedDimensions(unit: AllInOneDimensionUnit) -> String {
@@ -82,8 +110,16 @@ final class AllInOneSessionState: ObservableObject {
 
   func updateTarget(_ newTarget: AllInOneSelectionTarget) {
     guard target != newTarget else { return }
+    // Scope and window identity drive every pod (scope tile, action availability, title).
+    if newTarget.scope != target.scope || newTarget.windowTarget != target.windowTarget {
+      objectWillChange.send()
+    }
     target = newTarget
+    if liveDimensions.size != newTarget.rect.size {
+      liveDimensions.size = newTarget.rect.size
+    }
     refreshDisplayMetrics()
+    targetDidChange.send(newTarget)
   }
 
   func refreshDisplayMetrics() {
@@ -101,8 +137,8 @@ final class AllInOneSessionState: ObservableObject {
     } ?? NSScreen.main
 
     let nextScaleFactor = primaryScreen?.backingScaleFactor ?? 2.0
-    if displayScaleFactor != nextScaleFactor {
-      displayScaleFactor = nextScaleFactor
+    if liveDimensions.displayScaleFactor != nextScaleFactor {
+      liveDimensions.displayScaleFactor = nextScaleFactor
     }
   }
 }
