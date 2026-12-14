@@ -12,7 +12,7 @@ import SwiftUI
 
 struct RecordingToolbarView: View {
   @ObservedObject var state: RecordingToolbarState
-  var displayStyle: RecordingToolbarDisplayStyle = .iconOnly
+  var displayStyle: RecordingToolbarDisplayStyle = .recordingToolbarDefault
   let onRecord: () -> Void
   let onCapture: () -> Void
   let onCancel: () -> Void
@@ -68,9 +68,9 @@ struct RecordingToolbarView: View {
     .padding(.horizontal, ToolbarConstants.horizontalPadding)
     .padding(.vertical, ToolbarConstants.verticalPadding)
     .environment(\.recordingToolbarDisplayStyle, displayStyle)
-    // One effect container for the whole bar: glass is evaluated once, and adjacent lit controls
-    // merge optically on macOS 26+.
-    .liquidGlassGroup(spacing: ToolbarConstants.itemSpacing)
+    // No `GlassEffectContainer` here: the bar's material is the window's `NSVisualEffectView`, and
+    // controls highlight with plates, so there is no glass to batch. A container around plain
+    // content re-composites the whole bar whenever a control's state changes.
     .accessibilityElement(children: .contain)
     .accessibilityLabel(L10n.RecordingToolbar.toolbarAccessibility)
   }

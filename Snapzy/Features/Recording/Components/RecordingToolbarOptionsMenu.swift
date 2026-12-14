@@ -52,7 +52,7 @@ struct ToolbarOptionsMenu: View {
     .foregroundColor(.primary)
     .padding(.horizontal, 10)
     .padding(.vertical, 6)
-    .liquidGlassChrome(
+    .recordingToolbarHoverPlate(
       shape: ToolbarConstants.textButtonShape,
       isVisible: isHovered || showPopover,
       isActive: showPopover

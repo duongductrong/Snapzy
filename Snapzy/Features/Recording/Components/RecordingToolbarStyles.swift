@@ -147,9 +147,49 @@ struct ToolbarIconButtonLabel: View {
           width: ToolbarConstants.iconButtonSize,
           height: ToolbarConstants.iconButtonSize
         )
-        .liquidGlassChrome(shape: ToolbarConstants.buttonShape, isVisible: isHovered)
+        .recordingToolbarHoverPlate(shape: ToolbarConstants.buttonShape, isVisible: isHovered)
         .animation(LiquidGlassTokens.hoverSpring, value: isHovered)
     }
+  }
+}
+
+// MARK: - Hover Plate
+
+private struct RecordingToolbarHoverPlateModifier<S: InsettableShape>: ViewModifier {
+  let shape: S
+  let isVisible: Bool
+  let isActive: Bool
+
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  func body(content: Content) -> some View {
+    content
+      .background {
+        AllInOneTilePlate(
+          shape: shape,
+          isHovered: isVisible,
+          isActive: isActive,
+          usesNativeGlass: !reduceTransparency
+            && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+        )
+      }
+      .contentShape(shape)
+  }
+}
+
+extension View {
+  /// Hover/active highlight for pre-record toolbar controls. A plain plate instead of a per-control
+  /// `.glassEffect`: toggling `Glass.identity` ↔ `.regular` on hover re-composites the label inside
+  /// the glass layer, which blinks text and can leave controls (notably AppKit-hosted `Menu`
+  /// labels) blank until the next hover. Same fix as the All-in-One HUD tiles.
+  func recordingToolbarHoverPlate<S: InsettableShape>(
+    shape: S,
+    isVisible: Bool,
+    isActive: Bool = false
+  ) -> some View {
+    modifier(RecordingToolbarHoverPlateModifier(shape: shape, isVisible: isVisible, isActive: isActive))
   }
 }
 

@@ -12,8 +12,12 @@ import SwiftUI
 typealias RecordingToolbarDisplayStyle = AllInOneDisplayStyle
 
 extension AllInOneDisplayStyle {
-  /// `.iconOnly` keeps the classic 32pt recording toolbar controls (text Options/Record pills)
-  /// so existing users see no change; the other styles render All-in-One tiles.
+  /// Pre-record toolbar default: Stacked Tiles. Single source for preferences, settings,
+  /// configuration defaults and the environment.
+  static let recordingToolbarDefault: AllInOneDisplayStyle = .iconAndLabel
+
+  /// `.iconOnly` keeps the classic 32pt recording toolbar controls (text Options/Record pills);
+  /// the other styles render All-in-One tiles.
   var usesClassicRecordingToolbar: Bool { self == .iconOnly }
 
   /// Divider height that sits comfortably between the tiles of this style.
@@ -23,7 +27,7 @@ extension AllInOneDisplayStyle {
 }
 
 private struct RecordingToolbarDisplayStyleKey: EnvironmentKey {
-  static let defaultValue: RecordingToolbarDisplayStyle = .iconOnly
+  static let defaultValue: RecordingToolbarDisplayStyle = .recordingToolbarDefault
 }
 
 extension EnvironmentValues {

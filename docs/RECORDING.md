@@ -60,7 +60,7 @@ The toolbar's Fullscreen toggle keeps the display already selected: `restartSele
 
 ### Toolbar display style
 
-- `PreferencesKeys.recordingToolbarDisplayStyle` (TOML `[recording] toolbar_display_style`, Settings → Capture → Recording → Recording Controls) picks how the pre-record toolbar draws its controls. It reuses the All-in-One styles (`RecordingToolbarDisplayStyle` = `AllInOneDisplayStyle`): `iconOnly` (default, the classic 32pt icons with text Options/Record pills), `iconAndLabel` (Stacked Tiles), `compactPill`, `iconAndKeycap`.
+- `PreferencesKeys.recordingToolbarDisplayStyle` (TOML `[recording] toolbar_display_style`, Settings → Capture → Recording → Recording Controls) picks how the pre-record toolbar draws its controls. It reuses the All-in-One styles (`RecordingToolbarDisplayStyle` = `AllInOneDisplayStyle`): `iconAndLabel` (Stacked Tiles, default), `iconOnly` (the classic 32pt icons with text Options/Record pills), `compactPill`, `iconAndKeycap`.
 - Non-classic styles render `AllInOneUnifiedTileContent` (shared with the All-in-One HUD) through `ToolbarIconButtonLabel`; the output-mode dropdown becomes its own tile next to Record.
 - Icon & Keycap shows real bindings only: `esc` on Close and the application-recording shortcut on Window; other controls show `·`.
 - The style is read once in `RecordingToolbarWindow.showPreRecordToolbar()` (the window sizes to its fitting size), so a change applies the next time the toolbar opens. The in-recording status bar is unchanged.

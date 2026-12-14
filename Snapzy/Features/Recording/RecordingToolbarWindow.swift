@@ -132,12 +132,12 @@ enum RecordingToolbarPreferences {
     defaults.object(forKey: PreferencesKeys.recordingShowAreaBorder) as? Bool ?? true
   }
 
-  /// Display style of the pre-record toolbar. Defaults to `.iconOnly`, the classic look.
+  /// Display style of the pre-record toolbar. Defaults to Stacked Tiles (`.iconAndLabel`).
   static func toolbarDisplayStyle(defaults: UserDefaults = .standard) -> RecordingToolbarDisplayStyle {
     guard let raw = defaults.string(forKey: PreferencesKeys.recordingToolbarDisplayStyle),
           let style = RecordingToolbarDisplayStyle(rawValue: raw)
     else {
-      return .iconOnly
+      return .recordingToolbarDefault
     }
     return style
   }

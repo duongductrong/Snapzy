@@ -98,7 +98,7 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.recordingShowAreaBorder) private var recordingShowAreaBorder = true
   @AppStorage(PreferencesKeys.recordingHoverBarVisible) private var recordingHoverBarVisible = true
   @AppStorage(PreferencesKeys.recordingToolbarDisplayStyle)
-  private var recordingToolbarDisplayStyle: RecordingToolbarDisplayStyle = .iconOnly
+  private var recordingToolbarDisplayStyle: RecordingToolbarDisplayStyle = .recordingToolbarDefault
   @AppStorage(PreferencesKeys.recordingShowTimeOnMenuBar) private var recordingShowTimeOnMenuBar = true
 
   // Mouse Highlight settings

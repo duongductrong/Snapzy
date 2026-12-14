@@ -25,7 +25,11 @@ struct ToolbarOutputModeDropdown: View {
           .font(.system(size: 9, weight: .bold))
           .foregroundColor(.primary.opacity(0.7))
           .frame(width: 20, height: 30)
-          .contentShape(Rectangle())
+          .recordingToolbarHoverPlate(
+            shape: ToolbarConstants.buttonShape,
+            isVisible: isHovered || showPopover,
+            isActive: showPopover
+          )
       } else {
         // Tile styles surface the output mode on the dropdown itself: [◉ Record] [▶ Video ▾].
         // The window is sized once, so reserve the widest mode's width (hidden siblings)
@@ -44,11 +48,6 @@ struct ToolbarOutputModeDropdown: View {
         isHovered = hovering
       }
     }
-    .liquidGlassChrome(
-      shape: ToolbarConstants.buttonShape,
-      isVisible: style.usesClassicRecordingToolbar && (isHovered || showPopover),
-      isActive: showPopover
-    )
     .popover(isPresented: $showPopover, arrowEdge: .bottom) {
       OutputModePopoverContent(state: state)
     }
@@ -101,10 +100,6 @@ struct RecordButtonWithBadge: View {
         isHovered = hovering
       }
     }
-    .liquidGlassChrome(
-      shape: ToolbarConstants.textButtonShape,
-      isVisible: style.usesClassicRecordingToolbar && isHovered && !state.isPreparingToRecord
-    )
     .accessibilityLabel(L10n.RecordingToolbar.startRecordingAs(state.outputMode.displayName))
     .accessibilityHint(L10n.RecordingToolbar.startRecordingHint)
   }
@@ -125,15 +120,15 @@ struct RecordButtonWithBadge: View {
             .fill(badgeBackgroundColor)
         )
     }
-    // Preparing-to-record dimming is applied to the label, not around the glass surface:
-    // an `.opacity()` wrapper would detach the backdrop (Rule 2).
     .foregroundColor(.primary.opacity(state.isPreparingToRecord ? 0.65 : 1))
     .padding(.horizontal, 12)
     .padding(.vertical, 6)
-    // The glass chrome is applied to the outer button so it can merge with the adjacent
-    // output-mode control. Keep the label's hit shape explicit as well; Button otherwise
-    // falls back to the text and ignores the padded pill area.
-    .contentShape(ToolbarConstants.textButtonShape)
+    // The plate also declares the hit shape; Button otherwise falls back to the text and
+    // ignores the padded pill area.
+    .recordingToolbarHoverPlate(
+      shape: ToolbarConstants.textButtonShape,
+      isVisible: isHovered && !state.isPreparingToRecord
+    )
   }
 
   private var badgeTextColor: Color {

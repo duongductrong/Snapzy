@@ -26,10 +26,10 @@ final class RecordingToolbarDisplayStyleTests: XCTestCase {
     super.tearDown()
   }
 
-  func testDefaultsToClassicIconOnly() {
+  func testDefaultsToStackedTiles() {
     let style = RecordingToolbarPreferences.toolbarDisplayStyle(defaults: defaults)
-    XCTAssertEqual(style, .iconOnly)
-    XCTAssertTrue(style.usesClassicRecordingToolbar)
+    XCTAssertEqual(style, .iconAndLabel)
+    XCTAssertFalse(style.usesClassicRecordingToolbar)
   }
 
   func testReadsEveryStoredStyle() {
@@ -41,7 +41,7 @@ final class RecordingToolbarDisplayStyleTests: XCTestCase {
 
   func testUnknownStoredValueFallsBackToIconOnly() {
     defaults.set("holographic", forKey: PreferencesKeys.recordingToolbarDisplayStyle)
-    XCTAssertEqual(RecordingToolbarPreferences.toolbarDisplayStyle(defaults: defaults), .iconOnly)
+    XCTAssertEqual(RecordingToolbarPreferences.toolbarDisplayStyle(defaults: defaults), .iconAndLabel)
   }
 
   func testOnlyIconOnlyKeepsClassicToolbar() {
