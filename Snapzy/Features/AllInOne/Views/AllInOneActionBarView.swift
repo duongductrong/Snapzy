@@ -1281,6 +1281,13 @@ private struct AllInOnePodSurfaceModifier<S: InsettableShape>: ViewModifier {
 
   private var isDark: Bool { colorScheme == .dark }
 
+  /// Static backing under the native glass so the pod reads as dark as the recording toolbar's
+  /// `.hudWindow` material. `Glass.tint` is an accent blend and barely darkens neutral colors, so
+  /// the depth comes from what the glass samples instead.
+  private var podHUDBacking: Color {
+    Color.black.opacity(isDark ? 0.45 : 0.12)
+  }
+
   @ViewBuilder
   func body(content: Content) -> some View {
     if reduceTransparency {
@@ -1303,7 +1310,11 @@ private struct AllInOnePodSurfaceModifier<S: InsettableShape>: ViewModifier {
     } else if #available(macOS 26.0, *), usesNativeGlass {
       // Non-interactive container glass: tracks Appearance → Liquid Glass natively without
       // container-wide lensing or custom substrate/outline layers that fight Clear/Tinted modes.
-      content.glassEffect(.regular, in: shape)
+      // The dark backing sits *behind* the glass, outside the label layer, and never changes with
+      // hover, so tile labels are not re-composited and do not blink.
+      content
+        .glassEffect(.regular, in: shape)
+        .background { shape.fill(podHUDBacking) }
     } else if isPreviewMode {
       // Settings preview sits inside a regular window over a mock sky; avoid `.behindWindow`
       // `NSVisualEffectView` which would punch through to the real desktop behind Preferences.
@@ -1324,8 +1335,8 @@ private struct AllInOnePodSurfaceModifier<S: InsettableShape>: ViewModifier {
         .shadow(color: Color.black.opacity(isDark ? 0.28 : 0.14), radius: 8, x: 0, y: 3)
       }
     } else {
-      // macOS 13–15 (or user disabled Liquid Glass): live behind-window `.hudWindow` vibrancy with
-      // per-pod elevation shadow and appearance-adaptive hairline.
+      // macOS 13–15 (or user disabled Liquid Glass): the same plain behind-window `.hudWindow`
+      // material as the recording toolbar, plus per-pod elevation shadow and hairline.
       content.background {
         ZStack {
           // Only the outer shadow is visible; the vibrancy view above covers the interior.
@@ -1339,9 +1350,6 @@ private struct AllInOnePodSurfaceModifier<S: InsettableShape>: ViewModifier {
             )
           LiquidGlassVibrancyBackdrop(material: .hudWindow, blending: .behindWindow)
             .clipShape(shape)
-          shape.fill(
-            LiquidGlassTokens.substrateFill.opacity(isDark ? 0.18 : 0.10)
-          )
           shape.strokeBorder(
             LinearGradient(
               colors: isDark
