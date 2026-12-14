@@ -10,7 +10,7 @@ import AppKit
 import Foundation
 
 extension ScreenCaptureViewModel {
-  /// Entry point from global shortcut (`⌥⇧5`), Menu Bar, and `snapzy://capture/all-in-one`.
+  /// Entry point from global shortcut (`⌥⇧A`), Menu Bar, and `snapzy://capture/all-in-one`.
   func startAllInOneCapture() {
     if AllInOneCaptureController.shared.isActive {
       AllInOneCaptureController.shared.cancel()

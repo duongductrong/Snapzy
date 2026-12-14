@@ -15,9 +15,24 @@
 //
 //  Every single control — including dropdowns (Scope, Ratio, Overflow) — is a pure SwiftUI Button
 //  paired with a native Liquid Glass popover (never SwiftUI.Menu / NSPopUpButton), guaranteeing
-//  pixel-identical typography, icon baseline, hover physics, and concentric 20pt / 14pt glass chrome.
+//  pixel-identical typography, icon baseline, hover physics, and concentric glass chrome.
+//
+//  Liquid Glass architecture (macOS 27 / 26 / 13–15):
+//    • macOS 26+ (native): Single `GlassEffectContainer(spacing: 0)` batches both pods in one GPU
+//      pass. Each pod applies non-interactive `.glassEffect(.regular, in: podShape)` so it natively
+//      tracks System Settings → Appearance → Liquid Glass (Clear ↔ Tinted slider on macOS 27 and
+//      Clear / Tinted on macOS 26), Dark/Light appearance, and Reduce Transparency. Child controls
+//      never nest `.glassEffect()` inside a glass pod; they use SwiftUI hierarchical foreground
+//      styles (`.primary` / `.secondary` / `.tertiary`) and `.quaternary` highlight plates so every
+//      glyph, icon, divider, and hover fill inherits native `vibrantColorMatrix` adaptation.
+//    • macOS 13–15 (or Liquid Glass turned off in Snapzy Settings): Behind-window `NSVisualEffectView`
+//      (`.hudWindow`) with adaptive hairline and per-pod drop shadow (or `.regularMaterial` in the
+//      Preferences live preview so it never punches through to the desktop).
+//    • Reduce Transparency (all OS versions): High-contrast solid `.windowBackgroundColor` pod with
+//      semantic separator border and crisp drop shadow.
 //
 
+import AppKit
 import SwiftUI
 
 // MARK: - Shared Tile Metrics
@@ -51,10 +66,20 @@ struct AllInOneActionBarView: View {
   let onCenterOnDisplay: () -> Void
   let onRecallLastArea: () -> Void
   let onInteractiveFocusChanged: (Bool) -> Void
+  var onEditingDimensionsChanged: ((Bool) -> Void)? = nil
   let onOpenCustomize: () -> Void
 
   /// Renders cleanly inside Settings live preview without dispatching real actions.
   var isPreviewMode: Bool = false
+
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  private var usesNativeGlass: Bool {
+    !reduceTransparency
+      && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+  }
 
   private var config: AllInOneConfiguration { store.configuration }
   private var primaryReturnAction: AllInOneActionKind { config.resolvedReturnAction }
@@ -62,11 +87,28 @@ struct AllInOneActionBarView: View {
   private var podHeight: CGFloat {
     isTallPod ? AllInOneTileMetrics.tallPodHeight : AllInOneTileMetrics.compactPodHeight
   }
+  /// Concentric with inner tile geometry: 20pt outer radius pairs cleanly with 14pt tall tiles
+  /// (`20 - 6 = 14`) and keeps 44pt compact pods pill-soft like native macOS 26/27 floating bars.
   private var podShape: RoundedRectangle {
-    Radius.rect(isTallPod ? Radius.panel : Radius.card)
+    Radius.rect(Radius.panel)
   }
 
   var body: some View {
+    dockPods
+      .fixedSize()
+      .modifier(AllInOnePodGlassGroupModifier(enabled: usesNativeGlass))
+      .onChange(of: state.isEditingDimensions) { isEditing in
+        onEditingDimensionsChanged?(isEditing)
+        notifyInteractiveFocus()
+      }
+      .onChange(of: state.activePopover) { _ in
+        notifyInteractiveFocus()
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(L10n.AllInOne.hudAccessibility)
+  }
+
+  private var dockPods: some View {
     HStack(spacing: 10) {
       // Pod 1: Capture Action Deck
       actionDeckPod
@@ -90,17 +132,6 @@ struct AllInOneActionBarView: View {
         )
       }
     }
-    .fixedSize()
-    // Single GlassEffectContainer so twin pods sample once and merge optically on macOS 26+.
-    .liquidGlassGroup(spacing: 10)
-    .onChange(of: state.isEditingDimensions) { _ in
-      notifyInteractiveFocus()
-    }
-    .onChange(of: state.activePopover) { _ in
-      notifyInteractiveFocus()
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(L10n.AllInOne.hudAccessibility)
   }
 
   private func notifyInteractiveFocus() {
@@ -110,7 +141,7 @@ struct AllInOneActionBarView: View {
   // MARK: - Pod 1: Capture Deck
 
   private var actionDeckPod: some View {
-    HStack(spacing: isTallPod ? 2 : 2) {
+    HStack(spacing: 2) {
       if config.showsTargetScopeSwitcher {
         AllInOneScopeDropdownTile(
           state: state,
@@ -118,7 +149,7 @@ struct AllInOneActionBarView: View {
           isPreviewMode: isPreviewMode,
           onSelectScope: onSelectScope
         )
-        AllInOneEtchedHairline(height: isTallPod ? 28 : 20)
+        AllInOneEtchedHairline(height: isTallPod ? 28 : 20, usesNativeGlass: usesNativeGlass)
       }
 
       ForEach(config.visibleEntries) { entry in
@@ -126,7 +157,7 @@ struct AllInOneActionBarView: View {
       }
 
       if !config.showsPrecisionPill && config.showsOverflowMenu {
-        AllInOneEtchedHairline(height: isTallPod ? 28 : 20)
+        AllInOneEtchedHairline(height: isTallPod ? 28 : 20, usesNativeGlass: usesNativeGlass)
         AllInOneOverflowDropdownTile(
           state: state,
           store: store,
@@ -140,13 +171,7 @@ struct AllInOneActionBarView: View {
     }
     .padding(.horizontal, 6)
     .frame(height: podHeight)
-    .liquidGlassSurface(
-      shape: podShape,
-      substrate: LiquidGlassTokens.baseDarkness,
-      tint: 0.04,
-      layer: .backdrop,
-      isInteractive: true
-    )
+    .modifier(AllInOnePodSurfaceModifier(shape: podShape, isPreviewMode: isPreviewMode))
   }
 
   // MARK: - Action Tile
@@ -189,8 +214,9 @@ struct AllInOneActionBarView: View {
 
 // MARK: - Unified Tile Chrome (Shared by Scope, Actions, and Ratio)
 
-/// Single visual template guaranteeing 100% consistent icon baseline, typography, spacing,
-/// and concentric Liquid Glass hover/active chrome across every button on the dock.
+/// Single visual template guaranteeing consistent icon baseline, typography, spacing, and native
+/// vibrant hover/active highlight across every button on the dock — without nesting `.glassEffect()`
+/// inside the pod's own Liquid Glass surface.
 private struct AllInOneUnifiedTileContent: View {
   let systemName: String
   let label: String
@@ -203,27 +229,41 @@ private struct AllInOneUnifiedTileContent: View {
   var isDisabled: Bool = false
   var hoverIconTint: Color? = nil
 
-  private var iconColor: Color {
-    if isDisabled { return .primary.opacity(0.28) }
-    if isActive { return .accentColor }
-    if isHovered, let hoverIconTint { return hoverIconTint }
-    return .primary.opacity(isHovered ? 1.0 : 0.88)
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  private var usesNativeGlass: Bool {
+    !reduceTransparency
+      && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
   }
 
-  private var labelColor: Color {
-    if isDisabled { return .primary.opacity(0.26) }
-    return .primary.opacity(isHovered || isActive ? 0.98 : 0.68)
-  }
-
-  private var showsGlass: Bool {
+  private var showsPlate: Bool {
     !isDisabled && (isHovered || isActive)
+  }
+
+  /// Hierarchical foreground style preserves macOS 26/27 `vibrantColorMatrix` on glass pods.
+  private var iconStyle: AnyShapeStyle {
+    if isDisabled { return AnyShapeStyle(.tertiary) }
+    if isHovered, let hoverIconTint { return AnyShapeStyle(hoverIconTint) }
+    return AnyShapeStyle(.primary)
+  }
+
+  private var labelStyle: AnyShapeStyle {
+    if isDisabled { return AnyShapeStyle(.tertiary) }
+    return (isHovered || isActive) ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary)
+  }
+
+  private var chevronStyle: AnyShapeStyle {
+    if isDisabled { return AnyShapeStyle(.tertiary) }
+    return (isHovered || isActive) ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary)
   }
 
   /// Down chevron that flips up while the dropdown's popover is open.
   private func dropdownChevron(size: CGFloat) -> some View {
     Image(systemName: "chevron.down")
       .font(.system(size: size, weight: .bold))
-      .foregroundColor(labelColor.opacity(isHovered || isActive ? 0.9 : 0.62))
+      .foregroundStyle(chevronStyle)
       .rotationEffect(.degrees(isActive && !isDisabled ? 180 : 0))
       .animation(LiquidGlassTokens.hoverSpring, value: isActive)
   }
@@ -236,13 +276,13 @@ private struct AllInOneUnifiedTileContent: View {
         Image(systemName: systemName)
           .symbolRenderingMode(.monochrome)
           .font(.system(size: AllInOneTileMetrics.tallIconSize, weight: .regular))
-          .foregroundColor(iconColor)
+          .foregroundStyle(iconStyle)
           .frame(height: AllInOneTileMetrics.tallIconFrameHeight)
 
         HStack(spacing: 2.5) {
           Text(label)
             .font(.system(size: AllInOneTileMetrics.tallLabelSize, weight: .medium))
-            .foregroundColor(labelColor)
+            .foregroundStyle(labelStyle)
             .lineLimit(1)
 
           if showsDropdownArrow {
@@ -256,9 +296,16 @@ private struct AllInOneUnifiedTileContent: View {
         minHeight: AllInOneTileMetrics.tallTileHeight,
         maxHeight: AllInOneTileMetrics.tallTileHeight
       )
-      .liquidGlassChrome(shape: shape, isVisible: showsGlass, isActive: isActive)
+      .background {
+        AllInOneTilePlate(
+          shape: shape,
+          isHovered: isHovered && !isDisabled,
+          isActive: isActive && !isDisabled,
+          usesNativeGlass: usesNativeGlass
+        )
+      }
       .contentShape(shape)
-      .animation(LiquidGlassTokens.hoverSpring, value: showsGlass)
+      .animation(.easeOut(duration: 0.12), value: showsPlate)
 
     case .compactPill:
       let shape = Capsule(style: .continuous)
@@ -266,10 +313,10 @@ private struct AllInOneUnifiedTileContent: View {
         Image(systemName: systemName)
           .symbolRenderingMode(.monochrome)
           .font(.system(size: 13.5, weight: .medium))
-          .foregroundColor(iconColor)
+          .foregroundStyle(iconStyle)
         Text(compactBadge ?? label)
           .font(.system(size: 12, weight: .medium))
-          .foregroundColor(labelColor)
+          .foregroundStyle(labelStyle)
           .lineLimit(1)
         if showsDropdownArrow {
           dropdownChevron(size: 8.5)
@@ -277,9 +324,16 @@ private struct AllInOneUnifiedTileContent: View {
       }
       .padding(.horizontal, 10)
       .frame(height: AllInOneTileMetrics.compactControlHeight)
-      .liquidGlassChrome(shape: shape, isVisible: showsGlass, isActive: isActive)
+      .background {
+        AllInOneTilePlate(
+          shape: shape,
+          isHovered: isHovered && !isDisabled,
+          isActive: isActive && !isDisabled,
+          usesNativeGlass: usesNativeGlass
+        )
+      }
       .contentShape(shape)
-      .animation(LiquidGlassTokens.hoverSpring, value: showsGlass)
+      .animation(.easeOut(duration: 0.12), value: showsPlate)
 
     case .iconOnly:
       let shape = Radius.controlRect(forHeight: AllInOneTileMetrics.compactControlHeight)
@@ -287,11 +341,11 @@ private struct AllInOneUnifiedTileContent: View {
         Image(systemName: systemName)
           .symbolRenderingMode(.monochrome)
           .font(.system(size: 14.5, weight: .regular))
-          .foregroundColor(iconColor)
+          .foregroundStyle(iconStyle)
         if let compactBadge {
           Text(verbatim: compactBadge)
             .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-            .foregroundColor(labelColor)
+            .foregroundStyle(labelStyle)
         }
         if showsDropdownArrow {
           dropdownChevron(size: 8.5)
@@ -303,9 +357,16 @@ private struct AllInOneUnifiedTileContent: View {
         minHeight: AllInOneTileMetrics.compactControlHeight,
         maxHeight: AllInOneTileMetrics.compactControlHeight
       )
-      .liquidGlassChrome(shape: shape, isVisible: showsGlass, isActive: isActive)
+      .background {
+        AllInOneTilePlate(
+          shape: shape,
+          isHovered: isHovered && !isDisabled,
+          isActive: isActive && !isDisabled,
+          usesNativeGlass: usesNativeGlass
+        )
+      }
       .contentShape(shape)
-      .animation(LiquidGlassTokens.hoverSpring, value: showsGlass)
+      .animation(.easeOut(duration: 0.12), value: showsPlate)
 
     case .iconAndKeycap:
       let shape = Radius.controlRect(forHeight: AllInOneTileMetrics.tallTileHeight)
@@ -313,14 +374,14 @@ private struct AllInOneUnifiedTileContent: View {
         Image(systemName: systemName)
           .symbolRenderingMode(.monochrome)
           .font(.system(size: 16, weight: .regular))
-          .foregroundColor(iconColor)
+          .foregroundStyle(iconStyle)
           .frame(height: AllInOneTileMetrics.tallIconFrameHeight)
 
         if showsDropdownArrow {
           HStack(spacing: 2.5) {
             Text(compactBadge ?? label)
               .font(.system(size: 9.5, weight: .medium))
-              .foregroundColor(labelColor)
+              .foregroundStyle(labelStyle)
               .lineLimit(1)
             dropdownChevron(size: AllInOneTileMetrics.dropdownChevronSize)
           }
@@ -328,12 +389,15 @@ private struct AllInOneUnifiedTileContent: View {
         } else {
           Text(verbatim: keycap ?? "·")
             .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-            .foregroundColor(.primary.opacity(isDisabled ? 0.25 : (isHovered ? 0.92 : 0.56)))
+            .foregroundStyle(isDisabled ? AnyShapeStyle(.tertiary) : (isHovered ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary)))
             .padding(.horizontal, 5)
             .frame(height: 15)
             .background {
-              Capsule(style: .continuous)
-                .fill(Color.primary.opacity(isHovered ? 0.14 : 0.08))
+              AllInOneVibrantFill(
+                shape: Capsule(style: .continuous),
+                usesNativeGlass: usesNativeGlass,
+                emphasized: isHovered && !isDisabled
+              )
             }
         }
       }
@@ -343,9 +407,16 @@ private struct AllInOneUnifiedTileContent: View {
         minHeight: AllInOneTileMetrics.tallTileHeight,
         maxHeight: AllInOneTileMetrics.tallTileHeight
       )
-      .liquidGlassChrome(shape: shape, isVisible: showsGlass, isActive: isActive)
+      .background {
+        AllInOneTilePlate(
+          shape: shape,
+          isHovered: isHovered && !isDisabled,
+          isActive: isActive && !isDisabled,
+          usesNativeGlass: usesNativeGlass
+        )
+      }
       .contentShape(shape)
-      .animation(LiquidGlassTokens.hoverSpring, value: showsGlass)
+      .animation(.easeOut(duration: 0.12), value: showsPlate)
     }
   }
 }
@@ -500,6 +571,15 @@ private struct AllInOneGeometryPodView: View {
   @State private var isRatioHovered = false
   @FocusState private var focusedField: AllInOneDimensionField?
 
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  private var usesNativeGlass: Bool {
+    !reduceTransparency
+      && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+  }
+
   private var unit: AllInOneDimensionUnit { store.configuration.dimensionUnit }
   private var isLocked: Bool { state.lockedAspectRatio != nil }
   private var dims: (width: Int, height: Int) { state.displayDimensions(unit: unit) }
@@ -528,7 +608,7 @@ private struct AllInOneGeometryPodView: View {
   var body: some View {
     HStack(spacing: 6) {
       dimensionSection
-      AllInOneEtchedHairline(height: isTallPod ? 28 : 20)
+      AllInOneEtchedHairline(height: isTallPod ? 28 : 20, usesNativeGlass: usesNativeGlass)
       HStack(spacing: 2) {
         ratioDropdownTile
         if store.configuration.showsOverflowMenu {
@@ -547,13 +627,7 @@ private struct AllInOneGeometryPodView: View {
     .padding(.leading, isTallPod ? 10 : 8)
     .padding(.trailing, 6)
     .frame(height: podHeight)
-    .liquidGlassSurface(
-      shape: podShape,
-      substrate: LiquidGlassTokens.baseDarkness,
-      tint: 0.04,
-      layer: .backdrop,
-      isInteractive: true
-    )
+    .modifier(AllInOnePodSurfaceModifier(shape: podShape, isPreviewMode: isPreviewMode))
     .onChange(of: state.editingDimensionField) { newField in
       if let newField {
         syncDraftsFromState()
@@ -586,7 +660,7 @@ private struct AllInOneGeometryPodView: View {
         )
         Text(verbatim: "×")
           .font(.system(size: 11, weight: .medium))
-          .foregroundColor(.primary.opacity(0.42))
+          .foregroundStyle(.tertiary)
         dimensionWell(
           field: .height,
           displayValue: "\(dims.height)",
@@ -598,14 +672,14 @@ private struct AllInOneGeometryPodView: View {
           if isTallPod, let title = state.target.windowTarget?.title, !title.isEmpty {
             Text(title)
               .font(.system(size: 9.5, weight: .medium))
-              .foregroundColor(.primary.opacity(0.58))
+              .foregroundStyle(.secondary)
               .lineLimit(1)
               .frame(maxWidth: 112, alignment: .leading)
           }
           Text(verbatim: "\(dims.width) × \(dims.height)")
             .font(.system(size: 12, weight: .medium, design: .monospaced))
             .monospacedDigit()
-            .foregroundColor(.primary.opacity(0.9))
+            .foregroundStyle(.primary)
         }
         .padding(.horizontal, 4)
       }
@@ -620,10 +694,18 @@ private struct AllInOneGeometryPodView: View {
       } label: {
         Text(verbatim: unit.suffix)
           .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-          .foregroundColor(.primary.opacity(isUnitHovered ? 0.92 : 0.48))
+          .foregroundStyle(isUnitHovered ? .primary : .secondary)
           .frame(width: AllInOneTileMetrics.dimensionUnitWidth, height: 20)
-          .liquidGlassChrome(shape: Capsule(style: .continuous), isVisible: isUnitHovered)
+          .background {
+            AllInOneTilePlate(
+              shape: Capsule(style: .continuous),
+              isHovered: isUnitHovered,
+              isActive: false,
+              usesNativeGlass: usesNativeGlass
+            )
+          }
           .contentShape(Capsule(style: .continuous))
+          .animation(.easeOut(duration: 0.12), value: isUnitHovered)
       }
       .buttonStyle(.plain)
       .onHover { isUnitHovered = $0 }
@@ -659,7 +741,7 @@ private struct AllInOneGeometryPodView: View {
           .font(.system(size: 12, weight: .medium, design: .monospaced))
           .monospacedDigit()
           .multilineTextAlignment(.center)
-          .foregroundColor(.primary)
+          .foregroundStyle(.primary)
           .focused($focusedField, equals: field)
           .onSubmit(commitAndEndEditing)
           .frame(width: wellWidth - 4)
@@ -673,7 +755,7 @@ private struct AllInOneGeometryPodView: View {
           Text(verbatim: displayValue)
             .font(.system(size: 12, weight: .medium, design: .monospaced))
             .monospacedDigit()
-            .foregroundColor(.primary.opacity(isHovered.wrappedValue ? 1.0 : 0.9))
+            .foregroundStyle(.primary)
             .frame(width: wellWidth, height: wellHeight)
             .contentShape(wellShape)
         }
@@ -683,19 +765,21 @@ private struct AllInOneGeometryPodView: View {
     }
     .frame(width: wellWidth, height: wellHeight)
     .background {
-      wellShape.fill(
-        Color.primary.opacity(
-          isFocused ? 0.14 : (isEditing ? 0.08 : (isHovered.wrappedValue ? 0.12 : 0.07))
-        )
+      AllInOneVibrantFill(
+        shape: wellShape,
+        usesNativeGlass: usesNativeGlass,
+        emphasized: isFocused || isHovered.wrappedValue
       )
     }
     .overlay {
-      wellShape.strokeBorder(
-        isFocused
-          ? Color.accentColor.opacity(0.75)
-          : Color.primary.opacity(isEditing ? 0.14 : (isHovered.wrappedValue ? 0.16 : 0.07)),
-        lineWidth: isFocused ? 1.2 : 0.5
-      )
+      if isFocused {
+        wellShape.strokeBorder(Color.accentColor.opacity(0.8), lineWidth: 1.25)
+      } else if !usesNativeGlass {
+        wellShape.strokeBorder(
+          Color.primary.opacity(isEditing ? 0.14 : (isHovered.wrappedValue ? 0.16 : 0.08)),
+          lineWidth: 0.5
+        )
+      }
     }
     .contentShape(wellShape)
     .onHover { isHovered.wrappedValue = $0 }
@@ -1004,13 +1088,15 @@ private struct AllInOnePopoverSectionHeader: View {
   var body: some View {
     Text(title)
       .font(.system(size: 11, weight: .semibold))
-      .foregroundColor(.secondary)
+      .foregroundStyle(.secondary)
       .padding(.horizontal, 8)
       .padding(.top, 2)
       .padding(.bottom, 2)
   }
 }
 
+/// Popover row styled to sit directly on macOS 26/27's native Liquid Glass popover (or macOS 13–15
+/// vibrancy popover) without stacking nested `.glassEffect()` layers.
 private struct AllInOnePopoverRow: View {
   let systemName: String
   let title: String
@@ -1020,29 +1106,38 @@ private struct AllInOnePopoverRow: View {
   let action: () -> Void
 
   @State private var isHovered = false
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  private var usesNativeGlass: Bool {
+    !reduceTransparency
+      && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+  }
 
   private var selectedInk: Color { LiquidGlassTokens.inkOnAccent }
 
   var body: some View {
-    let showsChrome = !isDisabled && (isHovered || isSelected)
+    let shape = Capsule(style: .continuous)
+    let showsHighlight = !isDisabled && (isHovered || isSelected)
     Button(action: action) {
       HStack(spacing: 8) {
         Image(systemName: systemName)
           .symbolRenderingMode(.monochrome)
           .font(.system(size: 12.5, weight: .medium))
-          .foregroundColor(
+          .foregroundStyle(
             isDisabled
-              ? .primary.opacity(0.28)
-              : (isSelected ? selectedInk : .secondary)
+              ? AnyShapeStyle(.tertiary)
+              : (isSelected ? AnyShapeStyle(selectedInk) : AnyShapeStyle(.secondary))
           )
           .frame(width: 16)
 
         Text(title)
           .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
-          .foregroundColor(
+          .foregroundStyle(
             isDisabled
-              ? .primary.opacity(0.32)
-              : (isSelected ? selectedInk : .primary)
+              ? AnyShapeStyle(.tertiary)
+              : (isSelected ? AnyShapeStyle(selectedInk) : AnyShapeStyle(.primary))
           )
           .lineLimit(1)
 
@@ -1051,31 +1146,44 @@ private struct AllInOnePopoverRow: View {
         if let trailingKey {
           Text(verbatim: trailingKey)
             .font(.system(size: 10, weight: .semibold, design: .rounded))
-            .foregroundColor(isSelected ? selectedInk.opacity(0.85) : .secondary)
+            .foregroundStyle(isSelected ? AnyShapeStyle(selectedInk.opacity(0.88)) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 5)
             .padding(.vertical, 1)
             .background {
-              Capsule(style: .continuous)
-                .fill(isSelected ? selectedInk.opacity(0.16) : Color.primary.opacity(0.08))
+              if isSelected {
+                Capsule(style: .continuous).fill(selectedInk.opacity(0.18))
+              } else {
+                AllInOneVibrantFill(
+                  shape: Capsule(style: .continuous),
+                  usesNativeGlass: usesNativeGlass,
+                  emphasized: false
+                )
+              }
             }
         }
 
         if isSelected {
           Image(systemName: "checkmark")
             .font(.system(size: 10, weight: .bold))
-            .foregroundColor(selectedInk)
+            .foregroundStyle(selectedInk)
         }
       }
       .padding(.horizontal, 8)
       .padding(.vertical, 6)
-      .liquidGlassChrome(
-        shape: Capsule(style: .continuous),
-        isVisible: showsChrome,
-        isActive: isSelected,
-        glassTint: isSelected ? .accentColor : nil
-      )
-      .contentShape(Capsule(style: .continuous))
-      .animation(LiquidGlassTokens.hoverSpring, value: showsChrome)
+      .background {
+        if isSelected && !isDisabled {
+          shape.fill(Color.accentColor)
+        } else {
+          AllInOneTilePlate(
+            shape: shape,
+            isHovered: isHovered && !isDisabled,
+            isActive: false,
+            usesNativeGlass: usesNativeGlass
+          )
+        }
+      }
+      .contentShape(shape)
+      .animation(.easeOut(duration: 0.12), value: showsHighlight)
     }
     .buttonStyle(.plain)
     .disabled(isDisabled)
@@ -1092,31 +1200,41 @@ private struct AllInOnePopoverPresetChip: View {
   let action: () -> Void
 
   @State private var isHovered = false
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  private var usesNativeGlass: Bool {
+    !reduceTransparency
+      && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+  }
 
   var body: some View {
     let shape = Capsule(style: .continuous)
-    let showsChrome = !isDisabled && (isSelected || isHovered)
+    let showsHighlight = !isDisabled && (isSelected || isHovered)
     Button(action: action) {
       Text(title)
         .font(.system(size: 11, weight: isSelected ? .semibold : .medium, design: .rounded))
-        .foregroundColor(
+        .foregroundStyle(
           isDisabled
-            ? .primary.opacity(0.3)
-            : (isSelected ? LiquidGlassTokens.inkOnAccent : .primary.opacity(0.88))
+            ? AnyShapeStyle(.tertiary)
+            : (isSelected ? AnyShapeStyle(LiquidGlassTokens.inkOnAccent) : AnyShapeStyle(.primary))
         )
         .frame(maxWidth: .infinity)
         .frame(height: 24)
         .background {
-          shape.fill(Color.primary.opacity(showsChrome ? 0 : 0.06))
+          if isSelected && !isDisabled {
+            shape.fill(Color.accentColor)
+          } else {
+            AllInOneVibrantFill(
+              shape: shape,
+              usesNativeGlass: usesNativeGlass,
+              emphasized: isHovered && !isDisabled
+            )
+          }
         }
-        .liquidGlassChrome(
-          shape: shape,
-          isVisible: showsChrome,
-          isActive: isSelected,
-          glassTint: isSelected ? .accentColor : nil
-        )
         .contentShape(shape)
-        .animation(LiquidGlassTokens.hoverSpring, value: showsChrome)
+        .animation(.easeOut(duration: 0.12), value: showsHighlight)
     }
     .buttonStyle(.plain)
     .disabled(isDisabled)
@@ -1124,22 +1242,204 @@ private struct AllInOnePopoverPresetChip: View {
   }
 }
 
-// MARK: - Etched Hairline & Spring Press
+// MARK: - Native Pod Surface, Vibrant Plates & Etched Hairline
+
+/// Batches both pods inside one `GlassEffectContainer(spacing: 0)` on macOS 26+ so the GPU samples
+/// once without distorting the 10pt gap between pods.
+private struct AllInOnePodGlassGroupModifier: ViewModifier {
+  let enabled: Bool
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if #available(macOS 26.0, *), enabled {
+      GlassEffectContainer(spacing: 0) {
+        content
+      }
+    } else {
+      content
+    }
+  }
+}
+
+/// Native macOS 26/27 Liquid Glass pod surface (`.glassEffect(.regular)` — responds automatically to
+/// System Settings → Appearance → Liquid Glass Clear ↔ Tinted slider on macOS 27 and Clear / Tinted
+/// on macOS 26), behind-window vibrancy on macOS 13–15, `.regularMaterial` in Settings preview, and
+/// a solid high-contrast plate under Reduce Transparency.
+private struct AllInOnePodSurfaceModifier<S: InsettableShape>: ViewModifier {
+  let shape: S
+  let isPreviewMode: Bool
+
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  private var usesNativeGlass: Bool {
+    !reduceTransparency
+      && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+  }
+
+  private var isDark: Bool { colorScheme == .dark }
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if reduceTransparency {
+      content.background {
+        shape
+          .fill(Color(nsColor: .windowBackgroundColor))
+          .overlay(
+            shape.strokeBorder(
+              Color(nsColor: .separatorColor),
+              lineWidth: LiquidGlassTokens.specularLineWidth
+            )
+          )
+          .shadow(
+            color: isPreviewMode ? .clear : Color.black.opacity(isDark ? 0.34 : 0.18),
+            radius: 10,
+            x: 0,
+            y: 4
+          )
+      }
+    } else if #available(macOS 26.0, *), usesNativeGlass {
+      // Non-interactive container glass: tracks Appearance → Liquid Glass natively without
+      // container-wide lensing or custom substrate/outline layers that fight Clear/Tinted modes.
+      content.glassEffect(.regular, in: shape)
+    } else if isPreviewMode {
+      // Settings preview sits inside a regular window over a mock sky; avoid `.behindWindow`
+      // `NSVisualEffectView` which would punch through to the real desktop behind Preferences.
+      content.background {
+        ZStack {
+          shape.fill(.regularMaterial)
+          shape.strokeBorder(
+            LinearGradient(
+              colors: isDark
+                ? [LiquidGlassTokens.specularTopColor, LiquidGlassTokens.specularBottomColor]
+                : [Color.black.opacity(0.14), Color.black.opacity(0.06)],
+              startPoint: .topLeading,
+              endPoint: .bottomTrailing
+            ),
+            lineWidth: LiquidGlassTokens.specularLineWidth
+          )
+        }
+        .shadow(color: Color.black.opacity(isDark ? 0.28 : 0.14), radius: 8, x: 0, y: 3)
+      }
+    } else {
+      // macOS 13–15 (or user disabled Liquid Glass): live behind-window `.hudWindow` vibrancy with
+      // per-pod elevation shadow and appearance-adaptive hairline.
+      content.background {
+        ZStack {
+          // Only the outer shadow is visible; the vibrancy view above covers the interior.
+          shape
+            .fill(Color.black.opacity(isDark ? 0.28 : 0.16))
+            .shadow(
+              color: Color.black.opacity(isDark ? 0.36 : 0.20),
+              radius: 12,
+              x: 0,
+              y: 5
+            )
+          LiquidGlassVibrancyBackdrop(material: .hudWindow, blending: .behindWindow)
+            .clipShape(shape)
+          shape.fill(
+            LiquidGlassTokens.substrateFill.opacity(isDark ? 0.18 : 0.10)
+          )
+          shape.strokeBorder(
+            LinearGradient(
+              colors: isDark
+                ? [LiquidGlassTokens.specularTopColor, LiquidGlassTokens.specularBottomColor]
+                : [Color.black.opacity(0.14), Color.black.opacity(0.06)],
+              startPoint: .topLeading,
+              endPoint: .bottomTrailing
+            ),
+            lineWidth: LiquidGlassTokens.specularLineWidth
+          )
+        }
+      }
+    }
+  }
+}
+
+/// Lightweight highlight plate for controls sitting *inside* a Liquid Glass pod. Uses `.quaternary`
+/// on native glass so Core Animation applies `vibrantColorMatrix` with zero nested `SDFLayer`s.
+private struct AllInOneTilePlate<S: InsettableShape>: View {
+  let shape: S
+  let isHovered: Bool
+  let isActive: Bool
+  let usesNativeGlass: Bool
+
+  @Environment(\.colorScheme) private var colorScheme
+
+  var body: some View {
+    // Open dropdowns reuse the neutral hover plate (native gray/white), never the accent tint.
+    if isActive || isHovered {
+      if usesNativeGlass {
+        shape.fill(.quaternary)
+      } else {
+        shape
+          .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
+          .overlay {
+            shape.strokeBorder(
+              Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.10),
+              lineWidth: LiquidGlassTokens.specularLineWidth
+            )
+          }
+      }
+    }
+  }
+}
+
+/// Subtle recessed fill for inline dimension wells, keycap plates, and unselected preset chips.
+private struct AllInOneVibrantFill<S: Shape>: View {
+  let shape: S
+  let usesNativeGlass: Bool
+  let emphasized: Bool
+
+  @Environment(\.colorScheme) private var colorScheme
+
+  var body: some View {
+    if usesNativeGlass {
+      if #available(macOS 14.0, *) {
+        if emphasized {
+          shape.fill(.quaternary)
+        } else {
+          shape.fill(.quinary)
+        }
+      } else {
+        shape.fill(.quaternary)
+      }
+    } else {
+      shape.fill(
+        Color.primary.opacity(
+          emphasized
+            ? (colorScheme == .dark ? 0.14 : 0.10)
+            : (colorScheme == .dark ? 0.08 : 0.06)
+        )
+      )
+    }
+  }
+}
 
 private struct AllInOneEtchedHairline: View {
   var height: CGFloat = 24
+  var usesNativeGlass: Bool = false
 
   var body: some View {
-    Rectangle()
-      .fill(
-        LinearGradient(
-          colors: [.clear, Color.primary.opacity(0.16), .clear],
-          startPoint: .top,
-          endPoint: .bottom
-        )
-      )
-      .frame(width: 1, height: height)
-      .padding(.horizontal, 2)
+    Group {
+      if usesNativeGlass {
+        Capsule(style: .continuous)
+          .fill(.quaternary)
+      } else {
+        Rectangle()
+          .fill(
+            LinearGradient(
+              colors: [.clear, Color.primary.opacity(0.16), .clear],
+              startPoint: .top,
+              endPoint: .bottom
+            )
+          )
+      }
+    }
+    .frame(width: 1, height: height)
+    .padding(.horizontal, 2)
   }
 }
 

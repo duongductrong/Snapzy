@@ -36,7 +36,7 @@ flowchart TD
 
 | Mode | Default trigger | Coordinating types | Output |
 | --- | --- | --- | --- |
-| All-in-One | `⌥⇧5` | `AllInOneCaptureController` + `RecordingRegionOverlayWindow` + `AllInOneActionBarWindow` | Frames an editable area, window, or display first in a Twin-Pod Liquid Glass dock with inline `W × H` & ratio pod, then hands off to Screenshot, Record Video/GIF, Scrolling Capture, OCR, Translate, Annotate, Cutout, Delayed, Copy, or Pin |
+| All-in-One | `⌥⇧A` | `AllInOneCaptureController` + `RecordingRegionOverlayWindow` + `AllInOneActionBarWindow` | Frames an editable area, window, or display first in a Twin-Pod Liquid Glass dock with inline `W × H` & ratio pod, then hands off to Screenshot, Record Video/GIF, Scrolling Capture, OCR, Translate, Annotate, Cutout, Delayed, Copy, or Pin |
 | Fullscreen | `⇧⌘3` | `ScreenCaptureViewModel.captureFullscreen()` → `ScreenCaptureManager.captureAllDisplays(targetDisplayIDs:)` | Image file per active display |
 | Area (manual region) | `⇧⌘4` | `startAreaCapture(.manualRegion)` → `AreaSelectionController` + `FrozenAreaCaptureSession` or live path | Cropped image file |
 | Application window | Menu / shortcut / `snapzy://capture/application` | Same overlay, `.applicationWindow` mode → `ScreenCaptureManager.captureWindow(target:)` | Normal window or an already open, menu-bar-anchored third-party popover; window image incl. shadow (macOS 14+) |

@@ -411,4 +411,159 @@ final class AllInOneTests: XCTestCase {
 
     XCTAssertGreaterThan(singlePodWithMoreWidth, singlePodWithoutMoreWidth)
   }
+
+  // MARK: - Liquid Glass Architecture, Hit-Testing & Safe Teardown
+
+  @MainActor
+  func testNativeGlassUsesSingleBatchedPassWithoutNestedGlassLayers() throws {
+    try skipIfRunningInCI("Requires AppKit window server for CALayer glass inspection")
+    try XCTSkipUnless(LiquidGlassCapabilities.isSystemSupported, "Requires macOS 26+")
+
+    let originalPref = UserDefaults.standard.object(forKey: PreferencesKeys.useLiquidGlass)
+    let originalRuntime = LiquidGlassCapabilities.runtimeLegacyOverride
+    defer {
+      UserDefaults.standard.set(originalPref, forKey: PreferencesKeys.useLiquidGlass)
+      LiquidGlassCapabilities.runtimeLegacyOverride = originalRuntime
+    }
+    UserDefaults.standard.set(true, forKey: PreferencesKeys.useLiquidGlass)
+    LiquidGlassCapabilities.runtimeLegacyOverride = nil
+
+    let suiteName = "com.snapzy.tests.allInOne.glassTree.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
+
+    let store = AllInOneConfigurationStore(defaults: defaults)
+    let anchorRect = CGRect(x: 300, y: 300, width: 842, height: 516)
+    let state = AllInOneSessionState(target: .rect(anchorRect))
+
+    let window = AllInOneActionBarWindow(
+      anchorRect: anchorRect,
+      state: state,
+      store: store,
+      onSelectScope: { _ in },
+      onExecuteAction: { _ in },
+      onApplySize: { _, _ in },
+      onSelectAspectPreset: { _ in },
+      onToggleAspectLock: {},
+      onCenterOnDisplay: {},
+      onRecallLastArea: {},
+      onInteractiveFocusChanged: { _ in },
+      onOpenCustomize: {}
+    )
+    defer { window.close() }
+    window.orderFrontRegardless()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.25))
+
+    XCTAssertFalse(window.hasShadow, "Borderless Liquid Glass dock must rely on glass/per-pod shadow, not window shadow")
+
+    var sdfLayerCount = 0
+    var backdropLayerCount = 0
+    var vibrantLayerCount = 0
+
+    func inspect(_ layer: CALayer?) {
+      guard let layer else { return }
+      let typeName = String(describing: type(of: layer))
+      if typeName == "SDFLayer" {
+        sdfLayerCount += 1
+      }
+      if let cls = NSClassFromString("CABackdropLayer"), layer.isKind(of: cls) {
+        backdropLayerCount += 1
+      }
+      if let filters = layer.filters, filters.contains(where: { "\($0)".contains("vibrantColorMatrix") }) {
+        vibrantLayerCount += 1
+      }
+      for sub in layer.sublayers ?? [] {
+        inspect(sub)
+      }
+    }
+    inspect(window.contentView?.layer)
+
+    if !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+      XCTAssertEqual(sdfLayerCount, 1, "Twin pods must share one batched SDFLayer with zero nested child glass layers")
+      XCTAssertEqual(backdropLayerCount, 1, "Twin pods must share one CABackdropLayer pass")
+      XCTAssertGreaterThan(vibrantLayerCount, 0, "Tile glyphs and labels must inherit vibrantColorMatrix inside native glass")
+    }
+  }
+
+  @MainActor
+  func testLegacyGlassFallbackAndSafeCloseLifecycle() throws {
+    try skipIfRunningInCI("Requires AppKit window server for NSHostingView layout")
+
+    let originalRuntime = LiquidGlassCapabilities.runtimeLegacyOverride
+    defer { LiquidGlassCapabilities.runtimeLegacyOverride = originalRuntime }
+    LiquidGlassCapabilities.runtimeLegacyOverride = true
+
+    let suiteName = "com.snapzy.tests.allInOne.legacyLifecycle.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
+
+    let store = AllInOneConfigurationStore(defaults: defaults)
+    let anchorRect = CGRect(x: 300, y: 300, width: 842, height: 516)
+    let state = AllInOneSessionState(target: .rect(anchorRect))
+
+    let window = AllInOneActionBarWindow(
+      anchorRect: anchorRect,
+      state: state,
+      store: store,
+      onSelectScope: { _ in },
+      onExecuteAction: { _ in },
+      onApplySize: { _, _ in },
+      onSelectAspectPreset: { _ in },
+      onToggleAspectLock: {},
+      onCenterOnDisplay: {},
+      onRecallLastArea: {},
+      onInteractiveFocusChanged: { _ in },
+      onOpenCustomize: {}
+    )
+    window.orderFrontRegardless()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.15))
+
+    let initialSize = window.frame.size
+    XCTAssertGreaterThan(initialSize.width, 200)
+    XCTAssertGreaterThan(initialSize.height, 60)
+
+    // Verify asymmetric shadow margin (top=12, bottom=20) passes hit-tests through accurately in
+    // superview (non-flipped window) coordinates while keeping the top edge of the dock clickable.
+    if let contentView = window.contentView {
+      let frame = contentView.frame
+      XCTAssertNil(
+        contentView.hitTest(NSPoint(x: frame.midX, y: frame.minY + 14)),
+        "Bottom 20pt shadow margin must pass clicks through"
+      )
+      XCTAssertNil(
+        contentView.hitTest(NSPoint(x: frame.midX, y: frame.maxY - 6)),
+        "Top 12pt shadow margin must pass clicks through"
+      )
+      XCTAssertNotNil(
+        contentView.hitTest(NSPoint(x: frame.midX, y: frame.maxY - 16)),
+        "Top edge of visible dock (just below 12pt top inset) must remain interactive"
+      )
+      XCTAssertNotNil(
+        contentView.hitTest(NSPoint(x: frame.midX, y: frame.midY)),
+        "Dock interior must remain interactive"
+      )
+    }
+
+    // Simulate rapid high-frequency drag updates — size must remain invariant.
+    for i in 1...40 {
+      let moved = CGRect(x: 300 + CGFloat(i * 2), y: 300 + CGFloat(i), width: 842, height: 516)
+      state.updateTarget(.rect(moved))
+      window.updateAnchorRect(moved)
+    }
+    XCTAssertEqual(window.frame.size, initialSize)
+
+    // Closing while transient UI is open must cleanly dismiss and tolerate repeated/late calls.
+    state.editingDimensionField = .width
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    window.close()
+
+    XCTAssertFalse(state.isEditingDimensions)
+    XCTAssertFalse(state.hasOpenPopover)
+    XCTAssertFalse(window.canBecomeKey)
+
+    // Idempotent close & post-close calls must be no-ops without crashing.
+    window.refreshLayout(animated: false)
+    window.updateAnchorRect(anchorRect)
+    window.close()
+  }
 }

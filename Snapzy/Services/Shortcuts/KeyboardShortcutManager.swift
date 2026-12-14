@@ -78,9 +78,9 @@ struct ShortcutConfig: Equatable, Codable {
     modifiers: UInt32(optionKey | shiftKey)
   )
 
-  /// Option + Shift + 5 (All-in-One Capture): pairs with Recording's ⇧⌘5 and fits the ⌥⇧ capture family.
+  /// Option + Shift + A (All-in-One Capture): "A" for All-in-One, in the ⌥⇧ capture family.
   static let defaultAllInOne = ShortcutConfig(
-    keyCode: UInt32(kVK_ANSI_5),
+    keyCode: UInt32(kVK_ANSI_A),
     modifiers: UInt32(optionKey | shiftKey)
   )
 
@@ -1174,7 +1174,7 @@ final class KeyboardShortcutManager {
     }
   }
 
-  /// Update All-in-One capture shortcut (default ⌥⇧5)
+  /// Update All-in-One capture shortcut (default ⌥⇧A)
   func setAllInOneShortcut(_ config: ShortcutConfig?) {
     mutateShortcutRegistration {
       setShortcut(config, for: .allInOne) {

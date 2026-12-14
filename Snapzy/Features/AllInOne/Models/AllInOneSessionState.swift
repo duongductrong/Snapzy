@@ -81,6 +81,7 @@ final class AllInOneSessionState: ObservableObject {
   }
 
   func updateTarget(_ newTarget: AllInOneSelectionTarget) {
+    guard target != newTarget else { return }
     target = newTarget
     refreshDisplayMetrics()
   }
@@ -88,7 +89,10 @@ final class AllInOneSessionState: ObservableObject {
   func refreshDisplayMetrics() {
     let r = target.rect
     let intersecting = NSScreen.screens.filter { !$0.frame.intersection(r).isNull && !$0.frame.intersection(r).isEmpty }
-    spansMultipleDisplays = intersecting.count > 1
+    let nextSpansMultipleDisplays = intersecting.count > 1
+    if spansMultipleDisplays != nextSpansMultipleDisplays {
+      spansMultipleDisplays = nextSpansMultipleDisplays
+    }
 
     let primaryScreen = intersecting.max { a, b in
       let areaA = a.frame.intersection(r).width * a.frame.intersection(r).height
@@ -96,6 +100,9 @@ final class AllInOneSessionState: ObservableObject {
       return areaA < areaB
     } ?? NSScreen.main
 
-    displayScaleFactor = primaryScreen?.backingScaleFactor ?? 2.0
+    let nextScaleFactor = primaryScreen?.backingScaleFactor ?? 2.0
+    if displayScaleFactor != nextScaleFactor {
+      displayScaleFactor = nextScaleFactor
+    }
   }
 }

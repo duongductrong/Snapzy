@@ -67,6 +67,9 @@ struct CaptureSettingsPreview: View {
 
   @ObservedObject private var quickAccessActions = QuickAccessActionConfigurationStore.shared
   @ObservedObject private var allInOneStore = AllInOneConfigurationStore.shared
+  @StateObject private var allInOnePreviewState = AllInOneSessionState(
+    target: .rect(CGRect(x: 0, y: 0, width: 842, height: 516))
+  )
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -799,7 +802,6 @@ struct CaptureSettingsPreview: View {
 
   private var allInOneLayer: some View {
     let selection = CGRect(x: 108, y: 40, width: 384, height: 106)
-    let previewState = AllInOneSessionState(target: .rect(CGRect(x: 0, y: 0, width: 842, height: 516)))
 
     return ZStack(alignment: .topLeading) {
       DimOutsideShape(hole: selection)
@@ -814,7 +816,7 @@ struct CaptureSettingsPreview: View {
 
       // Live scaled miniature of the real Twin-Pod Liquid Glass Dock
       AllInOneActionBarView(
-        state: previewState,
+        state: allInOnePreviewState,
         store: allInOneStore,
         onSelectScope: { _ in },
         onExecuteAction: { _ in },

@@ -120,7 +120,7 @@ curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/master/reset-p
 
 | Action                                                   | Shortcut |
 | -------------------------------------------------------- | -------- |
-| All-in-One capture (frame first, then pick action)       | `⌥⇧5`    |
+| All-in-One capture (frame first, then pick action)       | `⌥⇧A`    |
 | Fullscreen screenshot                                    | `⇧⌘3`    |
 | Area screenshot                                          | `⇧⌘4`    |
 | ↳ Toggle manual/app window mode (`Application Capture`) | `A`      |

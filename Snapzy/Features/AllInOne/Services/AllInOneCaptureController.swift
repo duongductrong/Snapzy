@@ -9,7 +9,6 @@
 
 import AppKit
 import Carbon.HIToolbox
-import Combine
 import Foundation
 
 @MainActor
@@ -43,7 +42,6 @@ final class AllInOneCaptureController: NSObject {
 
   private var screenChangeObserver: NSObjectProtocol?
   private var spaceChangeObserver: NSObjectProtocol?
-  private var configObservation: AnyCancellable?
 
   private var onExecuteAction: ActionExecutionHandler?
   private var onSessionCleanup: (@MainActor () -> Void)?
@@ -276,15 +274,6 @@ final class AllInOneCaptureController: NSObject {
     )
     self.actionBarWindow = dock
     dock.presentSmoothly()
-
-    // Live-react if user changes preferences while All-in-One is open
-    configObservation = configurationStore.$configuration
-      .dropFirst()
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] _ in
-        guard let self, self.phase == .framing else { return }
-        self.actionBarWindow?.refreshLayout(animated: true)
-      }
   }
 
   private func hideFramingChrome() {
@@ -294,9 +283,8 @@ final class AllInOneCaptureController: NSObject {
   }
 
   private func closeHUDWindows() {
-    configObservation?.cancel()
-    configObservation = nil
     isTransientUIOpen = false
+    sessionState?.dismissTransientUI()
 
     actionBarWindow?.close()
     actionBarWindow = nil

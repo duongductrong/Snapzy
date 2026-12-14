@@ -38,7 +38,7 @@ All 25 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortc
 
 | Kind | Action | Default |
 | --- | --- | --- |
-| `allInOne` | All-in-One Capture | `⌥⇧5` |
+| `allInOne` | All-in-One Capture | `⌥⇧A` |
 | `fullscreen` | Capture Fullscreen | ⌘⇧3 |
 | `area` | Capture Area | ⌘⇧4 |
 | `repeatArea`| Repeat Area Screenshot| ⌃⌘⇧4|
