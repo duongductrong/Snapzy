@@ -776,6 +776,7 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
 
   private func applyLiveRegionUpdate(_ rect: CGRect) {
     guard let state = sessionState else { return }
+    AllInOnePerfProbe.record("live.apply")
     if state.isEditingDimensions || state.hasOpenPopover {
       state.dismissTransientUI()
     }
@@ -794,3 +795,18 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
     }
   }
 }
+
+#if DEBUG
+extension AllInOneCaptureController {
+  func perfHarnessEnterFraming(rect: CGRect) {
+    guard !isActive else { return }
+    enterFraming(target: .rect(rect))
+    for overlay in regionOverlayWindows {
+      overlay.setInteractionEnabled(false)
+    }
+  }
+
+  var perfHarnessSessionState: AllInOneSessionState? { sessionState }
+  var perfHarnessPrimaryOverlay: RecordingRegionOverlayWindow? { regionOverlayWindows.first }
+}
+#endif

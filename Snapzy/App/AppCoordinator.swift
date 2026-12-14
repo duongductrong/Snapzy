@@ -44,6 +44,7 @@ final class AppCoordinator {
     AutomationEventMonitor.shared.start()
     #if DEBUG
       AutomationRunHUDController.shared.runDemoIfRequested()
+      AllInOneDragPerfHarness.startIfRequested()
     #endif
 
     let defaults = UserDefaults.standard

@@ -77,6 +77,7 @@ struct AllInOneActionBarView: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.root")
     dockPods
       .fixedSize()
       .modifier(AllInOnePodGlassGroupModifier(enabled: usesNativeGlass))
@@ -219,6 +220,7 @@ private struct AllInOneScopeDropdownTile: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.scopeTile")
     Button {
       guard !isPreviewMode else { return }
       state.togglePopover(.scope)
@@ -295,6 +297,7 @@ private struct AllInOneActionTile: View {
   @State private var isHovered = false
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.actionTile")
     Button(action: action) {
       AllInOneUnifiedTileContent(
         systemName: kind.systemImage,
@@ -380,6 +383,7 @@ private struct AllInOneGeometryPodView: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.geometryPod")
     HStack(spacing: 6) {
       dimensionSection
       AllInOneEtchedHairline(height: isTallPod ? 28 : 20, usesNativeGlass: usesNativeGlass)
@@ -640,6 +644,7 @@ private struct AllInOneRatioPopoverContent: View {
   private var isLocked: Bool { state.lockedAspectRatio != nil }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.ratioPopover")
     VStack(alignment: .leading, spacing: 10) {
       // Aspect ratio preset chips
       VStack(alignment: .leading, spacing: 6) {
@@ -741,6 +746,7 @@ private struct AllInOneOverflowDropdownTile: View {
   }
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.overflowTile")
     let isActive = state.activePopover == .overflow
     Button {
       guard !isPreviewMode else { return }
@@ -794,6 +800,7 @@ private struct AllInOneOverflowPopoverContent: View {
   let onOpenCustomize: () -> Void
 
   var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.overflowPopover")
     let hidden = store.configuration.hiddenEntries
 
     VStack(alignment: .leading, spacing: 3) {
