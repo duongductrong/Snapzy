@@ -49,6 +49,8 @@ struct SnapzyDeepLinkHandler {
     )
 
     switch action {
+    case .captureAllInOne:
+      screenCaptureViewModel.startAllInOneCapture()
     case .captureFullscreen:
       screenCaptureViewModel.captureFullscreen()
     case .captureArea:
@@ -130,6 +132,7 @@ struct SnapzyDeepLinkHandler {
 }
 
 enum SnapzyDeepLinkAction: Equatable {
+  case captureAllInOne
   case captureFullscreen
   case captureArea
   case captureRepeatArea
@@ -168,6 +171,8 @@ enum SnapzyDeepLinkAction: Equatable {
     let command = parts.joined(separator: "/")
 
     switch command {
+    case "capture/all-in-one", "capture/allinone", "capture/aio", "all-in-one", "allinone":
+      self = .captureAllInOne
     case "capture/fullscreen", "capture-screen", "capture-fullscreen", "fullscreen", "screenshot/fullscreen":
       self = .captureFullscreen
     case "capture/area", "capture-area", "area", "screenshot/area":
@@ -239,6 +244,7 @@ enum SnapzyDeepLinkAction: Equatable {
 
   var logName: String {
     switch self {
+    case .captureAllInOne: return "captureAllInOne"
     case .captureFullscreen: return "captureFullscreen"
     case .captureArea: return "captureArea"
     case .captureRepeatArea: return "captureRepeatArea"

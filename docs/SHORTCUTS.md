@@ -34,10 +34,11 @@ flowchart TD
 
 ## Global shortcut table
 
-All 24 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortcutManager.swift`):
+All 25 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortcutManager.swift`):
 
 | Kind | Action | Default |
 | --- | --- | --- |
+| `allInOne` | All-in-One Capture | `⌥⇧A` |
 | `fullscreen` | Capture Fullscreen | ⌘⇧3 |
 | `area` | Capture Area | ⌘⇧4 |
 | `repeatArea`| Repeat Area Screenshot| ⌃⌘⇧4|
@@ -186,6 +187,7 @@ Dispatch: AppleEvent `kAEGetURL` → `AppDelegate` (queued pre-launch) → `AppC
 
 | Route | Action |
 | --- | --- |
+| `snapzy://capture/all-in-one` | All-in-One Capture (aliases `capture/allinone`, `capture/aio`, `all-in-one`, `allinone`) |
 | `snapzy://capture/fullscreen` | Capture fullscreen |
 | `snapzy://capture/area` | Capture area |
 | `snapzy://capture/repeat-area`| Repeat last area capture|

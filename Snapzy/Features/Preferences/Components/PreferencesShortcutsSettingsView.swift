@@ -12,6 +12,7 @@ import SwiftUI
 struct ShortcutsSettingsView: View {
   @State private var fullscreenShortcut: ShortcutConfig?
   @State private var areaShortcut: ShortcutConfig?
+  @State private var allInOneShortcut: ShortcutConfig?
   @State private var repeatAreaShortcut: ShortcutConfig?
   @State private var delayedCaptureShortcut: ShortcutConfig?
   @State private var delayedFullscreenShortcut: ShortcutConfig?
@@ -75,6 +76,7 @@ struct ShortcutsSettingsView: View {
   init() {
     _fullscreenShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .fullscreen))
     _areaShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .area))
+    _allInOneShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .allInOne))
     _repeatAreaShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .repeatArea))
     _delayedCaptureShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .delayedCapture))
     _delayedFullscreenShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .delayedFullscreen))
@@ -366,6 +368,17 @@ struct ShortcutsSettingsView: View {
 
   @ViewBuilder
   private var captureRows: some View {
+    ShortcutRecorderView(
+      label: L10n.AllInOne.captureTitle,
+      description: L10n.AllInOne.shortcutDescription,
+      shortcut: $allInOneShortcut,
+      defaultShortcut: .defaultAllInOne,
+      isEnabled: globalEnabledBinding(for: .allInOne),
+      validationIssue: globalValidationIssues[.allInOne],
+      onSwap: swapAction(for: .global(.allInOne)),
+      onShortcutChanged: { handleGlobalShortcutChange($0, for: .allInOne) }
+    )
+
     ShortcutRecorderView(
       label: L10n.Actions.captureFullscreen,
       description: L10n.PreferencesShortcuts.captureFullscreenDescription,
@@ -858,6 +871,7 @@ struct ShortcutsSettingsView: View {
   private func resetCaptureSection(refresh: Bool = true) {
     fullscreenShortcut = .defaultFullscreen
     areaShortcut = .defaultArea
+    allInOneShortcut = .defaultAllInOne
     repeatAreaShortcut = .defaultRepeatArea
     delayedCaptureShortcut = nil
     delayedFullscreenShortcut = nil
@@ -871,7 +885,7 @@ struct ShortcutsSettingsView: View {
     smartElementShortcut = .defaultSmartElement
 
     let captureKinds: [GlobalShortcutKind] = [
-      .fullscreen, .area, .repeatArea, .delayedCapture, .delayedFullscreen, .areaAnnotate, .activeWindow, .scrollingCapture, .objectCutout, .ocr,
+      .allInOne, .fullscreen, .area, .repeatArea, .delayedCapture, .delayedFullscreen, .areaAnnotate, .activeWindow, .scrollingCapture, .objectCutout, .ocr,
       .translate, .smartElement,
     ]
     for kind in captureKinds {
@@ -883,6 +897,7 @@ struct ShortcutsSettingsView: View {
 
     manager.setFullscreenShortcut(.defaultFullscreen)
     manager.setAreaShortcut(.defaultArea)
+    manager.setAllInOneShortcut(.defaultAllInOne)
     manager.setRepeatAreaShortcut(.defaultRepeatArea)
     manager.setDelayedCaptureShortcut(nil)
     manager.setDelayedFullscreenShortcut(nil)
@@ -1327,6 +1342,9 @@ struct ShortcutsSettingsView: View {
       case .measureScreen:
         measureScreenShortcut = config
         manager.setMeasureScreenShortcut(config)
+      case .allInOne:
+        allInOneShortcut = config
+        manager.setAllInOneShortcut(config)
       }
 
       if kind.isSystemConflictRelevant {

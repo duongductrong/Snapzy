@@ -632,6 +632,18 @@ final class AppStatusBarController: ObservableObject {
     shortcutManager: KeyboardShortcutManager
   ) -> NSMenuItem {
     switch kind {
+    case .allInOne:
+      let item = NSMenuItem(
+        title: L10n.AllInOne.captureTitle,
+        action: #selector(captureAllInOneAction),
+        keyEquivalent: ""
+      )
+      applyConfiguredShortcut(item, for: .allInOne, using: shortcutManager)
+      item.target = self
+      item.image = MenuBarItemImage.symbol("viewfinder")
+      item.isEnabled = viewModel.hasPermission
+      return item
+
     case .captureArea:
       let item = NSMenuItem(
         title: L10n.Actions.captureArea,
@@ -991,6 +1003,11 @@ final class AppStatusBarController: ObservableObject {
     recorder.togglePause()
   }
 
+  @objc private func captureAllInOneAction() {
+    logMenuAction("captureAllInOne")
+    viewModel?.startAllInOneCapture()
+  }
+
   @objc private func captureAreaAction() {
     logMenuAction("captureArea")
     viewModel?.captureArea()
@@ -1151,6 +1168,17 @@ final class AppStatusBarController: ObservableObject {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
       NotificationCenter.default.post(name: .showOnboarding, object: nil)
     }
+  }
+
+  func openCaptureAllInOnePreferences() {
+    let entry = PreferencesSearchEntry(
+      .capture,
+      section: L10n.AllInOne.title,
+      title: L10n.AllInOne.title,
+      anchored: false
+    ).inPane("allInOne")
+    PreferencesNavigationState.shared.reveal(entry)
+    presentPreferencesWindow(tab: .capture)
   }
 
   func openPreferencesWindow(tab: PreferencesTab? = nil) {

@@ -279,6 +279,7 @@ struct MenuBarSettingsPreview: View {
 
   private func shortcutKind(for item: MenuBarItemKind) -> GlobalShortcutKind? {
     switch item {
+    case .allInOne: return .allInOne
     case .captureArea: return .area
     case .captureAreaAnnotate: return .areaAnnotate
     case .captureFullscreen: return .fullscreen

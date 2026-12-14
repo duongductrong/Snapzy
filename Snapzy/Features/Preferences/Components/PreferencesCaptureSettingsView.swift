@@ -14,6 +14,7 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
   case screenshot
   case recording
   case ocr
+  case allInOne
 
   var id: Self {
     self
@@ -29,6 +30,8 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
       CaptureType.recording.displayName
     case .ocr:
       L10n.PreferencesCapture.ocrTab
+    case .allInOne:
+      L10n.AllInOne.title
     }
   }
 
@@ -38,6 +41,7 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
     case .screenshot: .screenshot
     case .recording: .recording
     case .ocr: .ocr
+    case .allInOne: .allInOne
     }
   }
 }
@@ -840,6 +844,10 @@ struct CaptureSettingsView: View {
                 .labelsHidden()
             }
           }
+        }
+
+        if selectedPane == .allInOne {
+          AllInOneSettingsSections()
         }
       }
       .formStyle(.grouped)

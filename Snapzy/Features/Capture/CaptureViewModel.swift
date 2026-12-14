@@ -102,17 +102,17 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private let captureManager = ScreenCaptureManager.shared
+  let captureManager = ScreenCaptureManager.shared
   private let shortcutManager = KeyboardShortcutManager.shared
   private let quickAccessManager = QuickAccessManager.shared
-  private let postCaptureHandler = PostCaptureActionHandler.shared
-  private let fileAccessManager = SandboxFileAccessManager.shared
-  private let tempCaptureManager = TempCaptureManager.shared
-  private var isAreaSelectionActive = false
+  let postCaptureHandler = PostCaptureActionHandler.shared
+  let fileAccessManager = SandboxFileAccessManager.shared
+  let tempCaptureManager = TempCaptureManager.shared
+  var isAreaSelectionActive = false
   /// True from OCR area selection (mouse-up) until text recognition finishes.
-  private var isOCRProcessing = false
+  var isOCRProcessing = false
   /// The running OCR capture's slow notice, so a repeated shortcut reports the same state.
-  private var ocrSlowNotice: OCRSlowRunNotice?
+  var ocrSlowNotice: OCRSlowRunNotice?
   private var activeAreaSelectionSessionID: UUID?
   private var lazyAreaSnapshotTasks: [CGDirectDisplayID: Task<Void, Never>] = [:]
   private var lazyAreaSnapshotFailedDisplayIDs = Set<CGDirectDisplayID>()
@@ -174,11 +174,11 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private var includesOwnAppInScreenshots: Bool {
+  var includesOwnAppInScreenshots: Bool {
     UserDefaults.standard.bool(forKey: PreferencesKeys.screenshotIncludeOwnApp)
   }
 
-  private var showsCursorInScreenshots: Bool {
+  var showsCursorInScreenshots: Bool {
     UserDefaults.standard.object(forKey: PreferencesKeys.screenshotShowCursor) as? Bool ?? false
   }
 
@@ -189,12 +189,12 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     UserDefaults.standard.object(forKey: PreferencesKeys.screenshotFreezeArea) as? Bool ?? false
   }
 
-  private var isBackgroundCutoutAutoCropEnabled: Bool {
+  var isBackgroundCutoutAutoCropEnabled: Bool {
     UserDefaults.standard.object(forKey: PreferencesKeys.backgroundCutoutAutoCropEnabled) as? Bool ?? true
   }
 
   /// Always read format from UserDefaults to stay in sync with Settings @AppStorage
-  private var resolvedFormat: ImageFormat {
+  var resolvedFormat: ImageFormat {
     ImageFormatOption.current.format
   }
 
@@ -212,7 +212,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     !includesOwnAppInScreenshots && !includesOwnAppInRecordings
   }
 
-  private let windowHideSettleDelay: TimeInterval = 1.0 / 60.0
+  let windowHideSettleDelay: TimeInterval = 1.0 / 60.0
   private let frozenSnapshotWindowHideSettleDelay: TimeInterval = 1.0 / 60.0
 
   @MainActor
@@ -307,7 +307,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func hideVisibleNormalWindowsIfNeeded(_ shouldHide: Bool) -> HiddenWindowSession {
+  func hideVisibleNormalWindowsIfNeeded(_ shouldHide: Bool) -> HiddenWindowSession {
     guard shouldHide else { return HiddenWindowSession() }
 
     let visibleNormalWindows = NSApp.windows.filter {
@@ -391,6 +391,9 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     if action != .measureScreen, ScreenRulerController.shared.isActive {
       ScreenRulerController.shared.cancel()
     }
+    if action != .allInOne, AllInOneCaptureController.shared.isActive {
+      AllInOneCaptureController.shared.cancel()
+    }
     switch action {
     case .captureFullscreen:
       captureFullscreen()
@@ -414,6 +417,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       captureOCR()
     case .captureTranslate:
       captureTranslate()
+    case .allInOne:
+      startAllInOneCapture()
     case .captureSmartElement:
       SmartElementCaptureController.shared.startCapture()
     case .captureObjectCutout:
@@ -2601,7 +2606,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private static func captureScaleFactor(for image: CGImage, rect: CGRect) -> CGFloat {
+  static func captureScaleFactor(for image: CGImage, rect: CGRect) -> CGFloat {
     if rect.width > 0 {
       return CGFloat(image.width) / rect.width
     }
@@ -3006,7 +3011,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       }
   }
 
-  private func detectQRCodes(in image: CGImage) async -> QRCodeDetectionResult {
+  func detectQRCodes(in image: CGImage) async -> QRCodeDetectionResult {
     let startTime = CFAbsoluteTimeGetCurrent()
 
     do {
@@ -3047,7 +3052,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private static func offerDetectedLinks(in text: String) {
+  static func offerDetectedLinks(in text: String) {
     let linkDetectionEnabled = UserDefaults.standard
       .object(forKey: PreferencesKeys.ocrLinkDetectionEnabled) as? Bool ?? true
     guard linkDetectionEnabled else { return }
@@ -3057,7 +3062,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func recognizeOCRText(in image: CGImage) async -> OCRTextOutcome {
+  func recognizeOCRText(in image: CGImage) async -> OCRTextOutcome {
     let startTime = CFAbsoluteTimeGetCurrent()
 
     do {
@@ -3303,7 +3308,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       }
   }
 
-  private func resolveObjectCutoutOutputImage(
+  func resolveObjectCutoutOutputImage(
     from result: ForegroundCutoutResult,
     autoCropEnabled: Bool
   ) -> (image: CGImage, didAutoCrop: Bool) {
@@ -3328,7 +3333,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     return (croppedImage, true)
   }
 
-  private func resolvedCutoutOutputFormat() -> (format: ImageFormat, didOverrideFromJPEG: Bool) {
+  func resolvedCutoutOutputFormat() -> (format: ImageFormat, didOverrideFromJPEG: Bool) {
     switch ImageFormatOption.current {
     case .jpeg:
       // JPEG has no alpha; keep the cutout transparent.
@@ -3338,7 +3343,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func showCutoutFailureToast(for error: Error) {
+  func showCutoutFailureToast(for error: Error) {
     if let cutoutError = error as? ForegroundCutoutError {
       switch cutoutError {
       case .noSubjectDetected:

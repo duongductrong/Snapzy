@@ -20,6 +20,7 @@
       "file": "Features/Capture.xcstrings",
       "prefixes": [
         "after-capture.",
+        "all-in-one.",
         "capture-kind.",
         "capture-storage.",
         "foreground-cutout.",

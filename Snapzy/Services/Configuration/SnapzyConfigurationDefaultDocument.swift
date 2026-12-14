@@ -86,8 +86,31 @@ enum SnapzyConfigurationDefaultDocument {
     writer.section("capture.object_cutout")
     writer.value("auto_crop", true)
 
+    writeAllInOne(&writer, configuration: .default)
+
     writeAfterCapture(&writer, type: .screenshot)
     writeAfterCapture(&writer, type: .recording)
+  }
+
+  private static func writeAllInOne(_ writer: inout SimpleTOMLWriter, configuration: AllInOneConfiguration) {
+    writer.section("capture.all_in_one")
+    writer.value("display_style", configuration.displayStyle.rawValue)
+    writer.value("entry_mode", configuration.entryMode.rawValue)
+    writer.value("record_behavior", configuration.recordBehavior.rawValue)
+    writer.value("double_click_action", configuration.doubleClickAction.rawValue)
+    writer.value("primary_return_action", configuration.primaryReturnAction?.rawValue ?? "")
+    writer.value("shows_target_scope_switcher", configuration.showsTargetScopeSwitcher)
+    writer.value("shows_precision_pill", configuration.showsPrecisionPill)
+    writer.value("shows_overflow_menu", configuration.showsOverflowMenu)
+    writer.value("remember_last_area", configuration.rememberLastArea)
+    writer.value("dimension_unit", configuration.dimensionUnit.rawValue)
+    writer.stringArray("actions_order", configuration.entries.map(\.kind.rawValue))
+    writer.stringArray("visible_actions", configuration.visibleEntries.map(\.kind.rawValue))
+
+    writer.section("capture.all_in_one.accelerators")
+    for entry in configuration.entries {
+      writer.value(entry.kind.rawValue, entry.accelerator ?? "")
+    }
   }
 
   private static func writeRecording(_ writer: inout SimpleTOMLWriter) {
@@ -331,6 +354,7 @@ enum SnapzyConfigurationDefaultDocument {
     case .history: return .defaultHistory
     case .pickColor: return nil
     case .measureScreen: return .defaultMeasureScreen
+    case .allInOne: return .defaultAllInOne
     }
   }
 

@@ -204,6 +204,8 @@ final class RecordingCoordinator: ObservableObject {
     for rect: CGRect,
     captureMode: RecordingCaptureMode = .area,
     windowTarget: WindowCaptureTarget? = nil,
+    initialOutputMode: RecordingOutputMode? = nil,
+    autoStartRecording: Bool = false,
     routing: PostCaptureRouting = .standard,
     onSessionEnded: (@MainActor () -> Void)? = nil
   ) {
@@ -222,9 +224,15 @@ final class RecordingCoordinator: ObservableObject {
       windowTarget: windowTarget,
       configuration: nil
     )
+    if let initialOutputMode {
+      toolbarWindow?.outputMode = initialOutputMode
+    }
     // An automation decides whether it receives a video or a GIF.
     if let spec = AutomationRunner.shared.pendingAutomation(for: routing)?.captureSpec {
       toolbarWindow?.outputMode = spec.recordingOutput == .gif ? .gif : .video
+    }
+    if autoStartRecording {
+      startRecording()
     }
   }
 

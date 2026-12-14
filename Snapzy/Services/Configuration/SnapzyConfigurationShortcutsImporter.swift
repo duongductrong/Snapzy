@@ -467,6 +467,8 @@ private extension KeyboardShortcutManager {
       setPickColorShortcut(config)
     case .measureScreen:
       setMeasureScreenShortcut(config)
+    case .allInOne:
+      setAllInOneShortcut(config)
     }
   }
 }
