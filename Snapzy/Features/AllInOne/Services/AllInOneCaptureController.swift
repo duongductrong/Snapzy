@@ -47,6 +47,10 @@ final class AllInOneCaptureController: NSObject {
   private var onSessionCleanup: (@MainActor () -> Void)?
 
   private let configurationStore: AllInOneConfigurationStore
+  /// Caps live drag geometry at one apply per display frame (#900).
+  private lazy var liveUpdateCoalescer = AllInOneLiveRegionUpdateCoalescer { [weak self] rect in
+    self?.applyLiveRegionUpdate(rect)
+  }
 
   init(configurationStore: AllInOneConfigurationStore = .shared) {
     self.configurationStore = configurationStore
@@ -230,6 +234,8 @@ final class AllInOneCaptureController: NSObject {
   }
 
   private func closeRegionOverlays() {
+    // The display link belongs to an overlay view; drop it (and any pending rect) with them.
+    liveUpdateCoalescer.invalidate()
     for overlay in regionOverlayWindows {
       overlay.interactionDelegate = nil
       overlay.close()
@@ -331,6 +337,8 @@ final class AllInOneCaptureController: NSObject {
 
   private func updateFramedTarget(_ newTarget: AllInOneSelectionTarget, persistLastArea: Bool) {
     guard let state = sessionState else { return }
+    // A late display-link tick must not overwrite this direct change with a stale drag rect.
+    liveUpdateCoalescer.discardPending()
     state.updateTarget(newTarget)
     state.hasLastAreaToRecall = hasDistinctLastArea(comparingWith: newTarget)
 
@@ -743,22 +751,28 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
   }
 
   func overlay(_ overlay: RecordingRegionOverlayWindow, didMoveRegionTo rect: CGRect) {
-    applyLiveRegionUpdate(rect)
+    liveUpdateCoalescer.submit(rect, from: overlay.contentView)
   }
 
   func overlayDidFinishMoving(_ overlay: RecordingRegionOverlayWindow) {
+    // Apply the last rect of the gesture before committing, or the commit sees a stale frame.
+    liveUpdateCoalescer.flush()
     commitLiveRegionUpdate()
   }
 
   func overlay(_ overlay: RecordingRegionOverlayWindow, didResizeRegionTo rect: CGRect) {
-    applyLiveRegionUpdate(rect)
+    liveUpdateCoalescer.submit(rect, from: overlay.contentView)
   }
 
   func overlayDidFinishResizing(_ overlay: RecordingRegionOverlayWindow) {
+    liveUpdateCoalescer.flush()
     commitLiveRegionUpdate()
   }
 
   func overlay(_ overlay: RecordingRegionOverlayWindow, didReselectWithRect rect: CGRect) {
+    // Reselect drags stream through `didResizeRegionTo`; land their last rect first so a
+    // too-small reselect keeps the same live result as before coalescing.
+    liveUpdateCoalescer.flush()
     guard rect.width >= AllInOneRectMath.defaultMinimumSize,
           rect.height >= AllInOneRectMath.defaultMinimumSize else {
       return
@@ -797,10 +811,14 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
 }
 
 #if DEBUG
+// MARK: - Perf Harness Hooks (DEBUG only)
+
 extension AllInOneCaptureController {
+  /// Frames `rect` directly, skipping the crosshair, for `AllInOneDragPerfHarness`.
   func perfHarnessEnterFraming(rect: CGRect) {
     guard !isActive else { return }
     enterFraming(target: .rect(rect))
+    // Real pointer input would mix into the scripted drags, so the overlays ignore the mouse.
     for overlay in regionOverlayWindows {
       overlay.setInteractionEnabled(false)
     }

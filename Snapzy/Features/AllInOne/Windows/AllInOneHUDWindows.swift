@@ -117,8 +117,8 @@ final class AllInOneActionBarWindow: NSPanel {
 
     // Only relayout when geometry can actually change (scope change or read-only window/display
     // text change). In `.area` mode, W × H wells are fixed-width so live drags only reposition.
-    targetObservation = state.$target
-      .dropFirst()
+    // `targetDidChange` is a plain subject: unlike `$target` it never replays the current value.
+    targetObservation = state.targetDidChange
       .sink { [weak self] newTarget in
         guard let self, !self.isClosed else { return }
         let scopeChanged = newTarget.scope != self.lastLayoutScope

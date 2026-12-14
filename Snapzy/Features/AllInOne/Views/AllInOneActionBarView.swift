@@ -321,6 +321,26 @@ private struct AllInOneActionTile: View {
   }
 }
 
+// MARK: - Live W × H Readout
+
+/// The only HUD view that observes live size, so a resize drag re-renders these leaf texts and
+/// nothing else in the glass container (#900). `field == nil` renders "W × H".
+private struct AllInOneLiveDimensionText: View {
+  @ObservedObject var dimensions: AllInOneLiveDimensions
+  let unit: AllInOneDimensionUnit
+  let field: AllInOneDimensionField?
+
+  var body: some View {
+    let _ = AllInOnePerfProbe.record("hud.dimensionText")
+    let dims = dimensions.displayDimensions(unit: unit)
+    switch field {
+    case .width: Text(verbatim: "\(dims.width)")
+    case .height: Text(verbatim: "\(dims.height)")
+    case nil: Text(verbatim: "\(dims.width) × \(dims.height)")
+    }
+  }
+}
+
 // MARK: - Pod 2: Inline Geometry, Aspect Ratio & Overflow Pod
 
 private struct AllInOneGeometryPodView: View {
@@ -359,7 +379,6 @@ private struct AllInOneGeometryPodView: View {
 
   private var unit: AllInOneDimensionUnit { store.configuration.dimensionUnit }
   private var isLocked: Bool { state.lockedAspectRatio != nil }
-  private var dims: (width: Int, height: Int) { state.displayDimensions(unit: unit) }
 
   /// Current ratio value ("Free", "16:9", …) — tells the user what is applied, not just what the button is.
   private var ratioValueTitle: String {
@@ -432,7 +451,6 @@ private struct AllInOneGeometryPodView: View {
       if state.isEditableArea {
         dimensionWell(
           field: .width,
-          displayValue: "\(dims.width)",
           draft: $widthDraft,
           isHovered: $isWidthHovered
         )
@@ -441,7 +459,6 @@ private struct AllInOneGeometryPodView: View {
           .foregroundStyle(.tertiary)
         dimensionWell(
           field: .height,
-          displayValue: "\(dims.height)",
           draft: $heightDraft,
           isHovered: $isHeightHovered
         )
@@ -454,7 +471,7 @@ private struct AllInOneGeometryPodView: View {
               .lineLimit(1)
               .frame(maxWidth: 112, alignment: .leading)
           }
-          Text(verbatim: "\(dims.width) × \(dims.height)")
+          AllInOneLiveDimensionText(dimensions: state.liveDimensions, unit: unit, field: nil)
             .font(.system(size: 12, weight: .medium, design: .monospaced))
             .monospacedDigit()
             .foregroundStyle(.primary)
@@ -494,7 +511,6 @@ private struct AllInOneGeometryPodView: View {
   @ViewBuilder
   private func dimensionWell(
     field: AllInOneDimensionField,
-    displayValue: String,
     draft: Binding<String>,
     isHovered: Binding<Bool>
   ) -> some View {
@@ -530,7 +546,7 @@ private struct AllInOneGeometryPodView: View {
           syncDraftsFromState()
           state.editingDimensionField = field
         } label: {
-          Text(verbatim: displayValue)
+          AllInOneLiveDimensionText(dimensions: state.liveDimensions, unit: unit, field: field)
             .font(.system(size: 12, weight: .medium, design: .monospaced))
             .monospacedDigit()
             .foregroundStyle(.primary)
