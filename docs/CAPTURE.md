@@ -141,6 +141,20 @@ flowchart TD
 - `WindowSelectionQueryService` also resolves the exact `SCWindow` at capture time and propagates `ownerPID` into `WindowCaptureTarget` for capture metadata (drives `{appName}` output naming).
 
 
+### All-in-One framing drags
+
+Moving or resizing the framed area in All-in-One must cost about as much as moving the plain region overlay. The Liquid Glass HUD shows the scope, `W × H` and the window title, never the origin, so a drag must not re-render it (#900).
+
+- `AllInOneSessionState.target` is **not** `@Published`. `updateTarget(_:)` publishes the whole HUD (`objectWillChange`) only when the scope or window identity changes. Size goes to `AllInOneLiveDimensions`, which only the `AllInOneLiveDimensionText` readouts observe, so a resize re-renders those texts and nothing else. Every change, origin-only moves included, fires `targetDidChange` for AppKit consumers such as `AllInOneActionBarWindow`.
+- New HUD views must not read live geometry (`state.rect`, `state.target`, `displayDimensions`) in `body`: they would go stale. Read it in action callbacks, or observe `liveDimensions` from a small leaf view.
+- Overlay drag callbacks go through `AllInOneLiveRegionUpdateCoalescer`, which applies at most once per display frame (macOS 14+ `NSView` display link):
+  - The first update of a frame applies immediately, so no latency is added.
+  - Later updates in the same frame collapse into the next tick.
+  - If the link stops ticking for 50 ms, it applies directly.
+  - On macOS 13 it throttles to 60 Hz.
+- Gesture end (`overlayDidFinishMoving` / `overlayDidFinishResizing`) and reselect flush the pending rect before committing. Direct geometry changes (`updateFramedTarget`) discard it, so a late tick cannot undo them. The link is invalidated when the region overlays close.
+- To measure drags, see [Benchmark All-in-One drags](DEVELOPMENT.md#benchmark-all-in-one-drags).
+
 ### Capture chrome visibility
 
 Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party ones such as QuickTime, OBS, Zoom), like CleanShot X, but never in Snapzy's screenshots.
