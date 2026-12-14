@@ -5959,6 +5959,76 @@
         }
       }
     },
+    "all-in-one.settings.return-action-desc": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktion beim Drücken der Eingabetaste während der Auswahl. Die gewählte Aktion ist oben mit ↩ markiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action run when pressing Return while framing. The chosen action is marked ↩ in the list above."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acción que se ejecuta al pulsar Intro durante el encuadre. La acción elegida aparece marcada con ↩ en la lista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action exécutée en appuyant sur Retour pendant le cadrage. L’action choisie est marquée ↩ dans la liste ci-dessus."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעולה שמופעלת בלחיצה על Return בזמן המסגור. הפעולה שנבחרה מסומנת ב־↩ ברשימה למעלה."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲選択中に Return キーを押したときに実行するアクションです。選択したアクションは上のリストで ↩ で示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영역을 지정하는 동안 Return 키를 누르면 실행할 동작입니다. 선택한 동작은 위 목록에 ↩로 표시됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действие при нажатии Return во время выбора области. Выбранное действие отмечено ↩ в списке выше."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hành động chạy khi nhấn Return lúc đang chọn vùng. Hành động được chọn có dấu ↩ trong danh sách phía trên."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框选时按下 Return 键执行的操作。所选操作会在上方列表中以 ↩ 标记。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框選時按下 Return 鍵執行的動作。所選動作會在上方列表中以 ↩ 標記。"
+          }
+        }
+      }
+    },
     "all-in-one.settings.show-overflow-menu": {
       "localizations": {
         "de": {

@@ -43,7 +43,7 @@ struct AllInOneSettingsSections: View {
           }
         }
         .labelsHidden()
-        .frame(width: 170)
+        .fixedSize()
       }
 
       SettingRow(
@@ -167,7 +167,7 @@ struct AllInOneSettingsSections: View {
           }
         }
         .labelsHidden()
-        .frame(width: 190)
+        .fixedSize()
       }
 
       SettingRow(
@@ -194,12 +194,12 @@ struct AllInOneSettingsSections: View {
           }
         }
         .labelsHidden()
-        .frame(width: 210)
+        .fixedSize()
       }
 
       SettingRow(
         title: L10n.AllInOne.settingsReturnAction,
-        description: nil
+        description: L10n.AllInOne.settingsReturnActionDesc
       ) {
         Picker("", selection: Binding<String>(
           get: { config.primaryReturnAction?.rawValue ?? "" },
@@ -214,7 +214,7 @@ struct AllInOneSettingsSections: View {
           }
         }
         .labelsHidden()
-        .frame(width: 190)
+        .fixedSize()
       }
 
       SettingRow(
@@ -230,7 +230,7 @@ struct AllInOneSettingsSections: View {
           }
         }
         .labelsHidden()
-        .frame(width: 190)
+        .fixedSize()
       }
     }
   }
@@ -325,7 +325,10 @@ private struct AllInOneActionConfigRow: View {
       }
 
       // Single-key accelerator input
-      TextField(L10n.AllInOne.settingsKeyPlaceholder, text: $keyDraft)
+      // Hidden label: inside a grouped Form a titled TextField renders its title above the field.
+      TextField(L10n.AllInOne.settingsKeyPlaceholder, text: $keyDraft, prompt: Text(verbatim: "–"))
+        .labelsHidden()
+        .help(L10n.AllInOne.settingsKeyPlaceholder)
         .textFieldStyle(.roundedBorder)
         .font(.system(size: 11, weight: .semibold, design: .monospaced))
         .multilineTextAlignment(.center)
@@ -363,9 +366,12 @@ private struct AllInOneActionConfigRow: View {
       .labelsHidden()
       .disabled(entry.isVisible && !store.canHide(entry.kind))
     }
-    .padding(.horizontal, 6)
     .padding(.vertical, 6)
-    .background(draggedAction == entry.kind ? Color(NSColor.selectedControlColor).opacity(0.14) : Color.clear)
+    // Drag highlight bleeds past the content so the row's controls stay flush with the Form's other rows.
+    .background(
+      (draggedAction == entry.kind ? Color(NSColor.selectedControlColor).opacity(0.14) : Color.clear)
+        .padding(.horizontal, -6)
+    )
     .opacity(draggedAction == entry.kind ? 0.45 : 1.0)
     .onDrop(of: [UTType.allInOneActionReorder], delegate: AllInOneReorderDropDelegate(
       targetAction: entry.kind,

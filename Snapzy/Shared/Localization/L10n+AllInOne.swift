@@ -471,6 +471,11 @@ extension L10n {
       defaultValue: "Return key (↩) action",
       comment: "Setting title for pressing Return while framing"
     )
+    static let settingsReturnActionDesc = string(
+      "all-in-one.settings.return-action-desc",
+      defaultValue: "Action run when pressing Return while framing. The chosen action is marked ↩ in the list above.",
+      comment: "Setting description for the Return key action"
+    )
     static let returnActionFirstVisible = string(
       "all-in-one.return.first-visible",
       defaultValue: "First Visible Action",
