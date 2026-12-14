@@ -4,6 +4,17 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.6] - 2026-12-14
+
+### Bug Fixes
+- Stop All-in-One drags from re-rendering the whole HUD (#901) (df593905)
+
+### Chore
+- perf: Draw the recording region overlay with layers (#902) (969881ef)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.5] - 2026-12-14
 
 ### Features
