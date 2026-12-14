@@ -12,6 +12,7 @@ import SwiftUI
 final class ScrollingCaptureHUDWindow: NSPanel {
   private var anchorRect: CGRect
   private var modelObservation: AnyCancellable?
+  private var isRefreshScheduled = false
 
   init(
     anchorRect: CGRect,
@@ -47,9 +48,16 @@ final class ScrollingCaptureHUDWindow: NSPanel {
       onToggleAutoScroll: onToggleAutoScroll
     ))
 
+    // The model publishes many times a second while a capture scrolls, and each
+    // refresh ran a full layout plus a window setFrame (~80 ms of main thread per
+    // second in a trace). Coalesce to one refresh per main-queue turn.
     modelObservation = model.objectWillChange.sink { [weak self] _ in
-      DispatchQueue.main.async {
-        self?.refreshContentSize()
+      guard let self, !self.isRefreshScheduled else { return }
+      self.isRefreshScheduled = true
+      DispatchQueue.main.async { [weak self] in
+        guard let self else { return }
+        self.isRefreshScheduled = false
+        self.refreshContentSize()
       }
     }
 
@@ -66,7 +74,9 @@ final class ScrollingCaptureHUDWindow: NSPanel {
 
     contentView.layoutSubtreeIfNeeded()
     let size = Self.resolvedContentSize(for: contentView.fittingSize)
-    setContentSize(size)
+    if frame.size != size {
+      setContentSize(size)
+    }
     position(near: anchorRect, size: size)
   }
 
@@ -85,7 +95,9 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     let visible = screen.visibleFrame
     let x = min(max(visible.minX + 12, rect.midX - size.width / 2), visible.maxX - size.width - 12)
     let y = min(visible.maxY - size.height - 12, rect.maxY + 16)
-    setFrame(CGRect(x: x, y: y, width: size.width, height: size.height), display: false)
+    let target = CGRect(x: x, y: y, width: size.width, height: size.height)
+    guard frame != target else { return }
+    setFrame(target, display: false)
   }
 
   override var canBecomeKey: Bool { false }

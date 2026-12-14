@@ -743,17 +743,19 @@ final class RecordingRegionOverlayView: NSView {
   }
 
   private func updateCursorFor(point: CGPoint) {
+    let cursor: NSCursor
     // Check for resize handle first
     if let handle = handleAt(point: point) {
-      cursorFor(handle: handle).set()
-      return
-    }
-
-    let localRect = localHighlightRect()
-    if localRect.contains(point) {
-      NSCursor.openHand.set()
+      cursor = cursorFor(handle: handle)
+    } else if localHighlightRect().contains(point) {
+      cursor = NSCursor.openHand
     } else {
-      NSCursor.crosshair.set()
+      cursor = NSCursor.crosshair
+    }
+    // This runs on every mouse move, and with a customised pointer
+    // (Accessibility ▸ Pointer colour) each NSCursor.set rebuilds the cursor image.
+    if NSCursor.current !== cursor {
+      cursor.set()
     }
   }
 
