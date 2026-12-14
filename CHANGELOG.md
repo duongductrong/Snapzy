@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.4] - 2026-12-14
+
+### Features
+- Added All-in-One capture mode (#894) (4445e8c7)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.3] - 2026-12-13
 
 ### Features
