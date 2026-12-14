@@ -105,7 +105,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   let captureManager = ScreenCaptureManager.shared
   private let shortcutManager = KeyboardShortcutManager.shared
   private let quickAccessManager = QuickAccessManager.shared
-  private let postCaptureHandler = PostCaptureActionHandler.shared
+  let postCaptureHandler = PostCaptureActionHandler.shared
   let fileAccessManager = SandboxFileAccessManager.shared
   let tempCaptureManager = TempCaptureManager.shared
   var isAreaSelectionActive = false

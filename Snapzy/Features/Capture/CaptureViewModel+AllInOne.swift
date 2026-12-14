@@ -238,11 +238,14 @@ extension ScreenCaptureViewModel {
             targetDisplayIDs: [displayID],
             context: context
           )
-          if let firstURL = batch.savedURLs.first {
-            result = .success(firstURL)
-          } else {
-            let err = batch.failures.values.first ?? .captureFailed(L10n.ScreenCapture.unableToCaptureSelectedArea)
-            result = .failure(err)
+          result = batch.primaryCaptureResult
+          // Display batches save with `emitCompletion: false`, so no completion event
+          // reaches `captureCompletedPublisher`; run after-capture actions here. A separate
+          // task lets the session end (and hidden windows return) first, as for Area.
+          if !batch.savedURLs.isEmpty {
+            Task { @MainActor in
+              await self.postCaptureHandler.handleScreenshotCaptures(urls: batch.savedURLs)
+            }
           }
         } else {
           result = await self.captureManager.captureArea(
