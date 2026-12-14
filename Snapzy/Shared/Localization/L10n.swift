@@ -37,6 +37,7 @@ nonisolated enum L10n {
     ("history-background-style.", "Settings"),
     ("history-panel-position.", "Settings"),
     ("after-capture.", "Capture"),
+    ("all-in-one.", "Capture"),
     ("capture-kind.", "Capture"),
     ("capture-storage.", "Capture"),
     ("file-access.", "Permissions"),

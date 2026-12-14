@@ -120,6 +120,7 @@ curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/master/reset-p
 
 | Action                                                   | Shortcut |
 | -------------------------------------------------------- | -------- |
+| All-in-One capture (frame first, then pick action)       | `⌥⇧5`    |
 | Fullscreen screenshot                                    | `⇧⌘3`    |
 | Area screenshot                                          | `⇧⌘4`    |
 | ↳ Toggle manual/app window mode (`Application Capture`) | `A`      |
@@ -182,6 +183,7 @@ Snapzy registers the `snapzy://` URL scheme so launchers and automation tools (s
 
 | Action                 | URL                                |
 | ---------------------- | ---------------------------------- |
+| All-in-One capture     | `snapzy://capture/all-in-one`      |
 | Fullscreen screenshot  | `snapzy://capture/fullscreen`      |
 | Area screenshot        | `snapzy://capture/area`            |
 | Repeat area screenshot | `snapzy://capture/repeat-area`     |

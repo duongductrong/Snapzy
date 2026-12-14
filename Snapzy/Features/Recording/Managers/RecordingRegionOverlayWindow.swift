@@ -53,6 +53,11 @@ protocol RecordingRegionOverlayDelegate: AnyObject {
   func overlay(_ overlay: RecordingRegionOverlayWindow, didReselectWithRect rect: CGRect)
   func overlay(_ overlay: RecordingRegionOverlayWindow, didResizeRegionTo rect: CGRect)
   func overlayDidFinishResizing(_ overlay: RecordingRegionOverlayWindow)
+  func overlayDidDoubleClickInsideSelection(_ overlay: RecordingRegionOverlayWindow)
+}
+
+extension RecordingRegionOverlayDelegate {
+  func overlayDidDoubleClickInsideSelection(_ overlay: RecordingRegionOverlayWindow) {}
 }
 
 // MARK: - RecordingRegionOverlayWindow
@@ -165,6 +170,25 @@ final class RecordingRegionOverlayWindow: NSPanel {
     overlayView.needsDisplay = true
   }
 
+  func setMinimumSelectionSize(_ size: CGFloat) {
+    overlayView.minimumSelectionSize = max(8, size)
+  }
+
+  func setLockedAspectRatio(_ ratio: CGFloat?) {
+    overlayView.lockedAspectRatio = ratio
+  }
+
+  func setAllowsShiftAspectLock(_ enabled: Bool) {
+    overlayView.allowsShiftAspectLock = enabled
+  }
+
+  func setMoveAndResizeHandlesVisible(_ visible: Bool) {
+    guard overlayView.showMoveAndResizeHandles != visible else { return }
+    overlayView.showMoveAndResizeHandles = visible
+    overlayView.needsDisplay = true
+    overlayView.refreshCursor()
+  }
+
   /// Enable or disable mouse interaction (disabled during recording)
   func setInteractionEnabled(_ enabled: Bool) {
     ignoresMouseEvents = !enabled
@@ -242,7 +266,10 @@ final class RecordingRegionOverlayView: NSView {
   private let cornerHandleLength: CGFloat = 20.0
   private let edgeHandleLength: CGFloat = 24.0
   private let handleThickness: CGFloat = 3.0
-  private let minimumSelectionSize: CGFloat = 50.0
+  var minimumSelectionSize: CGFloat = 50.0
+  var lockedAspectRatio: CGFloat? = nil
+  var allowsShiftAspectLock: Bool = false
+  var showMoveAndResizeHandles: Bool = true
   private let recordingFrameColor = NSColor.systemRed.withAlphaComponent(0.9)
   private let recordingFrameWidth: CGFloat = 2.0
 
@@ -342,6 +369,7 @@ final class RecordingRegionOverlayView: NSView {
   // MARK: - Resize Handle Detection
 
   private func handleAt(point: CGPoint) -> RecordingResizeHandle? {
+    guard showMoveAndResizeHandles else { return nil }
     let rect = localHighlightRect()
     let hs = handleHitSize
 
@@ -448,53 +476,26 @@ final class RecordingRegionOverlayView: NSView {
   }
 
   private func calculateResizedRect(handle: RecordingResizeHandle, delta: CGPoint) -> CGRect {
-    var rect = resizeStartRect
-    let minSize = minimumSelectionSize
-
-    switch handle {
-    case .topLeft:
-      rect.origin.x += delta.x
-      rect.size.width -= delta.x
-      rect.size.height += delta.y
-    case .top:
-      rect.size.height += delta.y
-    case .topRight:
-      rect.size.width += delta.x
-      rect.size.height += delta.y
-    case .left:
-      rect.origin.x += delta.x
-      rect.size.width -= delta.x
-    case .right:
-      rect.size.width += delta.x
-    case .bottomLeft:
-      rect.origin.x += delta.x
-      rect.origin.y += delta.y
-      rect.size.width -= delta.x
-      rect.size.height -= delta.y
-    case .bottom:
-      rect.origin.y += delta.y
-      rect.size.height -= delta.y
-    case .bottomRight:
-      rect.origin.y += delta.y
-      rect.size.width += delta.x
-      rect.size.height -= delta.y
-    }
-
-    // Enforce minimum size with origin adjustment
-    if rect.width < minSize {
-      if handle == .left || handle == .topLeft || handle == .bottomLeft {
-        rect.origin.x = resizeStartRect.maxX - minSize
+    let effectiveAspectRatio: CGFloat? = {
+      if let lockedAspectRatio, lockedAspectRatio > 0 {
+        return lockedAspectRatio
       }
-      rect.size.width = minSize
-    }
-    if rect.height < minSize {
-      if handle == .bottom || handle == .bottomLeft || handle == .bottomRight {
-        rect.origin.y = resizeStartRect.maxY - minSize
+      if allowsShiftAspectLock,
+         NSEvent.modifierFlags.contains(.shift),
+         resizeStartRect.height > 0 {
+        return resizeStartRect.width / resizeStartRect.height
       }
-      rect.size.height = minSize
-    }
+      return nil
+    }()
 
-    return rect
+    return AllInOneRectMath.resizedRect(
+      from: resizeStartRect,
+      handle: handle,
+      delta: delta,
+      minSize: minimumSelectionSize,
+      aspectRatio: effectiveAspectRatio,
+      desktopFrame: Self.unifiedDesktopFrame
+    )
   }
 
   // MARK: - Unified Desktop Frame
@@ -601,7 +602,7 @@ final class RecordingRegionOverlayView: NSView {
       // Resize: compute delta in screen coordinates relative to the start point.
       let screenStartPoint = convertToScreenCoords(resizeStartPoint)
       let delta = CGPoint(x: screenPoint.x - screenStartPoint.x, y: screenPoint.y - screenStartPoint.y)
-      let newRect = clampResizedRectToDesktop(calculateResizedRect(handle: handle, delta: delta))
+      let newRect = calculateResizedRect(handle: handle, delta: delta)
       overlayWindow.interactionDelegate?.overlay(overlayWindow, didResizeRegionTo: newRect)
       return
     }
@@ -685,6 +686,11 @@ final class RecordingRegionOverlayView: NSView {
     }
 
     if localRect.contains(point) {
+      if event.clickCount == 2, let overlayWindow {
+        overlayWindow.interactionDelegate?.overlayDidDoubleClickInsideSelection(overlayWindow)
+        return
+      }
+      guard showMoveAndResizeHandles else { return }
       // Start dragging existing selection — store offset in screen coordinates
       // so the drag tracks correctly across display boundaries.
       isDragging = true
@@ -751,7 +757,11 @@ final class RecordingRegionOverlayView: NSView {
 
     let localRect = localHighlightRect()
     if localRect.contains(point) {
-      NSCursor.openHand.set()
+      if showMoveAndResizeHandles {
+        NSCursor.openHand.set()
+      } else {
+        NSCursor.arrow.set()
+      }
     } else {
       NSCursor.crosshair.set()
     }
@@ -810,8 +820,10 @@ final class RecordingRegionOverlayView: NSView {
         borderColor.setStroke()
         borderPath.stroke()
 
-        // Draw resize handles
-        drawRecordingResizeHandles(for: clampedRect)
+        // Draw resize handles (when editable)
+        if showMoveAndResizeHandles {
+          drawRecordingResizeHandles(for: clampedRect)
+        }
       }
     }
 
