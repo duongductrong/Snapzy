@@ -94,7 +94,7 @@ enum SnapzyConfigurationAutomationStepCodec {
     guard let action = step.action else {
       if case .unsupported(let raw) = step.content {
         writer.value("kind", raw.kind ?? "unknown")
-        if let data = try? JSONEncoder().encode(raw), let json = String(data: data, encoding: .utf8) {
+        if let json = SnapzyConfigurationAutomationsCodec.encodeJSONString(raw) {
           writer.value("json", json)
         }
       }
@@ -209,7 +209,7 @@ enum SnapzyConfigurationAutomationStepCodec {
   private static func writePredicate(_ predicate: AutomationPredicate, to writer: inout SimpleTOMLWriter) {
     if case .unsupported(let raw) = predicate {
       writer.value("type", predicate.type)
-      if let data = try? JSONEncoder().encode(raw), let json = String(data: data, encoding: .utf8) {
+      if let json = SnapzyConfigurationAutomationsCodec.encodeJSONString(raw) {
         writer.value("json", json)
       }
       return
