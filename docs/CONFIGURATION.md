@@ -271,6 +271,7 @@ format = "mov"
 quality = "high"
 max_resolution = "auto"
 fps = 30
+toolbar_display_style = "iconAndLabel"  # iconAndLabel | iconOnly | compactPill | iconAndKeycap
 capture_system_audio = false
 capture_microphone = false
 show_cursor = true

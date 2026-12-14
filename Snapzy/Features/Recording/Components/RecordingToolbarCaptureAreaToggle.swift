@@ -16,78 +16,74 @@ enum RecordingCaptureMode: String {
 
 struct ToolbarCaptureAreaToggle: View {
   @ObservedObject var state: RecordingToolbarState
-  @State private var isAreaHovered = false
-  @State private var isFullscreenHovered = false
-  @State private var isApplicationHovered = false
+  @State private var hoveredMode: RecordingCaptureMode?
 
-  private func isSelected(_ mode: RecordingCaptureMode) -> Bool {
-    state.captureMode == mode
-  }
+  /// Toolbar order: full screen, area, application window.
+  private static let modes: [RecordingCaptureMode] = [.fullscreen, .area, .application]
 
   var body: some View {
     HStack(spacing: ToolbarConstants.groupSpacing) {
-      // Fullscreen capture button
-      Button {
-        state.captureMode = .fullscreen
-        state.onCaptureModeChanged?(.fullscreen)
-      } label: {
-        Image(systemName: "rectangle.inset.filled")
-          .font(.system(size: ToolbarConstants.iconSize, weight: .medium))
-          .foregroundColor(.primary.opacity(isSelected(.fullscreen) ? 1.0 : 0.5))
-          .frame(
-            width: ToolbarConstants.iconButtonSize,
-            height: ToolbarConstants.iconButtonSize
+      ForEach(Self.modes, id: \.self) { mode in
+        let isSelected = state.captureMode == mode
+        Button {
+          state.captureMode = mode
+          state.onCaptureModeChanged?(mode)
+        } label: {
+          ToolbarIconButtonLabel(
+            systemName: mode.toolbarSystemName,
+            title: mode.toolbarTileTitle,
+            keycap: mode == .application ? RecordingToolbarKeycaps.applicationCapture : nil,
+            isSelected: isSelected,
+            isActive: isSelected,
+            isHovered: hoveredMode == mode
           )
-          .liquidGlassChrome(shape: ToolbarConstants.buttonShape, isVisible: isFullscreenHovered)
-          .animation(LiquidGlassTokens.hoverSpring, value: isFullscreenHovered)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+          if hovering {
+            hoveredMode = mode
+          } else if hoveredMode == mode {
+            hoveredMode = nil
+          }
+        }
+        .help(mode.toolbarHelp)
+        .accessibilityLabel(mode.toolbarAccessibilityLabel)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
       }
-      .buttonStyle(.plain)
-      .onHover { isFullscreenHovered = $0 }
-      .help(L10n.RecordingToolbar.fullscreenCapture)
-      .accessibilityLabel(L10n.RecordingToolbar.fullscreenCapture)
-      .accessibilityAddTraits(isSelected(.fullscreen) ? .isSelected : [])
+    }
+  }
+}
 
-      // Area selection button
-      Button {
-        state.captureMode = .area
-        state.onCaptureModeChanged?(.area)
-      } label: {
-        Image(systemName: "rectangle.dashed")
-          .font(.system(size: ToolbarConstants.iconSize, weight: .medium))
-          .foregroundColor(.primary.opacity(isSelected(.area) ? 1.0 : 0.5))
-          .frame(
-            width: ToolbarConstants.iconButtonSize,
-            height: ToolbarConstants.iconButtonSize
-          )
-          .liquidGlassChrome(shape: ToolbarConstants.buttonShape, isVisible: isAreaHovered)
-          .animation(LiquidGlassTokens.hoverSpring, value: isAreaHovered)
-      }
-      .buttonStyle(.plain)
-      .onHover { isAreaHovered = $0 }
-      .help(L10n.RecordingToolbar.areaSelection)
-      .accessibilityLabel(L10n.RecordingToolbar.areaSelectionCapture)
-      .accessibilityAddTraits(isSelected(.area) ? .isSelected : [])
+private extension RecordingCaptureMode {
+  var toolbarSystemName: String {
+    switch self {
+    case .fullscreen: "rectangle.inset.filled"
+    case .area: "rectangle.dashed"
+    case .application: "square.on.square"
+    }
+  }
 
-      // Application window button
-      Button {
-        state.captureMode = .application
-        state.onCaptureModeChanged?(.application)
-      } label: {
-        Image(systemName: "square.on.square")
-          .font(.system(size: ToolbarConstants.iconSize, weight: .medium))
-          .foregroundColor(.primary.opacity(isSelected(.application) ? 1.0 : 0.5))
-          .frame(
-            width: ToolbarConstants.iconButtonSize,
-            height: ToolbarConstants.iconButtonSize
-          )
-          .liquidGlassChrome(shape: ToolbarConstants.buttonShape, isVisible: isApplicationHovered)
-          .animation(LiquidGlassTokens.hoverSpring, value: isApplicationHovered)
-      }
-      .buttonStyle(.plain)
-      .onHover { isApplicationHovered = $0 }
-      .help(L10n.PreferencesShortcuts.applicationRecordingTitle)
-      .accessibilityLabel(L10n.PreferencesShortcuts.applicationRecordingTitle)
-      .accessibilityAddTraits(isSelected(.application) ? .isSelected : [])
+  var toolbarTileTitle: String {
+    switch self {
+    case .fullscreen: L10n.RecordingToolbar.tileFullscreen
+    case .area: L10n.RecordingToolbar.tileArea
+    case .application: L10n.RecordingToolbar.tileWindow
+    }
+  }
+
+  var toolbarHelp: String {
+    switch self {
+    case .fullscreen: L10n.RecordingToolbar.fullscreenCapture
+    case .area: L10n.RecordingToolbar.areaSelection
+    case .application: L10n.PreferencesShortcuts.applicationRecordingTitle
+    }
+  }
+
+  var toolbarAccessibilityLabel: String {
+    switch self {
+    case .fullscreen: L10n.RecordingToolbar.fullscreenCapture
+    case .area: L10n.RecordingToolbar.areaSelectionCapture
+    case .application: L10n.PreferencesShortcuts.applicationRecordingTitle
     }
   }
 }

@@ -196,6 +196,8 @@ enum PreferencesKeys {
   static let recordingHighlightClicks = "recording.highlightClicks"
   static let recordingShowKeystrokes = "recording.showKeystrokes"
   static let recordingHoverBarVisible = "recording.hoverBarVisible"
+  /// Pre-record toolbar (⌘⇧5) display style; raw value of `RecordingToolbarDisplayStyle`. Default `iconAndLabel`.
+  static let recordingToolbarDisplayStyle = "recording.toolbarDisplayStyle"
   static let recordingShowTimeOnMenuBar = "recording.showTimeOnMenuBar"
   static let recordingHoverBarFrameOrigin = "recording.hoverBarFrameOrigin"
   static let videoEditorZoomTransitionDuration = "videoEditor.zoom.transitionDuration"

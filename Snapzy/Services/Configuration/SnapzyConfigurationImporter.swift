@@ -471,6 +471,12 @@ enum SnapzyConfigurationImporter {
     collectEnumString(&reader, "recording", "output_mode", allowed: RecordingOutputMode.allCases.map(\.rawValue), mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.recordingOutputMode)
     }
+    collectEnumString(
+      &reader, "recording", "toolbar_display_style",
+      allowed: RecordingToolbarDisplayStyle.allCases.map(\.rawValue), mutations: &mutations
+    ) {
+      defaults.set($0, forKey: PreferencesKeys.recordingToolbarDisplayStyle)
+    }
     collectBool(&reader, "recording", "capture_system_audio", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.recordingCaptureAudio)
     }

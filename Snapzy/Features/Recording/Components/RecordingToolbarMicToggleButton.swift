@@ -52,13 +52,8 @@ struct ToolbarMicToggleButton: View {
     } label: {
       micButtonLabel
     }
-    .menuStyle(.borderlessButton)
     .menuIndicator(.hidden)
-    .buttonStyle(.plain)
-    .frame(
-      width: ToolbarConstants.iconButtonSize,
-      height: ToolbarConstants.iconButtonSize
-    )
+    .recordingToolbarMenuStyle()
     .onHover { isHovered = $0 }
     .help(tooltipText)
     .accessibilityLabel(accessibilityLabel)
@@ -83,6 +78,8 @@ struct ToolbarMicToggleButton: View {
   private var micButtonLabel: some View {
     ToolbarIconButtonLabel(
       systemName: systemName,
+      title: L10n.RecordingToolbar.tileMicrophone,
+      showsDropdownArrow: true,
       isHovered: isHovered
     )
   }
