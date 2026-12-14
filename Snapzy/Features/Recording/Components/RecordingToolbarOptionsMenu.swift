@@ -13,27 +13,23 @@ struct ToolbarOptionsMenu: View {
 
   @State private var isHovered = false
   @State private var showPopover = false
+  @Environment(\.recordingToolbarDisplayStyle) private var style
 
   var body: some View {
     Button {
       showPopover.toggle()
     } label: {
-      HStack(spacing: 2) {
-        Text(L10n.RecordingToolbar.options)
-          .font(.system(size: 13, weight: .regular))
-        Image(systemName: "chevron.down")
-          .font(.system(size: 8, weight: .semibold))
+      if style.usesClassicRecordingToolbar {
+        classicLabel
+      } else {
+        ToolbarIconButtonLabel(
+          systemName: "gearshape",
+          title: L10n.RecordingToolbar.options,
+          showsDropdownArrow: true,
+          isActive: showPopover,
+          isHovered: isHovered
+        )
       }
-      .foregroundColor(.primary)
-      .padding(.horizontal, 10)
-      .padding(.vertical, 6)
-      .liquidGlassChrome(
-        shape: ToolbarConstants.textButtonShape,
-        isVisible: isHovered || showPopover,
-        isActive: showPopover
-      )
-      .animation(LiquidGlassTokens.hoverSpring, value: isHovered)
-      .animation(LiquidGlassTokens.hoverSpring, value: showPopover)
     }
     .buttonStyle(.plain)
     .onHover { hovering in
@@ -44,6 +40,25 @@ struct ToolbarOptionsMenu: View {
     }
     .accessibilityLabel(L10n.RecordingToolbar.recordingOptionsAccessibility)
     .accessibilityHint(L10n.RecordingToolbar.recordingOptionsHint)
+  }
+
+  private var classicLabel: some View {
+    HStack(spacing: 2) {
+      Text(L10n.RecordingToolbar.options)
+        .font(.system(size: 13, weight: .regular))
+      Image(systemName: "chevron.down")
+        .font(.system(size: 8, weight: .semibold))
+    }
+    .foregroundColor(.primary)
+    .padding(.horizontal, 10)
+    .padding(.vertical, 6)
+    .liquidGlassChrome(
+      shape: ToolbarConstants.textButtonShape,
+      isVisible: isHovered || showPopover,
+      isActive: showPopover
+    )
+    .animation(LiquidGlassTokens.hoverSpring, value: isHovered)
+    .animation(LiquidGlassTokens.hoverSpring, value: showPopover)
   }
 }
 

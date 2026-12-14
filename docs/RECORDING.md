@@ -57,6 +57,13 @@ The toolbar's Fullscreen toggle keeps the display already selected: `restartSele
 `RecordingCaptureMode` (`Snapzy/Features/Recording/Components/RecordingToolbarCaptureAreaToggle.swift`): `.area`, `.fullscreen`, `.application`.
 
 - Mode changes re-run selection through `RecordingCoordinator.restartSelection(for:)` while preserving the current toolbar configuration (format, quality, audio flags, output mode, cursor/overlay toggles).
+
+### Toolbar display style
+
+- `PreferencesKeys.recordingToolbarDisplayStyle` (TOML `[recording] toolbar_display_style`, Settings → Capture → Recording → Recording Controls) picks how the pre-record toolbar draws its controls. It reuses the All-in-One styles (`RecordingToolbarDisplayStyle` = `AllInOneDisplayStyle`): `iconOnly` (default, the classic 32pt icons with text Options/Record pills), `iconAndLabel` (Stacked Tiles), `compactPill`, `iconAndKeycap`.
+- Non-classic styles render `AllInOneUnifiedTileContent` (shared with the All-in-One HUD) through `ToolbarIconButtonLabel`; the output-mode dropdown becomes its own tile next to Record.
+- Icon & Keycap shows real bindings only: `esc` on Close and the application-recording shortcut on Window; other controls show `·`.
+- The style is read once in `RecordingToolbarWindow.showPreRecordToolbar()` (the window sizes to its fitting size), so a change applies the next time the toolbar opens. The in-recording status bar is unchanged.
 - `.application` carries a `WindowCaptureTarget`; the content filter becomes `SCContentFilter(display:including:)` with the target window plus excepted overlay windows. If the window vanishes from shareable content, the filter falls back to rect capture.
 - The pre-record region overlay (`RecordingRegionOverlayWindow`, one per screen) supports cross-display drag/resize/reselect: `RecordingRegionOverlayView` installs local + global `NSEvent` monitors on gesture start and clamps movement to the unified desktop frame (union of all screen frames). `SCStream` still records a single `SCDisplay` — the display with the largest overlap wins (same rule as area screenshots). During a drag the coordinator takes a lightweight path (`updateOverlayHighlightsOnly`) and persists/repositions only on gesture end.
 

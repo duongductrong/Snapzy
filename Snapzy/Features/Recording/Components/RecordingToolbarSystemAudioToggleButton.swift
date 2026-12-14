@@ -33,6 +33,7 @@ struct ToolbarSystemAudioToggleButton: View {
       ToolbarIconButtonLabel(
         systemName: systemName,
         iconSize: speakerIconSize,
+        title: L10n.RecordingToolbar.tileSystemAudio,
         isHovered: isHovered
       )
     }

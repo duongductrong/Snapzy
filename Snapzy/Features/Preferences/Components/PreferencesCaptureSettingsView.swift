@@ -97,6 +97,8 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.recordingDimNonSelectedArea) private var recordingDimNonSelectedArea = true
   @AppStorage(PreferencesKeys.recordingShowAreaBorder) private var recordingShowAreaBorder = true
   @AppStorage(PreferencesKeys.recordingHoverBarVisible) private var recordingHoverBarVisible = true
+  @AppStorage(PreferencesKeys.recordingToolbarDisplayStyle)
+  private var recordingToolbarDisplayStyle: RecordingToolbarDisplayStyle = .iconOnly
   @AppStorage(PreferencesKeys.recordingShowTimeOnMenuBar) private var recordingShowTimeOnMenuBar = true
 
   // Mouse Highlight settings
@@ -647,6 +649,19 @@ struct CaptureSettingsView: View {
 
         if selectedPane == .recording {
           Section(L10n.PreferencesCapture.recordingControlsSection) {
+            SettingRow(
+              title: L10n.RecordingToolbar.displayStyleTitle,
+              description: L10n.RecordingToolbar.displayStyleDescription
+            ) {
+              Picker("", selection: $recordingToolbarDisplayStyle) {
+                ForEach(RecordingToolbarDisplayStyle.allCases) { style in
+                  Text(style.title).tag(style)
+                }
+              }
+              .labelsHidden()
+              .fixedSize()
+            }
+
             SettingRow(
               title: L10n.PreferencesCapture.hoverBarVisibleTitle,
               description: L10n.PreferencesCapture.hoverBarVisibleDescription

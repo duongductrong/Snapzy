@@ -132,6 +132,16 @@ enum RecordingToolbarPreferences {
     defaults.object(forKey: PreferencesKeys.recordingShowAreaBorder) as? Bool ?? true
   }
 
+  /// Display style of the pre-record toolbar. Defaults to `.iconOnly`, the classic look.
+  static func toolbarDisplayStyle(defaults: UserDefaults = .standard) -> RecordingToolbarDisplayStyle {
+    guard let raw = defaults.string(forKey: PreferencesKeys.recordingToolbarDisplayStyle),
+          let style = RecordingToolbarDisplayStyle(rawValue: raw)
+    else {
+      return .iconOnly
+    }
+    return style
+  }
+
   /// Whether the floating recording controls bar is shown during recording.
   /// Defaults to `true` (visible) to preserve prior behavior when unset.
   static func hoverBarVisible(defaults: UserDefaults = .standard) -> Bool {
@@ -369,6 +379,8 @@ final class RecordingToolbarWindow: NSWindow {
 
     let view = RecordingToolbarView(
       state: state,
+      // Read once: the window measures its fitting size when the content is set.
+      displayStyle: RecordingToolbarPreferences.toolbarDisplayStyle(),
       onRecord: { [weak self] in self?.onRecord?() },
       onCapture: { [weak self] in self?.onCapture?() },
       onCancel: { [weak self] in self?.onCancel?() }
@@ -543,6 +555,10 @@ final class RecordingToolbarWindow: NSWindow {
     effect.layer?.cornerRadius = ToolbarConstants.toolbarCornerRadius
     effect.layer?.cornerCurve = .continuous
     effect.layer?.masksToBounds = true
+    // Behind-window material ignores the layer mask when the window server derives the shadow,
+    // leaving square shadow corners around the rounded bar (obvious on light backgrounds).
+    // A rounded mask image shapes the material's alpha, so the shadow follows the corners.
+    effect.maskImage = Self.roundedMaskImage(cornerRadius: ToolbarConstants.toolbarCornerRadius)
 
     // Make hosting view transparent so material shows through
     hosting.layer?.backgroundColor = .clear
@@ -566,6 +582,23 @@ final class RecordingToolbarWindow: NSWindow {
     setContentSize(fittingSize)
     cachedContentSize = fittingSize
     invalidateShadow()
+    // The first pass runs before the new content has drawn; recompute once it has.
+    DispatchQueue.main.async { [weak self] in self?.invalidateShadow() }
+  }
+
+  /// Stretchable rounded-rect alpha mask for the toolbar material (only the corners are drawn).
+  private static func roundedMaskImage(cornerRadius: CGFloat) -> NSImage {
+    let edge = cornerRadius * 2 + 1
+    let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+      NSColor.black.setFill()
+      NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+      return true
+    }
+    image.capInsets = NSEdgeInsets(
+      top: cornerRadius, left: cornerRadius, bottom: cornerRadius, right: cornerRadius
+    )
+    image.resizingMode = .stretch
+    return image
   }
 
   private func positionBelowRect(_ rect: CGRect) {

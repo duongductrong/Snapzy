@@ -120,6 +120,7 @@ enum SnapzyConfigurationDefaultDocument {
     writer.value("max_resolution", RecordingMaxResolution.auto.rawValue)
     writer.value("fps", 30)
     writer.value("output_mode", RecordingOutputMode.video.rawValue)
+    writer.value("toolbar_display_style", RecordingToolbarDisplayStyle.iconOnly.rawValue)
     writer.value("capture_system_audio", true)
     writer.value("capture_microphone", false)
     writer.value("microphone_device_id", "")

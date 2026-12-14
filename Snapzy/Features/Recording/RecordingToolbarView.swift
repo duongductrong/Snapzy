@@ -12,6 +12,7 @@ import SwiftUI
 
 struct RecordingToolbarView: View {
   @ObservedObject var state: RecordingToolbarState
+  var displayStyle: RecordingToolbarDisplayStyle = .iconOnly
   let onRecord: () -> Void
   let onCapture: () -> Void
   let onCancel: () -> Void
@@ -22,7 +23,9 @@ struct RecordingToolbarView: View {
       ToolbarIconButton(
         systemName: "xmark",
         action: onCancel,
-        accessibilityLabel: L10n.RecordingToolbar.cancelRecording
+        accessibilityLabel: L10n.RecordingToolbar.cancelRecording,
+        title: L10n.RecordingToolbar.tileClose,
+        keycap: RecordingToolbarKeycaps.cancel
       )
 
       RecordingToolbarDivider()
@@ -31,7 +34,8 @@ struct RecordingToolbarView: View {
       ToolbarIconButton(
         systemName: "camera",
         action: onCapture,
-        accessibilityLabel: L10n.RecordingToolbar.captureScreenshot
+        accessibilityLabel: L10n.RecordingToolbar.captureScreenshot,
+        title: L10n.RecordingToolbar.tileScreenshot
       )
 
       RecordingToolbarDivider()
@@ -54,7 +58,7 @@ struct RecordingToolbarView: View {
       ToolbarOptionsMenu(state: state)
 
       // Record button group: [Record <badge>] [▼]
-      HStack(spacing: 1) {
+      HStack(spacing: displayStyle.usesClassicRecordingToolbar ? 1 : ToolbarConstants.groupSpacing) {
         RecordButtonWithBadge(state: state, onRecord: onRecord)
 
         ToolbarOutputModeDropdown(state: state)
@@ -63,6 +67,7 @@ struct RecordingToolbarView: View {
     }
     .padding(.horizontal, ToolbarConstants.horizontalPadding)
     .padding(.vertical, ToolbarConstants.verticalPadding)
+    .environment(\.recordingToolbarDisplayStyle, displayStyle)
     // One effect container for the whole bar: glass is evaluated once, and adjacent lit controls
     // merge optically on macOS 26+.
     .liquidGlassGroup(spacing: ToolbarConstants.itemSpacing)

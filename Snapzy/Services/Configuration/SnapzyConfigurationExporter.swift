@@ -157,6 +157,7 @@ enum SnapzyConfigurationExporter {
     writer.value("max_resolution", RecordingToolbarPreferences.selectedMaxResolution(defaults: defaults).rawValue)
     writer.value("fps", defaults.integerValue(PreferencesKeys.recordingFPS, default: 30))
     writer.value("output_mode", RecordingToolbarPreferences.outputMode(defaults: defaults).rawValue)
+    writer.value("toolbar_display_style", RecordingToolbarPreferences.toolbarDisplayStyle(defaults: defaults).rawValue)
     writer.value("capture_system_audio", RecordingToolbarPreferences.captureAudio(defaults: defaults))
     writer.value("capture_microphone", RecordingToolbarPreferences.captureMicrophone(defaults: defaults))
     writer.value("microphone_device_id", RecordingToolbarPreferences.microphoneDeviceID(defaults: defaults))
