@@ -57,6 +57,8 @@ struct LoginItemManager {
       )
       SnapzyConfigurationSyncCoordinator.shared.scheduleSync(reason: .explicitChange)
     } catch {
+      // The status after a failed register/unregister is unknown: re-read it off main.
+      Task { await refreshedStatus() }
       DiagnosticLogger.shared.logError(
         .preferences,
         error,

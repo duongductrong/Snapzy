@@ -27,11 +27,16 @@ struct GeneralSettingsView: View {
     Form {
       Section(L10n.PreferencesGeneral.startupSection) {
         SettingRow(title: L10n.PreferencesGeneral.startAtLoginTitle, description: L10n.PreferencesGeneral.startAtLoginDescription) {
-          Toggle("", isOn: $startAtLogin)
-            .labelsHidden()
-            .onChange(of: startAtLogin) { newValue in
+          // Only a user toggle writes to SMAppService: the `.task` refresh below sets
+          // `startAtLogin` from the real status and must not register/unregister.
+          Toggle("", isOn: Binding(
+            get: { startAtLogin },
+            set: { newValue in
+              startAtLogin = newValue
               LoginItemManager.setEnabled(newValue)
             }
+          ))
+            .labelsHidden()
         }
 
         SettingRow(title: L10n.PreferencesGeneral.playSoundsTitle, description: L10n.PreferencesGeneral.playSoundsDescription) {
