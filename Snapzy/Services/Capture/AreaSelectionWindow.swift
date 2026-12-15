@@ -3635,6 +3635,22 @@ final class AreaSelectionOverlayView: NSView {
       return
     }
 
+    #if DEBUG
+    // Unit tests drive every input path synchronously and assert on layer state
+    // immediately; deferred frame-rate updates would land after their assertions.
+    if !testMagnifierCoalescingEnabled {
+      pendingMagnifierPoint = nil
+      magnifier.update(
+        at: point,
+        bounds: bounds,
+        backdropImage: currentBackdropImage,
+        contentsScale: screenScaleFactor,
+        in: layer ?? CALayer()
+      )
+      return
+    }
+    #endif
+
     // An update for this exact point is already queued — nothing newer to show.
     if pendingMagnifierPoint == point { return }
 
@@ -3710,6 +3726,11 @@ final class AreaSelectionOverlayView: NSView {
     var testBackdropPixelDataArray: [UInt8]? {
       backdropPixelDataArray
     }
+
+    /// When false, `updateMagnifier` renders synchronously instead of coalescing
+    /// to display rate. Unit tests disable this so every input path (scroll wheel,
+    /// mouseMoved, test hooks) asserts against immediately-applied layer state.
+    var testMagnifierCoalescingEnabled = true
 
     var testMagnifierZoom: CGFloat {
       get { magnifier.zoom }
