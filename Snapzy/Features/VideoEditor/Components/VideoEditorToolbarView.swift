@@ -5,6 +5,7 @@
 //  Top toolbar for video editor with undo/redo, filename, and save actions
 //
 
+import AppKit
 import SwiftUI
 
 private enum VideoEditorToolbarSection: Hashable {
@@ -47,17 +48,22 @@ struct VideoEditorToolbarView: View {
   var aiChrome: VideoEditorAgentController.Chrome
   /// The toggle belongs to the sidebar; the dock has its own orb over the player.
   var aiLayout: VideoEditorAILayout
+  private static let emptyProjectContext = VideoEditorProjectContext()
+
+  @ObservedObject private var projectContext: VideoEditorProjectContext
 
   init(
     state: VideoEditorState,
     isAuthoringLocked: Bool = false,
     aiChrome: VideoEditorAgentController.Chrome = .init(),
-    aiLayout: VideoEditorAILayout = .defaultValue
+    aiLayout: VideoEditorAILayout = .defaultValue,
+    projectContext: VideoEditorProjectContext? = nil
   ) {
     self.state = state
     self.isAuthoringLocked = isAuthoringLocked
     self.aiChrome = aiChrome
     self.aiLayout = aiLayout
+    self.projectContext = projectContext ?? Self.emptyProjectContext
     agent = state.agent
   }
 
@@ -133,7 +139,11 @@ struct VideoEditorToolbarView: View {
   private var fileActionsGroup: some View {
     HStack(spacing: 4) {
       ToolbarButton(icon: "folder", isSelected: false) {
-        state.openInFinder()
+        if projectContext.hasProjectPackage {
+          projectContext.revealInFinder()
+        } else {
+          state.openInFinder()
+        }
       }
       .help(L10n.Common.openInFinder)
 
@@ -190,11 +200,17 @@ struct VideoEditorToolbarView: View {
           }
           .onExitCommand(perform: cancelRename)
       } else {
-        Text(state.filename)
+        if projectContext.hasProjectPackage {
+          Image(systemName: "shippingbox.fill")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(.accentColor)
+        }
+
+        Text(displayedTitle)
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)
           .truncationMode(.middle)
-          .frame(maxWidth: 320)
+          .frame(maxWidth: 300)
 
         ToolbarButton(
           icon: "pencil",
@@ -230,6 +246,7 @@ struct VideoEditorToolbarView: View {
 
   // The AI assistant toggle. The section is measured so the filename stays centered.
   // Hidden while the panel is open: the panel's own close button takes its place on this line.
+  // `.snapzy` project actions live in the bottom bar next to Convert / Export.
   private var rightSection: some View {
     HStack(spacing: WindowSpacingConfiguration.default.toolbarItemSpacing) {
       if aiLayout == .sidebar, !state.isGIF, !aiChrome.isPromptPresented, agent.isAvailable || aiChrome.isRunning {
@@ -273,7 +290,14 @@ struct VideoEditorToolbarView: View {
       WindowSpacingConfiguration.default.trafficLightsGap
   }
 
+  private var displayedTitle: String {
+    projectContext.packageDisplayName ?? state.filename
+  }
+
   private var filenameWithoutExtension: String {
+    if let stem = projectContext.packageStemName, !stem.isEmpty {
+      return stem
+    }
     let filename = state.filename
     if let dotIndex = filename.lastIndex(of: ".") {
       return String(filename[..<dotIndex])
@@ -295,7 +319,11 @@ struct VideoEditorToolbarView: View {
 
   private func commitRename() {
     do {
-      try state.renameFile(to: editingFilename)
+      if projectContext.hasProjectPackage, let onRenameProject = projectContext.onRenameProject {
+        try onRenameProject(editingFilename)
+      } else {
+        try state.renameFile(to: editingFilename)
+      }
       state.isRenamingFile = false
       renameError = nil
     } catch {

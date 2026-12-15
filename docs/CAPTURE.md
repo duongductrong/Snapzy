@@ -36,6 +36,7 @@ flowchart TD
 
 | Mode | Default trigger | Coordinating types | Output |
 | --- | --- | --- | --- |
+| All-in-One | `⌥⇧A` | `AllInOneCaptureController` + `RecordingRegionOverlayWindow` + `AllInOneActionBarWindow` | Frames an editable area, window, or display first in a Twin-Pod Liquid Glass dock with inline `W × H` & ratio pod, then hands off to Screenshot, Record Video/GIF, Scrolling Capture, OCR, Translate, Annotate, Cutout, Delayed, Copy, or Pin |
 | Fullscreen | `⇧⌘3` | `ScreenCaptureViewModel.captureFullscreen()` → `ScreenCaptureManager.captureAllDisplays(targetDisplayIDs:)` | Image file per active display |
 | Area (manual region) | `⇧⌘4` | `startAreaCapture(.manualRegion)` → `AreaSelectionController` + `FrozenAreaCaptureSession` or live path | Cropped image file |
 | Application window | Menu / shortcut / `snapzy://capture/application` | Same overlay, `.applicationWindow` mode → `ScreenCaptureManager.captureWindow(target:)` | Normal window or an already open, menu-bar-anchored third-party popover; window image incl. shadow (macOS 14+) |
@@ -140,6 +141,20 @@ flowchart TD
 - `WindowSelectionQueryService` also resolves the exact `SCWindow` at capture time and propagates `ownerPID` into `WindowCaptureTarget` for capture metadata (drives `{appName}` output naming).
 
 
+### All-in-One framing drags
+
+Moving or resizing the framed area in All-in-One must cost about as much as moving the plain region overlay. The Liquid Glass HUD shows the scope, `W × H` and the window title, never the origin, so a drag must not re-render it (#900).
+
+- `AllInOneSessionState.target` is **not** `@Published`. `updateTarget(_:)` publishes the whole HUD (`objectWillChange`) only when the scope or window identity changes. Size goes to `AllInOneLiveDimensions`, which only the `AllInOneLiveDimensionText` readouts observe, so a resize re-renders those texts and nothing else. Every change, origin-only moves included, fires `targetDidChange` for AppKit consumers such as `AllInOneActionBarWindow`.
+- New HUD views must not read live geometry (`state.rect`, `state.target`, `displayDimensions`) in `body`: they would go stale. Read it in action callbacks, or observe `liveDimensions` from a small leaf view.
+- Overlay drag callbacks go through `AllInOneLiveRegionUpdateCoalescer`, which applies at most once per display frame (macOS 14+ `NSView` display link):
+  - The first update of a frame applies immediately, so no latency is added.
+  - Later updates in the same frame collapse into the next tick.
+  - If the link stops ticking for 50 ms, it applies directly.
+  - On macOS 13 it throttles to 60 Hz.
+- Gesture end (`overlayDidFinishMoving` / `overlayDidFinishResizing`) and reselect flush the pending rect before committing. Direct geometry changes (`updateFramedTarget`) discard it, so a late tick cannot undo them. The link is invalidated when the region overlays close.
+- To measure drags, see [Benchmark All-in-One drags](DEVELOPMENT.md#benchmark-all-in-one-drags).
+
 ### Capture chrome visibility
 
 Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party ones such as QuickTime, OBS, Zoom), like CleanShot X, but never in Snapzy's screenshots.
@@ -199,7 +214,8 @@ Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party 
 
 - Smart Element Capture is standalone. It starts from the menu, an optional user-bound global shortcut (default `Option+Shift+4`), or `snapzy://capture/smart-element`; it does not run inside the `Cmd+Shift+4` area overlay and does not freeze the desktop before hover.
 - Smart Element Capture requires Accessibility permission. Startup gates through `AXIsProcessTrustedWithOptions`; without permission, Snapzy does not show the standalone overlay.
-- During a Smart Element session, `SmartElementCaptureController` owns one live overlay panel per screen. `SmartElementWindowOwnerResolver` finds the topmost non-Snapzy window under the cursor, `SmartElementQueryService` uses the window PID with `AXUIElementCopyElementAtPosition`, and `AXElementInspector` normalizes AX bounds into AppKit bottom-left coordinates for highlight rendering. To ensure 60fps overlay performance, the AX queries run on a background queue with a throttle, preventing main thread blocking.
+- During a Smart Element session, `SmartElementCaptureController` owns one live overlay panel per screen. `SmartElementWindowOwnerResolver` finds the topmost non-Snapzy window under the cursor, `SmartElementQueryService` uses the window PID with `AXUIElementCopyElementAtPosition` on a serial background queue (with epoch gating so cancelled sessions cannot publish late highlights), and `AXElementInspector` normalizes AX bounds into AppKit bottom-left coordinates on the main thread for highlight rendering.
+- Scrolling up while hovering walks lazily up the accessible parent hierarchy (`SmartElementSelection`, caching visited levels and allowing enlargement up to the containing `AXWindow` while skipping duplicate, non-containing, or oversized ancestors); scrolling down steps back toward the original element. Moving to a different element, committing, or cancelling resets the selection. Trackpad input accumulates precise deltas per gesture (resetting on gesture boundaries and ignoring momentum and horizontal-dominant swipes), and the highlight border and dimming cutout animate together over 160 ms unless Reduce Motion is enabled.
 - Clicking inside the highlighted rect commits through `ScreenCaptureViewModel.captureSmartElement(rect:)`, which reuses the screenshot save and post-capture pipeline. Clicking outside the highlight or pressing `Escape` cancels without writing a capture.
 - Known limitation: Chromium-based apps (Chrome, Slack, Claude desktop, Electron) may expose only `AXWebArea` for web content unless launched with `--force-renderer-accessibility` (Chromium) or `app.setAccessibilitySupportEnabled(true)` (Electron). Inside such apps the highlight may snap to the whole web view rather than individual DOM elements.
 
@@ -236,7 +252,7 @@ Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party 
 | `Snapzy/Services/Capture/FrozenAreaCaptureSession.swift` | Frozen display snapshots used by area screenshot selection |
 | `Snapzy/Services/Capture/WindowSelectionQueryService.swift` | App-window candidate list and exact `SCWindow` resolution |
 | `Snapzy/Services/Capture/ActiveWindowResolver.swift` | AX focused-window resolution for active-window capture |
-| `Snapzy/Services/Capture/SmartElement/` | Standalone Smart Element overlay session, query service seams, capture performer |
+| `Snapzy/Services/Capture/SmartElement/` | Standalone Smart Element overlay session, lazy ancestor selection (`SmartElementSelection`), query service seams, capture performer |
 | `Snapzy/Services/Capture/AXElementInspector.swift` | AX role allow/deny lists, parent-chain walk to the meaningful element, coordinate flip |
 | `Snapzy/Services/Media/OCRService.swift` | OCR routing via `OCRModelResolver` + Vision orchestration: normalization, multi-profile passes, recovery paths, scoring |
 | `Snapzy/Services/Media/OCR/` | `OCRProvider` engines (built-in Vision and remote OpenAI-compatible), custom endpoint persistence, OCR profiles and result normalization |

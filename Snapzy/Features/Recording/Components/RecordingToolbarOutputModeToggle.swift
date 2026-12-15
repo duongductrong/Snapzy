@@ -14,16 +14,33 @@ struct ToolbarOutputModeDropdown: View {
 
   @State private var isHovered = false
   @State private var showPopover = false
+  @Environment(\.recordingToolbarDisplayStyle) private var style
 
   var body: some View {
     Button {
       showPopover.toggle()
     } label: {
-      Image(systemName: "chevron.down")
-        .font(.system(size: 9, weight: .bold))
-        .foregroundColor(.primary.opacity(0.7))
-        .frame(width: 20, height: 30)
-        .contentShape(Rectangle())
+      if style.usesClassicRecordingToolbar {
+        Image(systemName: "chevron.down")
+          .font(.system(size: 9, weight: .bold))
+          .foregroundColor(.primary.opacity(0.7))
+          .frame(width: 20, height: 30)
+          .recordingToolbarHoverPlate(
+            shape: ToolbarConstants.buttonShape,
+            isVisible: isHovered || showPopover,
+            isActive: showPopover
+          )
+      } else {
+        // Tile styles surface the output mode on the dropdown itself: [◉ Record] [▶ Video ▾].
+        // The window is sized once, so reserve the widest mode's width (hidden siblings)
+        // to keep Video ↔ GIF switches from clipping the tile.
+        ZStack {
+          ForEach(RecordingOutputMode.allCases, id: \.self) { mode in
+            outputTile(mode).hidden()
+          }
+          outputTile(state.outputMode)
+        }
+      }
     }
     .buttonStyle(.plain)
     .onHover { hovering in
@@ -31,11 +48,6 @@ struct ToolbarOutputModeDropdown: View {
         isHovered = hovering
       }
     }
-    .liquidGlassChrome(
-      shape: ToolbarConstants.buttonShape,
-      isVisible: isHovered || showPopover,
-      isActive: showPopover
-    )
     .popover(isPresented: $showPopover, arrowEdge: .bottom) {
       OutputModePopoverContent(state: state)
     }
@@ -43,6 +55,16 @@ struct ToolbarOutputModeDropdown: View {
       "\(L10n.RecordingToolbar.outputModeAccessibilityPrefix): \(state.outputMode.displayName)"
     )
     .accessibilityHint(L10n.RecordingToolbar.outputModeHint)
+  }
+
+  private func outputTile(_ mode: RecordingOutputMode) -> some View {
+    ToolbarIconButtonLabel(
+      systemName: mode.iconName,
+      title: mode.displayName,
+      showsDropdownArrow: true,
+      isActive: showPopover,
+      isHovered: isHovered
+    )
   }
 }
 
@@ -52,36 +74,24 @@ struct RecordButtonWithBadge: View {
   let onRecord: () -> Void
 
   @State private var isHovered = false
+  @Environment(\.recordingToolbarDisplayStyle) private var style
 
   var body: some View {
     Button {
       guard !state.isPreparingToRecord else { return }
       onRecord()
     } label: {
-      HStack(spacing: 6) {
-        Text(L10n.RecordingToolbar.record)
-          .font(.system(size: 13, weight: .regular))
-
-        // Output mode badge
-        Text(state.outputMode.displayName)
-          .font(.system(size: 8, weight: .semibold))
-          .foregroundColor(badgeTextColor)
-          .padding(.horizontal, 5)
-          .padding(.vertical, 2)
-          .background(
-            Capsule()
-              .fill(badgeBackgroundColor)
-          )
+      if style.usesClassicRecordingToolbar {
+        classicLabel
+      } else {
+        ToolbarIconButtonLabel(
+          systemName: "record.circle",
+          title: L10n.RecordingToolbar.record,
+          hoverIconTint: .red,
+          isHovered: isHovered && !state.isPreparingToRecord
+        )
+        .opacity(state.isPreparingToRecord ? 0.65 : 1)
       }
-      // Preparing-to-record dimming is applied to the label, not around the glass surface:
-      // an `.opacity()` wrapper would detach the backdrop (Rule 2).
-      .foregroundColor(.primary.opacity(state.isPreparingToRecord ? 0.65 : 1))
-      .padding(.horizontal, 12)
-      .padding(.vertical, 6)
-      // The glass chrome is applied to the outer button so it can merge with the adjacent
-      // output-mode control. Keep the label's hit shape explicit as well; Button otherwise
-      // falls back to the text and ignores the padded pill area.
-      .contentShape(ToolbarConstants.textButtonShape)
     }
     .buttonStyle(.plain)
     .disabled(state.isPreparingToRecord)
@@ -90,12 +100,35 @@ struct RecordButtonWithBadge: View {
         isHovered = hovering
       }
     }
-    .liquidGlassChrome(
+    .accessibilityLabel(L10n.RecordingToolbar.startRecordingAs(state.outputMode.displayName))
+    .accessibilityHint(L10n.RecordingToolbar.startRecordingHint)
+  }
+
+  private var classicLabel: some View {
+    HStack(spacing: 6) {
+      Text(L10n.RecordingToolbar.record)
+        .font(.system(size: 13, weight: .regular))
+
+      // Output mode badge
+      Text(state.outputMode.displayName)
+        .font(.system(size: 8, weight: .semibold))
+        .foregroundColor(badgeTextColor)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 2)
+        .background(
+          Capsule()
+            .fill(badgeBackgroundColor)
+        )
+    }
+    .foregroundColor(.primary.opacity(state.isPreparingToRecord ? 0.65 : 1))
+    .padding(.horizontal, 12)
+    .padding(.vertical, 6)
+    // The plate also declares the hit shape; Button otherwise falls back to the text and
+    // ignores the padded pill area.
+    .recordingToolbarHoverPlate(
       shape: ToolbarConstants.textButtonShape,
       isVisible: isHovered && !state.isPreparingToRecord
     )
-    .accessibilityLabel(L10n.RecordingToolbar.startRecordingAs(state.outputMode.displayName))
-    .accessibilityHint(L10n.RecordingToolbar.startRecordingHint)
   }
 
   private var badgeTextColor: Color {

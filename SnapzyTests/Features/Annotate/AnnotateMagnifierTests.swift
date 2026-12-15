@@ -288,4 +288,73 @@ final class AnnotateMagnifierTests: XCTestCase {
     XCTAssertEqual(AnnotationToolType.magnifier.defaultShortcut, "z")
     XCTAssertTrue(AnnotateShortcutManager.configurableTools.contains(.magnifier))
   }
+
+  func testInteractiveBlurCacheStillMasksCheckerboardInsideMagnifier() throws {
+    let sourceImage = splitImage()
+    let sourceCG = try XCTUnwrap(sourceImage.cgImage(forProposedRect: nil, context: nil, hints: nil))
+    var blurProperties = AnnotationProperties()
+    blurProperties.strokeWidth = 10
+    let blurItem = AnnotationItem(
+      type: .blur(.pixelated),
+      bounds: CGRect(x: 148, y: 38, width: 24, height: 24),
+      properties: blurProperties
+    )
+    let lens = CGRect(x: 10, y: 10, width: 80, height: 80)
+    let mag = magnifier(lens: lens, source: CGPoint(x: 160, y: 50), zoom: 8)
+
+    let cache = BlurCacheManager()
+    let colorSpace = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+
+    // 1. Cold cache (miss): opaque placeholder must still conceal the raw checkerboard.
+    do {
+      let context = try XCTUnwrap(CGContext(
+        data: nil, width: 200, height: 100, bitsPerComponent: 8, bytesPerRow: 0,
+        space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      ))
+      AnnotateMagnifierRenderer.draw(
+        mag,
+        sourceImage: sourceImage,
+        sourceCGImage: sourceCG,
+        sourceImageOrigin: .zero,
+        blurItems: [blurItem],
+        blurCacheManager: cache,
+        in: context
+      )
+      let rendered = try XCTUnwrap(context.makeImage())
+      let nsImage = NSImage(cgImage: rendered, size: CGSize(width: 200, height: 100))
+      let samples = try (0..<7).map { try pixel(nsImage, x: 30 + $0 * 8, y: 46) }
+      let reds = samples.map(\.r)
+      XCTAssertLessThan((reds.max() ?? 0) - (reds.min() ?? 0), 0.2, "Cold blur cache miss in magnifier must still conceal the checkerboard")
+    }
+
+    // 2. Warm cache (hit): cached pixelated blur matches controlValue and conceals the checkerboard.
+    _ = cache.getCachedBlur(
+      for: blurItem.id,
+      bounds: blurItem.bounds,
+      sourceImage: sourceImage,
+      blurType: .pixelated,
+      effectValue: blurProperties.strokeWidth,
+      renderSynchronously: true,
+      resolvedSourceCGImage: sourceCG
+    )
+
+    let context = try XCTUnwrap(CGContext(
+      data: nil, width: 200, height: 100, bitsPerComponent: 8, bytesPerRow: 0,
+      space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    AnnotateMagnifierRenderer.draw(
+      mag,
+      sourceImage: sourceImage,
+      sourceCGImage: sourceCG,
+      sourceImageOrigin: .zero,
+      blurItems: [blurItem],
+      blurCacheManager: cache,
+      in: context
+    )
+    let rendered = try XCTUnwrap(context.makeImage())
+    let nsImage = NSImage(cgImage: rendered, size: CGSize(width: 200, height: 100))
+    let samples = try (0..<7).map { try pixel(nsImage, x: 30 + $0 * 8, y: 46) }
+    let reds = samples.map(\.r)
+    XCTAssertLessThan((reds.max() ?? 0) - (reds.min() ?? 0), 0.2, "Warm cached blur in magnifier must conceal the checkerboard")
+  }
 }

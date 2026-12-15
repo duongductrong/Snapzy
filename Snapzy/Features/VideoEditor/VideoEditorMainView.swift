@@ -28,24 +28,55 @@ struct VideoEditorMainView: View {
   /// Fully slid out: rendered at zero opacity so the off-window glass costs nothing.
   @State private var parksAIPanel = true
   @State private var aiPanelGeneration = 0
+  @State private var isSavingProject = false
+  var projectContext: VideoEditorProjectContext?
+  var initialPlayheadSeconds: Double?
   var primaryActionTitle: String = "Convert"
   var onSave: (() -> Void)?
+  /// ⌘S — the controller decides between saving the project and committing the edit.
+  var onSaveShortcut: (() -> Void)?
+  /// ⌘E — render a new standalone copy.
+  var onExportCopy: (() -> Void)?
   var onCancel: (() -> Void)?
+  var onSaveProject: (() -> Void)?
+  var onSaveProjectAs: (() -> Void)?
+  var onOpenProjectOrVideo: (() -> Void)?
+  var onMetadataLoaded: (() -> Void)?
 
   init(
     state: VideoEditorState,
+    projectContext: VideoEditorProjectContext? = nil,
+    initialPlayheadSeconds: Double? = nil,
     primaryActionTitle: String = "Convert",
     onSave: (() -> Void)? = nil,
-    onCancel: (() -> Void)? = nil
+    onSaveShortcut: (() -> Void)? = nil,
+    onExportCopy: (() -> Void)? = nil,
+    onCancel: (() -> Void)? = nil,
+    onSaveProject: (() -> Void)? = nil,
+    onSaveProjectAs: (() -> Void)? = nil,
+    onOpenProjectOrVideo: (() -> Void)? = nil,
+    onMetadataLoaded: (() -> Void)? = nil
   ) {
     self.state = state
     agent = state.agent
+    self.projectContext = projectContext
+    self.initialPlayheadSeconds = initialPlayheadSeconds
     self.primaryActionTitle = primaryActionTitle
     self.onSave = onSave
+    self.onSaveShortcut = onSaveShortcut
+    self.onExportCopy = onExportCopy
     self.onCancel = onCancel
+    self.onSaveProject = onSaveProject
+    self.onSaveProjectAs = onSaveProjectAs
+    self.onOpenProjectOrVideo = onOpenProjectOrVideo
+    self.onMetadataLoaded = onMetadataLoaded
   }
 
-  private var isAuthoringLocked: Bool { aiChrome.isRunning }
+  private var isAuthoringLocked: Bool { aiChrome.isRunning || isSavingProject }
+
+  /// Placeholder for previews / hosts that never attach a project (never becomes a project).
+  private static let standaloneProjectContext = VideoEditorProjectContext()
+
   private var isAIPanelVisible: Bool {
     aiLayout == .sidebar && aiChrome.isPromptPresented && (agent.isAvailable || aiChrome.isRunning)
   }
@@ -55,6 +86,7 @@ struct VideoEditorMainView: View {
   }
 
   private var aiPanelAnimation: Animation { .spring(response: 0.32, dampingFraction: 0.9) }
+
   /// How long the slide takes to settle, after which a closed panel is parked.
   private static let aiPanelSettleDelay: TimeInterval = 0.4
   /// Keeps the panel's shadow from peeking in at the window edge while slid out.
@@ -85,7 +117,8 @@ struct VideoEditorMainView: View {
           state: state,
           isAuthoringLocked: isAuthoringLocked,
           aiChrome: aiChrome,
-          aiLayout: aiLayout
+          aiLayout: aiLayout,
+          projectContext: projectContext
         )
 
         Divider()
@@ -100,9 +133,13 @@ struct VideoEditorMainView: View {
           // Bottom bar with Cancel/Save
           VideoEditorBottomBar(
             state: state,
+            projectContext: projectContext ?? Self.standaloneProjectContext,
             primaryActionTitle: primaryActionTitle,
             onCancel: { onCancel?() },
-            onConvert: { onSave?() }
+            onConvert: { onSave?() },
+            onSaveProject: onSaveProject,
+            onSaveProjectAs: onSaveProjectAs,
+            onOpenProjectOrVideo: onOpenProjectOrVideo
           )
           .disabled(isAuthoringLocked)
         }
@@ -137,13 +174,47 @@ struct VideoEditorMainView: View {
     // Apple Translation for the agent's translate_captions (needs a view to hand out sessions).
     .modifier(VideoEditorCaptionTranslationHost(translator: state.captionTranslator))
     .onReceive(agent.chromePublisher) { aiChrome = $0 }
+    .onReceive((projectContext ?? Self.standaloneProjectContext).$isSavingProject) { isSavingProject = $0 }
     .onAppear {
       aiChrome = agent.chrome
+      isSavingProject = (projectContext ?? Self.standaloneProjectContext).isSavingProject
       syncAIPanel(animated: false)
     }
     .onChange(of: isAIPanelVisible) { _ in syncAIPanel(animated: true) }
     // Keyboard shortcuts
     .background {
+      if let saveShortcut = onSaveShortcut ?? onSave {
+        Button("", action: saveShortcut)
+          .keyboardShortcut("s", modifiers: [.command])
+          .opacity(0)
+          .frame(width: 0, height: 0)
+          .disabled(isAuthoringLocked || state.isExporting)
+      }
+
+      if let onExportCopy, !state.isGIF {
+        Button("", action: onExportCopy)
+          .keyboardShortcut("e", modifiers: [.command])
+          .opacity(0)
+          .frame(width: 0, height: 0)
+          .disabled(isAuthoringLocked || state.isExporting)
+      }
+
+      if let onSaveProjectAs, !state.isGIF {
+        Button("", action: onSaveProjectAs)
+          .keyboardShortcut("s", modifiers: [.command, .shift])
+          .opacity(0)
+          .frame(width: 0, height: 0)
+          .disabled(isAuthoringLocked || state.isExporting)
+      }
+
+      if let onOpenProjectOrVideo {
+        Button("", action: onOpenProjectOrVideo)
+          .keyboardShortcut("o", modifiers: [.command])
+          .opacity(0)
+          .frame(width: 0, height: 0)
+          .disabled(isAuthoringLocked || state.isExporting)
+      }
+
       // Cloud upload shortcut (⌘U)
       Button("") {
         NotificationCenter.default.post(name: .videoEditorCloudUpload, object: nil)
@@ -158,6 +229,7 @@ struct VideoEditorMainView: View {
         editingShortcuts
           .disabled(isAuthoringLocked)
           .disabled(!aiChrome.allowsPlainKeyShortcuts)
+          .disabled(state.isEditingTextOverlayField)
       }
     }
     .disabled(state.isExporting)
@@ -195,6 +267,11 @@ struct VideoEditorMainView: View {
     .ignoresSafeArea(.all, edges: .top)
     .task {
       await state.loadMetadata()
+      if let initialPlayheadSeconds, initialPlayheadSeconds > 0, !state.sessionRestoreFailed {
+        let clamped = min(initialPlayheadSeconds, max(0, CMTimeGetSeconds(state.timelineDuration)))
+        state.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
+      }
+      onMetadataLoaded?()
       await state.extractFrames()
     }
   }
@@ -262,25 +339,47 @@ struct VideoEditorMainView: View {
     .frame(width: 0, height: 0)
     .disabled(!state.canSplitAtPlayhead)
 
-    // Delete selected zoom / speed / clip (Delete key) — priority:
-    // zoom selection → speed selection → clip.
+    // Delete selected captions / text overlays / audio clips / zoom / speed / video clip
+    // (supports multi-select via ⌘A + Delete/Backspace or Forward Delete in 1 atomic Undo).
+    let hasDeletableTrackSelection =
+      state.selectedCaptionId != nil ||
+      !state.selectedCaptionIds.isEmpty ||
+      state.selectedTextOverlayId != nil ||
+      !state.selectedTextOverlayIds.isEmpty ||
+      state.selectedAudioClipId != nil ||
+      !state.selectedAudioClipIds.isEmpty ||
+      state.selectedZoomId != nil ||
+      state.selectedSpeedId != nil ||
+      state.canDeleteSelectedClip
+
     Button("") {
-      if let id = state.selectedZoomId {
-        state.removeZoom(id: id)
-      } else if let id = state.selectedSpeedId {
-        state.removeSpeed(id: id)
-      } else {
-        state.deleteSelectedClip()
-      }
+      _ = state.deleteSelectedTrackItems()
     }
     .keyboardShortcut(.delete, modifiers: [])
     .opacity(0)
     .frame(width: 0, height: 0)
-    .disabled(
-      state.selectedZoomId == nil &&
-        state.selectedSpeedId == nil &&
-        !state.canDeleteSelectedClip
-    )
+    .disabled(!hasDeletableTrackSelection)
+
+    Button("") {
+      _ = state.deleteSelectedTrackItems()
+    }
+    .keyboardShortcut(.deleteForward, modifiers: [])
+    .opacity(0)
+    .frame(width: 0, height: 0)
+    .disabled(!hasDeletableTrackSelection)
+
+    // Duplicate selected video or audio clip (⌘D)
+    Button("") {
+      state.duplicateSelectedTimelineItem()
+    }
+    .keyboardShortcut("d", modifiers: [.command])
+    .opacity(0)
+    .frame(width: 0, height: 0)
+    .disabled(!state.canDuplicateSelected)
+
+    // Note: Space, J/K/L shuttle, ,/. frame stepping, and T / M / N / [ / ] plain-key
+    // shortcuts are routed by VideoEditorWindow.sendEvent behind `isActivelyEditingTextInput`
+    // and IME marked-text checks so typing in caption or rename fields never triggers them.
 
     // Set trim start at playhead (I key)
     Button("") {

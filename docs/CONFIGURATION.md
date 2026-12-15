@@ -271,6 +271,7 @@ format = "mov"
 quality = "high"
 max_resolution = "auto"
 fps = 30
+toolbar_display_style = "iconAndLabel"  # iconAndLabel | iconOnly | compactPill | iconAndKeycap
 capture_system_audio = false
 capture_microphone = false
 show_cursor = true
@@ -497,6 +498,14 @@ log section.
   instead of exporting, so the main-thread TOML export never lands mid-drag
   during rapid repeated captures; the postponed sync runs once the flow settles
   (and `flushPendingSync` still covers app termination).
+- Each sync records the app's persistent defaults (minus its own
+  `configuration.lastAppliedSignature` bookkeeping key). A debounced
+  defaults-change sync is skipped before exporting when no stored default
+  changed since then, so the signature write a sync makes can never re-trigger
+  it (issue #867: an export that differed run to run made it sync every ~2s
+  while idle).
+- The export must be deterministic: embedded automation JSON is written with
+  sorted keys, because unsorted `JSONEncoder` key order changes between runs.
 - Only the latest managed config operation may update Snapzy's
   `configuration.lastAppliedSignature`, which prevents an older background sync
   from marking stale contents after a newer Import/Restore/manual sync.

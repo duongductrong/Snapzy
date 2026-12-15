@@ -29,6 +29,8 @@ if [ ! -f "$APPCAST_FILE" ]; then
   exit 1
 fi
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Detect minimum macOS system version
 get_minimum_macos_version() {
   local app_plist="build/Snapzy.app/Contents/Info.plist"
@@ -86,6 +88,84 @@ PUB_DATE=$(date -u '+%a, %d %b %Y %H:%M:%S +0000')
 # Download URL
 DOWNLOAD_URL="https://github.com/duongductrong/Snapzy/releases/download/v${VERSION}/Snapzy-v${VERSION}.dmg"
 
+# Idempotency check: if an item for this exact (version, build) already exists,
+# keep it when all release attributes match and fail fast if anything differs.
+set +e
+python3 - "$APPCAST_FILE" "$VERSION" "$BUILD_NUMBER" "$CHANNEL" "$MIN_MACOS_VERSION" "$DOWNLOAD_URL" "$FILE_SIZE" "$ED_SIGNATURE" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+appcast_path, version, build, channel, min_os, url, length, signature = sys.argv[1:9]
+NS_URL = "http://www.andymatuschak.org/xml-namespaces/sparkle"
+NS = {"sparkle": NS_URL}
+ED_SIG_ATTR = f"{{{NS_URL}}}edSignature"
+
+try:
+    tree = ET.parse(appcast_path)
+except ET.ParseError as exc:
+    print(f"::error::Failed to parse {appcast_path}: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+matches = []
+for item in tree.findall("./channel/item"):
+    item_ver = (item.findtext("sparkle:shortVersionString", namespaces=NS) or "").strip()
+    item_bld = (item.findtext("sparkle:version", namespaces=NS) or "").strip()
+    if item_ver == version and item_bld == build:
+        matches.append(item)
+
+if len(matches) > 1:
+    print(
+        f"::error::Appcast {appcast_path} already contains {len(matches)} duplicate items for v{version} (build {build})",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+if len(matches) == 1:
+    item = matches[0]
+    existing_channel = (item.findtext("sparkle:channel", namespaces=NS) or "").strip()
+    existing_min_os = (item.findtext("sparkle:minimumSystemVersion", namespaces=NS) or "").strip()
+    enclosure = item.find("enclosure")
+    existing_url = (enclosure.get("url") or "").strip() if enclosure is not None else ""
+    existing_length = (enclosure.get("length") or "").strip() if enclosure is not None else ""
+    existing_sig = (enclosure.get(ED_SIG_ATTR) or "").strip() if enclosure is not None else ""
+
+    diffs = []
+    for field, got, want in [
+        ("channel", existing_channel, channel),
+        ("minimumSystemVersion", existing_min_os, min_os),
+        ("enclosure.url", existing_url, url),
+        ("enclosure.length", existing_length, length),
+        ("enclosure.edSignature", existing_sig, signature),
+    ]:
+        if got != want:
+            diffs.append(f"{field}: existing='{got}' != expected='{want}'")
+
+    if diffs:
+        print(
+            f"::error::Existing appcast item for v{version} (build {build}) does not match current artifact: "
+            + "; ".join(diffs),
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    print(f"Appcast already contains identical item for v{version} (build {build}); skipping update (idempotent)")
+    sys.exit(10)
+
+sys.exit(0)
+PY
+IDEMPOTENCY_RC=$?
+set -e
+
+if [ "$IDEMPOTENCY_RC" -eq 10 ]; then
+  exit 0
+elif [ "$IDEMPOTENCY_RC" -ne 0 ]; then
+  exit "$IDEMPOTENCY_RC"
+fi
+
+if [ -f "${SCRIPT_DIR}/validate-build-number.sh" ]; then
+  bash "${SCRIPT_DIR}/validate-build-number.sh" "$VERSION" "$BUILD_NUMBER" "$APPCAST_FILE"
+fi
+
 # Default release notes if none provided
 if [ -z "$RELEASE_NOTES_HTML" ]; then
   RELEASE_NOTES_HTML="<h3>🔧 Maintenance</h3><ul><li>Bug fixes and improvements</li></ul>"
@@ -134,8 +214,42 @@ fi
   head -n "$LANG_LINE" "$APPCAST_FILE"
   cat "$ITEM_FILE"
   tail -n +"$((LANG_LINE + 1))" "$APPCAST_FILE"
-} > "${APPCAST_FILE}.tmp" && mv "${APPCAST_FILE}.tmp" "$APPCAST_FILE"
+} > "${APPCAST_FILE}.tmp"
 
+# Verify generated XML parses cleanly and contains the new release exactly once
+python3 - "${APPCAST_FILE}.tmp" "$VERSION" "$BUILD_NUMBER" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+path, version, build = sys.argv[1:4]
+NS = {"sparkle": "http://www.andymatuschak.org/xml-namespaces/sparkle"}
+
+try:
+    tree = ET.parse(path)
+except ET.ParseError as exc:
+    print(f"::error::Generated appcast XML is invalid: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+ver_count = 0
+bld_count = 0
+for item in tree.findall("./channel/item"):
+    item_ver = (item.findtext("sparkle:shortVersionString", namespaces=NS) or "").strip()
+    item_bld = (item.findtext("sparkle:version", namespaces=NS) or "").strip()
+    if item_ver == version:
+        ver_count += 1
+    if item_bld == build:
+        bld_count += 1
+
+if ver_count != 1 or bld_count != 1:
+    print(
+        f"::error::Post-update verification failed for v{version} (build {build}): "
+        f"version_count={ver_count}, build_count={bld_count}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+PY
+
+mv "${APPCAST_FILE}.tmp" "$APPCAST_FILE"
 rm -f "$ITEM_FILE"
 
 echo "Updated $APPCAST_FILE with v${VERSION} (build ${BUILD_NUMBER}, size ${FILE_SIZE} bytes)"

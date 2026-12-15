@@ -21,6 +21,7 @@ enum MenuBarItemGroup: String, CaseIterable {
 /// Preferences, Quit) are intentionally not represented here.
 enum MenuBarItemKind: String, CaseIterable {
   // Capture
+  case allInOne
   case captureArea
   case captureAreaAnnotate
   case captureApplication
@@ -55,7 +56,7 @@ enum MenuBarItemKind: String, CaseIterable {
 
   var group: MenuBarItemGroup? {
     switch self {
-    case .captureArea, .captureAreaAnnotate, .captureApplication, .captureFullscreen,
+    case .allInOne, .captureArea, .captureAreaAnnotate, .captureApplication, .captureFullscreen,
          .captureActiveWindow, .scrollingCapture, .captureOCR, .captureTranslate, .captureSmartElement,
          .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .automations:
       return .capture
@@ -77,6 +78,7 @@ enum MenuBarItemKind: String, CaseIterable {
   /// Title shown in the settings list. Reuses the same L10n keys as the menu.
   var settingsTitle: String {
     switch self {
+    case .allInOne: return L10n.AllInOne.captureTitle
     case .captureArea: return L10n.Actions.captureArea
     case .captureAreaAnnotate: return L10n.Actions.captureAreaAnnotate
     case .captureApplication: return L10n.PreferencesShortcuts.applicationCaptureTitle
@@ -107,6 +109,7 @@ enum MenuBarItemKind: String, CaseIterable {
   /// SF Symbol matching the icon used by the menu entry.
   var systemImage: String {
     switch self {
+    case .allInOne: return "viewfinder"
     case .captureArea: return "crop"
     case .captureAreaAnnotate: return "pencil.and.scribble"
     case .captureApplication: return "macwindow"

@@ -6,6 +6,189 @@
     <description>Snapzy application updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.0-beta.7</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400007</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.7</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 15 Dec 2026 05:41:11 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Eliminate live area drag and resize hitches in All-in-One and Recording (f4ac1ad0)</li><li>Stop the idle config.toml sync loop that slowed the whole app (93b9f02a)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.7/Snapzy-v2.4.0-beta.7.dmg"
+        sparkle:edSignature="nPZuEd/2zZ0O/0Far2QclsqovKa2tmcmu5A4H7jOGwY5/9eeEM/D4WZ6YlzWuXxhNBzG8AaRKvnN/gC3WQzBBw=="
+        length="67480387"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.3</title>
+      <sparkle:version>255.3</sparkle:version>
+      <sparkle:shortVersionString>2.3.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 15 Dec 2026 00:50:51 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Stop the idle config.toml sync loop that slowed the whole app (0b59ea83)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.3/Snapzy-v2.3.3.dmg"
+        sparkle:edSignature="JEdLk7STH8RUjYS38qkkkgSQiA1RKpoFn8Rp0erNgVEu10aMlaI4R9qSfhYq6Wkxj9KiK0rvklf5BVNjpZThBQ=="
+        length="63033204"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.6</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400006</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 14 Dec 2026 16:07:43 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Stop All-in-One drags from re-rendering the whole HUD (df593905)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.6/Snapzy-v2.4.0-beta.6.dmg"
+        sparkle:edSignature="YqPpI6Zb0An99fVd7VWOojPHhrxtG62VXVtqpmEz72B+8X928MFtJglAvXnm9J/hCL0Vgm9hDij6gl4AAtG6Cw=="
+        length="67435066"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.5</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400005</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.5</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 14 Dec 2026 09:23:41 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>Added All-in-One display styles to the recording toolbar (95d790bd)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>Match All-in-One HUD darkness to the recording toolbar (efa26cf5)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.5/Snapzy-v2.4.0-beta.5.dmg"
+        sparkle:edSignature="2eGHKuQwjcsR03UBj+xlgWeo5MC5oX0ILAM6XGvaOpKQlOBjqvMcn3tQyCwP07dNJwpOs1hzO9yaDz9F1HC4CQ=="
+        length="67411507"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.4</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400004</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 14 Dec 2026 06:49:38 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>Added All-in-One capture mode (4445e8c7)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.4/Snapzy-v2.4.0-beta.4.dmg"
+        sparkle:edSignature="SQAV8obxZ0l85wUwQK52PpzIXP7nrHze8KecjAjcjgnWTSVUG8qNvuPX28ZtQEozb4bEzhp9A2vQ7ReWw0yIDg=="
+        length="67403016"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.3</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400003</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sun, 13 Dec 2026 16:13:28 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>scroll through Smart Element targets with animated highlights (10eeb2f8)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>isolate passthrough pixel buffers in ZoomVideoCompositorClass (2e0d1fb8)</li><li>improve Traditional Chinese localization (bb776ee4)</li><li>harden changelog deduplication across rebase, merge, and backports (2d64ba88)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.3/Snapzy-v2.4.0-beta.3.dmg"
+        sparkle:edSignature="lddfARvvzhVIH5qwJRJX27VSfl9G23cqzaWyQUEZDIzAnD0uOAvO/fHzucqoNxHsM7pVp7Q5Hf3ZSrYPVzeMAQ=="
+        length="66891153"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.2</title>
+      <sparkle:version>255.2</sparkle:version>
+      <sparkle:shortVersionString>2.3.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sun, 13 Dec 2026 13:24:23 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>improve Traditional Chinese localization (bb776ee4)</li><li>harden changelog deduplication across rebase, merge, and backports (2d64ba88)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.2/Snapzy-v2.3.2.dmg"
+        sparkle:edSignature="PgmbhTHpZ92fyTFHS5U5T/oy5jGALXajHNJ/5+NZCbvPofH3YtD0T+4V/p/5j5K92bIi82TaFmmQxixZdtuaAw=="
+        length="63033306"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.2</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400002</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sun, 13 Dec 2026 12:25:56 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>add video editor AI tools and opt-in OFL font downloads (a582e860)</li><li>add self-contained .snapzy video editor project format (d9473cb3)</li><li>add video editor multi-track audio, transitions, snapping, shuttle, and text overlays (a625f261)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>harden video editor font manifest, redirects, and catalog verifier (7274a264)</li><li>Eliminate v2.3 annotate editor drag and auto-expand lag (63ac7e5a)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.2/Snapzy-v2.4.0-beta.2.dmg"
+        sparkle:edSignature="FQAZU/NweceontZG21tce9LESl/hlqtXqi/fcbzWhG7ldtihW9KubLGNBC8o3pB8y/y0KxWaS94djWxC8Hb0Aw=="
+        length="66848910"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.1</title>
+      <sparkle:version>255.1</sparkle:version>
+      <sparkle:shortVersionString>2.3.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sun, 13 Dec 2026 07:00:55 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Eliminate v2.3 annotate editor drag and auto-expand lag (63ac7e5a)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.1/Snapzy-v2.3.1.dmg"
+        sparkle:edSignature="GtF1OMUTEeOXl/WQZ07xvp0U+Hvmz8ktc53YF1tMLbDdBP02jqDuPN3hPHH2NBJ7qMqy2u6nkAjJxH6mhf4uDA=="
+        length="63033352"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.1</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>256</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sun, 13 Dec 2026 05:15:46 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>add video editor AI tools and opt-in OFL font downloads (499a1f86)</li><li>add self-contained .snapzy video editor project format (52517d44)</li><li>add video editor multi-track audio, transitions, snapping, shuttle, and text overlays (89458bb1)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>harden video editor font manifest, redirects, and catalog verifier (830f29d8)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.1/Snapzy-v2.4.0-beta.1.dmg"
+        sparkle:edSignature="4TZxV7RkVIz4r9QHA0xdu40yNEiYej9PNzfyuOHWXmzkEK/snCdmT/1Inq3orvCe2cB+DIRpNCeLSomGY70HDg=="
+        length="66822939"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.3.0</title>
+      <sparkle:version>255</sparkle:version>
+      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sat, 12 Dec 2026 02:54:59 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>Restyle toasts as native Liquid Glass capsules (a26fbb63)</li><li>Added agent CLI translation engine and a dedicated Translate settings tab (ee8308b6)</li><li>Added Universal Automations and custom HTTP uploader (1f8348af)</li><li>Added snapzy record command for CLI screen recording (9031878a)</li><li>add Smart Auto-Zoom and physical Metal motion blur to Video Editor (7f51c2b9)</li><li>Improved smooth onboarding step transitions (7c7f41c5)</li><li>Added welcome screen, step transitions, and shortcuts/completion UI polish (ecc53f3a)</li><li>Enhance zoom functionality and toolbar performance with new zoom display model (99bdde2f)</li><li>Added image adjustments and filter presets in Annotate (620bdbac)</li><li>add Stamp tool with sticker badges, emoji and image stamps (71558237)</li><li>improve magnifier UX with drag-to-call-out, callout cone and quick zoom (635f69b2)</li><li>add Magnifier (loupe) annotation tool (4a6b7907)</li><li>add imgbb as a cloud upload provider (dd22293f)</li><li>Export screenshots as HEIC and AVIF (b8c47731)</li><li>Auto-redact faces and people with on-device Vision (1d6fe506)</li><li>Collapse Quick Access cards to the screen edge (1bc88796)</li><li>fly pins out of and back into where they came from (550e7a19)</li><li>Include menu icon visibility in TOML config (905e6757)</li><li>rotate individual annotations (ad995855)</li><li>Added recording area border shown during recording, independent of dim (494f494b)</li><li>Added auto-expanding canvas to the Annotate editor (3f52d5a2)</li><li>Added Quick Access Optimize action to shrink screenshots (49ddfbdc)</li><li>Added Video Editor Studio recording, editable layers, captions and Studio-aware agent (ad07e833)</li><li>Added AI agent for Annotate and Video Editor (837947f4)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>Fixed two-finger pinch-to-zoom on pinned windows (ac968546)</li><li>Preserve screenshot colors on displays with custom ICC profiles (068c505a)</li><li>keep first OCR fast when Vision's model cache is cold (abf5081f)</li><li>consume recording pre-record shortcut key before the focused app (4258db31)</li><li>stop export bookmark from following a deleted folder into the Trash (a7282ef4)</li><li>Cut Preferences memory retention and stop leaking a menu bar monitor (f2baa4a6)</li><li>report OCR engine failures and slow runs instead of "no text found" (436910a9)</li><li>stop area capture freezing when the system has thousands of off-screen windows (074af933)</li><li>Preserved symlinks when writing config.toml (4a34bde2)</li><li>Improved Light Mode contrast and inline slider layout across UI components (193d9422)</li><li>normalize S3 endpoint trailing slashes across all cloud requests (8eff1e8a)</li><li>preserve custom S3 ports in SigV4, trim trailing URL slashes, and encode continuation tokens (1e43e64e)</li><li>avoid back-deployed isolated deinit crash in MenuBarIconRenderer (60e22922)</li><li>Record undo snapshots for Video Editor background/transition edits and Annotate crop/mockup (6a88437d)</li><li>center off-center custom menu bar icons and isolate icon tests (1aa36e53)</li><li>scale transparent custom PNG icons into 18pt canvas (5ae5830e)</li><li>stop cursor shape flicker in Studio recordings and keep smart zooms on fill-gaps no-op (2f789dfe)</li><li>keep the camera preview controller off the isolated deinit shim (efa0f5d1)</li><li>stop the status badges from painting over the duration readout (b96a6091)</li><li>stop pin window crashing on update constraints loop during flight (76dbe423)</li><li>re-check app identity when a capture is blocked by it (2ee3e982)</li><li>stop re-checking app identity before every capture (876f8b13)</li><li>Restore menu item icons on macOS 27 (af30c722)</li><li>Stop the video fixture from hanging CI and collect test-host crash reports (22ea076c)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.0/Snapzy-v2.3.0.dmg"
+        sparkle:edSignature="FqZlGZQdzGFRN9YkEqqs4N9CzAmZ/EmaCNRoIxn1M0aUYHG7ef4aphj9a6knTtPWXghmwyLOKujTuqAoXnRSBQ=="
+        length="62989986"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.3.0-beta.21</title>
       <sparkle:channel>beta</sparkle:channel>
       <sparkle:version>254</sparkle:version>

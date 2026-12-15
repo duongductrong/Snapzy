@@ -21,7 +21,7 @@ on:
           - beta
 
   push:
-    branches: [master, beta]
+    branches: [master, 'stable/*']
 
 concurrency:
   group: release-prepare-${{ github.ref }}
@@ -47,34 +47,48 @@ jobs:
         run: |
           set -euo pipefail
 
-          case "$BRANCH_NAME" in
-            master|beta)
-              ;;
-            *)
-              echo "::error::Release preparation must run from master or beta, got '$BRANCH_NAME'"
-              exit 1
-              ;;
-          esac
+          if [ "$BRANCH_NAME" = "master" ]; then
+            IS_STABLE_BRANCH=false
+          elif [[ "$BRANCH_NAME" =~ ^stable/[0-9]+\.[0-9]+$ ]]; then
+            IS_STABLE_BRANCH=true
+          else
+            echo "::error::Release preparation must run from master or stable/X.Y, got '$BRANCH_NAME'"
+            exit 1
+          fi
 
           echo "target_branch=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            if [ "$BRANCH_NAME" = "beta" ] && [ "$INPUT_CHANNEL" != "beta" ]; then
-              echo "::error::The beta branch only accepts the beta release channel, got '$INPUT_CHANNEL'"
-              exit 1
+            if [ "$IS_STABLE_BRANCH" = "true" ]; then
+              if [ "$INPUT_CHANNEL" != "stable" ]; then
+                echo "::error::Maintenance branch '${BRANCH_NAME}' only accepts the stable release channel, got '${INPUT_CHANNEL}'"
+                exit 1
+              fi
+              if [ "$INPUT_VERSION_TYPE" != "patch" ]; then
+                echo "::error::Maintenance branch '${BRANCH_NAME}' only accepts patch bumps, got '${INPUT_VERSION_TYPE}'"
+                exit 1
+              fi
             fi
             echo "should_release=true" >> "$GITHUB_OUTPUT"
             echo "version_type=$INPUT_VERSION_TYPE" >> "$GITHUB_OUTPUT"
             echo "channel=$INPUT_CHANNEL" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT_NAME" = "push" ]; then
             if printf '%s\n' "$COMMIT_MSG" | grep -qE '^release\((patch|minor|major)-beta\):'; then
+              if [ "$IS_STABLE_BRANCH" = "true" ]; then
+                echo "::error::Maintenance branch '${BRANCH_NAME}' does not accept beta release triggers"
+                exit 1
+              fi
               TYPE=$(printf '%s\n' "$COMMIT_MSG" | sed -nE 's/^release\((patch|minor|major)-beta\):.*/\1/p' | head -n 1)
               CHANNEL=beta
               echo "should_release=true" >> "$GITHUB_OUTPUT"
               echo "version_type=$TYPE" >> "$GITHUB_OUTPUT"
               echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
-            elif [ "$BRANCH_NAME" = "master" ] && printf '%s\n' "$COMMIT_MSG" | grep -qE '^release\((patch|minor|major)\):'; then
+            elif printf '%s\n' "$COMMIT_MSG" | grep -qE '^release\((patch|minor|major)\):'; then
               TYPE=$(printf '%s\n' "$COMMIT_MSG" | sed -nE 's/^release\((patch|minor|major)\):.*/\1/p' | head -n 1)
+              if [ "$IS_STABLE_BRANCH" = "true" ] && [ "$TYPE" != "patch" ]; then
+                echo "::error::Maintenance branch '${BRANCH_NAME}' only accepts release(patch): triggers, got 'release(${TYPE}):'"
+                exit 1
+              fi
               CHANNEL=stable
               echo "should_release=true" >> "$GITHUB_OUTPUT"
               echo "version_type=$TYPE" >> "$GITHUB_OUTPUT"
@@ -109,16 +123,42 @@ jobs:
 
       - name: Bump version
         id: version
+        env:
+          TARGET_BRANCH: ${{ needs.check-release-trigger.outputs.target_branch }}
         run: |
+          set -euo pipefail
+          git fetch origin --tags --quiet
           chmod +x scripts/bump-version.sh
           OUTPUT=$(./scripts/bump-version.sh "${{ needs.check-release-trigger.outputs.version_type }}" "${{ needs.check-release-trigger.outputs.channel || 'stable' }}")
           VERSION=$(echo "$OUTPUT" | grep "^version=" | cut -d= -f2)
           PREV_VERSION=$(echo "$OUTPUT" | grep "^previous_version=" | cut -d= -f2)
           BUILD=$(echo "$OUTPUT" | grep "^build_number=" | cut -d= -f2)
+
+          if [[ "$TARGET_BRANCH" =~ ^stable/([0-9]+\.[0-9]+)$ ]]; then
+            EXPECTED_LINE="${BASH_REMATCH[1]}"
+            if [[ "$VERSION" != "${EXPECTED_LINE}."* ]]; then
+              echo "::error::Computed version v${VERSION} does not match maintenance branch '${TARGET_BRANCH}' (expected ${EXPECTED_LINE}.*)"
+              exit 1
+            fi
+          fi
+
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "previous_version=$PREV_VERSION" >> "$GITHUB_OUTPUT"
           echo "build_number=$BUILD" >> "$GITHUB_OUTPUT"
           echo "Bumped: v${PREV_VERSION} -> v${VERSION} (build ${BUILD})"
+
+      - name: Validate build number against live appcast
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build_number }}
+        run: |
+          set -euo pipefail
+          git fetch origin master --no-tags
+          LIVE_APPCAST="$(mktemp)"
+          trap 'rm -f "$LIVE_APPCAST"' EXIT
+          git show origin/master:appcast.xml > "$LIVE_APPCAST"
+          chmod +x scripts/validate-build-number.sh
+          ./scripts/validate-build-number.sh "$VERSION" "$BUILD" "$LIVE_APPCAST"
 
       - name: Generate changelog
         id: changelog
@@ -128,10 +168,38 @@ jobs:
           chmod +x scripts/generate-changelog.sh
           mkdir -p build
           CHANNEL="${{ needs.check-release-trigger.outputs.channel || 'stable' }}"
+          NEW_VERSION="${{ steps.version.outputs.version }}"
           if [ "$CHANNEL" = "stable" ]; then
-            # Stable (incl. beta promotion): span everything since the last STABLE tag,
-            # so commits already shipped in betas are included in the changelog
-            PREV_TAG=$(git describe --tags --abbrev=0 --exclude 'v*-beta*' 2>/dev/null || echo "")
+            # Stable (incl. beta promotion on master and patch releases on stable/X.Y):
+            # pick the highest SemVer stable tag strictly below NEW_VERSION across all
+            # branches so commits already shipped on stable/X.Y are deduplicated cleanly.
+            PREV_TAG=$(python3 - "$NEW_VERSION" <<'PY'
+          import re
+          import subprocess
+          import sys
+
+          m_target = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", sys.argv[1].strip())
+          if not m_target:
+              sys.exit(0)
+          target = tuple(int(x) for x in m_target.groups())
+
+          tags = subprocess.check_output(["git", "tag", "-l", "v*"], text=True).splitlines()
+          best = None
+          for tag in tags:
+              m = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", tag.strip())
+              if not m:
+                  continue
+              ver = tuple(int(x) for x in m.groups())
+              if ver < target and (best is None or ver > best[0]):
+                  best = (ver, tag.strip())
+
+          if best is not None:
+              print(best[1])
+          PY
+            )
+            if [ -z "$PREV_TAG" ]; then
+              PREV_TAG=$(git describe --tags --abbrev=0 --exclude 'v*-beta*' 2>/dev/null || echo "")
+            fi
           else
             # Beta: incremental since the previous release (stable or beta)
             PREV_TAG="v${{ steps.version.outputs.previous_version }}"
@@ -173,8 +241,12 @@ jobs:
           git push --force origin "$BRANCH"
 
           # Build PR body
+          BUILD_NUM="${{ steps.version.outputs.build_number }}"
+          CHANNEL_NAME="${{ needs.check-release-trigger.outputs.channel || 'stable' }}"
           {
             echo "## Release ${VERSION}"
+            echo ""
+            echo "**Build:** \`${BUILD_NUM}\` · **Channel:** \`${CHANNEL_NAME}\`"
             echo ""
             cat build/changelog.md
             echo ""

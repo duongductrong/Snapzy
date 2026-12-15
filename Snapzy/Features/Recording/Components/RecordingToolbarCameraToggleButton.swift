@@ -99,16 +99,13 @@ struct RecordingToolbarCameraToggleButton: View {
     } label: {
       ToolbarIconButtonLabel(
         systemName: systemName,
+        title: L10n.RecordingToolbar.tileCamera,
+        showsDropdownArrow: true,
         isHovered: isHovered
       )
     }
-    .menuStyle(.borderlessButton)
     .menuIndicator(.hidden)
-    .buttonStyle(.plain)
-    .frame(
-      width: ToolbarConstants.iconButtonSize,
-      height: ToolbarConstants.iconButtonSize
-    )
+    .recordingToolbarMenuStyle()
     .onHover { isHovered = $0 }
     .help(tooltipText)
     .accessibilityLabel(L10n.Camera.options)

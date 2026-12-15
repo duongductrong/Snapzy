@@ -37,6 +37,7 @@ nonisolated enum L10n {
     ("history-background-style.", "Settings"),
     ("history-panel-position.", "Settings"),
     ("after-capture.", "Capture"),
+    ("all-in-one.", "Capture"),
     ("capture-kind.", "Capture"),
     ("capture-storage.", "Capture"),
     ("file-access.", "Permissions"),
@@ -3943,6 +3944,16 @@ nonisolated enum L10n {
     static let hoverBarVisibleDescription = string(
       "preferences-capture.hover-bar-visible-description",
       defaultValue: "Display controls on screen during recording. When hidden, use the menu bar icon to stop.",
+      comment: "Capture preferences setting description"
+    )
+    static let hideAreaToolbarWhileDraggingTitle = string(
+      "preferences-capture.hide-area-toolbar-while-dragging-title",
+      defaultValue: "Hide Toolbar While Moving Area",
+      comment: "Capture preferences setting title"
+    )
+    static let hideAreaToolbarWhileDraggingDescription = string(
+      "preferences-capture.hide-area-toolbar-while-dragging-description",
+      defaultValue: "Temporarily hide the floating toolbar while dragging or resizing a selection area. When off, the toolbar follows the area.",
       comment: "Capture preferences setting description"
     )
     static let menuBarTimeTitle = string(
@@ -8761,6 +8772,56 @@ nonisolated enum L10n {
   }
 
   enum RecordingToolbar {
+    static let tileClose = string(
+      "recording-toolbar.tile-close",
+      defaultValue: "Close",
+      comment: "Short tile label for the cancel button in the pre-record toolbar"
+    )
+    static let tileScreenshot = string(
+      "recording-toolbar.tile-screenshot",
+      defaultValue: "Screenshot",
+      comment: "Short tile label for the capture screenshot button in the pre-record toolbar"
+    )
+    static let tileFullscreen = string(
+      "recording-toolbar.tile-fullscreen",
+      defaultValue: "Screen",
+      comment: "Short tile label for the full screen recording mode"
+    )
+    static let tileArea = string(
+      "recording-toolbar.tile-area",
+      defaultValue: "Area",
+      comment: "Short tile label for the area recording mode"
+    )
+    static let tileWindow = string(
+      "recording-toolbar.tile-window",
+      defaultValue: "Window",
+      comment: "Short tile label for the application window recording mode"
+    )
+    static let tileCamera = string(
+      "recording-toolbar.tile-camera",
+      defaultValue: "Camera",
+      comment: "Short tile label for the camera menu in the pre-record toolbar"
+    )
+    static let tileMicrophone = string(
+      "recording-toolbar.tile-microphone",
+      defaultValue: "Mic",
+      comment: "Short tile label for the microphone menu in the pre-record toolbar"
+    )
+    static let tileSystemAudio = string(
+      "recording-toolbar.tile-system-audio",
+      defaultValue: "Audio",
+      comment: "Short tile label for the system audio toggle in the pre-record toolbar"
+    )
+    static let displayStyleTitle = string(
+      "recording-toolbar.display-style-title",
+      defaultValue: "Toolbar Style",
+      comment: "Preferences title for the pre-record toolbar display style"
+    )
+    static let displayStyleDescription = string(
+      "recording-toolbar.display-style-description",
+      defaultValue: "How controls appear in the toolbar shown before recording starts.",
+      comment: "Preferences description for the pre-record toolbar display style"
+    )
     static let options = string(
       "recording-toolbar.options",
       defaultValue: "Options",

@@ -47,6 +47,9 @@ final class AppCoordinator {
     #if DEBUG
       AutomationRunHUDController.shared.runDemoIfRequested()
     #endif
+    #if DEBUG || SNAPZY_DRAG_PERF_BENCH
+      AllInOneDragPerfHarness.startIfRequested()
+    #endif
 
     let defaults = UserDefaults.standard
     if defaults.object(forKey: PreferencesKeys.diagnosticsRetentionDays) == nil {

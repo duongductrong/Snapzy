@@ -70,7 +70,7 @@ brew install --cask snapzy
 Or install a specific version:
 
 ~~~bash
-curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/v2.2.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/v2.3.3/install.sh | bash
 ~~~
 
 You can also [download a release](https://github.com/duongductrong/Snapzy/releases). Move Snapzy.app to /Applications, launch it, and grant Screen Recording permission when prompted. Relaunch if macOS asks. Microphone and Camera permissions are needed only for those recording inputs. Snapzy is signed and notarized by Apple.
@@ -120,6 +120,7 @@ curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/master/reset-p
 
 | Action                                                   | Shortcut |
 | -------------------------------------------------------- | -------- |
+| All-in-One capture (frame first, then pick action)       | `⌥⇧A`    |
 | Fullscreen screenshot                                    | `⇧⌘3`    |
 | Area screenshot                                          | `⇧⌘4`    |
 | ↳ Toggle manual/app window mode (`Application Capture`) | `A`      |
@@ -182,6 +183,7 @@ Snapzy registers the `snapzy://` URL scheme so launchers and automation tools (s
 
 | Action                 | URL                                |
 | ---------------------- | ---------------------------------- |
+| All-in-One capture     | `snapzy://capture/all-in-one`      |
 | Fullscreen screenshot  | `snapzy://capture/fullscreen`      |
 | Area screenshot        | `snapzy://capture/area`            |
 | Repeat area screenshot | `snapzy://capture/repeat-area`     |

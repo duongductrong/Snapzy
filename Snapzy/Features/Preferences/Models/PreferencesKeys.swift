@@ -55,6 +55,8 @@ enum PreferencesKeys {
   static let shortcutsEnabled = "shortcutsEnabled"
   static let fullscreenShortcut = "fullscreenShortcut"
   static let areaShortcut = "areaShortcut"
+  static let allInOneShortcut = "allInOneShortcut"
+  static let allInOneConfiguration = "allInOne.configuration"
   static let areaApplicationCaptureShortcut = "shortcuts.area.applicationCapture"
   static let recordingApplicationCaptureShortcut = "shortcuts.recording.applicationCapture"
   static let smartElementShortcut = "smartElementShortcut"
@@ -194,6 +196,11 @@ enum PreferencesKeys {
   static let recordingHighlightClicks = "recording.highlightClicks"
   static let recordingShowKeystrokes = "recording.showKeystrokes"
   static let recordingHoverBarVisible = "recording.hoverBarVisible"
+  /// Hide floating All-in-One / Recording pre-record toolbar while dragging or resizing the selection area.
+  /// Default `false` (toolbar stays visible and follows the area at 120 Hz via GPU layer transform).
+  static let hideAreaToolbarWhileDragging = "capture.hideAreaToolbarWhileDragging"
+  /// Pre-record toolbar (⌘⇧5) display style; raw value of `RecordingToolbarDisplayStyle`. Default `iconAndLabel`.
+  static let recordingToolbarDisplayStyle = "recording.toolbarDisplayStyle"
   static let recordingShowTimeOnMenuBar = "recording.showTimeOnMenuBar"
   static let recordingHoverBarFrameOrigin = "recording.hoverBarFrameOrigin"
   static let videoEditorZoomTransitionDuration = "videoEditor.zoom.transitionDuration"

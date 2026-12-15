@@ -23,6 +23,13 @@ struct VideoEditorLeftSidebar: View {
       ZoomSettingsContent(state: state, previewImage: previewImage)
         .frame(width: 320)
         .frame(maxHeight: .infinity)
+    case .text:
+      // Text Studio needs room for its typography and color rows; at 240pt its content
+      // grew past the frame and spilled over the left rail.
+      VideoEditorTextSettingsPanel(state: state)
+        .frame(width: 300)
+        .clipped()
+        .frame(maxHeight: .infinity)
     case .cursor:
       VideoEditorCursorSettingsPanel(state: state)
         .frame(width: 240)

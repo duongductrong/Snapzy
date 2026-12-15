@@ -18,17 +18,62 @@ nonisolated enum AreaSelectionInteractionMode {
   case fullDisplay
 }
 
+/// Downscaled RGBA buffer used for live-mode luminance checks so building the cache can happen
+/// off the main thread inside the backdrop capture task instead of stalling enable/drag (~18-27ms).
+nonisolated struct AreaSelectionBackdropPixelCache: Sendable {
+  let pixels: [UInt8]
+  let width: Int
+  let height: Int
+
+  static func build(from cgImage: CGImage, maxLongEdge: CGFloat = 512) -> Self? {
+    let sourceWidth = cgImage.width
+    let sourceHeight = cgImage.height
+    guard sourceWidth > 0, sourceHeight > 0 else { return nil }
+
+    let downscale = min(1, maxLongEdge / CGFloat(max(sourceWidth, sourceHeight)))
+    let width = max(1, Int((CGFloat(sourceWidth) * downscale).rounded()))
+    let height = max(1, Int((CGFloat(sourceHeight) * downscale).rounded()))
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    guard let context = CGContext(
+      data: nil,
+      width: width,
+      height: height,
+      bitsPerComponent: 8,
+      bytesPerRow: width * 4,
+      space: colorSpace,
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+    ) else { return nil }
+
+    context.interpolationQuality = .medium
+    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+    guard let dataPtr = context.data else { return nil }
+    let buffer = UnsafeBufferPointer(
+      start: dataPtr.assumingMemoryBound(to: UInt8.self),
+      count: width * height * 4
+    )
+    return Self(pixels: Array(buffer), width: width, height: height)
+  }
+}
+
 nonisolated struct AreaSelectionBackdrop {
   let displayID: CGDirectDisplayID
   let image: CGImage
   let scaleFactor: CGFloat
   let isVisible: Bool
+  let pixelCache: AreaSelectionBackdropPixelCache?
 
-  init(displayID: CGDirectDisplayID, image: CGImage, scaleFactor: CGFloat, isVisible: Bool = true) {
+  init(
+    displayID: CGDirectDisplayID,
+    image: CGImage,
+    scaleFactor: CGFloat,
+    isVisible: Bool = true,
+    pixelCache: AreaSelectionBackdropPixelCache? = nil
+  ) {
     self.displayID = displayID
     self.image = image
     self.scaleFactor = scaleFactor
     self.isVisible = isVisible
+    self.pixelCache = pixelCache
   }
 }
 
