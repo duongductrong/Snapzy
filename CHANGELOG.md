@@ -4,6 +4,21 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.8] - 2026-12-15
+
+### Bug Fixes
+- keep screenshot marker and file attributes across every rewrite (#912) (c2922db6)
+- keep compact History keyboard scrolling in sync (#911) (2951e5d4)
+- mark saved screenshots for Finder Desktop Stacks (#892) (3d396b45)
+
+### Chore
+- perf: avoid main-thread stalls after each capture (#862) (d7d196aa)
+
+### Contributors
+- @duongductrong
+- @franklintra
+- @mvanhorn
+
 ## [2.4.0-beta.7] - 2026-12-15
 
 ### Bug Fixes
