@@ -92,6 +92,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - @duongductrong
 - @github-actions[bot]
 
+## [2.3.3] - 2026-12-15
+
+### Bug Fixes
+- Stop the idle config.toml sync loop that slowed the whole app (#867) (#904) (#905) (0b59ea83)
+
+### Chore
+- ci: switch to trunk-based release workflow with stable maintenance branches (#886) (#887) (6b0504ab)
+
+### Contributors
+- @duongductrong
+
 ## [2.3.2] - 2026-12-13
 
 ### Bug Fixes
