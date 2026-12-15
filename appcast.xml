@@ -6,6 +6,90 @@
     <description>Snapzy application updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.3.3</title>
+      <sparkle:version>255.3</sparkle:version>
+      <sparkle:shortVersionString>2.3.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 15 Dec 2026 00:50:51 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Stop the idle config.toml sync loop that slowed the whole app (0b59ea83)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.3.3/Snapzy-v2.3.3.dmg"
+        sparkle:edSignature="JEdLk7STH8RUjYS38qkkkgSQiA1RKpoFn8Rp0erNgVEu10aMlaI4R9qSfhYq6Wkxj9KiK0rvklf5BVNjpZThBQ=="
+        length="63033204"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.6</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400006</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 14 Dec 2026 16:07:43 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Stop All-in-One drags from re-rendering the whole HUD (df593905)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.6/Snapzy-v2.4.0-beta.6.dmg"
+        sparkle:edSignature="YqPpI6Zb0An99fVd7VWOojPHhrxtG62VXVtqpmEz72B+8X928MFtJglAvXnm9J/hCL0Vgm9hDij6gl4AAtG6Cw=="
+        length="67435066"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.5</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400005</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.5</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 14 Dec 2026 09:23:41 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>Added All-in-One display styles to the recording toolbar (95d790bd)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>Match All-in-One HUD darkness to the recording toolbar (efa26cf5)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.5/Snapzy-v2.4.0-beta.5.dmg"
+        sparkle:edSignature="2eGHKuQwjcsR03UBj+xlgWeo5MC5oX0ILAM6XGvaOpKQlOBjqvMcn3tQyCwP07dNJwpOs1hzO9yaDz9F1HC4CQ=="
+        length="67411507"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.4</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400004</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 14 Dec 2026 06:49:38 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>Added All-in-One capture mode (4445e8c7)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.4/Snapzy-v2.4.0-beta.4.dmg"
+        sparkle:edSignature="SQAV8obxZ0l85wUwQK52PpzIXP7nrHze8KecjAjcjgnWTSVUG8qNvuPX28ZtQEozb4bEzhp9A2vQ7ReWw0yIDg=="
+        length="67403016"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.3</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400003</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Sun, 13 Dec 2026 16:13:28 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>scroll through Smart Element targets with animated highlights (10eeb2f8)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>isolate passthrough pixel buffers in ZoomVideoCompositorClass (2e0d1fb8)</li><li>improve Traditional Chinese localization (bb776ee4)</li><li>harden changelog deduplication across rebase, merge, and backports (2d64ba88)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.3/Snapzy-v2.4.0-beta.3.dmg"
+        sparkle:edSignature="lddfARvvzhVIH5qwJRJX27VSfl9G23cqzaWyQUEZDIzAnD0uOAvO/fHzucqoNxHsM7pVp7Q5Hf3ZSrYPVzeMAQ=="
+        length="66891153"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.3.2</title>
       <sparkle:version>255.2</sparkle:version>
       <sparkle:shortVersionString>2.3.2</sparkle:shortVersionString>

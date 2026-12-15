@@ -2,7 +2,7 @@
 
 How Snapzy launches, runs onboarding, lives in the menu bar, and shuts down. Covers `Snapzy/App/`, splash/onboarding, app identity, theme, data migrations, and the entitlements/Info.plist contract.
 
-Current as of HEAD (`v2.3.2`, build 255.2, macOS 13.0+ deployment target).
+Current as of HEAD (`v2.3.3`, build 255.3, macOS 13.0+ deployment target).
 
 ## Platform shape
 
