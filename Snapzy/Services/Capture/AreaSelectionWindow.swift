@@ -1839,8 +1839,7 @@ final class AreaSelectionController: NSObject {
   /// is still coalesced down to one update per frame. Only passive hover UI is gated;
   /// the selection rect during a drag renders per event.
   private static var livePassthroughHoverMinInterval: TimeInterval {
-    let fps = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
-    return 1.0 / Double(max(fps, 1))
+    AreaSelectionDisplayFrameInterval.current
   }
 
   /// Minimum spacing between overlay-event-driven inactive session recoveries. The
@@ -2084,8 +2083,7 @@ final class AreaSelectionController: NSObject {
   /// Per-frame ceiling for manual-selection renders during a drag. Matches the hover
   /// gate's policy: the display cannot show more than one overlay update per frame.
   private static var manualSelectionRenderMinInterval: TimeInterval {
-    let fps = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
-    return 1.0 / Double(max(fps, 1))
+    AreaSelectionDisplayFrameInterval.current
   }
 
   private var lastManualSelectionRenderUptime: TimeInterval = 0
@@ -3635,8 +3633,7 @@ final class AreaSelectionOverlayView: NSView {
   /// (60–120 Hz plus coalesced monitor/tap events) starves the main thread and WindowServer.
   /// One update per frame the display can actually show is the ceiling that matters.
   private static var magnifierUpdateMinInterval: TimeInterval {
-    let fps = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
-    return 1.0 / Double(max(fps, 1))
+    AreaSelectionDisplayFrameInterval.current
   }
 
   private var lastMagnifierUpdateUptime: TimeInterval = 0
