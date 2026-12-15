@@ -8,6 +8,7 @@
 import AppKit
 import AVFoundation
 import Foundation
+import ImageIO
 import os.log
 
 private let logger = Logger(subsystem: "Snapzy", category: "ThumbnailGenerator")
@@ -20,6 +21,12 @@ struct ThumbnailResult {
 
 /// Utility for generating thumbnails from image and video files
 enum ThumbnailGenerator {
+
+  /// A decoded image thumbnail and the point size to show it at.
+  nonisolated struct DecodedImageThumbnail: @unchecked Sendable {
+    let image: CGImage
+    let displaySize: CGSize
+  }
 
   private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
 
@@ -91,6 +98,7 @@ enum ThumbnailGenerator {
   // MARK: - Private Methods
 
   private static func generateFromImage(url: URL, maxSize: CGFloat) async -> NSImage? {
+    let screenScale = max(1, NSScreen.main?.backingScaleFactor ?? 1)
     // Retry with backoff: 0ms, 100ms, 300ms
     let delays: [UInt64] = [0, 100, 300]
 
@@ -104,43 +112,88 @@ enum ThumbnailGenerator {
         continue
       }
 
-      if let image = NSImage(contentsOf: url) {
-        let normalizedImage = normalizeRetinaLogicalSizeIfNeeded(image)
-        let originalSize = normalizedImage.size
-        guard originalSize.width > 0, originalSize.height > 0 else { return nil }
-
-        let scale: CGFloat
-        if originalSize.width > originalSize.height {
-          scale = min(maxSize / originalSize.width, 1.0)
-        } else {
-          scale = min(maxSize / originalSize.height, 1.0)
-        }
-
-        if scale >= 1.0 { return normalizedImage }
-
-        let newSize = CGSize(
-          width: originalSize.width * scale,
-          height: originalSize.height * scale
-        )
-
-        let thumbnail = NSImage(size: newSize)
-        thumbnail.lockFocus()
-        NSGraphicsContext.current?.imageInterpolation = .high
-        normalizedImage.draw(
-          in: NSRect(origin: .zero, size: newSize),
-          from: NSRect(origin: .zero, size: originalSize),
-          operation: .copy,
-          fraction: 1.0
-        )
-        thumbnail.unlockFocus()
-        return thumbnail
+      if let decoded = await decodeImageThumbnail(at: url, maxSize: maxSize, screenScale: screenScale) {
+        return NSImage(cgImage: decoded.image, size: decoded.displaySize)
       }
 
-      logger.warning("NSImage load failed on attempt \(attempt + 1): \(url.lastPathComponent)")
+      logger.warning("Image thumbnail decode failed on attempt \(attempt + 1): \(url.lastPathComponent)")
     }
 
     logger.error("Thumbnail generation failed after \(delays.count) attempts: \(url.lastPathComponent)")
     return nil
+  }
+
+  /// Decodes a downsampled thumbnail with ImageIO, off the main actor (#832).
+  ///
+  /// `ThumbnailGenerator` is main-actor isolated by the module default, so the previous
+  /// `NSImage(contentsOf:)` + `draw(in:)` path decoded and resampled the full-resolution
+  /// capture on the main thread right after every capture, stalling the next area
+  /// selection. ImageIO decodes only what the thumbnail needs, and
+  /// `kCGImageSourceShouldCacheImmediately` makes it decode here rather than lazily at
+  /// first draw, which would land back on the main thread.
+  @concurrent
+  nonisolated private static func decodeImageThumbnail(
+    at url: URL,
+    maxSize: CGFloat,
+    screenScale: CGFloat
+  ) async -> DecodedImageThumbnail? {
+    guard
+      let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+      let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+      let pixelWidth = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+      let pixelHeight = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
+      pixelWidth > 0, pixelHeight > 0
+    else { return nil }
+
+    let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+    let swapsAxes = (5 ... 8).contains(orientation)
+    let pixelSize = swapsAxes
+      ? CGSize(width: pixelHeight, height: pixelWidth)
+      : CGSize(width: pixelWidth, height: pixelHeight)
+
+    let displaySize = thumbnailDisplaySize(
+      pixelSize: pixelSize,
+      dpi: (properties[kCGImagePropertyDPIWidth] as? NSNumber)?.doubleValue,
+      maxSize: maxSize,
+      screenScale: screenScale
+    )
+    let maxPixelSize = min(
+      max(pixelSize.width, pixelSize.height),
+      (max(displaySize.width, displaySize.height) * screenScale).rounded(.up)
+    )
+
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceShouldCacheImmediately: true,
+      kCGImageSourceThumbnailMaxPixelSize: max(1, Int(maxPixelSize)),
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+      return nil
+    }
+    return DecodedImageThumbnail(image: image, displaySize: displaySize)
+  }
+
+  /// Point size of the thumbnail: the capture's logical size scaled to fit `maxSize`, never
+  /// upscaled. A capture saved without Retina DPI metadata reports its pixel size as its
+  /// point size, so it is divided by the screen scale (same rule as
+  /// `normalizeRetinaLogicalSizeIfNeeded`).
+  nonisolated static func thumbnailDisplaySize(
+    pixelSize: CGSize,
+    dpi: Double?,
+    maxSize: CGFloat,
+    screenScale: CGFloat
+  ) -> CGSize {
+    var logical = pixelSize
+    if let dpi, dpi > 0, abs(dpi - 72) > 0.5 {
+      logical = CGSize(width: pixelSize.width * 72 / dpi, height: pixelSize.height * 72 / dpi)
+    } else if screenScale > 1 {
+      logical = CGSize(width: pixelSize.width / screenScale, height: pixelSize.height / screenScale)
+    }
+    let longest = max(logical.width, logical.height)
+    guard longest > 0 else { return logical }
+    let scale = min(maxSize / longest, 1)
+    return CGSize(width: logical.width * scale, height: logical.height * scale)
   }
 
   private static func generateFromVideo(url: URL, maxSize: CGFloat) async -> ThumbnailResult {
