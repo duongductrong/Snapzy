@@ -25,7 +25,9 @@ extension PostCaptureActionHandler {
           let saveAsPrompter,
           let tempCaptures,
           !urls.isEmpty,
-          urls.allSatisfy({ tempCaptures.isTempFile($0) })
+          urls.allSatisfy({
+            tempCaptures.isTempFile($0) && FileManager.default.fileExists(atPath: $0.path)
+          })
     else { return urls }
 
     let isSingle = urls.count == 1
@@ -46,6 +48,7 @@ extension PostCaptureActionHandler {
     }
 
     var finalURLs: [URL] = []
+    var movedCount = 0
     var failedCount = 0
     for url in urls {
       // Single: the panel's own name (Replace was already confirmed there).
@@ -68,6 +71,7 @@ extension PostCaptureActionHandler {
       AutomationFileOriginTracker.shared.markWritten([destination])
       do {
         try tempCaptures.moveTempCapture(url, to: destination, replacingExisting: isSingle)
+        movedCount += 1
         finalURLs.append(destination)
         followMove(from: url, to: destination, updatingCards: updatingCards)
       } catch {
@@ -82,14 +86,19 @@ extension PostCaptureActionHandler {
       }
     }
 
+    if movedCount > 0 {
+      let savedDirectory = isSingle ? chosen.deletingLastPathComponent() : chosen
+      saveAsPrompter.rememberDirectory(savedDirectory, for: type)
+    }
+
     if failedCount > 0 {
       AppToastManager.shared.show(message: L10n.AfterCapture.saveAsMoveFailed)
-    } else {
+    } else if movedCount > 0 {
       DiagnosticLogger.shared.log(
         .info,
         .action,
         "Ask where to save moved capture",
-        context: ["captureType": type.rawValue, "count": "\(urls.count)"]
+        context: ["captureType": type.rawValue, "count": "\(movedCount)"]
       )
     }
     return finalURLs

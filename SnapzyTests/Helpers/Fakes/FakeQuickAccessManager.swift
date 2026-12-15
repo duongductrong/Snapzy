@@ -21,6 +21,9 @@ final class FakeQuickAccessManager: QuickAccessManaging {
   var onAddScreenshot: ((URL) -> Void)?
   var onAddVideo: ((URL) -> Void)?
 
+  /// Explicit and nonisolated: avoids back-deployed isolated deinit abort on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   @discardableResult
   func addScreenshot(url: URL) async -> QuickAccessItem? {
     onAddScreenshot?(url)

@@ -17,6 +17,9 @@ protocol CaptureSaveAsPrompting: AnyObject {
   func chooseDestination(for url: URL, type: CaptureType) async -> URL?
   /// One folder for several captures (multi-display fullscreen); `nil` when cancelled.
   func chooseFolder(forCount count: Int, type: CaptureType) async -> URL?
+  /// Persists the folder after a move succeeds so cancelled, temp, or failed
+  /// destinations never become the next panel's default folder.
+  func rememberDirectory(_ directory: URL, for type: CaptureType)
 }
 
 @MainActor
@@ -40,6 +43,10 @@ final class CaptureSaveAsPrompter: CaptureSaveAsPrompting {
     self.present = present ?? Self.presentPanel
   }
 
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   func chooseDestination(for url: URL, type: CaptureType) async -> URL? {
     await enqueue { [self] in
       let panel = NSSavePanel()
@@ -54,9 +61,7 @@ final class CaptureSaveAsPrompter: CaptureSaveAsPrompting {
       panel.canCreateDirectories = true
       panel.isExtensionHidden = false
       panel.directoryURL = initialDirectory(for: type)
-      let chosen = await present(panel)
-      if let chosen { remember(chosen.deletingLastPathComponent(), for: type) }
-      return chosen
+      return await present(panel)
     }
   }
 
@@ -70,10 +75,12 @@ final class CaptureSaveAsPrompter: CaptureSaveAsPrompting {
       panel.allowsMultipleSelection = false
       panel.canCreateDirectories = true
       panel.directoryURL = initialDirectory(for: type)
-      let chosen = await present(panel)
-      if let chosen { remember(chosen, for: type) }
-      return chosen
+      return await present(panel)
     }
+  }
+
+  func rememberDirectory(_ directory: URL, for type: CaptureType) {
+    defaults.set(directory.path, forKey: Self.lastDirectoryKey(type))
   }
 
   // MARK: - Private
@@ -108,10 +115,6 @@ final class CaptureSaveAsPrompter: CaptureSaveAsPrompting {
       }
     }
     return fileAccess.resolvedExportDirectoryURL()
-  }
-
-  private func remember(_ directory: URL, for type: CaptureType) {
-    defaults.set(directory.path, forKey: Self.lastDirectoryKey(type))
   }
 
   static func lastDirectoryKey(_ type: CaptureType) -> String {

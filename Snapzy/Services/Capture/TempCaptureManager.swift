@@ -37,6 +37,10 @@ final class TempCaptureManager {
     self.defaults = defaults
   }
 
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   /// Temp directory for unsaved captures (Application Support/Snapzy/Captures/).
   /// Uses Application Support instead of /tmp/ so macOS won't purge files
   /// during drag-and-drop — same pattern as CleanShot X.
@@ -237,7 +241,11 @@ final class TempCaptureManager {
       withIntermediateDirectories: true
     )
     if replacingExisting, fileManager.fileExists(atPath: destinationURL.path) {
-      _ = try fileManager.replaceItemAt(destinationURL, withItemAt: tempURL)
+      _ = try fileManager.replaceItemAt(
+        destinationURL,
+        withItemAt: tempURL,
+        options: .usingNewMetadataOnly
+      )
     } else {
       try fileManager.moveItem(at: tempURL, to: destinationURL)
     }

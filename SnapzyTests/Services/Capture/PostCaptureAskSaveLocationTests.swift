@@ -20,6 +20,9 @@ private final class FakeSaveAsPrompter: CaptureSaveAsPrompting {
   var folder: URL?
   private(set) var destinationRequests: [URL] = []
   private(set) var folderRequests: [Int] = []
+  private(set) var rememberedDirectories: [(directory: URL, type: CaptureType)] = []
+
+  nonisolated deinit {}
 
   func chooseDestination(for url: URL, type: CaptureType) async -> URL? {
     destinationRequests.append(url)
@@ -30,6 +33,10 @@ private final class FakeSaveAsPrompter: CaptureSaveAsPrompting {
     folderRequests.append(count)
     return folder
   }
+
+  func rememberDirectory(_ directory: URL, for type: CaptureType) {
+    rememberedDirectories.append((directory, type))
+  }
 }
 
 @MainActor
@@ -38,6 +45,8 @@ private final class FolderTempCaptures: TempCaptureMoving {
   var failMoves = false
 
   init(root: URL) { self.root = root }
+
+  nonisolated deinit {}
 
   func isTempFile(_ url: URL) -> Bool {
     url.standardizedFileURL.path.hasPrefix(root.standardizedFileURL.path + "/")
@@ -117,6 +126,8 @@ final class PostCaptureAskSaveLocationTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
     XCTAssertFalse(FileManager.default.fileExists(atPath: temp.path))
     XCTAssertEqual(quickAccess.addedScreenshots, [destination], "Steps run on the final path")
+    XCTAssertEqual(prompter.rememberedDirectories.map(\.directory), [chosenFolder])
+    XCTAssertEqual(prompter.rememberedDirectories.map(\.type), [.screenshot])
   }
 
   func testConfirmReplacesAnExistingFileTheUserChose() async throws {
@@ -139,6 +150,7 @@ final class PostCaptureAskSaveLocationTests: XCTestCase {
 
     XCTAssertTrue(FileManager.default.fileExists(atPath: temp.path))
     XCTAssertEqual(quickAccess.addedScreenshots, [temp], "Never lost: the card shows the temp file")
+    XCTAssertTrue(prompter.rememberedDirectories.isEmpty)
   }
 
   func testFailedMoveKeepsTheTempCapture() async throws {
@@ -150,6 +162,15 @@ final class PostCaptureAskSaveLocationTests: XCTestCase {
 
     XCTAssertTrue(FileManager.default.fileExists(atPath: temp.path))
     XCTAssertEqual(quickAccess.addedScreenshots, [temp])
+    XCTAssertTrue(prompter.rememberedDirectories.isEmpty, "Failed destination is not remembered")
+  }
+
+  func testMissingTempFileNeverPrompts() async throws {
+    let missing = tempRoot.appendingPathComponent("missing.png")
+
+    await makeHandler(ask: true).handleScreenshotCapture(url: missing)
+
+    XCTAssertTrue(prompter.destinationRequests.isEmpty)
   }
 
   func testAskOffNeverPrompts() async throws {
@@ -179,6 +200,7 @@ final class PostCaptureAskSaveLocationTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: temp.path), "Temp is not a save location")
     XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.appendingPathComponent("renamed.png").path))
     XCTAssertEqual(quickAccess.addedScreenshots, [temp])
+    XCTAssertTrue(prompter.rememberedDirectories.isEmpty, "Temp destination is not remembered")
   }
 
   func testSamePathKeepsTheCapture() async throws {
@@ -239,6 +261,7 @@ final class TempCaptureManagerMoveTests: XCTestCase {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let source = folder.appendingPathComponent("a.png")
     try Data([1, 2]).write(to: source)
+    ScreenshotMarker.mark(at: source)
     let destination = destinationFolder.appendingPathComponent("nested/a.png")
     try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data([9]).write(to: destination)
@@ -247,6 +270,7 @@ final class TempCaptureManagerMoveTests: XCTestCase {
     try manager.moveTempCapture(source, to: destination, replacingExisting: true)
 
     XCTAssertEqual(try Data(contentsOf: destination), Data([1, 2]))
+    XCTAssertNotNil(ScreenshotMarker.read(at: destination), "Replace keeps new capture's metadata")
     XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
     XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path), "Emptied temp folder pruned")
   }
@@ -256,6 +280,8 @@ final class TempCaptureManagerMoveTests: XCTestCase {
 private final class PanelRecorder {
   var presented: [String] = []
   var pending: [CheckedContinuation<URL?, Never>] = []
+
+  nonisolated deinit {}
 }
 
 /// The prompter runs one panel at a time: a second capture's panel waits.

@@ -1309,17 +1309,25 @@ final class RecordingCoordinator: ObservableObject {
       case .flattened:
         let thumbnail = await ThumbnailGenerator.generate(from: videoURL).thumbnail
         quickAccess.updateItemURL(id: itemId, newURL: videoURL, newThumbnail: thumbnail)
-        quickAccess.updateProcessingState(id: itemId, state: .idle)
       case .keptOriginal:
         quickAccess.updateProcessingState(id: itemId, state: .failed)
+      }
+    }
+    // Deliver the file either way; a failed flatten keeps the cursor-less recording.
+    // Keep the card non-idle until post-capture routing (including any Ask Where to
+    // Save panel) finishes so auto-dismiss cannot delete the temp file mid-prompt.
+    await PostCaptureActionHandler.shared.handleVideoCapture(url: videoURL, skipQuickAccess: true)
+    if let itemId {
+      switch outcome {
+      case .flattened:
+        quickAccess.updateProcessingState(id: itemId, state: .idle)
+      case .keptOriginal:
         Task {
           try? await Task.sleep(nanoseconds: 2_000_000_000)
           quickAccess.updateProcessingState(id: itemId, state: .idle)
         }
       }
     }
-    // Deliver the file either way; a failed flatten keeps the cursor-less recording.
-    await PostCaptureActionHandler.shared.handleVideoCapture(url: videoURL, skipQuickAccess: true)
   }
 
   /// Studio recording applies to video output with a visible cursor only.
@@ -1371,12 +1379,16 @@ final class RecordingCoordinator: ObservableObject {
 
         // Update the QuickAccess item with GIF URL
         quickAccess.updateItemURL(id: itemId, newURL: gifURL, newThumbnail: thumbnail)
-        quickAccess.updateProcessingState(id: itemId, state: .idle)
       }
 
-      // Run remaining post-capture actions (clipboard copy, etc.) on the final GIF
+      // Run remaining post-capture actions (Ask Where to Save, clipboard copy, etc.) on the final GIF.
+      // Keep the card processing until routing returns so auto-dismiss cannot delete the temp GIF mid-prompt.
       // skipQuickAccess: item is already in QuickAccess from addVideo() above
       await PostCaptureActionHandler.shared.handleVideoCapture(url: gifURL, skipQuickAccess: true)
+
+      if let itemId {
+        quickAccess.updateProcessingState(id: itemId, state: .idle)
+      }
 
       // Delete the original video file
       SandboxFileAccessManager.shared.withScopedAccess(to: videoURL.deletingLastPathComponent()) {
