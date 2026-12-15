@@ -131,4 +131,38 @@ final class RecordingToolbarWindowTests: XCTestCase {
       "The annotation popover arrow/body center must align with the pencil trigger"
     )
   }
+
+  func testPreRecordGPUFollow_movesBarWithoutWindowFrameChurnAndCommitsOnEnd() throws {
+    try skipIfRunningInCI("Requires onscreen window")
+    let screenFrame = try XCTUnwrap(NSScreen.main?.visibleFrame)
+    let startRect = CGRect(
+      x: screenFrame.midX - 260,
+      y: screenFrame.minY + 240,
+      width: 400,
+      height: 300
+    )
+    let window = RecordingToolbarWindow(anchorRect: startRect)
+    defer { window.close() }
+
+    let initialWindowFrame = window.frame
+    let initialBarFrame = window.preRecordBarFrameInScreen
+    window.beginLiveDrag(hideToolbar: false)
+    let movedRect = startRect.offsetBy(dx: 120, dy: 80)
+    window.updateAnchorRect(movedRect)
+
+    let expectedOrigin = RecordingToolbarPlacement.frameOrigin(
+      toolbarSize: initialBarFrame.size,
+      anchorRect: movedRect,
+      screenFrame: screenFrame
+    )
+
+    XCTAssertTrue(window.isVisible, "Default follow mode keeps toolbar visible while dragging")
+    XCTAssertEqual(window.frame, initialWindowFrame, "GPU follow must not move the host NSWindow frame")
+    XCTAssertEqual(window.preRecordBarFrameInScreen.origin.x, expectedOrigin.x, accuracy: 1)
+    XCTAssertEqual(window.preRecordBarFrameInScreen.origin.y, expectedOrigin.y, accuracy: 1)
+
+    window.endLiveDrag()
+    XCTAssertEqual(window.preRecordBarFrameInScreen.origin.x, expectedOrigin.x, accuracy: 1)
+    XCTAssertEqual(window.preRecordBarFrameInScreen.origin.y, expectedOrigin.y, accuracy: 1)
+  }
 }

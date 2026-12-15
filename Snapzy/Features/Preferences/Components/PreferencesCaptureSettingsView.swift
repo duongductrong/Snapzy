@@ -97,6 +97,8 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.recordingDimNonSelectedArea) private var recordingDimNonSelectedArea = true
   @AppStorage(PreferencesKeys.recordingShowAreaBorder) private var recordingShowAreaBorder = true
   @AppStorage(PreferencesKeys.recordingHoverBarVisible) private var recordingHoverBarVisible = true
+  @AppStorage(PreferencesKeys.hideAreaToolbarWhileDragging)
+  private var hideAreaToolbarWhileDragging = false
   @AppStorage(PreferencesKeys.recordingToolbarDisplayStyle)
   private var recordingToolbarDisplayStyle: RecordingToolbarDisplayStyle = .recordingToolbarDefault
   @AppStorage(PreferencesKeys.recordingShowTimeOnMenuBar) private var recordingShowTimeOnMenuBar = true
@@ -660,6 +662,14 @@ struct CaptureSettingsView: View {
               }
               .labelsHidden()
               .fixedSize()
+            }
+
+            SettingRow(
+              title: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingTitle,
+              description: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingDescription
+            ) {
+              Toggle("", isOn: $hideAreaToolbarWhileDragging)
+                .labelsHidden()
             }
 
             SettingRow(

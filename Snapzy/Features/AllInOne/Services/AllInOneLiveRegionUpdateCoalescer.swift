@@ -113,6 +113,16 @@ final class AllInOneLiveRegionUpdateCoalescer: NSObject {
     }
     stopLink()
     let link = view.displayLink(target: self, selector: #selector(tick(_:)))
+    // Request full display refresh rate (e.g. 120 Hz on ProMotion) even when Snapzy is a
+    // non-activating background UIElement app.
+    if let maxFPS = view.window?.screen?.maximumFramesPerSecond, maxFPS > 60 {
+      let maxRate = Float(maxFPS)
+      link.preferredFrameRateRange = CAFrameRateRange(
+        minimum: 60,
+        maximum: maxRate,
+        preferred: maxRate
+      )
+    }
     link.add(to: .main, forMode: .common)
     self.link = link
     linkView = view

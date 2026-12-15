@@ -14,6 +14,8 @@ extension UTType {
 
 struct AllInOneSettingsSections: View {
   @ObservedObject private var store = AllInOneConfigurationStore.shared
+  @AppStorage(PreferencesKeys.hideAreaToolbarWhileDragging)
+  private var hideAreaToolbarWhileDragging = false
   @State private var draggedAction: AllInOneActionKind?
   @State private var activeDragID: UUID?
   @StateObject private var dragEndMonitor = PreferencesDragEndMouseUpMonitor()
@@ -179,6 +181,14 @@ struct AllInOneSettingsSections: View {
           set: { store.setRememberLastArea($0) }
         ))
         .labelsHidden()
+      }
+
+      SettingRow(
+        title: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingTitle,
+        description: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingDescription
+      ) {
+        Toggle("", isOn: $hideAreaToolbarWhileDragging)
+          .labelsHidden()
       }
 
       SettingRow(

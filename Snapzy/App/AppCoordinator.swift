@@ -44,6 +44,8 @@ final class AppCoordinator {
     AutomationEventMonitor.shared.start()
     #if DEBUG
       AutomationRunHUDController.shared.runDemoIfRequested()
+    #endif
+    #if DEBUG || SNAPZY_DRAG_PERF_BENCH
       AllInOneDragPerfHarness.startIfRequested()
     #endif
 

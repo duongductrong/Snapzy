@@ -6,6 +6,7 @@ usage() {
   cat <<'USAGE'
 Usage:
   ./scripts/run-all-in-one-drag-perf-probe.sh [--no-build] [--seconds N] [--event-hz N]
+    [--mode allInOne|recording] [--configuration Debug|Release] [--hide-toolbar]
     [--out DIR] [--label NAME]
 
 Builds the Debug app, then relaunches it with SNAPZY_ALLINONE_PERF=1. The DEBUG-only
@@ -32,7 +33,9 @@ fail() {
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-$ROOT_DIR/.build/xcode-derived-data}"
-APP_BINARY="$DERIVED_DATA_PATH/Build/Products/Debug/Snapzy Debug.app/Contents/MacOS/Snapzy"
+CONFIGURATION="Debug"
+MODE="allInOne"
+HIDE_TOOLBAR=0
 BUILD=1
 SECONDS_PER_PHASE=8
 EVENT_HZ=120
@@ -47,12 +50,22 @@ while [[ $# -gt 0 ]]; do
     --no-build) BUILD=0; shift ;;
     --seconds) [[ $# -ge 2 ]] || fail "--seconds needs a value"; SECONDS_PER_PHASE="$2"; shift 2 ;;
     --event-hz) [[ $# -ge 2 ]] || fail "--event-hz needs a value"; EVENT_HZ="$2"; shift 2 ;;
+    --mode) [[ $# -ge 2 ]] || fail "--mode needs a value"; MODE="$2"; shift 2 ;;
+    --configuration) [[ $# -ge 2 ]] || fail "--configuration needs a value"; CONFIGURATION="$2"; shift 2 ;;
+    --hide-toolbar) HIDE_TOOLBAR=1; shift ;;
     --out) [[ $# -ge 2 ]] || fail "--out needs a value"; OUT_DIR="$2"; shift 2 ;;
     --label) [[ $# -ge 2 ]] || fail "--label needs a value"; LABEL="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) fail "Unknown option: $1" ;;
   esac
 done
+
+if [[ "$CONFIGURATION" == "Release" ]]; then
+  APP_BUNDLE="$DERIVED_DATA_PATH/Build/Products/Release/Snapzy.app"
+else
+  APP_BUNDLE="$DERIVED_DATA_PATH/Build/Products/Debug/Snapzy Debug.app"
+fi
+APP_BINARY="$APP_BUNDLE/Contents/MacOS/Snapzy"
 
 OUT_DIR="${OUT_DIR:-$ROOT_DIR/build/perf/all-in-one-drag/$LABEL}"
 mkdir -p "$OUT_DIR"
@@ -63,11 +76,16 @@ rm -f "$REPORT" "$REPORT.txt" "$PHASE_FILE"
 # Xcode's build service sometimes wedges on its toolchain probe: `clang -v -E -dM` blocks
 # writing to a pipe SWBBuildService never drains, and the build hangs with no output.
 # Killing just that probe lets the service carry on, so do that whenever one outlives 10 s.
-build_debug_app() {
+build_app() {
   local log="$OUT_DIR/build.log" waited=0
-  echo "Building Debug app..."
-  xcodebuild -project "$ROOT_DIR/Snapzy.xcodeproj" -scheme Snapzy -configuration Debug \
+  echo "Building $CONFIGURATION app..."
+  local extra_flags=()
+  if [[ "$CONFIGURATION" == "Release" ]]; then
+    extra_flags=(OTHER_SWIFT_FLAGS='$(inherited) -DSNAPZY_DRAG_PERF_BENCH' ENABLE_HARDENED_RUNTIME=NO)
+  fi
+  xcodebuild -project "$ROOT_DIR/Snapzy.xcodeproj" -scheme Snapzy -configuration "$CONFIGURATION" \
     -derivedDataPath "$DERIVED_DATA_PATH" -destination "platform=macOS,arch=$(uname -m)" \
+    "${extra_flags[@]+"${extra_flags[@]}"}" \
     build >"$log" 2>&1 &
   local build_pid=$!
   while kill -0 "$build_pid" 2>/dev/null; do
@@ -95,14 +113,20 @@ build_debug_app() {
 }
 
 if [[ "$BUILD" -eq 1 ]]; then
-  build_debug_app
+  build_app
+  if [[ "$CONFIGURATION" == "Release" ]]; then
+    codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+  fi
 fi
-[[ -x "$APP_BINARY" ]] || fail "Debug app not found: $APP_BINARY"
+[[ -x "$APP_BINARY" ]] || fail "$CONFIGURATION app not found: $APP_BINARY"
 
-pkill -f "Snapzy Debug.app/Contents/MacOS/Snapzy" >/dev/null 2>&1 || true
+# Only stop a prior benchmark app inside our derivedDataPath, never /Applications/Snapzy.app.
+pkill -f "$APP_BINARY" >/dev/null 2>&1 || true
 sleep 1
 
 SNAPZY_ALLINONE_PERF=1 \
+SNAPZY_ALLINONE_PERF_MODE="$MODE" \
+SNAPZY_PERF_HIDE_TOOLBAR="$HIDE_TOOLBAR" \
 SNAPZY_ALLINONE_PERF_OUT="$REPORT" \
 SNAPZY_ALLINONE_PERF_SECONDS="$SECONDS_PER_PHASE" \
 SNAPZY_ALLINONE_PERF_EVENT_HZ="$EVENT_HZ" \
@@ -110,7 +134,7 @@ SNAPZY_ALLINONE_PERF_EVENT_HZ="$EVENT_HZ" \
 APP_PID=$!
 # Never leave the harness app running if this script stops early.
 trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
-echo "Harness running (pid $APP_PID, ${SECONDS_PER_PHASE}s per phase, ${EVENT_HZ} Hz events)..."
+echo "Harness running (pid $APP_PID, $CONFIGURATION, mode=$MODE, ${SECONDS_PER_PHASE}s per phase, ${EVENT_HZ} Hz events)..."
 
 PHASE_ORDER=(idle-start idle-end move-start move-end resize-start resize-end done)
 
@@ -141,13 +165,13 @@ wait_for_phase() {
 }
 
 WS_PID="$(pgrep -x WindowServer | head -n 1)"
-SAMPLE_SECONDS=$((SECONDS_PER_PHASE > 3 ? SECONDS_PER_PHASE - 2 : 1))
+SAMPLE_SECONDS=$((SECONDS_PER_PHASE > 4 ? SECONDS_PER_PHASE - 3 : 1))
 
 record_phase() {
   local phase="$1"
   wait_for_phase "$phase-start"
-  sleep 0.5
-  # The idle phase lasts 3 s; drag phases last --seconds. Stay inside the phase either way.
+  sleep 0.4
+  # Keep sampling strictly inside the phase window so `sample` never spills into the next phase.
   local samples=$((SAMPLE_SECONDS + 1))
   [[ "$phase" == "idle" ]] && samples=3
   top -l "$samples" -s 1 -stats pid,command,cpu -pid "$APP_PID" -pid "$WS_PID" \
@@ -194,9 +218,9 @@ main_thread_share() {
 }
 
 {
-  echo "# All-in-One drag probe: $LABEL"
+  echo "# Drag probe: $LABEL ($MODE)"
   echo "machine: $(sysctl -n hw.model) $(sysctl -n machdep.cpu.brand_string), macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
-  echo "build: Debug, ${SECONDS_PER_PHASE}s per phase, ${EVENT_HZ} Hz synthetic drag events"
+  echo "build: $CONFIGURATION, mode=$MODE, ${SECONDS_PER_PHASE}s per phase, ${EVENT_HZ} Hz synthetic drag events"
   echo
   cat "$REPORT.txt"
   echo

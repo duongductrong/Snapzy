@@ -82,10 +82,35 @@ final class AllInOneSessionState: ObservableObject {
     activePopover = nil
   }
 
+  private var cachedScreens: [(frame: CGRect, visibleFrame: CGRect, scaleFactor: CGFloat)] = []
+
   init(target: AllInOneSelectionTarget) {
     self.target = target
     self.liveDimensions = AllInOneLiveDimensions(size: target.rect.size)
+    refreshCachedScreens()
     refreshDisplayMetrics()
+  }
+
+  func refreshCachedScreens() {
+    cachedScreens = NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
+  }
+
+  func resolvedScreenBounds(for rect: CGRect) -> (frame: CGRect, visibleFrame: CGRect)? {
+    let screens = cachedScreens.isEmpty
+      ? NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
+      : cachedScreens
+    var bestArea: CGFloat = -1
+    var best: (frame: CGRect, visibleFrame: CGRect)?
+    for screen in screens {
+      let hit = screen.frame.intersection(rect)
+      guard !hit.isNull, !hit.isEmpty else { continue }
+      let area = hit.width * hit.height
+      if area > bestArea {
+        bestArea = area
+        best = (screen.frame, screen.visibleFrame)
+      }
+    }
+    return best ?? screens.first.map { ($0.frame, $0.visibleFrame) }
   }
 
   var scope: AllInOneTargetScope { target.scope }
@@ -108,36 +133,72 @@ final class AllInOneSessionState: ObservableObject {
     return "\(dims.width) × \(dims.height) \(unit.suffix)"
   }
 
-  func updateTarget(_ newTarget: AllInOneSelectionTarget) {
-    guard target != newTarget else { return }
+  func updateTarget(_ newTarget: AllInOneSelectionTarget, publishLiveDimensions: Bool = true) {
+    guard target != newTarget else {
+      if publishLiveDimensions {
+        syncLiveDimensionsIfNeeded()
+      }
+      return
+    }
     // Scope and window identity drive every pod (scope tile, action availability, title).
     if newTarget.scope != target.scope || newTarget.windowTarget != target.windowTarget {
       objectWillChange.send()
     }
     target = newTarget
-    if liveDimensions.size != newTarget.rect.size {
+    if publishLiveDimensions, liveDimensions.size != newTarget.rect.size {
       liveDimensions.size = newTarget.rect.size
     }
-    refreshDisplayMetrics()
+    refreshDisplayMetrics(publishScaleFactor: publishLiveDimensions)
     targetDidChange.send(newTarget)
   }
 
-  func refreshDisplayMetrics() {
+  /// Flushes deferred `liveDimensions` updates once an active resize drag completes.
+  func syncLiveDimensionsIfNeeded() {
+    if liveDimensions.size != target.rect.size {
+      liveDimensions.size = target.rect.size
+    }
+    refreshDisplayMetrics(publishScaleFactor: true)
+  }
+
+  func resolvedDisplayScaleFactor(for rect: CGRect) -> CGFloat {
+    let screens = cachedScreens.isEmpty
+      ? NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
+      : cachedScreens
+    let primary = screens
+      .compactMap { screen -> (area: CGFloat, scale: CGFloat)? in
+        let hit = screen.frame.intersection(rect)
+        guard !hit.isNull, !hit.isEmpty else { return nil }
+        return (hit.width * hit.height, screen.scaleFactor)
+      }
+      .max { $0.area < $1.area }
+    return primary?.scale ?? screens.first?.scaleFactor ?? 2.0
+  }
+
+  func refreshDisplayMetrics(publishScaleFactor: Bool = true) {
     let r = target.rect
-    let intersecting = NSScreen.screens.filter { !$0.frame.intersection(r).isNull && !$0.frame.intersection(r).isEmpty }
-    let nextSpansMultipleDisplays = intersecting.count > 1
+    let screens = cachedScreens.isEmpty
+      ? NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
+      : cachedScreens
+    var intersectingCount = 0
+    var bestArea: CGFloat = -1
+    var bestScale: CGFloat?
+    for screen in screens {
+      let hit = screen.frame.intersection(r)
+      guard !hit.isNull, !hit.isEmpty else { continue }
+      intersectingCount += 1
+      let area = hit.width * hit.height
+      if area > bestArea {
+        bestArea = area
+        bestScale = screen.scaleFactor
+      }
+    }
+    let nextSpansMultipleDisplays = intersectingCount > 1
     if spansMultipleDisplays != nextSpansMultipleDisplays {
       spansMultipleDisplays = nextSpansMultipleDisplays
     }
 
-    let primaryScreen = intersecting.max { a, b in
-      let areaA = a.frame.intersection(r).width * a.frame.intersection(r).height
-      let areaB = b.frame.intersection(r).width * b.frame.intersection(r).height
-      return areaA < areaB
-    } ?? NSScreen.main
-
-    let nextScaleFactor = primaryScreen?.backingScaleFactor ?? 2.0
-    if liveDimensions.displayScaleFactor != nextScaleFactor {
+    let nextScaleFactor = bestScale ?? screens.first?.scaleFactor ?? 2.0
+    if publishScaleFactor, liveDimensions.displayScaleFactor != nextScaleFactor {
       liveDimensions.displayScaleFactor = nextScaleFactor
     }
   }

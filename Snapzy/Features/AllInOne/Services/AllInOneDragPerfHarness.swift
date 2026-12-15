@@ -2,18 +2,19 @@
 //  AllInOneDragPerfHarness.swift
 //  Snapzy
 //
-//  DEBUG-only, opt-in autopilot that frames an All-in-One area and drives scripted move and
-//  resize drags through the real overlay delegate path at a fixed event rate, so before/after
-//  measurements of issue #900 are repeatable without touching the mouse.
+//  Opt-in autopilot (DEBUG or SNAPZY_DRAG_PERF_BENCH) that frames an All-in-One or Recording area
+//  and drives scripted move and resize drags through the real overlay view/delegate path at a fixed
+//  event rate, so before/after measurements are repeatable without touching the mouse.
 //
 //  Enable with `SNAPZY_ALLINONE_PERF=1`. Optional:
-//    SNAPZY_ALLINONE_PERF_OUT=/path/report.json   (also writes report.json.txt and report.json.phase)
-//    SNAPZY_ALLINONE_PERF_SECONDS=<n>              seconds per drag phase (default 8)
-//    SNAPZY_ALLINONE_PERF_EVENT_HZ=<n>             synthetic drag events per second (default 120)
+//    SNAPZY_ALLINONE_PERF_MODE=allInOne|recording   target flow (default allInOne)
+//    SNAPZY_ALLINONE_PERF_OUT=/path/report.json     (also writes report.json.txt and report.json.phase)
+//    SNAPZY_ALLINONE_PERF_SECONDS=<n>               seconds per drag phase (default 8)
+//    SNAPZY_ALLINONE_PERF_EVENT_HZ=<n>              synthetic drag events per second (default 120)
 //  The app exits when the script completes. Driven by `scripts/run-all-in-one-drag-perf-probe.sh`.
 //
 
-#if DEBUG
+#if DEBUG || SNAPZY_DRAG_PERF_BENCH
 import AppKit
 import Combine
 import QuartzCore
@@ -33,8 +34,14 @@ final class AllInOneDragPerfHarness: NSObject {
     harness.run()
   }
 
+  private enum Mode: String {
+    case allInOne
+    case recording
+  }
+
   private struct Phase: Codable {
     var name: String
+    var mode: String
     var seconds: Double
     var eventsSent: Int
     var hudStatePublishes: Int
@@ -45,7 +52,13 @@ final class AllInOneDragPerfHarness: NSObject {
     var expectedFrameMs: Double
     var avgFps: Double
     var p95FrameMs: Double
+    var p99FrameMs: Double
+    var maxFrameMs: Double
     var hitches: Int
+    var severeHitches: Int
+    var avgEventUs: Double
+    var p95EventUs: Double
+    var maxEventUs: Double
   }
 
   private enum Gesture {
@@ -54,22 +67,34 @@ final class AllInOneDragPerfHarness: NSObject {
     case resize
   }
 
-  private let controller = AllInOneCaptureController.shared
+  private let allInOneController = AllInOneCaptureController.shared
+  private let recordingCoordinator = RecordingCoordinator.shared
   private let env = ProcessInfo.processInfo.environment
   private var phases: [Phase] = []
   private var link: AnyObject?
   private var lastTimestamp: CFTimeInterval?
   private var intervals: [Double] = []
   private var expectedIntervals: [Double] = []
+  private var eventDurationsUs: [Double] = []
   private var publishCount = 0
   private var publishObservation: AnyCancellable?
   private var eventCount = 0
   private var activeDrag: (Gesture, CGRect, RecordingRegionOverlayWindow, CFTimeInterval)?
   private let mainThread = pthread_mach_thread_np(pthread_self())
 
+  private var mode: Mode {
+    Mode(rawValue: env["SNAPZY_ALLINONE_PERF_MODE"] ?? "") ?? .allInOne
+  }
   private var outputPath: String? { env["SNAPZY_ALLINONE_PERF_OUT"] }
   private var phaseSeconds: Double { Double(env["SNAPZY_ALLINONE_PERF_SECONDS"] ?? "") ?? 8 }
   private var eventHz: Double { max(10, Double(env["SNAPZY_ALLINONE_PERF_EVENT_HZ"] ?? "") ?? 120) }
+
+  private var primaryOverlay: RecordingRegionOverlayWindow? {
+    switch mode {
+    case .allInOne: allInOneController.perfHarnessPrimaryOverlay
+    case .recording: recordingCoordinator.perfHarnessPrimaryOverlay
+    }
+  }
 
   private func run() {
     Task { @MainActor in
@@ -83,15 +108,24 @@ final class AllInOneDragPerfHarness: NSObject {
         width: size.width,
         height: size.height
       )
-      controller.perfHarnessEnterFraming(rect: start)
-      guard let state = controller.perfHarnessSessionState else { return finish() }
-      publishObservation = state.objectWillChange.sink { [weak self] _ in self?.publishCount += 1 }
+      switch mode {
+      case .allInOne:
+        allInOneController.perfHarnessEnterFraming(rect: start, persistLastArea: true)
+        guard let state = allInOneController.perfHarnessSessionState else { return finish() }
+        publishObservation = state.objectWillChange.sink { [weak self] _ in self?.publishCount += 1 }
+      case .recording:
+        recordingCoordinator.perfHarnessEnterPreRecord(rect: start)
+        if let toolbar = recordingCoordinator.toolbarWindow {
+          publishObservation = toolbar.state.objectWillChange.sink { [weak self] _ in self?.publishCount += 1 }
+        }
+      }
       startLink(screen: screen)
       try? await Task.sleep(for: .seconds(1.5))
 
-      await measure("idle", gesture: .idle, start: start, seconds: 3)
-      await measure("move", gesture: .move, start: start, seconds: phaseSeconds)
+      await measure("idle", gesture: .idle, start: start, seconds: 4)
       try? await Task.sleep(for: .seconds(1))
+      await measure("move", gesture: .move, start: start, seconds: phaseSeconds)
+      try? await Task.sleep(for: .seconds(2))
       await measure("resize", gesture: .resize, start: start, seconds: phaseSeconds)
       finish()
     }
@@ -103,6 +137,7 @@ final class AllInOneDragPerfHarness: NSObject {
     AllInOnePerfProbe.isEnabled = true
     intervals.removeAll(keepingCapacity: true)
     expectedIntervals.removeAll(keepingCapacity: true)
+    eventDurationsUs.removeAll(keepingCapacity: true)
     lastTimestamp = nil
     publishCount = 0
     let cpuStart = Self.processCPUTime()
@@ -110,7 +145,10 @@ final class AllInOneDragPerfHarness: NSObject {
     let wallStart = CACurrentMediaTime()
 
     eventCount = 0
-    if gesture != .idle, let overlay = controller.perfHarnessPrimaryOverlay {
+    if gesture != .idle, let overlay = primaryOverlay {
+      if gesture == .move {
+        overlay.perfHarnessBeginMoveDrag()
+      }
       activeDrag = (gesture, start, overlay, wallStart)
       let timer = Timer(
         timeInterval: 1 / eventHz,
@@ -124,9 +162,14 @@ final class AllInOneDragPerfHarness: NSObject {
       timer.invalidate()
       activeDrag = nil
       if gesture == .move {
-        controller.overlayDidFinishMoving(overlay)
+        overlay.perfHarnessEndMoveDrag()
       } else {
-        controller.overlayDidFinishResizing(overlay)
+        switch mode {
+        case .allInOne:
+          allInOneController.overlayDidFinishResizing(overlay)
+        case .recording:
+          recordingCoordinator.overlayDidFinishResizing(overlay)
+        }
       }
     } else {
       try? await Task.sleep(for: .seconds(seconds))
@@ -152,27 +195,44 @@ final class AllInOneDragPerfHarness: NSObject {
     let t = CACurrentMediaTime() - wallStart
     // One revolution every 2 s: a brisk, continuous hand-drag.
     let angle = t * .pi
+    let eventStart = CACurrentMediaTime()
     switch gesture {
     case .idle:
       return
     case .move:
-      let rect = start.offsetBy(dx: (cos(angle) * 160).rounded(), dy: (sin(angle) * 110).rounded())
-      controller.overlay(overlay, didMoveRegionTo: rect)
+      // Use sub-pixel coordinates like real NSEvent.mouseLocation on Retina displays.
+      let origin = CGPoint(
+        x: start.origin.x + cos(angle) * 160,
+        y: start.origin.y + sin(angle) * 110
+      )
+      overlay.perfHarnessStepMoveDrag(toScreenOrigin: origin)
     case .resize:
       var rect = start
       rect.size.width = (start.width + sin(angle) * 150).rounded()
       rect.size.height = (start.height + sin(angle * 0.7) * 80).rounded()
-      controller.overlay(overlay, didResizeRegionTo: rect)
+      switch mode {
+      case .allInOne:
+        allInOneController.overlay(overlay, didResizeRegionTo: rect)
+      case .recording:
+        recordingCoordinator.overlay(overlay, didResizeRegionTo: rect)
+      }
     }
+    eventDurationsUs.append((CACurrentMediaTime() - eventStart) * 1_000_000)
   }
 
   private func summarize(name: String, seconds: Double, events: Int, cpu: Double, mainBusy: Double) -> Phase {
     let expected = expectedIntervals.sorted().dropFirst(expectedIntervals.count / 2).first ?? (1.0 / 60.0)
     let sorted = intervals.sorted()
     let total = intervals.reduce(0, +)
-    let p95 = sorted.isEmpty ? 0 : sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.95))]
+    func percentile(_ values: [Double], _ p: Double) -> Double {
+      guard !values.isEmpty else { return 0 }
+      return values[min(values.count - 1, Int(Double(values.count) * p))]
+    }
+    let sortedEvents = eventDurationsUs.sorted()
+    let avgEventUs = sortedEvents.isEmpty ? 0 : sortedEvents.reduce(0, +) / Double(sortedEvents.count)
     return Phase(
       name: name,
+      mode: mode.rawValue,
       seconds: seconds,
       eventsSent: events,
       hudStatePublishes: publishCount,
@@ -182,9 +242,15 @@ final class AllInOneDragPerfHarness: NSObject {
       frames: intervals.count,
       expectedFrameMs: expected * 1000,
       avgFps: total > 0 ? Double(intervals.count) / total : 0,
-      p95FrameMs: p95 * 1000,
-      // A hitch is any frame interval that ran past 1.5× the display's refresh interval.
-      hitches: intervals.filter { $0 > expected * 1.5 }.count
+      p95FrameMs: percentile(sorted, 0.95) * 1000,
+      p99FrameMs: percentile(sorted, 0.99) * 1000,
+      maxFrameMs: (sorted.last ?? 0) * 1000,
+      // A hitch is any frame interval past 1.5× the display's refresh interval; severe past 2.5×.
+      hitches: intervals.filter { $0 > expected * 1.5 }.count,
+      severeHitches: intervals.filter { $0 > expected * 2.5 }.count,
+      avgEventUs: avgEventUs,
+      p95EventUs: percentile(sortedEvents, 0.95),
+      maxEventUs: sortedEvents.last ?? 0
     )
   }
 
@@ -239,25 +305,32 @@ final class AllInOneDragPerfHarness: NSObject {
     if #available(macOS 14.0, *) { (link as? CADisplayLink)?.invalidate() }
     link = nil
     publishObservation = nil
-    controller.cancel()
+    switch mode {
+    case .allInOne:
+      allInOneController.cancel()
+    case .recording:
+      recordingCoordinator.cancel()
+    }
 
     var lines = [
-      "phase    secs  events  hudPublishes  procCPU%  mainBusy%  frames  avgFps  p95ms  hitches",
+      "mode=\(mode.rawValue)",
+      "phase    secs  events  hudPub  procCPU%  mainBusy%  frames  avgFps  p95ms  p99ms  maxMs  hitch(>1.5x/>2.5x)  evtUs(avg/p95/max)",
     ]
     for p in phases {
       lines.append(
         p.name.padding(toLength: 7, withPad: " ", startingAt: 0)
           + String(
-            format: "%6.1f  %6d  %12d  %8.1f  %9.1f  %6d  %6.1f  %5.1f  %7d",
+            format: "%6.1f  %6d  %6d  %8.1f  %9.1f  %6d  %6.1f  %5.1f  %5.1f  %5.1f  %8d / %-8d  %5.0f / %5.0f / %6.0f",
             p.seconds, p.eventsSent, p.hudStatePublishes, p.processCpuPercent,
-            p.mainThreadBusyPercent, p.frames, p.avgFps, p.p95FrameMs, p.hitches
+            p.mainThreadBusyPercent, p.frames, p.avgFps, p.p95FrameMs, p.p99FrameMs, p.maxFrameMs,
+            p.hitches, p.severeHitches, p.avgEventUs, p.p95EventUs, p.maxEventUs
           )
       )
       let counters = p.counters.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
       lines.append("         counters: " + (counters.isEmpty ? "-" : counters.joined(separator: " ")))
     }
     let table = lines.joined(separator: "\n")
-    print("[AllInOnePerf]\n" + table)
+    print("[DragPerf]\n" + table)
 
     if let outputPath {
       let encoder = JSONEncoder()

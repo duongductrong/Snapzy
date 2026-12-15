@@ -11,6 +11,7 @@
 
 import AppKit
 import Combine
+import QuartzCore
 import SwiftUI
 
 @MainActor
@@ -36,7 +37,32 @@ final class AllInOneActionBarWindow: NSPanel {
   private var anchorRect: CGRect
   private var lastLayoutScope: AllInOneTargetScope
   private var isLayoutRefreshScheduled = false
+  private var isHiddenForLiveDrag = false
+  private var isGPUFollowingDrag = false
+  private var dragBaseLocalOrigin: CGPoint = .zero
+  private var lastDragTransformOffset: CGPoint = .zero
+  private var dockSize: CGSize = .zero
+  private var dockHostingView: NSView!
   private var isClosed = false
+
+  /// The compact dock hosting view inside the full-screen transparent canvas.
+  var dockView: NSView { dockHostingView }
+
+  /// Current settled dock frame in global screen coordinates (including `shadowInsets`).
+  var dockFrameInScreen: CGRect {
+    let localOrigin = isGPUFollowingDrag
+      ? CGPoint(
+        x: dragBaseLocalOrigin.x + lastDragTransformOffset.x,
+        y: dragBaseLocalOrigin.y + lastDragTransformOffset.y
+      )
+      : dockHostingView.frame.origin
+    return CGRect(
+      x: frame.minX + localOrigin.x,
+      y: frame.minY + localOrigin.y,
+      width: dockSize.width,
+      height: dockSize.height
+    )
+  }
 
   /// Non-activating during normal framing; becomes key only while inline W × H fields are active.
   var allowsKeyFocus: Bool = false
@@ -113,7 +139,14 @@ final class AllInOneActionBarWindow: NSPanel {
     hosting.sizingOptions = [.intrinsicContentSize]
     hosting.wantsLayer = true
     hosting.layer?.backgroundColor = NSColor.clear.cgColor
-    contentView = hosting
+    dockHostingView = hosting
+
+    // Full-screen transparent pass-through canvas lets the dock follow the selection at 120 Hz
+    // via GPU `layer.transform` with zero per-frame `NSWindow.setFrameOrigin` WindowServer stalls.
+    let canvas = AllInOneDockCanvasView(frame: .zero)
+    canvas.dockHostingView = hosting
+    canvas.addSubview(hosting)
+    contentView = canvas
 
     // Only relayout when geometry can actually change (scope change or read-only window/display
     // text change). In `.area` mode, W × H wells are fixed-width so live drags only reposition.
@@ -165,21 +198,91 @@ final class AllInOneActionBarWindow: NSPanel {
   func updateAnchorRect(_ rect: CGRect) {
     guard !isClosed else { return }
     anchorRect = rect
-    reposition()
+    guard !isHiddenForLiveDrag else { return }
+    if isGPUFollowingDrag {
+      repositionDuringGPUDrag()
+    } else {
+      repositionCommitted()
+    }
+  }
+
+  /// Starts a live move/resize gesture:
+  /// - `hideToolbar == false` (default): keeps the dock visible and follows the selection at
+  ///   120 Hz via GPU `layer.transform` inside the fixed full-screen canvas (zero per-frame
+  ///   `NSWindow.setFrameOrigin` fence IPCs or AppKit view relayout).
+  /// - `hideToolbar == true`: temporarily hides the panel until release for an unobstructed view.
+  func beginLiveDrag(hideToolbar: Bool) {
+    guard !isClosed else { return }
+    if hideToolbar {
+      if isGPUFollowingDrag {
+        isGPUFollowingDrag = false
+        resetDragTransform()
+      }
+      guard !isHiddenForLiveDrag else { return }
+      isHiddenForLiveDrag = true
+      orderOut(nil)
+      return
+    }
+    guard !isGPUFollowingDrag else { return }
+    isGPUFollowingDrag = true
+    dragBaseLocalOrigin = dockHostingView.frame.origin
+    lastDragTransformOffset = .zero
+  }
+
+  /// Finishes a live move/resize gesture, committing the settled frame or fading back in.
+  func endLiveDrag() {
+    guard !isClosed else { return }
+    if isHiddenForLiveDrag {
+      isHiddenForLiveDrag = false
+      repositionCommitted()
+      if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        alphaValue = 1
+        orderFrontRegardless()
+        return
+      }
+      alphaValue = 0
+      orderFrontRegardless()
+      NSAnimationContext.runAnimationGroup { ctx in
+        ctx.duration = 0.10
+        ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        animator().alphaValue = 1
+      }
+      return
+    }
+    if isGPUFollowingDrag {
+      isGPUFollowingDrag = false
+      repositionCommitted()
+    }
   }
 
   func refreshLayout(animated: Bool) {
-    guard !isClosed, let contentView else { return }
-    contentView.layoutSubtreeIfNeeded()
-    let fitting = contentView.fittingSize
+    guard !isClosed, let dockHostingView else { return }
+    dockHostingView.layoutSubtreeIfNeeded()
+    let fitting = dockHostingView.fittingSize
     let size = CGSize(
       width: max(140 + Self.horizontalShadowMargin, fitting.width.rounded(.up)),
       height: max(40 + Self.verticalShadowMargin, fitting.height.rounded(.up))
     )
-    let origin = computeOrigin(for: size)
-    let targetFrame = CGRect(origin: origin, size: size)
-    guard frame != targetFrame else { return }
-    setFrame(targetFrame, display: true, animate: animated)
+    dockSize = size
+    let bounds = resolvedScreenBounds(for: anchorRect)
+    if frame != bounds.frame {
+      setFrame(bounds.frame, display: false)
+    }
+    let globalOrigin = computeGlobalOrigin(for: size, visibleFrame: bounds.visibleFrame)
+    let localOrigin = CGPoint(
+      x: globalOrigin.x - bounds.frame.minX,
+      y: globalOrigin.y - bounds.frame.minY
+    )
+    let targetDockFrame = CGRect(origin: localOrigin, size: size)
+    CATransaction.begin()
+    CATransaction.setDisableActions(!animated)
+    dockHostingView.layer?.transform = CATransform3DIdentity
+    if dockHostingView.frame != targetDockFrame {
+      dockHostingView.frame = targetDockFrame
+    }
+    CATransaction.commit()
+    dragBaseLocalOrigin = localOrigin
+    lastDragTransformOffset = .zero
   }
 
   override func close() {
@@ -219,14 +322,71 @@ final class AllInOneActionBarWindow: NSPanel {
     }
   }
 
-  private func reposition() {
-    let origin = computeOrigin(for: frame.size)
-    guard frame.origin != origin else { return }
-    setFrameOrigin(origin)
+  private func resetDragTransform() {
+    lastDragTransformOffset = .zero
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    dockHostingView?.layer?.transform = CATransform3DIdentity
+    CATransaction.commit()
   }
 
-  private func computeOrigin(for windowSize: CGSize) -> CGPoint {
-    let screen = containingScreen(for: anchorRect)
+  private func repositionDuringGPUDrag() {
+    guard let dockHostingView else { return }
+    let bounds = resolvedScreenBounds(for: anchorRect)
+    let globalOrigin = computeGlobalOrigin(for: dockSize, visibleFrame: bounds.visibleFrame)
+    let localOrigin = CGPoint(
+      x: globalOrigin.x - bounds.frame.minX,
+      y: globalOrigin.y - bounds.frame.minY
+    )
+
+    if frame != bounds.frame {
+      // Selection crossed onto another display: relocate canvas once and reset drag baseline.
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      dockHostingView.layer?.transform = CATransform3DIdentity
+      setFrame(bounds.frame, display: false)
+      dockHostingView.frame.origin = localOrigin
+      CATransaction.commit()
+      dragBaseLocalOrigin = localOrigin
+      lastDragTransformOffset = .zero
+      return
+    }
+
+    let offset = CGPoint(
+      x: localOrigin.x - dragBaseLocalOrigin.x,
+      y: localOrigin.y - dragBaseLocalOrigin.y
+    )
+    guard offset != lastDragTransformOffset else { return }
+    lastDragTransformOffset = offset
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    dockHostingView.layer?.transform = CATransform3DMakeTranslation(offset.x, offset.y, 0)
+    CATransaction.commit()
+  }
+
+  private func repositionCommitted() {
+    guard let dockHostingView else { return }
+    let bounds = resolvedScreenBounds(for: anchorRect)
+    if frame != bounds.frame {
+      setFrame(bounds.frame, display: false)
+    }
+    let globalOrigin = computeGlobalOrigin(for: dockSize, visibleFrame: bounds.visibleFrame)
+    let localOrigin = CGPoint(
+      x: globalOrigin.x - bounds.frame.minX,
+      y: globalOrigin.y - bounds.frame.minY
+    )
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    dockHostingView.layer?.transform = CATransform3DIdentity
+    if dockHostingView.frame.origin != localOrigin {
+      dockHostingView.frame.origin = localOrigin
+    }
+    CATransaction.commit()
+    dragBaseLocalOrigin = localOrigin
+    lastDragTransformOffset = .zero
+  }
+
+  private func computeGlobalOrigin(for windowSize: CGSize, visibleFrame: CGRect) -> CGPoint {
     let visibleBarSize = CGSize(
       width: max(1, windowSize.width - Self.horizontalShadowMargin),
       height: max(1, windowSize.height - Self.verticalShadowMargin)
@@ -234,12 +394,20 @@ final class AllInOneActionBarWindow: NSPanel {
     let visibleOrigin = AllInOneToolbarPlacement.actionBarOrigin(
       barSize: visibleBarSize,
       anchorRect: anchorRect,
-      screenFrame: screen.visibleFrame
+      screenFrame: visibleFrame
     )
     return CGPoint(
       x: visibleOrigin.x - Self.shadowInsets.leading,
       y: visibleOrigin.y - Self.shadowInsets.bottom
     )
+  }
+
+  private func resolvedScreenBounds(for rect: CGRect) -> (frame: CGRect, visibleFrame: CGRect) {
+    if let cached = sessionState?.resolvedScreenBounds(for: rect) {
+      return cached
+    }
+    let screen = containingScreen(for: rect)
+    return (screen.frame, screen.visibleFrame)
   }
 
   private func containingScreen(for rect: CGRect) -> NSScreen {
@@ -278,6 +446,37 @@ private struct AllInOneActionBarHostView: View {
     content
       .padding(shadowInsets)
       .preferredColorScheme(resolvedColorScheme)
+  }
+}
+
+/// Transparent full-screen canvas hosting `AllInOneDockHostingView`.
+/// Forwards hit-tests only inside the dock bounds so clicks anywhere else pass straight through
+/// to the selection overlay beneath, and forwards `fittingSize` for layout/test measurement.
+private final class AllInOneDockCanvasView: NSView {
+  weak var dockHostingView: NSView?
+
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    wantsLayer = true
+    layer?.backgroundColor = NSColor.clear.cgColor
+    autoresizingMask = [.width, .height]
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override var isOpaque: Bool { false }
+
+  override var fittingSize: NSSize {
+    dockHostingView?.fittingSize ?? super.fittingSize
+  }
+
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    guard let dockHostingView, !dockHostingView.isHidden else { return nil }
+    let localPoint = convert(point, from: superview)
+    guard dockHostingView.frame.contains(localPoint) else { return nil }
+    return dockHostingView.hitTest(localPoint)
   }
 }
 

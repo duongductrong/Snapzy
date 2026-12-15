@@ -753,7 +753,8 @@ final class AreaSelectionController: NSObject {
               displayID: targetDisplayID,
               image: cgImage,
               scaleFactor: backingScale,
-              isVisible: false
+              isVisible: false,
+              pixelCache: AreaSelectionBackdropPixelCache.build(from: cgImage)
             )
           }.value
 
@@ -1384,7 +1385,8 @@ final class AreaSelectionController: NSObject {
               displayID: displayID,
               image: cgImage,
               scaleFactor: backingScale,
-              isVisible: false
+              isVisible: false,
+              pixelCache: AreaSelectionBackdropPixelCache.build(from: cgImage)
             )
           }.value
 
@@ -3530,7 +3532,14 @@ final class AreaSelectionOverlayView: NSView {
     CATransaction.commit()
 
     currentBackdropImage = backdrop.image
-    cacheBackdropPixels(from: backdrop.image, scale: backdrop.scaleFactor)
+    if let precomputed = backdrop.pixelCache {
+      backdropPixelDataArray = precomputed.pixels
+      backdropWidth = precomputed.width
+      backdropHeight = precomputed.height
+      backdropScale = backdrop.scaleFactor
+    } else {
+      cacheBackdropPixels(from: backdrop.image, scale: backdrop.scaleFactor)
+    }
     if magnifier.zoom > 1.0 {
       updateMagnifier(at: currentMousePosition)
     }

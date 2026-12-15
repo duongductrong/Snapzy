@@ -518,39 +518,54 @@ final class AllInOneTests: XCTestCase {
     window.orderFrontRegardless()
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.15))
 
-    let initialSize = window.frame.size
+    let initialSize = window.dockView.frame.size
     XCTAssertGreaterThan(initialSize.width, 200)
     XCTAssertGreaterThan(initialSize.height, 60)
 
-    // Verify asymmetric shadow margin (top=12, bottom=20) passes hit-tests through accurately in
-    // superview (non-flipped window) coordinates while keeping the top edge of the dock clickable.
+    // Verify asymmetric shadow margin (top=12, bottom=20) and empty canvas outside the dock
+    // pass hit-tests through accurately while keeping the dock interior interactive.
     if let contentView = window.contentView {
-      let frame = contentView.frame
+      let dockFrame = window.dockView.frame
       XCTAssertNil(
-        contentView.hitTest(NSPoint(x: frame.midX, y: frame.minY + 14)),
+        contentView.hitTest(NSPoint(x: 4, y: 4)),
+        "Empty canvas area outside the dock must pass clicks through to the selection overlay"
+      )
+      XCTAssertNil(
+        contentView.hitTest(NSPoint(x: dockFrame.midX, y: dockFrame.minY + 14)),
         "Bottom 20pt shadow margin must pass clicks through"
       )
       XCTAssertNil(
-        contentView.hitTest(NSPoint(x: frame.midX, y: frame.maxY - 6)),
+        contentView.hitTest(NSPoint(x: dockFrame.midX, y: dockFrame.maxY - 6)),
         "Top 12pt shadow margin must pass clicks through"
       )
       XCTAssertNotNil(
-        contentView.hitTest(NSPoint(x: frame.midX, y: frame.maxY - 16)),
+        contentView.hitTest(NSPoint(x: dockFrame.midX, y: dockFrame.maxY - 16)),
         "Top edge of visible dock (just below 12pt top inset) must remain interactive"
       )
       XCTAssertNotNil(
-        contentView.hitTest(NSPoint(x: frame.midX, y: frame.midY)),
+        contentView.hitTest(NSPoint(x: dockFrame.midX, y: dockFrame.midY)),
         "Dock interior must remain interactive"
       )
     }
 
-    // Simulate rapid high-frequency drag updates — size must remain invariant.
+    // Simulate GPU transform-follow live drag: dock stays visible, moves via layer.transform
+    // without moving the NSWindow frame, then commits its settled origin on endLiveDrag.
+    let initialWindowFrame = window.frame
+    let initialDockOrigin = window.dockView.frame.origin
+    window.beginLiveDrag(hideToolbar: false)
     for i in 1...40 {
       let moved = CGRect(x: 300 + CGFloat(i * 2), y: 300 + CGFloat(i), width: 842, height: 516)
-      state.updateTarget(.rect(moved))
+      state.updateTarget(.rect(moved), publishLiveDimensions: false)
       window.updateAnchorRect(moved)
     }
-    XCTAssertEqual(window.frame.size, initialSize)
+    XCTAssertEqual(window.frame, initialWindowFrame, "GPU follow must not move the host NSWindow frame")
+    XCTAssertEqual(window.dockView.frame.size, initialSize)
+    XCTAssertEqual(window.dockView.frame.origin, initialDockOrigin, "Live drag must translate via layer.transform, not AppKit frame")
+    XCTAssertNotEqual(window.dockView.layer?.transform.m41 ?? 0, 0, "GPU layer.transform must track drag offset")
+    window.endLiveDrag()
+    XCTAssertEqual(window.dockView.layer?.transform.m41 ?? 1, 0, accuracy: 0.001)
+    XCTAssertEqual(window.dockView.layer?.transform.m42 ?? 1, 0, accuracy: 0.001)
+    XCTAssertNotEqual(window.dockView.frame.origin, initialDockOrigin, "endLiveDrag must commit settled dock origin")
 
     // Closing while transient UI is open must cleanly dismiss and tolerate repeated/late calls.
     state.editingDimensionField = .width

@@ -17,6 +17,8 @@ struct RecordingRegionOverlayChromeState: Equatable {
   /// Selection border; already clamped to the view's bounds.
   var borderRect: CGRect?
   var showsHandles: Bool
+  /// Optional live W × H pill rendered in a tiny solid layer during active resize drags.
+  var sizeBadgeText: String? = nil
 }
 
 /// Dim fill with the highlight hole, the selection border and the resize handles. Every piece
@@ -38,9 +40,20 @@ final class RecordingRegionOverlayChromeView: NSView {
   let borderLayer = CALayer()
   let handleShadowLayers: [CALayer] = (0..<handleBarCount).map { _ in CALayer() }
   let handleLayers: [CALayer] = (0..<handleBarCount).map { _ in CALayer() }
+  let sizeBadgeLayer = CALayer()
+  private let sizeBadgeTextLayer = CATextLayer()
 
   private var appliedState: RecordingRegionOverlayChromeState?
   private var appliedBounds: CGRect = .null
+  private var lastBadgeText: String?
+  private var lastBadgeTextUpdateTime: CFTimeInterval = 0
+  private var lastBadgeCharCount: Int = 0
+  private var cachedBadgeTextSize: CGSize = .zero
+  /// Cap CoreText glyph rasterization on the live W × H pill to ~30 Hz while keeping pill
+  /// position synced at full display refresh (120 Hz); human eyes cannot read 120 Hz digits.
+  private static let badgeTextMinInterval: CFTimeInterval = 1.0 / 30.0
+  private static let badgeFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+  private static let badgeTextAttributes: [NSAttributedString.Key: Any] = [.font: badgeFont]
 
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
@@ -61,7 +74,7 @@ final class RecordingRegionOverlayChromeView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   private var allLayers: [CALayer] {
-    dimLayers + [borderLayer] + handleShadowLayers + handleLayers
+    dimLayers + [borderLayer] + handleShadowLayers + handleLayers + [sizeBadgeLayer]
   }
 
   private func configureLayers() {
@@ -69,6 +82,7 @@ final class RecordingRegionOverlayChromeView: NSView {
     let noActions: [String: CAAction] = [
       "position": NSNull(), "bounds": NSNull(), "frame": NSNull(), "hidden": NSNull(),
       "contentsScale": NSNull(), "backgroundColor": NSNull(), "borderWidth": NSNull(),
+      "string": NSNull(), "contents": NSNull(),
     ]
 
     let dimColor = Self.dimColor.cgColor
@@ -81,6 +95,18 @@ final class RecordingRegionOverlayChromeView: NSView {
     handleShadowLayers.forEach { $0.backgroundColor = shadowColor }
     let barColor = NSColor.white.cgColor
     handleLayers.forEach { $0.backgroundColor = barColor }
+
+    sizeBadgeLayer.backgroundColor = NSColor.black.withAlphaComponent(0.78).cgColor
+    sizeBadgeLayer.cornerRadius = 6
+    sizeBadgeLayer.cornerCurve = .continuous
+    sizeBadgeLayer.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
+    sizeBadgeLayer.borderWidth = 0.5
+    sizeBadgeTextLayer.font = Self.badgeFont
+    sizeBadgeTextLayer.fontSize = Self.badgeFont.pointSize
+    sizeBadgeTextLayer.foregroundColor = NSColor.white.cgColor
+    sizeBadgeTextLayer.alignmentMode = .center
+    sizeBadgeTextLayer.actions = noActions
+    sizeBadgeLayer.addSublayer(sizeBadgeTextLayer)
 
     // Dim below border; all shadows below all bars, as the old drawing order produced.
     for sublayer in allLayers {
@@ -100,6 +126,7 @@ final class RecordingRegionOverlayChromeView: NSView {
     let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
     withoutAnimation {
       allLayers.forEach { $0.contentsScale = scale }
+      sizeBadgeTextLayer.contentsScale = scale
     }
   }
 
@@ -124,7 +151,53 @@ final class RecordingRegionOverlayChromeView: NSView {
       let bars = state.showsHandles ? state.borderRect.map(Self.handleBarRects(for:)) ?? [] : []
       place(handleLayers, at: bars)
       place(handleShadowLayers, at: bars.map { $0.offsetBy(dx: 0, dy: -1) })
+
+      applySizeBadge(text: state.sizeBadgeText, anchorRect: state.borderRect ?? state.holeRect)
     }
+  }
+
+  private func applySizeBadge(text: String?, anchorRect: CGRect?) {
+    guard let text, !text.isEmpty, let rect = anchorRect, !rect.isEmpty else {
+      sizeBadgeLayer.isHidden = true
+      lastBadgeText = nil
+      lastBadgeTextUpdateTime = 0
+      return
+    }
+    let now = CACurrentMediaTime()
+    if text != lastBadgeText && (lastBadgeText == nil || now - lastBadgeTextUpdateTime >= Self.badgeTextMinInterval) {
+      lastBadgeText = text
+      lastBadgeTextUpdateTime = now
+      sizeBadgeTextLayer.string = text
+      // Monospaced digits keep identical width for the same string length.
+      if text.count != lastBadgeCharCount || cachedBadgeTextSize == .zero {
+        lastBadgeCharCount = text.count
+        cachedBadgeTextSize = (text as NSString).size(withAttributes: Self.badgeTextAttributes)
+      }
+    }
+    let padX: CGFloat = 8
+    let padY: CGFloat = 4
+    let badgeW = ceil(cachedBadgeTextSize.width) + padX * 2
+    let badgeH = ceil(cachedBadgeTextSize.height) + padY * 2
+    let margin: CGFloat = 8
+    let preferredX = (rect.midX - badgeW / 2).rounded()
+    let clampedX = max(bounds.minX + margin, min(preferredX, bounds.maxX - badgeW - margin))
+    let belowY = (rect.minY - badgeH - 10).rounded()
+    let aboveY = (rect.maxY + 10).rounded()
+    let badgeY: CGFloat = if belowY >= bounds.minY + margin {
+      belowY
+    } else if aboveY + badgeH <= bounds.maxY - margin {
+      aboveY
+    } else {
+      max(bounds.minY + margin, (rect.minY + 12).rounded())
+    }
+    sizeBadgeLayer.frame = CGRect(x: clampedX, y: badgeY, width: badgeW, height: badgeH)
+    sizeBadgeTextLayer.frame = CGRect(
+      x: padX,
+      y: ((badgeH - ceil(cachedBadgeTextSize.height)) / 2).rounded(),
+      width: ceil(cachedBadgeTextSize.width),
+      height: ceil(cachedBadgeTextSize.height)
+    )
+    sizeBadgeLayer.isHidden = false
   }
 
   private func place(_ layers: [CALayer], at rects: [CGRect]) {

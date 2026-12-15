@@ -39,6 +39,26 @@ final class RecordingRegionOverlayLayerTests: XCTestCase {
     XCTAssertEqual(bars, RecordingRegionOverlayChromeView.handleBarRects(for: moved))
   }
 
+  func testLiveSizeBadgeTogglesInChromeLayerWithoutWakingDecorations() throws {
+    let (overlay, local) = try makeOverlay()
+    defer { overlay.close() }
+    let chrome = try chromeView(of: overlay)
+    let screenFrame = overlay.frame
+    let moved = local.offsetBy(dx: 80, dy: 40)
+
+    XCTAssertTrue(chrome.sizeBadgeLayer.isHidden)
+
+    overlay.updateHighlightRect(
+      moved.offsetBy(dx: screenFrame.minX, dy: screenFrame.minY),
+      liveSizeLabel: "240 × 160 pt"
+    )
+    XCTAssertFalse(chrome.sizeBadgeLayer.isHidden)
+    XCTAssertGreaterThan(chrome.sizeBadgeLayer.frame.width, 40)
+
+    overlay.updateLiveSizeLabel(nil)
+    XCTAssertTrue(chrome.sizeBadgeLayer.isHidden)
+  }
+
   func testTogglesHideLayers() throws {
     let (overlay, _) = try makeOverlay()
     defer { overlay.close() }
