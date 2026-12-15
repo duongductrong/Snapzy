@@ -561,7 +561,10 @@ final class AllInOneTests: XCTestCase {
     XCTAssertEqual(window.frame, initialWindowFrame, "GPU follow must not move the host NSWindow frame")
     XCTAssertEqual(window.dockView.frame.size, initialSize)
     XCTAssertEqual(window.dockView.frame.origin, initialDockOrigin, "Live drag must translate via layer.transform, not AppKit frame")
-    XCTAssertNotEqual(window.dockView.layer?.transform.m41 ?? 0, 0, "GPU layer.transform must track drag offset")
+    // Either axis may be pinned by screen-edge clamping (the CI display is narrower than the
+    // 842 pt selection), so check the translation vector rather than X alone.
+    let dragTransform = window.dockView.layer?.transform ?? CATransform3DIdentity
+    XCTAssertGreaterThan(hypot(dragTransform.m41, dragTransform.m42), 0, "GPU layer.transform must track drag offset")
     window.endLiveDrag()
     XCTAssertEqual(window.dockView.layer?.transform.m41 ?? 1, 0, accuracy: 0.001)
     XCTAssertEqual(window.dockView.layer?.transform.m42 ?? 1, 0, accuracy: 0.001)
