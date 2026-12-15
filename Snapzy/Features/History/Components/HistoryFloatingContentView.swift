@@ -23,7 +23,7 @@ struct HistoryFloatingContentView: View {
   @State private var expandedRangeBaselineIds: Set<UUID> = []
   @State private var expandedLastSelectedId: UUID?
   @State private var compactScrollOffset: CGFloat = 0
-  @State private var compactSelectionRevealTrigger = 0
+  @State private var compactRevealRequest: HistoryCompactRevealRequest?
   @State private var isExpandedGridReady = false
   @State private var expandedGridWarmupTask: Task<Void, Never>?
   @StateObject private var scrollController = HistoryScrollController()
@@ -122,6 +122,7 @@ struct HistoryFloatingContentView: View {
         prefetchExpandedThumbnailsIfNeeded()
       }
       .onChange(of: manager.presentationMode) { _ in
+        compactRevealRequest = nil
         if manager.presentationMode != .expanded {
           clearExpandedSelection()
         }
@@ -263,7 +264,7 @@ struct HistoryFloatingContentView: View {
     HistoryCompactCarouselView(
       records: compactRecords,
       selectedId: selectedId,
-      selectionRevealTrigger: compactSelectionRevealTrigger,
+      revealRequest: compactRevealRequest,
       scrollOffset: $compactScrollOffset,
       onSelect: { record in
         selectRecord(record)
@@ -769,6 +770,7 @@ struct HistoryFloatingContentView: View {
       usesExplicitCompactFilterSelection = true
       selectedCompactFilter = filter
       selectedId = nextSelectionId
+      compactRevealRequest = nil
       compactScrollOffset = 0
     }
   }
@@ -776,6 +778,7 @@ struct HistoryFloatingContentView: View {
   private func syncSelectionIfNeeded() {
     guard !activeRecords.isEmpty else {
       selectedId = nil
+      compactRevealRequest = nil
       if manager.presentationMode == .expanded {
         expandedFocusedId = nil
       }
@@ -791,16 +794,16 @@ struct HistoryFloatingContentView: View {
     }
 
     guard let selectedId, activeRecords.contains(where: { $0.id == selectedId }) else {
-      self.selectedId = activeRecords.first?.id
-      if manager.presentationMode == .compact, self.selectedId != nil {
-        compactSelectionRevealTrigger += 1
-      }
+      let firstID = activeRecords.first?.id
+      self.selectedId = firstID
+      compactRevealRequest = firstID.map { HistoryCompactRevealRequest(recordID: $0, animated: false) }
       return
     }
   }
 
   private func selectRecord(_ record: CaptureHistoryRecord) {
     selectedId = record.id
+    compactRevealRequest = nil
     manager.focusPanel()
   }
 
@@ -838,16 +841,18 @@ struct HistoryFloatingContentView: View {
   private func moveFocus(_ direction: HistoryFloatingNavigationDirection, extendingSelection: Bool) {
     switch manager.presentationMode {
     case .compact:
+      let records = compactRecords
       guard let selectedId,
-            let currentIndex = compactRecords.firstIndex(where: { $0.id == selectedId }),
+            let currentIndex = records.firstIndex(where: { $0.id == selectedId }),
             let targetIndex = HistoryFloatingNavigation.compactTargetIndex(
               from: currentIndex,
               direction: direction,
-              count: compactRecords.count
+              count: records.count
             ),
             targetIndex != currentIndex else { return }
-      self.selectedId = compactRecords[targetIndex].id
-      compactSelectionRevealTrigger += 1
+      let targetID = records[targetIndex].id
+      self.selectedId = targetID
+      compactRevealRequest = HistoryCompactRevealRequest(recordID: targetID, animated: true)
     case .expanded:
       guard let expandedFocusedId else { return }
       let transition = HistoryFloatingNavigation.expandedFocusTransition(
