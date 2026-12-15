@@ -107,6 +107,7 @@ curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/master/reset-p
   - Chụp toàn màn hình, một vùng chọn, cửa sổ ứng dụng hoặc một thành phần giao diện (Smart Element). Chụp được cả popover trên thanh menu của ứng dụng bên thứ ba đang mở; ghép nội dung cuộn thành một ảnh duy nhất với bản xem trước trực tiếp.
   - Trích xuất văn bản bằng OCR Apple Vision tích hợp sẵn hoặc một endpoint tương thích OpenAI do bạn cấu hình. Lấy màu một điểm ảnh bằng kính lúp trực tiếp và sao chép dưới dạng HEX, RGB, HSL, HSB, CMYK, OKLCH hoặc SwiftUI; tách chủ thể khỏi nền, có tùy chọn tự động cắt viền an toàn.
   - Đo khoảng cách và kích thước trên màn hình bằng Screen Ruler: di chuột giữa các cạnh, kéo một khung tự bám theo nội dung, ghim và sao chép số đo, hoặc lưu ảnh chụp có vẽ sẵn các số đo.
+  - Chọn lưu tự động ảnh chụp và bản ghi vào thư mục xuất, giữ tạm trong Truy cập nhanh, hoặc mở hộp thoại lưu (**Hỏi nơi lưu**) để đặt tên và chọn thư mục sau mỗi lần chụp.
 - **Quay màn hình**
   - Quay toàn màn hình hoặc một ứng dụng thành video, có thể kèm âm thanh hệ thống và micro, hoặc lưu bản ghi dưới dạng GIF.
   - Thêm khung camera (hỗ trợ cả Camera liên tục (Continuity Camera) trên iPhone), làm nổi bật cú nhấp chuột và phím bấm, hoặc vẽ chú thích trực tiếp lên màn hình.
