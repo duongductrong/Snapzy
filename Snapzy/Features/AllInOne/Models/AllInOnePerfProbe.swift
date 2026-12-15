@@ -10,7 +10,7 @@ import Foundation
 
 @MainActor
 enum AllInOnePerfProbe {
-  #if DEBUG
+  #if DEBUG || SNAPZY_DRAG_PERF_BENCH
   /// Counts are collected only while the harness runs.
   static var isEnabled = false
   private(set) static var counts: [String: Int] = [:]
@@ -24,7 +24,7 @@ enum AllInOnePerfProbe {
   /// Call from a view body as `let _ = AllInOnePerfProbe.record("hud.root")`.
   @inline(__always)
   static func record(_ key: String) {
-    #if DEBUG
+    #if DEBUG || SNAPZY_DRAG_PERF_BENCH
     guard isEnabled else { return }
     counts[key, default: 0] += 1
     #endif
