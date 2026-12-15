@@ -64,7 +64,7 @@ nonisolated enum AutomationImageTransforms {
       throw AutomationImageTransformError.encodeFailed
     }
     let url = uniqueURL(in: directory, baseName: baseName, fileExtension: fileExtension)
-    try data.write(to: url, options: .atomic)
+    try writeOutput(data, to: url, from: source)
     return AutomationImageTransformResult(
       url: url,
       pixelWidth: size.width,
@@ -93,7 +93,7 @@ nonisolated enum AutomationImageTransforms {
       isCancelled: isCancelled
     ) else { throw AutomationImageTransformError.encodeFailed }
     let url = uniqueURL(in: directory, baseName: baseName, fileExtension: rendering.fileExtension)
-    try rendering.data.write(to: url, options: .atomic)
+    try writeOutput(rendering.data, to: url, from: source)
     let requested = settings.format.fileExtension(forOriginal: originalExtension)
     return AutomationImageTransformResult(
       url: url,
@@ -118,7 +118,7 @@ nonisolated enum AutomationImageTransforms {
       quality: quality
     ) else { throw AutomationImageTransformError.encodeFailed }
     let url = uniqueURL(in: directory, baseName: baseName, fileExtension: fileExtension)
-    try data.write(to: url, options: .atomic)
+    try writeOutput(data, to: url, from: source)
     return AutomationImageTransformResult(
       url: url,
       pixelWidth: info.pixelWidth,
@@ -145,6 +145,13 @@ nonisolated enum AutomationImageTransforms {
           ImageEncoderSupport.canEncode(typeIdentifier: type)
     else { return "png" }
     return ext
+  }
+
+  /// A derived image stays a screenshot for Finder (Desktop Stacks) when its source
+  /// was one. Only the marker is carried over: tags, download origin and the like
+  /// belong to the source, and a "strip metadata" output must not inherit them.
+  private static func writeOutput(_ data: Data, to url: URL, from source: URL) throws {
+    try ScreenshotMarker.write(data, to: url, marker: ScreenshotMarker.read(at: source), keepingAttributesOf: nil)
   }
 
   private static func uniqueURL(in directory: URL, baseName: String, fileExtension: String) -> URL {
@@ -225,7 +232,7 @@ extension AutomationImageTransforms {
       throw AutomationImageTransformError.encodeFailed
     }
     let url = uniqueURL(in: directory, baseName: baseName, fileExtension: fileExtension)
-    try data.write(to: url, options: .atomic)
+    try writeOutput(data, to: url, from: source)
     return AutomationImageTransformResult(
       url: url,
       pixelWidth: width,
