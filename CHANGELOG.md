@@ -4,6 +4,18 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.7] - 2026-12-15
+
+### Bug Fixes
+- Eliminate live area drag and resize hitches in All-in-One and Recording (#909) (f4ac1ad0)
+- Stop the idle config.toml sync loop that slowed the whole app (#867) (#904) (93b9f02a)
+
+### Chore
+- ci: Set GH_REPO so the stable release auto-dispatch can run (#907) (48374614)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.6] - 2026-12-14
 
 ### Bug Fixes
