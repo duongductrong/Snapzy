@@ -64,6 +64,25 @@ final class AllInOneLiveDragUpdateTests: XCTestCase {
     XCTAssertEqual(state.displayDimensions(unit: .points).width, 775)
   }
 
+  func testDeferredLiveResizePublishesOnceOnSync() {
+    let state = AllInOneSessionState(target: .rect(start))
+    let counts = observe(state)
+
+    for step in 1...20 {
+      var resized = start
+      resized.size.width += CGFloat(step * 4)
+      state.updateTarget(.rect(resized), publishLiveDimensions: false)
+    }
+
+    XCTAssertEqual(counts().hud, 0)
+    XCTAssertEqual(counts().dimensions, 0, "hidden HUD must not receive per-frame dimension publishes")
+    XCTAssertEqual(state.rect.width, start.width + 80)
+
+    state.syncLiveDimensionsIfNeeded()
+    XCTAssertEqual(counts().dimensions, 1, "flushing after drag publishes liveDimensions once")
+    XCTAssertEqual(state.liveDimensions.size.width, start.width + 80)
+  }
+
   func testScopeChangeInvalidatesWholeHUD() {
     let state = AllInOneSessionState(target: .rect(start))
     let counts = observe(state)

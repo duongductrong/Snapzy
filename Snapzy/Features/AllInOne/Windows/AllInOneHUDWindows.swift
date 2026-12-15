@@ -36,6 +36,7 @@ final class AllInOneActionBarWindow: NSPanel {
   private var anchorRect: CGRect
   private var lastLayoutScope: AllInOneTargetScope
   private var isLayoutRefreshScheduled = false
+  private var isHiddenForLiveDrag = false
   private var isClosed = false
 
   /// Non-activating during normal framing; becomes key only while inline W × H fields are active.
@@ -165,7 +166,33 @@ final class AllInOneActionBarWindow: NSPanel {
   func updateAnchorRect(_ rect: CGRect) {
     guard !isClosed else { return }
     anchorRect = rect
+    guard !isHiddenForLiveDrag else { return }
     reposition()
+  }
+
+  /// Hides the floating glass panel while a move/resize drag is in progress so macOS 26/27
+  /// never stalls the main thread on per-frame `setFrameOrigin` fence IPCs (`_CASCreateFencePort`)
+  /// or Liquid Glass backdrop re-sampling. Reveals smoothly at the settled anchor on release.
+  func setHiddenForLiveDrag(_ hidden: Bool) {
+    guard !isClosed, isHiddenForLiveDrag != hidden else { return }
+    isHiddenForLiveDrag = hidden
+    if hidden {
+      orderOut(nil)
+      return
+    }
+    reposition()
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      alphaValue = 1
+      orderFrontRegardless()
+      return
+    }
+    alphaValue = 0
+    orderFrontRegardless()
+    NSAnimationContext.runAnimationGroup { ctx in
+      ctx.duration = 0.10
+      ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+      animator().alphaValue = 1
+    }
   }
 
   func refreshLayout(animated: Bool) {

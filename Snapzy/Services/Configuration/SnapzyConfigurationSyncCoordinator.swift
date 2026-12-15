@@ -114,10 +114,14 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     self.defaultsSnapshot = defaultsSnapshot
   }
 
-  /// Defaults the sync writes for its own bookkeeping. A change to these alone
-  /// never means the settings changed.
+  /// Defaults the sync writes for its own bookkeeping, plus ephemeral runtime geometry keys
+  /// that are never exported to `config.toml`. Changes to these alone must not trigger a
+  /// main-thread TOML export + `SMAppService` query during capture/recording drags.
   static let syncBookkeepingDefaultsKeys: Set<String> = [
     PreferencesKeys.configurationLastAppliedSignature,
+    PreferencesKeys.screenshotLastAreaRect,
+    PreferencesKeys.recordingLastAreaRect,
+    PreferencesKeys.recordingHoverBarFrameOrigin,
   ]
 
   /// The app's persistent defaults without the sync's own bookkeeping keys, or
@@ -182,11 +186,14 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
       try? await Task.sleep(nanoseconds: delay)
       guard let self, !Task.isCancelled else { return }
       self.debounceTask = nil
-      // A capture session is presenting: postpone rather than stall the selection
-      // drag on a full main-thread TOML export + signature (~6-18ms per capture).
+      // A capture/framing/recording session is active: postpone rather than stall drags
+      // on a full main-thread TOML export + synchronous SMAppService query (~6-128ms).
       // The re-armed debounce fires once the flow settles, so the sync is delayed,
       // never lost (and `flushPendingSync` still covers app terminate).
-      if AreaSelectionController.shared.isPresenting {
+      if AreaSelectionController.shared.isPresenting
+          || AllInOneCaptureController.shared.isActive
+          || RecordingCoordinator.shared.isActive
+          || ScrollingCaptureCoordinator.shared.isActive {
         self.scheduleSync(reason: reason)
         return
       }

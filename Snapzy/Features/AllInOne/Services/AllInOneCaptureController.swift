@@ -47,6 +47,10 @@ final class AllInOneCaptureController: NSObject {
   private var onSessionCleanup: (@MainActor () -> Void)?
 
   private let configurationStore: AllInOneConfigurationStore
+  /// Prevents macOS App Nap / background QoS throttling while the non-activating overlay is live.
+  private var framingActivity: NSObjectProtocol?
+  private var isLiveDragging = false
+  private var isLiveResizing = false
   /// Caps live drag geometry at one apply per display frame (#900).
   private lazy var liveUpdateCoalescer = AllInOneLiveRegionUpdateCoalescer { [weak self] rect in
     self?.applyLiveRegionUpdate(rect)
@@ -196,6 +200,7 @@ final class AllInOneCaptureController: NSObject {
 
   private func enterFraming(target: AllInOneSelectionTarget) {
     phase = .framing
+    beginFramingActivityIfNeeded()
 
     let state = AllInOneSessionState(target: target)
     state.hasLastAreaToRecall = hasDistinctLastArea(comparingWith: target)
@@ -283,9 +288,26 @@ final class AllInOneCaptureController: NSObject {
   }
 
   private func hideFramingChrome() {
+    endFramingActivity()
+    isLiveDragging = false
+    isLiveResizing = false
     removeKeyMonitors()
     closeHUDWindows()
     closeRegionOverlays()
+  }
+
+  private func beginFramingActivityIfNeeded() {
+    guard framingActivity == nil else { return }
+    framingActivity = ProcessInfo.processInfo.beginActivity(
+      options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
+      reason: "All-in-One capture area framing"
+    )
+  }
+
+  private func endFramingActivity() {
+    guard let framingActivity else { return }
+    ProcessInfo.processInfo.endActivity(framingActivity)
+    self.framingActivity = nil
   }
 
   private func closeHUDWindows() {
@@ -339,6 +361,8 @@ final class AllInOneCaptureController: NSObject {
     guard let state = sessionState else { return }
     // A late display-link tick must not overwrite this direct change with a stale drag rect.
     liveUpdateCoalescer.discardPending()
+    isLiveDragging = false
+    isLiveResizing = false
     state.updateTarget(newTarget)
     state.hasLastAreaToRecall = hasDistinctLastArea(comparingWith: newTarget)
 
@@ -350,9 +374,11 @@ final class AllInOneCaptureController: NSObject {
     for overlay in regionOverlayWindows {
       overlay.setMoveAndResizeHandlesVisible(editable)
       overlay.setLockedAspectRatio(state.lockedAspectRatio)
+      overlay.updateLiveSizeLabel(nil)
       overlay.updateHighlightRect(newTarget.rect)
     }
     actionBarWindow?.updateAnchorRect(newTarget.rect)
+    actionBarWindow?.setHiddenForLiveDrag(false)
 
     if persistLastArea, case .rect(let rect) = newTarget, configurationStore.configuration.rememberLastArea {
       ScreenshotLastAreaStore.save(rect)
@@ -700,6 +726,9 @@ final class AllInOneCaptureController: NSObject {
 
   private func tearDownSession(cancelSelectionOverlay: Bool) {
     phase = .idle
+    endFramingActivity()
+    isLiveDragging = false
+    isLiveResizing = false
     removeKeyMonitors()
     removeEnvironmentObservers()
     closeHUDWindows()
@@ -751,21 +780,25 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
   }
 
   func overlay(_ overlay: RecordingRegionOverlayWindow, didMoveRegionTo rect: CGRect) {
+    beginLiveDragIfNeeded(isResize: false)
     liveUpdateCoalescer.submit(rect, from: overlay.contentView)
   }
 
   func overlayDidFinishMoving(_ overlay: RecordingRegionOverlayWindow) {
     // Apply the last rect of the gesture before committing, or the commit sees a stale frame.
     liveUpdateCoalescer.flush()
+    endLiveDrag()
     commitLiveRegionUpdate()
   }
 
   func overlay(_ overlay: RecordingRegionOverlayWindow, didResizeRegionTo rect: CGRect) {
+    beginLiveDragIfNeeded(isResize: true)
     liveUpdateCoalescer.submit(rect, from: overlay.contentView)
   }
 
   func overlayDidFinishResizing(_ overlay: RecordingRegionOverlayWindow) {
     liveUpdateCoalescer.flush()
+    endLiveDrag()
     commitLiveRegionUpdate()
   }
 
@@ -773,6 +806,7 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
     // Reselect drags stream through `didResizeRegionTo`; land their last rect first so a
     // too-small reselect keeps the same live result as before coalescing.
     liveUpdateCoalescer.flush()
+    endLiveDrag()
     guard rect.width >= AllInOneRectMath.defaultMinimumSize,
           rect.height >= AllInOneRectMath.defaultMinimumSize else {
       return
@@ -788,17 +822,53 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
     executeAction(action)
   }
 
+  private func beginLiveDragIfNeeded(isResize: Bool) {
+    if isResize {
+      isLiveResizing = true
+    }
+    guard !isLiveDragging else { return }
+    isLiveDragging = true
+    if let state = sessionState, state.isEditingDimensions || state.hasOpenPopover {
+      state.dismissTransientUI()
+    }
+    actionBarWindow?.setHiddenForLiveDrag(true)
+  }
+
+  private func endLiveDrag() {
+    let wasDragging = isLiveDragging
+    isLiveDragging = false
+    isLiveResizing = false
+    for overlay in regionOverlayWindows {
+      overlay.updateLiveSizeLabel(nil)
+    }
+    if let state = sessionState {
+      state.syncLiveDimensionsIfNeeded()
+      actionBarWindow?.updateAnchorRect(state.rect)
+    }
+    if wasDragging {
+      actionBarWindow?.setHiddenForLiveDrag(false)
+    }
+  }
+
+  private func liveResizeBadgeText(for rect: CGRect, state: AllInOneSessionState) -> String {
+    let unit = configurationStore.configuration.dimensionUnit
+    let multiplier: CGFloat = unit == .pixels ? state.resolvedDisplayScaleFactor(for: rect) : 1.0
+    let w = max(1, Int((rect.width * multiplier).rounded()))
+    let h = max(1, Int((rect.height * multiplier).rounded()))
+    return "\(w) × \(h) \(unit.suffix)"
+  }
+
   private func applyLiveRegionUpdate(_ rect: CGRect) {
     guard let state = sessionState else { return }
     AllInOnePerfProbe.record("live.apply")
-    if state.isEditingDimensions || state.hasOpenPopover {
-      state.dismissTransientUI()
-    }
-    state.updateTarget(.rect(rect))
+    state.updateTarget(.rect(rect), publishLiveDimensions: !isLiveDragging)
+    let sizeText = isLiveResizing ? liveResizeBadgeText(for: rect, state: state) : nil
     for overlay in regionOverlayWindows {
-      overlay.updateHighlightRect(rect)
+      overlay.updateHighlightRect(rect, liveSizeLabel: sizeText)
     }
-    actionBarWindow?.updateAnchorRect(rect)
+    if !isLiveDragging {
+      actionBarWindow?.updateAnchorRect(rect)
+    }
   }
 
   private func commitLiveRegionUpdate() {
@@ -810,13 +880,16 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
   }
 }
 
-#if DEBUG
-// MARK: - Perf Harness Hooks (DEBUG only)
+#if DEBUG || SNAPZY_DRAG_PERF_BENCH
+// MARK: - Perf Harness Hooks
 
 extension AllInOneCaptureController {
   /// Frames `rect` directly, skipping the crosshair, for `AllInOneDragPerfHarness`.
-  func perfHarnessEnterFraming(rect: CGRect) {
+  func perfHarnessEnterFraming(rect: CGRect, persistLastArea: Bool = false) {
     guard !isActive else { return }
+    if persistLastArea, configurationStore.configuration.rememberLastArea {
+      ScreenshotLastAreaStore.save(rect)
+    }
     enterFraming(target: .rect(rect))
     // Real pointer input would mix into the scripted drags, so the overlays ignore the mouse.
     for overlay in regionOverlayWindows {

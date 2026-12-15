@@ -491,6 +491,9 @@ final class SnapzyConfigurationSyncCoordinatorTests: XCTestCase {
       SnapzyConfigurationSyncCoordinator.persistentDefaultsSnapshot(defaults: defaults, domainName: suiteName)
     )
     defaults.set("signature-b", forKey: PreferencesKeys.configurationLastAppliedSignature)
+    defaults.set(["x": 100, "y": 200, "width": 800, "height": 600], forKey: PreferencesKeys.screenshotLastAreaRect)
+    defaults.set(["x": 120, "y": 240, "width": 700, "height": 500], forKey: PreferencesKeys.recordingLastAreaRect)
+    defaults.set("{500, 300}", forKey: PreferencesKeys.recordingHoverBarFrameOrigin)
     let afterBookkeeping = try XCTUnwrap(
       SnapzyConfigurationSyncCoordinator.persistentDefaultsSnapshot(defaults: defaults, domainName: suiteName)
     )

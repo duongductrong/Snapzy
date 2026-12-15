@@ -177,7 +177,7 @@ enum RecordingToolbarPlacement {
       : rect.minY + insideSelectionBottomInset
     let safeY = max(minY, min(preferredY, maxY))
 
-    return CGPoint(x: safeX, y: safeY)
+    return CGPoint(x: round(safeX), y: round(safeY))
   }
 }
 
@@ -244,6 +244,7 @@ final class RecordingToolbarWindow: NSWindow {
   private var hostingView: NSHostingView<AnyView>?
   private var effectView: NSVisualEffectView?
   private var cachedContentSize: CGSize?
+  private var isHiddenForLiveDrag = false
 
   // Callbacks
   var onRecord: (() -> Void)?
@@ -376,6 +377,8 @@ final class RecordingToolbarWindow: NSWindow {
 
   func showPreRecordToolbar() {
     mode = .preRecord
+    isHiddenForLiveDrag = false
+    alphaValue = 1
 
     let view = RecordingToolbarView(
       state: state,
@@ -397,6 +400,8 @@ final class RecordingToolbarWindow: NSWindow {
   ///   it mid-recording stays in sync with the menu bar stop control.
   func showRecordingStatusBar(recorder: ScreenRecordingManager, visible: Bool = true) {
     mode = .recording
+    isHiddenForLiveDrag = false
+    alphaValue = 1
     annotateButtonCenterXOffset = 0
 
     let view = RecordingStatusBarView(
@@ -615,6 +620,7 @@ final class RecordingToolbarWindow: NSWindow {
       screenFrame: screenFrame
     )
 
+    guard frame.origin != origin else { return }
     setFrameOrigin(origin)
   }
 
@@ -630,6 +636,32 @@ final class RecordingToolbarWindow: NSWindow {
 
   func updateAnchorRect(_ rect: CGRect) {
     anchorRect = rect
+    guard !isHiddenForLiveDrag else { return }
     positionBelowRect(rect)
+  }
+
+  /// Hides the floating toolbar while a move/resize drag is in progress so macOS 26/27
+  /// never stalls the main thread on per-frame `setFrameOrigin` fence IPCs (`_CASCreateFencePort`)
+  /// or behind-window vibrancy + shadow recomputation. Reveals smoothly on release.
+  func setHiddenForLiveDrag(_ hidden: Bool) {
+    guard mode == .preRecord, isHiddenForLiveDrag != hidden else { return }
+    isHiddenForLiveDrag = hidden
+    if hidden {
+      orderOut(nil)
+      return
+    }
+    positionBelowRect(anchorRect)
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      alphaValue = 1
+      orderFrontRegardless()
+      return
+    }
+    alphaValue = 0
+    orderFrontRegardless()
+    NSAnimationContext.runAnimationGroup { ctx in
+      ctx.duration = 0.10
+      ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+      animator().alphaValue = 1
+    }
   }
 }
