@@ -6,6 +6,23 @@
     <description>Snapzy application updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.0-beta.7</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400007</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.7</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 15 Dec 2026 05:41:11 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>Eliminate live area drag and resize hitches in All-in-One and Recording (f4ac1ad0)</li><li>Stop the idle config.toml sync loop that slowed the whole app (93b9f02a)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.7/Snapzy-v2.4.0-beta.7.dmg"
+        sparkle:edSignature="nPZuEd/2zZ0O/0Far2QclsqovKa2tmcmu5A4H7jOGwY5/9eeEM/D4WZ6YlzWuXxhNBzG8AaRKvnN/gC3WQzBBw=="
+        length="67480387"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.3.3</title>
       <sparkle:version>255.3</sparkle:version>
       <sparkle:shortVersionString>2.3.3</sparkle:shortVersionString>
