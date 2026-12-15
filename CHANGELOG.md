@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.9] - 2026-12-15
+
+### Chore
+- perf: Smooth area selection after captures and during drags (#914) (786cfe97)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.8] - 2026-12-15
 
 ### Bug Fixes
