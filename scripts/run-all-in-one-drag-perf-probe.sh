@@ -6,7 +6,8 @@ usage() {
   cat <<'USAGE'
 Usage:
   ./scripts/run-all-in-one-drag-perf-probe.sh [--no-build] [--seconds N] [--event-hz N]
-    [--mode allInOne|recording] [--configuration Debug|Release] [--out DIR] [--label NAME]
+    [--mode allInOne|recording] [--configuration Debug|Release] [--hide-toolbar]
+    [--out DIR] [--label NAME]
 
 Builds the Debug app, then relaunches it with SNAPZY_ALLINONE_PERF=1. The DEBUG-only
 AllInOneDragPerfHarness frames a 735 x 420 pt area on the main display and drives an
@@ -34,6 +35,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-$ROOT_DIR/.build/xcode-derived-data}"
 CONFIGURATION="Debug"
 MODE="allInOne"
+HIDE_TOOLBAR=0
 BUILD=1
 SECONDS_PER_PHASE=8
 EVENT_HZ=120
@@ -50,6 +52,7 @@ while [[ $# -gt 0 ]]; do
     --event-hz) [[ $# -ge 2 ]] || fail "--event-hz needs a value"; EVENT_HZ="$2"; shift 2 ;;
     --mode) [[ $# -ge 2 ]] || fail "--mode needs a value"; MODE="$2"; shift 2 ;;
     --configuration) [[ $# -ge 2 ]] || fail "--configuration needs a value"; CONFIGURATION="$2"; shift 2 ;;
+    --hide-toolbar) HIDE_TOOLBAR=1; shift ;;
     --out) [[ $# -ge 2 ]] || fail "--out needs a value"; OUT_DIR="$2"; shift 2 ;;
     --label) [[ $# -ge 2 ]] || fail "--label needs a value"; LABEL="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -123,6 +126,7 @@ sleep 1
 
 SNAPZY_ALLINONE_PERF=1 \
 SNAPZY_ALLINONE_PERF_MODE="$MODE" \
+SNAPZY_PERF_HIDE_TOOLBAR="$HIDE_TOOLBAR" \
 SNAPZY_ALLINONE_PERF_OUT="$REPORT" \
 SNAPZY_ALLINONE_PERF_SECONDS="$SECONDS_PER_PHASE" \
 SNAPZY_ALLINONE_PERF_EVENT_HZ="$EVENT_HZ" \
