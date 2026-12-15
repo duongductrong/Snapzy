@@ -13339,6 +13339,148 @@
         }
       }
     },
+    "preferences-capture.hide-area-toolbar-while-dragging-description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blendet die schwebende Symbolleiste beim Verschieben oder Skalieren eines Auswahlbereichs vorübergehend aus. Wenn deaktiviert, folgt die Symbolleiste dem Bereich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporarily hide the floating toolbar while dragging or resizing a selection area. When off, the toolbar follows the area."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculta temporalmente la barra flotante al mover o redimensionar un área seleccionada. Si está desactivado, la barra sigue al área."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masque temporairement la barre d'outils flottante lors du déplacement ou du redimensionnement d'une zone. Désactivé, la barre suit la zone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסתרה זמנית של סרגל הכלים הצף בזמן גרירה או שינוי גודל של אזור בחירה. כשכבוי, הסרגל עוקב אחר האזור."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択範囲の移動・サイズ変更中にフローティングツールバーを一時的に非表示にします。オフの場合は範囲に追従します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택 영역을 이동하거나 크기를 조절하는 동안 플로팅 도구 막대를 일시적으로 숨깁니다. 끄면 도구 막대가 영역을 따라갑니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Временно скрывать плавающую панель инструментов при перемещении или изменении размера области. Если выключено, панель следует за областью."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm ẩn thanh công cụ nổi khi kéo hoặc đổi kích thước vùng chọn. Khi tắt, thanh công cụ sẽ di chuyển bám theo vùng chọn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动或调整选区大小时暂时隐藏悬浮工具栏。关闭时，工具栏会跟随选区移动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖曳或調整選取範圍大小時暫時隱藏浮動工具列。關閉時，工具列會跟隨選取範圍移動。"
+          }
+        }
+      }
+    },
+    "preferences-capture.hide-area-toolbar-while-dragging-title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbolleiste beim Verschieben ausblenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Toolbar While Moving Area"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar barra al mover el área"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer la barre lors du déplacement"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסתרת סרגל הכלים בעת הזזת אזור"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲移動中にツールバーを隠す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영역 이동 중 도구 막대 숨기기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать панель при перемещении области"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn thanh công cụ khi kéo vùng chọn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动选区时隐藏工具栏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動選取範圍時隱藏工具列"
+          }
+        }
+      }
+    },
     "preferences-capture.hide-desktop-icons-description": {
       "extractionState": "stale",
       "localizations": {

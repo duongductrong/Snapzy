@@ -378,7 +378,7 @@ final class AllInOneCaptureController: NSObject {
       overlay.updateHighlightRect(newTarget.rect)
     }
     actionBarWindow?.updateAnchorRect(newTarget.rect)
-    actionBarWindow?.setHiddenForLiveDrag(false)
+    actionBarWindow?.endLiveDrag()
 
     if persistLastArea, case .rect(let rect) = newTarget, configurationStore.configuration.rememberLastArea {
       ScreenshotLastAreaStore.save(rect)
@@ -831,7 +831,9 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
     if let state = sessionState, state.isEditingDimensions || state.hasOpenPopover {
       state.dismissTransientUI()
     }
-    actionBarWindow?.setHiddenForLiveDrag(true)
+    actionBarWindow?.beginLiveDrag(
+      hideToolbar: RecordingToolbarPreferences.hideAreaToolbarWhileDragging()
+    )
   }
 
   private func endLiveDrag() {
@@ -846,7 +848,7 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
       actionBarWindow?.updateAnchorRect(state.rect)
     }
     if wasDragging {
-      actionBarWindow?.setHiddenForLiveDrag(false)
+      actionBarWindow?.endLiveDrag()
     }
   }
 
@@ -866,9 +868,7 @@ extension AllInOneCaptureController: RecordingRegionOverlayDelegate {
     for overlay in regionOverlayWindows {
       overlay.updateHighlightRect(rect, liveSizeLabel: sizeText)
     }
-    if !isLiveDragging {
-      actionBarWindow?.updateAnchorRect(rect)
-    }
+    actionBarWindow?.updateAnchorRect(rect)
   }
 
   private func commitLiveRegionUpdate() {

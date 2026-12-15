@@ -539,7 +539,7 @@ final class RecordingCoordinator: ObservableObject {
         toolbarWindow?.captureMode = captureMode
       }
       toolbarWindow?.updateAnchorRect(rect)
-      toolbarWindow?.setHiddenForLiveDrag(false)
+      toolbarWindow?.endLiveDrag()
     }
   }
 
@@ -549,11 +549,13 @@ final class RecordingCoordinator: ObservableObject {
     }
     guard !isLiveDragging else { return }
     isLiveDragging = true
-    toolbarWindow?.setHiddenForLiveDrag(true)
+    toolbarWindow?.beginLiveDrag(
+      hideToolbar: RecordingToolbarPreferences.hideAreaToolbarWhileDragging()
+    )
   }
 
-  /// Coalesced per-frame path for drag/resize events — updates overlay layers only while the
-  /// floating toolbar stays tucked away (zero per-frame `setFrameOrigin` WindowServer stalls).
+  /// Coalesced per-frame path for drag/resize events — updates overlay layers and moves the
+  /// toolbar via GPU `layer.transform` (or skips while hidden when the hide-on-drag option is on).
   private func applyLiveOverlayUpdate(_ rect: CGRect) {
     AllInOnePerfProbe.record("live.apply")
     selectedRect = rect
@@ -561,12 +563,10 @@ final class RecordingCoordinator: ObservableObject {
     for overlay in regionOverlayWindows {
       overlay.updateHighlightRect(rect, liveSizeLabel: sizeText)
     }
-    if !isLiveDragging {
-      toolbarWindow?.updateAnchorRect(rect)
-    }
+    toolbarWindow?.updateAnchorRect(rect)
   }
 
-  /// Finalize a drag/resize: flush pending coalesced rect, persist, and restore toolbar.
+  /// Finalize a drag/resize: flush pending coalesced rect, persist, and commit/restore toolbar.
   private func finalizeDragOrResize() {
     liveUpdateCoalescer.flush()
     let wasDragging = isLiveDragging
@@ -581,7 +581,7 @@ final class RecordingCoordinator: ObservableObject {
     }
     toolbarWindow?.updateAnchorRect(rect)
     if wasDragging {
-      toolbarWindow?.setHiddenForLiveDrag(false)
+      toolbarWindow?.endLiveDrag()
     }
   }
 

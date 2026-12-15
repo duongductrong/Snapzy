@@ -82,7 +82,7 @@ final class AllInOneSessionState: ObservableObject {
     activePopover = nil
   }
 
-  private var cachedScreens: [(frame: CGRect, scaleFactor: CGFloat)] = []
+  private var cachedScreens: [(frame: CGRect, visibleFrame: CGRect, scaleFactor: CGFloat)] = []
 
   init(target: AllInOneSelectionTarget) {
     self.target = target
@@ -92,7 +92,25 @@ final class AllInOneSessionState: ObservableObject {
   }
 
   func refreshCachedScreens() {
-    cachedScreens = NSScreen.screens.map { ($0.frame, $0.backingScaleFactor) }
+    cachedScreens = NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
+  }
+
+  func resolvedScreenBounds(for rect: CGRect) -> (frame: CGRect, visibleFrame: CGRect)? {
+    let screens = cachedScreens.isEmpty
+      ? NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
+      : cachedScreens
+    var bestArea: CGFloat = -1
+    var best: (frame: CGRect, visibleFrame: CGRect)?
+    for screen in screens {
+      let hit = screen.frame.intersection(rect)
+      guard !hit.isNull, !hit.isEmpty else { continue }
+      let area = hit.width * hit.height
+      if area > bestArea {
+        bestArea = area
+        best = (screen.frame, screen.visibleFrame)
+      }
+    }
+    return best ?? screens.first.map { ($0.frame, $0.visibleFrame) }
   }
 
   var scope: AllInOneTargetScope { target.scope }
@@ -144,7 +162,7 @@ final class AllInOneSessionState: ObservableObject {
 
   func resolvedDisplayScaleFactor(for rect: CGRect) -> CGFloat {
     let screens = cachedScreens.isEmpty
-      ? NSScreen.screens.map { ($0.frame, $0.backingScaleFactor) }
+      ? NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
       : cachedScreens
     let primary = screens
       .compactMap { screen -> (area: CGFloat, scale: CGFloat)? in
@@ -159,7 +177,7 @@ final class AllInOneSessionState: ObservableObject {
   func refreshDisplayMetrics(publishScaleFactor: Bool = true) {
     let r = target.rect
     let screens = cachedScreens.isEmpty
-      ? NSScreen.screens.map { ($0.frame, $0.backingScaleFactor) }
+      ? NSScreen.screens.map { ($0.frame, $0.visibleFrame, $0.backingScaleFactor) }
       : cachedScreens
     var intersectingCount = 0
     var bestArea: CGFloat = -1

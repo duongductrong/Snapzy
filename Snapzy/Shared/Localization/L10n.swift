@@ -3946,6 +3946,16 @@ nonisolated enum L10n {
       defaultValue: "Display controls on screen during recording. When hidden, use the menu bar icon to stop.",
       comment: "Capture preferences setting description"
     )
+    static let hideAreaToolbarWhileDraggingTitle = string(
+      "preferences-capture.hide-area-toolbar-while-dragging-title",
+      defaultValue: "Hide Toolbar While Moving Area",
+      comment: "Capture preferences setting title"
+    )
+    static let hideAreaToolbarWhileDraggingDescription = string(
+      "preferences-capture.hide-area-toolbar-while-dragging-description",
+      defaultValue: "Temporarily hide the floating toolbar while dragging or resizing a selection area. When off, the toolbar follows the area.",
+      comment: "Capture preferences setting description"
+    )
     static let menuBarTimeTitle = string(
       "preferences-capture.menu-bar-time-title",
       defaultValue: "Show Timer in Menu Bar",
