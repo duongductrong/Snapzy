@@ -5,6 +5,7 @@
 //  Unit tests for CaptureOutputNaming filename generation and sanitization.
 //
 
+import Darwin
 import XCTest
 @testable import Snapzy
 
@@ -447,6 +448,35 @@ final class CaptureOutputNamingTests: XCTestCase {
     let expectedURL = tempDirectory.appendingPathComponent("Runtime/Subfolder/shot.png")
     XCTAssertEqual(url.path, expectedURL.path)
     XCTAssertTrue(FileManager.default.fileExists(atPath: expectedURL.path))
+  }
+
+  @MainActor
+  func testSaveProcessedImage_withCustomFileName_marksFileAsScreenCapture() async throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 2, height: 2))
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      image,
+      to: tempDirectory,
+      fileName: "Project Notes",
+      format: .png,
+      emitCompletion: false
+    )
+    guard case .success(let url) = result else {
+      return XCTFail("Expected screenshot save to succeed, got \(result)")
+    }
+
+    let attribute = "com.apple.metadata:kMDItemIsScreenCapture"
+    let size = Darwin.getxattr(url.path, attribute, nil, 0, 0, 0)
+    guard size > 0 else {
+      return XCTFail("Missing or empty \(attribute) on \(url.lastPathComponent)")
+    }
+    var data = Data(count: size)
+    let bytesRead = data.withUnsafeMutableBytes { bytes in
+      Darwin.getxattr(url.path, attribute, bytes.baseAddress, bytes.count, 0, 0)
+    }
+    XCTAssertEqual(bytesRead, size)
+    let value = try PropertyListSerialization.propertyList(from: data, format: nil)
+    XCTAssertEqual(CFGetTypeID(value as AnyObject), CFBooleanGetTypeID())
+    XCTAssertEqual(value as? Bool, true)
   }
 
   // MARK: - resolvedTemplate

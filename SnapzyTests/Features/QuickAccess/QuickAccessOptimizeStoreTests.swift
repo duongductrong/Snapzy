@@ -33,6 +33,8 @@ final class QuickAccessOptimizeStoreTests: XCTestCase {
     let image = try XCTUnwrap(makeImage(width: 900, height: 600))
     let pngData = try XCTUnwrap(QuickAccessImageOptimizer.encode(image, fileExtension: "png", scale: 2))
     try pngData.write(to: pngURL)
+    ScreenshotMarker.mark(at: pngURL)
+    let marker = try XCTUnwrap(ScreenshotMarker.read(at: pngURL))
 
     let manager = QuickAccessManager.shared
     let added = await manager.addScreenshot(url: pngURL)
@@ -47,6 +49,7 @@ final class QuickAccessOptimizeStoreTests: XCTestCase {
     let webpURL = directory.appendingPathComponent("capture.webp")
     XCTAssertEqual(manager.items.first { $0.id == item.id }?.url, webpURL)
     XCTAssertTrue(FileManager.default.fileExists(atPath: webpURL.path))
+    XCTAssertEqual(ScreenshotMarker.read(at: webpURL), marker)
     XCTAssertFalse(FileManager.default.fileExists(atPath: pngURL.path))
     XCTAssertNil(store.currentFraction(for: item.id))
 
@@ -60,6 +63,7 @@ final class QuickAccessOptimizeStoreTests: XCTestCase {
 
     XCTAssertEqual(manager.items.first { $0.id == item.id }?.url, pngURL)
     XCTAssertEqual(try Data(contentsOf: pngURL), pngData)
+    XCTAssertEqual(ScreenshotMarker.read(at: pngURL), marker)
     XCTAssertFalse(FileManager.default.fileExists(atPath: webpURL.path))
     XCTAssertEqual(store.currentFraction(for: item.id), 1)
   }

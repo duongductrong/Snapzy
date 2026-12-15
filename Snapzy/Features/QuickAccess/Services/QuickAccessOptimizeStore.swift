@@ -271,7 +271,7 @@ final class QuickAccessOptimizeStore {
       currentURL: currentURL
     )
     try SandboxFileAccessManager.shared.withScopedAccess(to: targetURL.deletingLastPathComponent()) {
-      try data.write(to: targetURL, options: .atomic)
+      try ScreenshotMarker.writeImage(data, to: targetURL, preservingMarkerFrom: currentURL)
       if targetURL != currentURL {
         try? fileManager.removeItem(at: currentURL)
       }
