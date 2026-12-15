@@ -2253,6 +2253,10 @@ final class AreaSelectionController: NSObject {
   }
 
   #if DEBUG
+    /// Full-overlay manual-selection render passes since the counter was last reset.
+    /// Read by the drag cadence benchmark.
+    var testManualSelectionRenderPassCount = 0
+
     /// Test-only entry point for a drag/up the manual-selection monitors would receive.
     /// Unit tests cannot post real events to the monitors.
     func testHandleManualSelectionMonitorEvent(_ event: NSEvent) {
@@ -2325,6 +2329,9 @@ final class AreaSelectionController: NSObject {
   }
 
   private func renderManualSelectionIfNeeded() {
+    #if DEBUG
+      testManualSelectionRenderPassCount += 1
+    #endif
     let rect = manualSelectionRect
     let currentPoint = manualSelectionCurrentPoint
     for (_, window) in windowPool {
