@@ -884,6 +884,19 @@ enum SnapzyConfigurationImporter {
         PreferencesManager.shared.setAction(action, for: type, enabled: $0)
       }
     }
+
+    // After `save`: when both are true, Ask wins and turns Save off.
+    // Peek without `reader.bool`: the reads above / below already report non-boolean values.
+    let section = ["capture", "after", type.rawValue]
+    if reader.document.value(at: section + ["ask_save_as"])?.boolValue == true,
+       reader.document.value(at: section + ["save"])?.boolValue == true {
+      reader.warning(
+        "capture.after.\(type.rawValue).save and ask_save_as can't both be true; ask_save_as wins and save is turned off"
+      )
+    }
+    collectBool(&reader, "capture", "after", type.rawValue, "ask_save_as", mutations: &mutations) {
+      AutomationStore.shared.setAskSaveLocation($0, for: type)
+    }
   }
 
   private static func collectBool(

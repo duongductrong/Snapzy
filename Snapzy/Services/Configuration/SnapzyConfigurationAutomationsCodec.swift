@@ -15,6 +15,7 @@
 //    enabled = true
 //    capture = "active_window"
 //    save_to_export = false
+//    ask_save_location = true     # default after-capture pipelines only; written when on, turns save off
 //    shortcut_key = "4"
 //    shortcut_modifiers = ["control", "shift"]
 //    menu_bar = false
@@ -92,6 +93,9 @@ enum SnapzyConfigurationAutomationsCodec {
       writer.value("capture", captureValue)
       if let spec = automation.captureSpec {
         writer.value("save_to_export", spec.saveToExportDirectory)
+        if spec.askSaveLocation {
+          writer.value("ask_save_location", true)
+        }
         if spec.mode.isRecording {
           writer.value("recording_output", spec.recordingOutput.rawValue)
         }
@@ -205,7 +209,12 @@ enum SnapzyConfigurationAutomationsCodec {
           mode: mode,
           saveToExportDirectory: fields["save_to_export"]?.boolValue ?? base?.captureSpec?.saveToExportDirectory ?? false,
           recordingOutput: fields["recording_output"]?.stringValue.flatMap(AutomationRecordingOutput.init(rawValue:))
-            ?? base?.captureSpec?.recordingOutput ?? .video
+            ?? base?.captureSpec?.recordingOutput ?? .video,
+          // Written only when on, next to an always-written `save_to_export`:
+          // with that key present, a missing (deleted) one means off. `data`
+          // decides only when both keys are gone.
+          askSaveLocation: fields["ask_save_location"]?.boolValue
+            ?? (fields["save_to_export"] != nil ? false : base?.captureSpec?.askSaveLocation ?? false)
         ))
       } else if let base, base.hasUnsupportedSource, fields["capture"] == nil {
         source = base.source  // written by a newer Snapzy; keep as is

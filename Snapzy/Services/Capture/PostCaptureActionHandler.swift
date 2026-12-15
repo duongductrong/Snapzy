@@ -27,28 +27,38 @@ final class PostCaptureActionHandler {
     quickAccess: QuickAccessManager.shared,
     fileAccess: SandboxFileAccessManager.shared,
     screenshotPresetAutoApplier: ScreenshotPresetAutoApplier.shared,
-    defaultAutomation: { AutomationStore.shared.defaultAutomation(for: $0) }
+    defaultAutomation: { AutomationStore.shared.defaultAutomation(for: $0) },
+    saveAsPrompter: CaptureSaveAsPrompter.shared,
+    tempCaptures: TempCaptureManager.shared
   )
 
   private let preferences: PreferencesProviding
-  private let quickAccess: QuickAccessManaging
+  let quickAccess: QuickAccessManaging
   private let fileAccess: SandboxFileAccessing
   private let screenshotPresetAutoApplier: ScreenshotPresetAutoApplier
   /// The default after-capture automation for a capture type; `nil` runs the legacy matrix path.
   private let defaultAutomation: ((CaptureType) -> Automation?)?
+  /// After Capture "Ask where to save": the Save panel and the temp store it
+  /// moves out of. `nil` never asks (tests that don't cover it).
+  let saveAsPrompter: CaptureSaveAsPrompting?
+  let tempCaptures: TempCaptureMoving?
 
   init(
     preferences: PreferencesProviding,
     quickAccess: QuickAccessManaging,
     fileAccess: SandboxFileAccessing,
     screenshotPresetAutoApplier: ScreenshotPresetAutoApplier,
-    defaultAutomation: ((CaptureType) -> Automation?)? = nil
+    defaultAutomation: ((CaptureType) -> Automation?)? = nil,
+    saveAsPrompter: CaptureSaveAsPrompting? = nil,
+    tempCaptures: TempCaptureMoving? = nil
   ) {
     self.preferences = preferences
     self.quickAccess = quickAccess
     self.fileAccess = fileAccess
     self.screenshotPresetAutoApplier = screenshotPresetAutoApplier
     self.defaultAutomation = defaultAutomation
+    self.saveAsPrompter = saveAsPrompter
+    self.tempCaptures = tempCaptures
   }
 
   // MARK: - Public API
@@ -68,9 +78,11 @@ final class PostCaptureActionHandler {
     }
 
     if let automation = defaultAutomation?(.screenshot) {
+      // Ask where to save runs first, so every step sees the final path.
+      let urls = await resolveAskedDestinations([url], automation: automation, type: .screenshot)
       // The run adds the History entry itself.
-      let item = await runDefaultAutomation(automation, type: .screenshot, urls: [url], pinToScreen: pinToScreen)
-      AutomationEventMonitor.shared.captureSaved(type: .screenshot, urls: [url])
+      let item = await runDefaultAutomation(automation, type: .screenshot, urls: urls, pinToScreen: pinToScreen)
+      AutomationEventMonitor.shared.captureSaved(type: .screenshot, urls: urls)
       return item
     }
 
@@ -113,8 +125,9 @@ final class PostCaptureActionHandler {
     }
 
     if let automation = defaultAutomation?(.screenshot) {
-      await runDefaultAutomation(automation, type: .screenshot, urls: validURLs)
-      AutomationEventMonitor.shared.captureSaved(type: .screenshot, urls: validURLs)
+      let urls = await resolveAskedDestinations(validURLs, automation: automation, type: .screenshot)
+      await runDefaultAutomation(automation, type: .screenshot, urls: urls)
+      AutomationEventMonitor.shared.captureSaved(type: .screenshot, urls: urls)
       return
     }
 
@@ -230,8 +243,15 @@ final class PostCaptureActionHandler {
   func handleVideoCapture(url: URL, skipQuickAccess: Bool = false) async {
     AutomationFileOriginTracker.shared.markWritten([url])
     if let automation = defaultAutomation?(.recording) {
-      await runDefaultAutomation(automation, type: .recording, urls: [url], skipQuickAccess: skipQuickAccess)
-      AutomationEventMonitor.shared.captureSaved(type: .recording, urls: [url])
+      // `skipQuickAccess`: the GIF / studio card already shows the temp file.
+      let urls = await resolveAskedDestinations(
+        [url],
+        automation: automation,
+        type: .recording,
+        updatingCards: skipQuickAccess
+      )
+      await runDefaultAutomation(automation, type: .recording, urls: urls, skipQuickAccess: skipQuickAccess)
+      AutomationEventMonitor.shared.captureSaved(type: .recording, urls: urls)
       return
     }
     await executeActions(for: .recording, url: url, skipQuickAccess: skipQuickAccess)

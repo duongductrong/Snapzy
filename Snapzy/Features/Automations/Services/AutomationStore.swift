@@ -92,6 +92,25 @@ final class AutomationStore: ObservableObject {
     updateSystemDefault(AutomationSystemDefault.setting(action, to: enabled, in: current, type: type))
   }
 
+  /// After Capture "Ask where to save" for `type` (exclusive with Save).
+  func isAskSaveLocationEnabled(for type: CaptureType) -> Bool {
+    defaultAutomation(for: type).captureSpec?.askSaveLocation ?? false
+  }
+
+  /// Turning it on turns Save off; the matrix mirror follows through
+  /// `onSystemDefaultChanged`.
+  func setAskSaveLocation(_ enabled: Bool, for type: CaptureType) {
+    let current = defaultAutomation(for: type)
+    guard current.captureSpec?.askSaveLocation != enabled else { return }
+    DiagnosticLogger.shared.log(
+      .info,
+      .preferences,
+      "After-capture ask where to save changed",
+      context: ["captureType": type.rawValue, "enabled": enabled ? "true" : "false"]
+    )
+    updateSystemDefault(AutomationSystemDefault.settingAskSaveLocation(enabled, in: current))
+  }
+
   /// Rebuilds a custom default pipeline as the simple form its steps come closest to.
   func resetDefaultAutomation(for type: CaptureType) {
     let current = defaultAutomation(for: type)

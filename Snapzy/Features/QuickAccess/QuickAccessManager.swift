@@ -882,6 +882,11 @@ final class QuickAccessManager: ObservableObject {
     }
   }
 
+  func replaceItemURL(_ oldURL: URL, with newURL: URL) {
+    guard let existing = item(matching: oldURL) else { return }
+    updateItemURL(id: existing.id, newURL: newURL)
+  }
+
   /// Replace item URL and thumbnail after processing (e.g. GIF conversion)
   func updateItemURL(id: UUID, newURL: URL, newThumbnail: NSImage? = nil) {
     guard let index = items.firstIndex(where: { $0.id == id }) else {
