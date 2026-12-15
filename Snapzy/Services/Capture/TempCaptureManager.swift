@@ -37,6 +37,10 @@ final class TempCaptureManager {
     self.defaults = defaults
   }
 
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   /// Temp directory for unsaved captures (Application Support/Snapzy/Captures/).
   /// Uses Application Support instead of /tmp/ so macOS won't purge files
   /// during drag-and-drop — same pattern as CleanShot X.
@@ -203,19 +207,7 @@ final class TempCaptureManager {
     let destinationURL = exportAccess.url.appendingPathComponent(relativePath)
 
     do {
-      // Create export directory if needed
-      try FileManager.default.createDirectory(
-        at: destinationURL.deletingLastPathComponent(),
-        withIntermediateDirectories: true
-      )
-
-      // Move file from temp to export
-      try FileManager.default.moveItem(at: tempURL, to: destinationURL)
-
-      // Also move recording metadata if it exists (for video files)
-      moveRecordingMetadataIfNeeded(from: tempURL, to: destinationURL)
-      pruneEmptyTempDirectories(startingAt: tempURL.deletingLastPathComponent())
-
+      try moveTempCapture(tempURL, to: destinationURL)
       logger.info("Saved temp file to export: \(destinationURL.lastPathComponent)")
       DiagnosticLogger.shared.log(
         .info,
@@ -234,6 +226,31 @@ final class TempCaptureManager {
       )
       return nil
     }
+  }
+
+  /// Moves a temp capture to `destinationURL` (export folder, or a folder the
+  /// user picked in the after-capture Save panel): creates the folder, moves
+  /// the file and its recording metadata sidecar, prunes emptied temp folders.
+  /// `replacingExisting` replaces a file already at the destination (the Save
+  /// panel already asked) in one step, so a failure leaves that file intact;
+  /// otherwise an existing file makes it throw.
+  func moveTempCapture(_ tempURL: URL, to destinationURL: URL, replacingExisting: Bool = false) throws {
+    let fileManager = FileManager.default
+    try fileManager.createDirectory(
+      at: destinationURL.deletingLastPathComponent(),
+      withIntermediateDirectories: true
+    )
+    if replacingExisting, fileManager.fileExists(atPath: destinationURL.path) {
+      _ = try fileManager.replaceItemAt(
+        destinationURL,
+        withItemAt: tempURL,
+        options: .usingNewMetadataOnly
+      )
+    } else {
+      try fileManager.moveItem(at: tempURL, to: destinationURL)
+    }
+    moveRecordingMetadataIfNeeded(from: tempURL, to: destinationURL)
+    pruneEmptyTempDirectories(startingAt: tempURL.deletingLastPathComponent())
   }
 
   /// Delete a temp file
@@ -474,3 +491,13 @@ final class TempCaptureManager {
     return referenceDate >= cutoff
   }
 }
+
+/// What the after-capture "Ask where to save" step needs from the temp store
+/// (a seam for tests, which must not touch the real captures folder).
+@MainActor
+protocol TempCaptureMoving: AnyObject {
+  func isTempFile(_ url: URL) -> Bool
+  func moveTempCapture(_ tempURL: URL, to destinationURL: URL, replacingExisting: Bool) throws
+}
+
+extension TempCaptureManager: TempCaptureMoving {}

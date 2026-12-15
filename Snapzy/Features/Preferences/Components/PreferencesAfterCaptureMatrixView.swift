@@ -6,6 +6,8 @@
 //  Milestone 6: the cells edit the default after-capture automations. A
 //  capture type with a custom pipeline keeps only its Save cell here; its
 //  steps are edited in the automation editor (`AfterCaptureCustomizeRow`).
+//  "Ask where to save" (#822) sits under Save and is exclusive with it per
+//  capture type: turning one on while the other is on asks first.
 //
 
 import SwiftUI
@@ -13,6 +15,8 @@ import SwiftUI
 struct AfterCaptureMatrixView: View {
   @ObservedObject private var manager = PreferencesManager.shared
   @ObservedObject private var automations = AutomationStore.shared
+  /// Turning on Save or Ask while the other is on, waiting for confirmation.
+  @State private var pendingConflict: AfterCaptureSaveConflict?
 
   var body: some View {
     VStack(spacing: 0) {
@@ -36,7 +40,20 @@ struct AfterCaptureMatrixView: View {
 
       ForEach(AfterCaptureAction.allCases, id: \.self) { action in
         actionRow(for: action)
+        if action == .save {
+          AfterCaptureAskSaveLocationRow(pendingConflict: $pendingConflict)
+        }
       }
+    }
+    .alert(
+      pendingConflict?.title ?? "",
+      isPresented: Binding(get: { pendingConflict != nil }, set: { if !$0 { pendingConflict = nil } }),
+      presenting: pendingConflict
+    ) { conflict in
+      Button(conflict.confirmTitle) { resolve(conflict) }
+      Button(L10n.Common.cancel, role: .cancel) { pendingConflict = nil }
+    } message: { conflict in
+      Text(conflict.message)
     }
   }
 
@@ -108,8 +125,23 @@ struct AfterCaptureMatrixView: View {
   private func binding(for action: AfterCaptureAction, type: CaptureType) -> Binding<Bool> {
     Binding(
       get: { manager.isActionEnabled(action, for: type) },
-      set: { manager.setAction(action, for: type, enabled: $0) }
+      set: { enabled in
+        if action == .save, enabled, automations.isAskSaveLocationEnabled(for: type) {
+          pendingConflict = .turnOnSave(type)
+          return
+        }
+        manager.setAction(action, for: type, enabled: enabled)
+      }
     )
+  }
+
+  /// Confirmed: the spec turns the other one off.
+  private func resolve(_ conflict: AfterCaptureSaveConflict) {
+    switch conflict {
+    case .turnOnAsk(let type): automations.setAskSaveLocation(true, for: type)
+    case .turnOnSave(let type): manager.setAction(.save, for: type, enabled: true)
+    }
+    pendingConflict = nil
   }
 }
 

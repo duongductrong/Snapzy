@@ -9353,6 +9353,83 @@ nonisolated enum L10n {
       comment: "After capture action description"
     )
 
+    // MARK: Ask where to save (#822)
+
+    static let askSaveLocationAction = string(
+      "after-capture.ask-save-location-action",
+      defaultValue: "Ask Where to Save",
+      comment: "After capture action title: show a Save panel for a name and folder after each capture"
+    )
+    static let askSaveLocationDescription = string(
+      "after-capture.ask-save-location-description",
+      defaultValue: "Choose a name and folder after each capture",
+      comment: "After capture action description for Ask Where to Save"
+    )
+    static let savePanelMessageScreenshot = string(
+      "after-capture.save-panel-message-screenshot",
+      defaultValue: "Choose a name and folder for this screenshot.",
+      comment: "Message in the Save panel shown after a screenshot when Ask Where to Save is on"
+    )
+    static let savePanelMessageRecording = string(
+      "after-capture.save-panel-message-recording",
+      defaultValue: "Choose a name and folder for this recording.",
+      comment: "Message in the Save panel shown after a recording when Ask Where to Save is on"
+    )
+    static func folderPanelMessage(_ count: Int) -> String {
+      format(
+        "after-capture.folder-panel-message",
+        defaultValue: "Choose a folder for %lld screenshots.",
+        comment: "Message in the folder panel shown after a multi-display screenshot when Ask Where to Save is on. %lld is the number of screenshots.",
+        count
+      )
+    }
+    static let folderPanelPrompt = string(
+      "after-capture.folder-panel-prompt",
+      defaultValue: "Save Here",
+      comment: "Confirm button of the folder panel for several screenshots"
+    )
+    static func turnOffSaveTitle(_ captureKind: String) -> String {
+      format(
+        "after-capture.turn-off-save-title",
+        defaultValue: "Turn Off Save for %@?",
+        comment: "Confirm title when turning on Ask Where to Save while Save is on. %@ is the capture kind (Screenshot / Recording).",
+        captureKind
+      )
+    }
+    static func turnOffAskTitle(_ captureKind: String) -> String {
+      format(
+        "after-capture.turn-off-ask-title",
+        defaultValue: "Turn Off Ask Where to Save for %@?",
+        comment: "Confirm title when turning on Save while Ask Where to Save is on. %@ is the capture kind (Screenshot / Recording).",
+        captureKind
+      )
+    }
+    static let turnOnAskMessage = string(
+      "after-capture.turn-on-ask-message",
+      defaultValue: "Save and Ask Where to Save can't both be on. Snapzy will ask for a name and folder after each capture instead of saving to the export location.",
+      comment: "Confirm message when turning on Ask Where to Save while Save is on"
+    )
+    static let turnOnSaveMessage = string(
+      "after-capture.turn-on-save-message",
+      defaultValue: "Save and Ask Where to Save can't both be on. Snapzy will save each capture to the export location without asking.",
+      comment: "Confirm message when turning on Save while Ask Where to Save is on"
+    )
+    static let turnOnAskConfirm = string(
+      "after-capture.turn-on-ask-confirm",
+      defaultValue: "Turn On Ask Where to Save",
+      comment: "Confirm button: turn on Ask Where to Save (turns Save off)"
+    )
+    static let turnOnSaveConfirm = string(
+      "after-capture.turn-on-save-confirm",
+      defaultValue: "Turn On Save",
+      comment: "Confirm button: turn on Save (turns Ask Where to Save off)"
+    )
+    static let saveAsMoveFailed = string(
+      "after-capture.save-as-move-failed",
+      defaultValue: "Couldn't save to the chosen folder. The capture was kept in temporary storage.",
+      comment: "Toast when moving a capture to the folder picked in the Save panel fails"
+    )
+
     static func accessibilityLabel(_ action: String, captureKind: String) -> String {
       format(
         "after-capture.accessibility-label",

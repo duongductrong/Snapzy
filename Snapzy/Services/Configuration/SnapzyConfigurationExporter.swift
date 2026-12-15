@@ -331,6 +331,7 @@ enum SnapzyConfigurationExporter {
     writer.value("quick_access", manager.isActionEnabled(.showQuickAccess, for: type))
     writer.value("copy_file", manager.isActionEnabled(.copyFile, for: type))
     writer.value("open_annotate", manager.isActionEnabled(.openAnnotate, for: type))
+    writer.value("ask_save_as", AutomationStore.shared.isAskSaveLocationEnabled(for: type))
   }
 
   /// Deterministic JSON of the stored custom OCR endpoints for TOML export.

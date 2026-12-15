@@ -494,6 +494,8 @@ final class SnapzyConfigurationSyncCoordinatorTests: XCTestCase {
     defaults.set(["x": 100, "y": 200, "width": 800, "height": 600], forKey: PreferencesKeys.screenshotLastAreaRect)
     defaults.set(["x": 120, "y": 240, "width": 700, "height": 500], forKey: PreferencesKeys.recordingLastAreaRect)
     defaults.set("{500, 300}", forKey: PreferencesKeys.recordingHoverBarFrameOrigin)
+    defaults.set("/Users/test/Receipts", forKey: CaptureSaveAsPrompter.lastDirectoryKey(.screenshot))
+    defaults.set("/Users/test/Recordings", forKey: CaptureSaveAsPrompter.lastDirectoryKey(.recording))
     let afterBookkeeping = try XCTUnwrap(
       SnapzyConfigurationSyncCoordinator.persistentDefaultsSnapshot(defaults: defaults, domainName: suiteName)
     )

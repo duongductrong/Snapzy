@@ -298,8 +298,8 @@ enum SnapzyConfigurationImporter {
       defaults.set($0, forKey: PreferencesKeys.backgroundCutoutAutoCropEnabled)
     }
     collectAllInOne(&reader, defaults: defaults, mutations: &mutations)
-    collectAfterCapture(&reader, type: .screenshot, mutations: &mutations)
-    collectAfterCapture(&reader, type: .recording, mutations: &mutations)
+    collectAfterCapture(&reader, type: .screenshot, defaults: defaults, mutations: &mutations)
+    collectAfterCapture(&reader, type: .recording, defaults: defaults, mutations: &mutations)
   }
 
   private static func collectAllInOne(
@@ -870,6 +870,7 @@ enum SnapzyConfigurationImporter {
   private static func collectAfterCapture(
     _ reader: inout SnapzyConfigurationReader,
     type: CaptureType,
+    defaults: UserDefaults,
     mutations: inout [() -> Void]
   ) {
     let mapping: [(String, AfterCaptureAction)] = [
@@ -883,6 +884,22 @@ enum SnapzyConfigurationImporter {
       collectBool(&reader, "capture", "after", type.rawValue, key, mutations: &mutations) {
         PreferencesManager.shared.setAction(action, for: type, enabled: $0)
       }
+    }
+
+    // After `save`: when both are true, Ask wins and turns Save off.
+    // Peek without `reader.bool`: the reads above / below already report non-boolean values.
+    let section = ["capture", "after", type.rawValue]
+    if reader.document.value(at: section + ["ask_save_as"])?.boolValue == true,
+       reader.document.value(at: section + ["save"])?.boolValue == true {
+      reader.warning(
+        "capture.after.\(type.rawValue).save and ask_save_as can't both be true; ask_save_as wins and save is turned off"
+      )
+    }
+    // AutomationStore tracks the standard defaults only; tests importing into
+    // isolated defaults must not rewrite the user's after-capture settings.
+    collectBool(&reader, "capture", "after", type.rawValue, "ask_save_as", mutations: &mutations) {
+      guard defaults == UserDefaults.standard else { return }
+      AutomationStore.shared.setAskSaveLocation($0, for: type)
     }
   }
 

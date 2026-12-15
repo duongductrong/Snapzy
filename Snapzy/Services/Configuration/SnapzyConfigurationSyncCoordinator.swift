@@ -114,14 +114,16 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     self.defaultsSnapshot = defaultsSnapshot
   }
 
-  /// Defaults the sync writes for its own bookkeeping, plus ephemeral runtime geometry keys
+  /// Defaults the sync writes for its own bookkeeping, plus ephemeral runtime keys
   /// that are never exported to `config.toml`. Changes to these alone must not trigger a
-  /// main-thread TOML export + `SMAppService` query during capture/recording drags.
+  /// main-thread TOML export during capture/recording flows.
   static let syncBookkeepingDefaultsKeys: Set<String> = [
     PreferencesKeys.configurationLastAppliedSignature,
     PreferencesKeys.screenshotLastAreaRect,
     PreferencesKeys.recordingLastAreaRect,
     PreferencesKeys.recordingHoverBarFrameOrigin,
+    CaptureSaveAsPrompter.lastDirectoryKey(.screenshot),
+    CaptureSaveAsPrompter.lastDirectoryKey(.recording),
   ]
 
   /// The app's persistent defaults without the sync's own bookkeeping keys, or
