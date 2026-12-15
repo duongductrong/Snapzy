@@ -35,6 +35,8 @@ final class AppCoordinator {
       context: ["previousCrash": didCrash ? "true" : "false"]
     )
     LegacyLicenseCleanupService.shared.runIfNeeded()
+    // Warm the login-item cache off the main thread (the TOML sync reads it).
+    Task { await LoginItemManager.refreshedStatus() }
     // The default after-capture automations own the matrix from here on: load
     // (or migrate) them before anything, a config import included, writes it.
     _ = AutomationStore.shared
