@@ -4,6 +4,8 @@
 # Usage:
 #   ./scripts/run-scrolling-capture-accuracy-benchmark.sh
 #   ./scripts/run-scrolling-capture-accuracy-benchmark.sh --strict
+#   ./scripts/run-scrolling-capture-accuracy-benchmark.sh --timing
+#   ./scripts/run-scrolling-capture-accuracy-benchmark.sh --strict --timing
 
 set -euo pipefail
 
@@ -20,18 +22,24 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TMP_ROOT="${TMPDIR:-/tmp}"
-BINARY_PATH="${TMP_ROOT%/}/snapzy-scroll-capture-accuracy-benchmark"
+WORK_DIR="$(mktemp -d "${TMP_ROOT%/}/snapzy-scroll-capture.XXXXXX")"
+trap 'rm -rf "$WORK_DIR"' EXIT
+BINARY_PATH="$WORK_DIR/benchmark"
 MODULE_CACHE_PATH="${TMP_ROOT%/}/snapzy-scroll-benchmark-module-cache"
-STDERR_PATH="${TMP_ROOT%/}/snapzy-scroll-capture-accuracy-benchmark.stderr"
+STDERR_PATH="$WORK_DIR/benchmark.stderr"
 
 cd "$REPO_ROOT"
 
-swiftc -parse-as-library \
+swiftc -O -parse-as-library -D SCROLL_CAPTURE_BENCHMARK \
   -module-cache-path "$MODULE_CACHE_PATH" \
   -o "$BINARY_PATH" \
-  scripts/swift-tools/scrolling-capture-accuracy/scrolling-capture-accuracy-benchmark.swift \
-  scripts/swift-tools/scrolling-capture-accuracy/scrolling-capture-accuracy-metrics.swift \
-  scripts/swift-tools/scrolling-capture-accuracy/scrolling-capture-accuracy-support.swift \
+  scripts/swift-tools/scrolling-capture-accuracy/*.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureEdgeDimmingDetector.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureFrameRing.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureOffsetVerifier.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewTileCache.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureSignpost.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureStickyEdges.swift \
   Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureStitcher.swift
 
 : > "$STDERR_PATH"

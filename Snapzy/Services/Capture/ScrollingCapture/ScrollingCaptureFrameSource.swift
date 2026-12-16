@@ -28,6 +28,7 @@ final class ScrollingCaptureFrameSource: NSObject {
   private let ciContext: CIContext
 
   private var stream: SCStream?
+  private nonisolated(unsafe) var traceSession = 0
   private nonisolated(unsafe) var lastPublishedAt: TimeInterval = 0
   private nonisolated(unsafe) var nextSequenceNumber = 0
   private var onFrame: ((ScrollingCaptureFrame) -> Void)?
@@ -41,11 +42,13 @@ final class ScrollingCaptureFrameSource: NSObject {
   @MainActor
   func start(
     with context: ScreenCaptureManager.PreparedAreaCaptureContext,
+    session: Int,
     frameHandler: @escaping (ScrollingCaptureFrame) -> Void,
     failureHandler: @escaping (String) -> Void
   ) async throws {
     stop()
 
+    traceSession = session
     onFrame = frameHandler
     onFailure = failureHandler
     lastPublishedAt = 0
@@ -116,6 +119,13 @@ extension ScrollingCaptureFrameSource: SCStreamOutput {
       guard capturedAt.isFinite, capturedAt > 0 else { return }
       guard now - lastPublishedAt >= minimumPublishInterval else { return }
 
+      let candidateSequence = nextSequenceNumber + 1
+      let conversion = ScrollingCaptureSignpost.begin(
+        "Convert stream frame",
+        session: traceSession,
+        frame: candidateSequence
+      )
+      defer { ScrollingCaptureSignpost.end(conversion) }
       let imageRect = CGRect(
         x: 0,
         y: 0,
@@ -138,6 +148,10 @@ extension ScrollingCaptureFrameSource: SCStreamOutput {
       let streamID = ObjectIdentifier(stream)
       DispatchQueue.main.async { [weak self] in
         guard let self, self.stream.map({ ObjectIdentifier($0) }) == streamID else { return }
+        ScrollingCaptureSignpost.event(
+          "Frame received by stream", session: self.traceSession,
+          frame: frame.sequenceNumber, sourceTime: now
+        )
         self.onFrame?(frame)
       }
     }

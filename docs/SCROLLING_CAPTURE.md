@@ -33,21 +33,23 @@ flowchart TD
     F --> K["Global scrollWheel monitor + settle timers"]
     K --> J
     J --> L["refreshPreview() commits newest eligible frame or still fallback"]
-    L --> M["ScrollingCaptureStitcher: append / ignore / height-limit"]
-    M --> N["ScrollingCaptureSessionModel updates badge, caption, metrics"]
+    L --> M["ScrollingCaptureStitcherStore (processingQueue): append / ignore / height-limit"]
+    M --> M1["Immutable preview snapshot (outputRevision) -> ScrollingCapturePreviewPipeline"]
+    M1 --> H
+    M --> N["ScrollingCaptureSessionModel updates badge, activity, caption, metrics"]
 
     N --> O{"Done, cancel, or limit?"}
     O -->|Continue| K
     O -->|Done| P["finish() waits for idle commit lane"]
     P --> Q["Final visible-frame refresh if needed"]
-    Q --> R["stitcher.mergedImage() -> saveProcessedImage()"]
+    Q --> R["renderFinalMergedImage() on processingQueue (revision match) -> saveProcessedImage()"]
     R --> S["PostCaptureActionHandler via captureCompletedPublisher"]
 ```
 
-- `ScrollingCaptureSessionModel` (in `ScrollingCaptureTypes.swift`) is the single observable state object. Phases: `ready` → `capturing` → `finalizing` → `saving`. Runtime states: `ready`, `streaming`, `previewing`, `committing`, `paused`, `finalizing`, `saving`.
-- The region overlay reuses `RecordingRegionOverlayWindow` (one per screen, same class as pre-recording setup) with guidance text bound from the session model. Move/resize/reselect is allowed only in `.ready`; starting capture locks interaction.
-- `ScrollingCaptureHUDWindow` is a borderless non-activating `NSPanel` at `.popUpMenu` level anchored above the region; `ScrollingCaptureHUDView` renders Start (ready phase), then Cancel / Auto Scroll / Done (capturing phase).
-- `ScrollingCapturePreviewWindow` is a non-interactive (`ignoresMouseEvents`) panel one level above the region overlay, positioned beside the region (right side preferred, left fallback). `ScrollingCapturePreviewView` + `ScrollingCapturePreviewRenderer` draw the rail (layer-backed, `.fit` scaling, 244pt panel, 220pt preview width, 160–420pt height).
+- `ScrollingCaptureSessionModel` (in `ScrollingCaptureTypes.swift`) is the single observable state object. Phases: `ready` → `capturing` → `finalizing` → `saving`. Runtime states: `ready`, `streaming`, `previewing`, `committing`, `paused`, `finalizing`, `saving`. Non-UI telemetry properties stay un-published and visible setters dirty-check before publishing.
+- The region overlay reuses `RecordingRegionOverlayWindow` (one per screen, same class as pre-recording setup) with guidance text bound solely to `$guidanceKind.removeDuplicates()`. Move/resize/reselect is allowed only in `.ready`; starting capture locks interaction.
+- `ScrollingCaptureHUDWindow` is a borderless non-activating `NSPanel` at `.popUpMenu` level anchored above the region; `ScrollingCaptureHUDView` renders Start (ready phase), then Cancel / Auto Scroll / Done (capturing phase) with fixed reserved width across Auto Scroll / Stop Auto Scroll states so buttons never shift. HUD layout updates coalesce on display cadence and only re-measure on ready/capturing phase transitions.
+- `ScrollingCapturePreviewWindow` is a non-interactive (`ignoresMouseEvents`) panel one level above the region overlay, positioned beside the region (right side preferred, left fallback) and top-anchored once placed. `ScrollingCapturePreviewLayout` is the single size authority for both the window and `ScrollingCapturePreviewView` (244pt panel, 220pt preview width, 160–420pt preview height, fixed header and two-line reserved caption height, no 250ms animations, display-coalesced frame updates). `ScrollingCapturePreviewRenderer` updates its `CALayer` with implicit animations disabled and skips identical `CGImage` updates.
 - `Esc` cancels a `ready` session via local + global key monitors; during `capturing` it is ignored, and during `finalizing`/`saving` it is recorded as blocked input.
 
 ## Frame Pipeline
@@ -58,7 +60,8 @@ flowchart TD
 - **Commit lane**: `ScrollingCaptureCommitScheduler` serializes stitch work and coalesces requests — only the latest pending request survives (`onRequestCoalesced` feeds metrics). `refreshPreview(reason:)` picks the newest ring frame after the last committed sequence number.
 - **Still fallback**: when the ring has no usable new frame (stream not started, failed, or starved), the commit falls back to a still capture through the prewarmed context (`capturePreparedArea`). Commit frame source is logged as `stream` vs `still-fallback`.
 - `ScrollingCaptureCommitFrameNormalizer` keeps every frame submitted to the stitcher at one pixel scale: it clamps the output scale to `max(sourceScaleFactor, minimumOutputScaleFactor)` and reuses `FrozenAreaCaptureSession.imageByPromotingScaleIfNeeded`. The session output scale is the capture region's native `backingScaleFactor` (no forced 2× floor), so long screenshots from non-Retina displays save at 1× like other screenshot modes (issue #414). Mixed-DPI sessions still promote frames up to the session's higher native scale when needed.
-- Stitching runs off the main actor on a serial `processingQueue` (`com.snapzy.scrolling-capture.processing`, `.userInitiated`); the full merged image render is skipped while the live preview is the visible surface.
+- Stitching runs off the main actor on a serial `processingQueue` (`com.snapzy.scrolling-capture.processing`, `.userInitiated`) owned exclusively by `ScrollingCaptureStitcherStore`. Full-resolution merged image rendering is always skipped during capture (both streaming and still-fallback).
+- **Off-MainActor incremental preview**: when `outputRevision` advances, the stitcher builds an O(1) immutable `ScrollingCapturePreviewSnapshot` (ARC references to immutable committed strip buffers, plus mutable tail and footer) and submits it to `ScrollingCapturePreviewPipeline` (serial `com.snapzy.scrolling-capture.preview-render`, at most one render in flight and one latest pending request). `ScrollingCapturePreviewTileCache` downscales each committed strip once at canonical width (`vImageScale_ARGB8888`) into 512-row tiles capped at 16 MB (with exact 2× vertical compaction when full), maps tail/footer proportionally against total `outputHeight` without sub-1px fake rows, and delivers strictly monotonic revisions to the main actor. Cancelling or restarting invalidates in-flight renders for older generations.
 
 ## Scroll Detection
 
@@ -95,7 +98,7 @@ flowchart TD
 - **Safety**: `ScrollingCaptureStitchSafety` marks each update `confirmed`, `tentative(reason)`, or `unsafe(reason)`; final output is built from accepted slices only.
 - **Outcomes**: `initialized`, `appended(deltaY)`, `ignoredNoMovement`, `ignoredAlignmentFailed`, `reachedHeightLimit`. Appends clamp to the remaining `maxOutputHeight` budget (`ScrollingCaptureConfiguration.maxOutputHeight = 32768` px).
 - **Memory**: a committed strip is copied out of its frame, so the stitcher keeps the base frame, the newest frame and the output rows, not every frame it has seen. Smaller Auto Scroll steps therefore cost time, not memory.
-- **Output**: `mergedImage()` concatenates the committed slices, then the uncommitted tail and the footer band from the newest accepted frame, into the final `CGImage` (cached until the next append). The header stays once at the top as part of the first frame, and the footer appears once at the end in the state the capture finished in. `outputHeight` counts all of it, so the preview and the height limit never lag behind. The final tail is the one place a fading page can still show through. `previewImage(maxPixelWidth:maxPixelHeight:)` renders the downscaled rail thumbnail (2x render scale) from the same slices.
+- **Output**: `mergedImage()` concatenates the committed slices, then the uncommitted tail and the footer band from the newest accepted frame, into the final `CGImage` (cached until the next append). The header stays once at the top as part of the first frame, and the footer appears once at the end in the state the capture finished in. `outputHeight` counts all of it, so the preview and the height limit never lag behind. The final tail is the one place a fading page can still show through. `makePreviewSnapshot()` produces the immutable slice snapshot for background preview rendering, and `previewImage(maxPixelWidth:maxPixelHeight:)` delegates to `ScrollingCapturePreviewTileCache`.
 
 ## Auto Scroll
 
@@ -131,16 +134,16 @@ flowchart TD
 | `saving` | Saving | Writing the final image |
 
 - Lag is computed from live-publish vs last-committed timestamps with a 90ms tolerance (`previewCommitLagMs`); `liveAhead` occurrences feed session metrics.
-- The rail prioritizes the stitched preview image; the raw live viewport shows only while no committed preview exists and the truth state prefers it (`prefersLiveViewport`).
+- The raw live viewport shows only before the first stitched preview locks; once locked, `previewImage` stays strictly stitched and monotonic (`previewRevision`), never toggling back to raw frames. Stream/scroll motion while stitching or preview rendering is catching up drives a lightweight activity indicator (`isLiveActivityActive`) without counting as `isPreviewCaughtUp`, holds `liveAhead` with a 250ms settle hysteresis to prevent post-commit badge flicker, and surfaces recovery guidance during prolonged sync lag (≥900ms) without clearing the preview or shifting controls.
 
 ## Finish and Save
 
 1. `finish()` stops auto scroll, enters `.finalizing`, and waits for the commit lane to go idle (`commitScheduler.waitForIdle()` plus in-flight refresh).
-2. A final `refreshPreview` always runs to seal the visible viewport, then a still fallback runs only if no frame was ever captured.
-3. The live stream stops, `stitcher.mergedImage()` becomes the final image, and the model enters `.saving`.
+2. A final `refreshPreview` always runs to seal the visible viewport, then a retry runs if `committedOutputRevision == 0`.
+3. The live stream stops, and `ScrollingCaptureStitcherStore.renderFinalMergedImage(generation:expectedRevision:traceContext:)` builds the full-resolution `CGImage` once on `processingQueue`, verifying its `outputRevision` matches `committedOutputRevision`.
 4. `ScreenCaptureManager.saveProcessedImage(_:to:format:scaleFactor:)` writes the file at the session's native output scale and emits `captureCompletedPublisher`.
 5. `ScreenCaptureViewModel`'s single subscription routes the URL into `PostCaptureActionHandler.handleScreenshotCapture(url:)` — Quick Access, clipboard, auto-open, and history behave identically to a standard screenshot. See [`POST_CAPTURE.md`](POST_CAPTURE.md).
-6. Empty results return the session to `.capturing`/`.paused` with recovery guidance instead of saving; save failures surface an error toast and keep the stitched result for another Done attempt.
+6. Missing/mismatched final renders or save failures never report success with an older image: the session returns to `.capturing`/`.paused` with recovery guidance while keeping the stitcher and current preview ready for another Done attempt.
 
 ## Metrics and Debug Logging
 
@@ -155,6 +158,12 @@ grep 'ScrollingCaptureDebug' "$HOME/Library/Logs/Snapzy/snapzy_$(date +%F).txt"
 - When a commit fails to align twice over, both frames can be written to `~/Library/Logs/Snapzy/UnalignedFrames/` and the `stitch-update` line names them in `framesDumped`. The frames are raw screen content, so this is off unless diagnostics are on **and** the hidden switch is set (`defaults write com.trongduong.snapzy diagnostics.scrollingCapture.dumpUnalignedFrames -bool YES`; the Debug build uses `com.trongduong.snapzy.debug`). At most three pairs per session, encoded off the main thread, and deleted on the same retention as the daily logs. A capture that stalls on a live page cannot always be reproduced from a saved copy, and the pair is what makes the failure workable.
 - Useful events: `live-stream-started`, `live-stream-fallback`, `live-frame-sample`, `commit-frame-selected`, `stitch-update` (outcome, safety, confidence, delta error, durations), `refresh-failure`, `session-summary`.
 - Session guidance, runtime badges, preview captions, and recovery toasts are localized through `L10n.ScrollingCapture*`; keep them in sync with [`LOCALIZATION.md`](LOCALIZATION.md).
+
+### Performance baseline
+
+Run the deterministic accuracy corpus and replay on macOS with `./scripts/run-scrolling-capture-accuracy-benchmark.sh --strict`. The command checks output pixels against an independent source image, scores the actual slice boundaries, checks rejection of same-height row corruption, and replays delayed or dropped frames with a synthetic clock. Run `--timing` separately for optimized stitch and thumbnail timings as the output grows. The replay uses the production frame ring and stitcher with a small command-line driver.
+
+For live profiling in Debug or Release, add `-perf.scrollingCaptureSignposts YES` to the app's launch arguments. In Instruments filter for subsystem `com.snapzy.perf` and category `ScrollingCapture`. Every lifecycle event and internal stage (`Convert stream frame`, `Stitch frame`, `Rasterize frame`, `Vision registration`, `Search offsets`, `Sweep offsets`, `Copy strip`, `Still fallback`, `Render preview`, `Render full image`, `Layout HUD`, `Layout preview window`, `Update preview layer`, `Finish capture`, `Save image`) carries numeric `session`, `step`, `frame` and `revision` tags. A frame number of zero denotes an operation without an associated stream frame, including still captures. The stream-receipt event carries callback uptime in its payload, and the delivery event carries the frame's capture uptime. Model and layer updates mark work submitted to the UI. Use the display or compositor trace to measure actual presentation. See the [numbered-row fixture and recording protocol](../scripts/fixtures/scrolling-capture/README.md).
 
 ## Key Files
 
@@ -173,10 +182,13 @@ grep 'ScrollingCaptureDebug' "$HOME/Library/Logs/Snapzy/snapzy_$(date +%F).txt"
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureCommitFrameNormalizer.swift` | Uniform pixel scale for frames entering the stitcher |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureHUDWindow.swift` | Floating non-activating control panel (Start/Done/Cancel/Auto Scroll) |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureHUDView.swift` | SwiftUI HUD content and action buttons |
-| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewWindow.swift` | Non-interactive floating preview rail window |
-| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewView.swift` | SwiftUI rail content: truth badge, preview, caption, layout constants |
-| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewRenderer.swift` | Layer-backed `NSViewRepresentable` image surface (`.fit` scaling) |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewWindow.swift` | Non-interactive floating preview rail window + display-coalesced frame updates (`ScrollingCaptureDisplayUpdateCoalescer`) |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewView.swift` | SwiftUI rail content: truth badge, activity indicator, preview, reserved caption, single-authority layout constants |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewRenderer.swift` | Layer-backed `NSViewRepresentable` image surface (`.fit` scaling, implicit animations disabled) |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewTileCache.swift` | Incremental bounded-memory tiled thumbnail cache (`vImage` downscale + 2× vertical compaction) and immutable snapshot types |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCapturePreviewPipeline.swift` | Off-MainActor coalesced preview render pipeline (1 in-flight + 1 pending) and `processingQueue`-confined `ScrollingCaptureStitcherStore` |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureMetrics.swift` | Per-session metrics counters and summary context |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureSignpost.swift` | Opt-in local `OSSignposter` intervals/events (`com.snapzy.perf` / `ScrollingCapture`) tagged by session, step, frame, and revision |
 
 ## Related docs
 

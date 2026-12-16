@@ -7,14 +7,139 @@
 
 import AppKit
 import Combine
+import QuartzCore
 import SwiftUI
+
+/// Coalesces MainActor window geometry applies to at most once per display frame.
+@MainActor
+final class ScrollingCaptureDisplayUpdateCoalescer: NSObject {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15.
+  nonisolated deinit {}
+
+  private static let idleFramesBeforePause = 30
+  private static let stalledLinkInterval: CFTimeInterval = 0.05
+  private static let fallbackInterval: CFTimeInterval = 1.0 / 60.0
+
+  private let apply: () -> Void
+  private var hasPending = false
+  private var appliedThisFrame = false
+  private var lastApplyTime: CFTimeInterval = 0
+  private var idleFrames = 0
+  private var link: AnyObject?
+  private weak var linkView: NSView?
+  private var isFallbackFlushScheduled = false
+
+  init(apply: @escaping () -> Void) {
+    self.apply = apply
+    super.init()
+  }
+
+  func schedule(from view: NSView?) {
+    let now = CACurrentMediaTime()
+    if #available(macOS 14.0, *), let view, view.window != nil {
+      startLinkIfNeeded(on: view)
+      idleFrames = 0
+      if appliedThisFrame, now - lastApplyTime < Self.stalledLinkInterval {
+        hasPending = true
+        return
+      }
+      appliedThisFrame = true
+      applyNow(at: now)
+      return
+    }
+    scheduleWithoutDisplayLink(now: now)
+  }
+
+  func invalidate() {
+    hasPending = false
+    appliedThisFrame = false
+    idleFrames = 0
+    stopLink()
+  }
+
+  private func applyNow(at time: CFTimeInterval) {
+    hasPending = false
+    lastApplyTime = time
+    apply()
+  }
+
+  private func scheduleWithoutDisplayLink(now: CFTimeInterval) {
+    let wait = Self.fallbackInterval - (now - lastApplyTime)
+    guard wait > 0 else {
+      applyNow(at: now)
+      return
+    }
+    hasPending = true
+    guard !isFallbackFlushScheduled else { return }
+    isFallbackFlushScheduled = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+      guard let self else { return }
+      self.isFallbackFlushScheduled = false
+      if self.hasPending {
+        self.applyNow(at: CACurrentMediaTime())
+      }
+    }
+  }
+
+  private func stopLink() {
+    if #available(macOS 14.0, *) {
+      (link as? CADisplayLink)?.invalidate()
+    }
+    link = nil
+    linkView = nil
+  }
+
+  @available(macOS 14.0, *)
+  private func startLinkIfNeeded(on view: NSView) {
+    if let link = link as? CADisplayLink, linkView === view {
+      link.isPaused = false
+      return
+    }
+    stopLink()
+    let link = view.displayLink(target: self, selector: #selector(tick(_:)))
+    if let maxFPS = view.window?.screen?.maximumFramesPerSecond, maxFPS > 60 {
+      let maxRate = Float(maxFPS)
+      link.preferredFrameRateRange = CAFrameRateRange(
+        minimum: 60,
+        maximum: maxRate,
+        preferred: maxRate
+      )
+    }
+    link.add(to: .main, forMode: .common)
+    self.link = link
+    linkView = view
+  }
+
+  @available(macOS 14.0, *)
+  @objc private func tick(_ link: CADisplayLink) {
+    if hasPending {
+      applyNow(at: CACurrentMediaTime())
+      return
+    }
+    appliedThisFrame = false
+    idleFrames += 1
+    if idleFrames >= Self.idleFramesBeforePause {
+      link.isPaused = true
+    }
+  }
+}
 
 final class ScrollingCapturePreviewWindow: NSPanel {
   private var anchorRect: CGRect
-  private var modelObservation: AnyCancellable?
+  private weak var model: ScrollingCaptureSessionModel?
+  private var sizeObservation: AnyCancellable?
+  private var targetSize: CGSize
+  private var lastAppliedSize: CGSize = .zero
+  private var lastAppliedAnchorRect: CGRect = .zero
+  private var pinnedTopY: CGFloat?
+  private lazy var layoutCoalescer = ScrollingCaptureDisplayUpdateCoalescer { [weak self] in
+    self?.applyLayoutIfNeeded()
+  }
 
   init(anchorRect: CGRect, model: ScrollingCaptureSessionModel) {
     self.anchorRect = anchorRect
+    self.model = model
+    self.targetSize = ScrollingCapturePreviewLayout.panelSize(for: model.activePreviewImage)
 
     super.init(
       contentRect: .zero,
@@ -36,45 +161,63 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
     appearance = ThemeManager.shared.nsAppearance
     contentView = NSHostingView(rootView: ScrollingCapturePreviewView(model: model))
-    modelObservation = model.objectWillChange.sink { [weak self] _ in
-      DispatchQueue.main.async {
-        self?.updateLayout()
-      }
-    }
 
-    updateLayout()
+    // Observe only image size changes that affect panel height, never full objectWillChange.
+    sizeObservation = Publishers.CombineLatest(model.$previewImage, model.$livePreviewImage)
+      .map { preview, live in
+        ScrollingCapturePreviewLayout.panelSize(for: preview ?? live)
+      }
+      .removeDuplicates()
+      .sink { [weak self] newSize in
+        guard let self else { return }
+        self.targetSize = newSize
+        self.layoutCoalescer.schedule(from: self.contentView)
+      }
+
+    applyLayoutIfNeeded()
+  }
+
+  override func orderOut(_ sender: Any?) {
+    layoutCoalescer.invalidate()
+    super.orderOut(sender)
+  }
+
+  override func close() {
+    layoutCoalescer.invalidate()
+    sizeObservation?.cancel()
+    sizeObservation = nil
+    super.close()
   }
 
   func updateAnchorRect(_ rect: CGRect) {
+    guard anchorRect != rect else { return }
     anchorRect = rect
-    position(near: rect, size: frame.size)
+    pinnedTopY = nil
+    layoutCoalescer.schedule(from: contentView)
   }
 
-  private func updateLayout() {
-    contentView?.invalidateIntrinsicContentSize()
-    contentView?.layoutSubtreeIfNeeded()
-    let size =
-      contentView?.fittingSize
-      ?? CGSize(
-        width: ScrollingCapturePreviewLayout.panelWidth,
-        height: 236
-      )
-    guard frame.size != size else {
-      position(near: anchorRect, size: frame.size)
+  private func applyLayoutIfNeeded() {
+    guard lastAppliedSize != targetSize || lastAppliedAnchorRect != anchorRect else {
       return
     }
 
-    NSAnimationContext.runAnimationGroup { ctx in
-      ctx.duration = 0.25
-      ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-      self.animator().setContentSize(size)
-    }
-    position(near: anchorRect, size: size)
+    let interval = ScrollingCaptureSignpost.begin(
+      "Layout preview window",
+      session: model?.sessionID ?? 0,
+      revision: model?.previewRevision ?? model?.acceptedFrameCount ?? 0
+    )
+    defer { ScrollingCaptureSignpost.end(interval) }
+
+    lastAppliedSize = targetSize
+    lastAppliedAnchorRect = anchorRect
+    let targetFrame = resolvedFrame(near: anchorRect, size: targetSize)
+    guard frame != targetFrame else { return }
+    setFrame(targetFrame, display: false)
   }
 
-  private func position(near rect: CGRect, size: CGSize) {
+  private func resolvedFrame(near rect: CGRect, size: CGSize) -> CGRect {
     guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(rect) }) ?? NSScreen.main else {
-      return
+      return CGRect(origin: frame.origin, size: size)
     }
 
     let visible = screen.visibleFrame
@@ -83,8 +226,23 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     let x = preferredX + size.width <= visible.maxX - 12
       ? preferredX
       : max(visible.minX + 12, fallbackX)
-    let y = min(max(visible.minY + 12, rect.midY - size.height / 2), visible.maxY - size.height - 12)
-    setFrame(CGRect(x: x, y: y, width: size.width, height: size.height), display: false)
+
+    // Keep the top edge anchored once placed so growing height expands downward
+    // steadily without shifting the header or top of the preview during scrolling.
+    let topY: CGFloat
+    if let pinnedTopY {
+      topY = pinnedTopY
+    } else {
+      let centeredY = min(
+        max(visible.minY + 12, rect.midY - size.height / 2),
+        visible.maxY - size.height - 12
+      )
+      topY = centeredY + size.height
+      pinnedTopY = topY
+    }
+
+    let y = min(max(visible.minY + 12, topY - size.height), visible.maxY - size.height - 12)
+    return CGRect(x: x.rounded(), y: y.rounded(), width: size.width, height: size.height)
   }
 
   override var canBecomeKey: Bool { false }

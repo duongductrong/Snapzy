@@ -12,13 +12,24 @@ import Foundation
 @main
 private enum ScrollingCaptureAccuracyBenchmark {
   static func main() {
-    let strict = ProcessInfo.processInfo.arguments.contains("--strict")
-    let results = corpus().map(run)
-    printReport(results)
-
-    if strict, results.contains(where: { !$0.passed }) {
-      exit(1)
+    let arguments = Set(CommandLine.arguments.dropFirst())
+    guard arguments.isSubset(of: ["--strict", "--timing"]) else {
+      print("Usage: run-scrolling-capture-accuracy-benchmark.sh [--strict] [--timing]")
+      exit(64)
     }
+    let strict = arguments.contains("--strict")
+    let timing = arguments.contains("--timing")
+    var passed = true
+    if strict || !timing {
+      let detectorsPassed = checkAccuracyDetectors()
+      print("Same-height skip and duplicate detection: \(detectorsPassed ? "pass" : "fail")")
+      let results = corpus().map { test in autoreleasepool { run(test) } }
+      printReport(results)
+      let replayPassed = ScrollAccuracyReplay.run()
+      passed = detectorsPassed && results.allSatisfy(\.passed) && replayPassed
+    }
+    if timing, !ScrollAccuracyTiming.run() { exit(1) }
+    if strict && !passed { exit(1) }
   }
 
   private static func corpus() -> [ScrollAccuracyBenchmarkCase] {
@@ -159,7 +170,32 @@ private enum ScrollingCaptureAccuracyBenchmark {
         pattern: .repeatedBands,
         verifyEncodedRows: true
       )
+    ] + motionCases()
+  }
+
+  /// Use the same accelerating and decelerating path with four independent
+  /// streams of input hints. Frame offsets always describe actual page travel.
+  private static func motionCases() -> [ScrollAccuracyBenchmarkCase] {
+    let offsets = [0, 32, 84, 182, 358, 562, 698, 770, 806]
+    let priors: [(String, [Int?])] = [
+      ("absent", Array(repeating: nil, count: offsets.count)),
+      ("noisy", [nil, 27, 61, 89, 194, 181, 128, 79, 33]),
+      ("scaled-2x", [nil, 64, 104, 196, 352, 408, 272, 144, 72]),
+      ("wrong-fixed", [nil, 80, 80, 80, 80, 80, 80, 80, 80])
     ]
+    return priors.map { name, hints in
+      ScrollAccuracyBenchmarkCase(
+        name: "variable-speed-prior-" + name,
+        width: 480,
+        viewportHeight: 640,
+        contentHeight: 1_446,
+        headerHeight: 0,
+        footerHeight: 0,
+        offsets: offsets,
+        minimumOverallAccuracy: 1,
+        expectedDeltas: hints
+      )
+    }
   }
 
   private static func run(_ benchmark: ScrollAccuracyBenchmarkCase) -> ScrollAccuracyBenchmarkResult {
@@ -169,18 +205,23 @@ private enum ScrollingCaptureAccuracyBenchmark {
       return emptyFailure(for: benchmark)
     }
 
-    _ = stitcher.start(with: first)
+    guard stitcher.start(with: first) != nil else { return emptyFailure(for: benchmark) }
     var appendedCount = 0
     var failedCount = 0
-    var unsafeAppendCount = 0
+    var wrongAppendCount = 0
     var confidenceTotal = 0.0
     var confidenceCount = 0
     var lastAcceptedOffset = benchmark.offsets[0]
     let expectations = benchmark.frameExpectations
 
     for index in 1..<frames.count {
-      let expectedDelta = benchmark.expectedDeltas?[index]
-        ?? (benchmark.offsets[index] - lastAcceptedOffset)
+      let actualDelta = benchmark.offsets[index] - lastAcceptedOffset
+      let expectedDelta: Int?
+      if let hints = benchmark.expectedDeltas {
+        expectedDelta = hints[index]
+      } else {
+        expectedDelta = actualDelta
+      }
       let expectation = expectations?[index] ?? .append
       guard let update = stitcher.append(
         frames[index],
@@ -189,17 +230,14 @@ private enum ScrollingCaptureAccuracyBenchmark {
         renderMergedImage: false,
         allowsSettledPartialStep: benchmark.allowsSettledPartialStep
       ) else {
-        if case .append = expectation {
-          failedCount += 1
-        }
-        continue
+        return emptyFailure(for: benchmark)
       }
 
-      if case .appended = update.outcome {
+      if case .appended(let delta) = update.outcome {
         appendedCount += 1
         lastAcceptedOffset = benchmark.offsets[index]
-        if case .ignore = expectation {
-          unsafeAppendCount += 1
+        if expectation == .ignore || delta != actualDelta {
+          wrongAppendCount += 1
         }
       } else if case .append = expectation {
         failedCount += 1
@@ -210,12 +248,9 @@ private enum ScrollingCaptureAccuracyBenchmark {
       }
     }
 
-    let expectedFinalOffset: Int
-    if let expectations, case .ignore = expectations.last {
-      expectedFinalOffset = lastAcceptedOffset
-    } else {
-      expectedFinalOffset = benchmark.offsets.last ?? lastAcceptedOffset
-    }
+    guard let finalIndex = benchmark.offsets.indices.last(where: { expectations?[$0] != .ignore })
+    else { return emptyFailure(for: benchmark) }
+    let expectedFinalOffset = benchmark.offsets[finalIndex]
 
     guard
       let merged = stitcher.mergedImage(),
@@ -226,18 +261,24 @@ private enum ScrollingCaptureAccuracyBenchmark {
       return emptyFailure(for: benchmark)
     }
 
+    let seams = stitcher.benchmarkSeamRows
     let metrics = scrollAccuracyCompare(
       output: outputRaster,
       expected: expectedRaster,
-      seamRows: ScrollAccuracyFixture.seamRows(for: benchmark)
+      seamRows: seams
     )
-    let encodedRowsOK = !benchmark.verifyEncodedRows || encodedRowsAreMonotonic(outputRaster)
+    let encodedRowsOK = !benchmark.verifyEncodedRows || encodedRowsAreExact(
+      outputRaster, header: benchmark.headerHeight, footer: benchmark.footerHeight
+    )
     let averageConfidence = confidenceCount > 0 ? confidenceTotal / Double(confidenceCount) : 0
     let passed = metrics.overallAccuracy >= benchmark.minimumOverallAccuracy
-      && unsafeAppendCount == 0
+      && wrongAppendCount == 0
       && encodedRowsOK
       && (benchmark.allowIgnoredFrames || failedCount == 0)
-      && (benchmark.allowIgnoredFrames || outputRaster.height == expectedRaster.height)
+      && outputRaster.height == expectedRaster.height
+      && (appendedCount == 0 || !seams.isEmpty)
+      && metrics.maxSeamError == 0
+      && outputRaster.pixels == expectedRaster.pixels
 
     return ScrollAccuracyBenchmarkResult(
       name: benchmark.name,
@@ -248,34 +289,26 @@ private enum ScrollingCaptureAccuracyBenchmark {
       expectedHeight: expectedRaster.height,
       metrics: metrics,
       averageConfidence: averageConfidence,
+      seamCount: seams.count,
+      wrongAppendCount: wrongAppendCount,
       passed: passed
     )
   }
 
-  private static func encodedRowsAreMonotonic(_ raster: ScrollAccuracyRGBA) -> Bool {
-    var last = -1
-    var decodedCount = 0
-    let step = max(1, raster.height / 80)
-    for row in stride(from: 0, to: raster.height, by: step) {
-      guard let logicalY = ScrollAccuracyFixture.encodedLogicalY(from: raster, row: row) else {
-        return false
-      }
-      if logicalY < last {
-        return false
-      }
-      last = logicalY
-      decodedCount += 1
-    }
-    return decodedCount > 0
-  }
-
   private static func printReport(_ results: [ScrollAccuracyBenchmarkResult]) {
-    print("Scroll Capture Accuracy Benchmark")
-    print("| Case | Frames | Appended | Failures | Height | Exact | Overall | MAE | Seam MAE | Confidence | Status |")
-    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+    print("Scroll Capture Accuracy Benchmark: \(results.filter(\.passed).count)/\(results.count) passed")
+    print("| Case | Frames | Appended | Missed | Wrong | Height | Seams | Exact | Overall | MAE | Seam MAE | Confidence | Status |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
 
     for result in results {
-      print("| \(result.name) | \(result.frameCount) | \(result.appendedCount) | \(result.failedCount) | \(result.outputHeight)/\(result.expectedHeight) | \(percent(result.metrics.exactAccuracy)) | \(percent(result.metrics.overallAccuracy)) | \(number(result.metrics.meanAbsoluteError)) | \(number(result.metrics.maxSeamError)) | \(percent(result.averageConfidence)) | \(result.passed ? "pass" : "fail") |")
+      let fields = [
+        result.name, String(result.frameCount), String(result.appendedCount), String(result.failedCount),
+        String(result.wrongAppendCount), "\(result.outputHeight)/\(result.expectedHeight)", String(result.seamCount),
+        percent(result.metrics.exactAccuracy), percent(result.metrics.overallAccuracy),
+        number(result.metrics.meanAbsoluteError), number(result.metrics.maxSeamError),
+        percent(result.averageConfidence), result.passed ? "pass" : "fail"
+      ]
+      print("| " + fields.joined(separator: " | ") + " |")
     }
   }
 }
