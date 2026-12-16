@@ -803,8 +803,8 @@ final class RecordingCoordinator: ObservableObject {
     let savedFormat = window.selectedFormat
     let savedQuality = window.selectedQuality
     let maxResolution = window.selectedMaxResolution
-    let savedCaptureAudio = window.captureAudio
-    let savedCaptureMicrophone = window.captureMicrophone
+    let savedCaptureAudio = window.state.isSystemAudioCaptureActive
+    let savedCaptureMicrophone = window.state.isMicrophoneCaptureActive
     let savedMicrophoneDeviceID = window.microphoneDeviceID
     let savedCaptureCamera = window.captureCamera
     let savedCameraDeviceID = window.cameraDeviceID
@@ -968,11 +968,11 @@ final class RecordingCoordinator: ObservableObject {
     let quality = VideoQuality(rawValue: qualityString) ?? .high
     let maxResolution = window.selectedMaxResolution
 
-    let captureSystemAudio = window.captureAudio
+    let captureSystemAudio = window.state.isSystemAudioCaptureActive
     let showCursor = window.state.showCursor
 
-    // Get microphone setting from toolbar
-    let captureMicrophone = window.captureMicrophone
+    // Get microphone setting from toolbar (disabled for GIF output which has no audio)
+    let captureMicrophone = window.state.isMicrophoneCaptureActive
     let microphoneDeviceID = window.microphoneDeviceID
     let captureCamera = window.captureCamera
     let cameraDeviceID = window.cameraDeviceID
@@ -1135,7 +1135,7 @@ final class RecordingCoordinator: ObservableObject {
     let qualityString = UserDefaults.standard.string(forKey: PreferencesKeys.recordingQuality) ?? "high"
     let quality = VideoQuality(rawValue: qualityString) ?? .high
     let maxResolution = window.selectedMaxResolution
-    let captureSystemAudio = window.captureAudio
+    let captureSystemAudio = window.state.isSystemAudioCaptureActive
     let showCursor = window.state.showCursor
     let captureCamera = window.captureCamera
     let cameraDeviceID = window.cameraDeviceID

@@ -218,6 +218,9 @@ final class RecordingToolbarState: ObservableObject {
   @Published var studioRecording: Bool
   /// Studio recording applies to video output with a visible cursor only.
   var isStudioRecordingActive: Bool { studioRecording && outputMode != .gif && showCursor }
+  /// Audio tracks only apply to video output (GIF has no audio).
+  var isSystemAudioCaptureActive: Bool { captureAudio && outputMode != .gif }
+  var isMicrophoneCaptureActive: Bool { captureMicrophone && outputMode != .gif }
   @Published var highlightClicks: Bool
   @Published var showKeystrokes: Bool
   @Published var dimNonSelectedArea: Bool
