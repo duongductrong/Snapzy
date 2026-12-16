@@ -4,6 +4,17 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.4] - 2026-12-16
+
+### Bug Fixes
+- prevent crash on multi-channel audio metering and skip audio in GIF mode (#919) (#920) (a3e5571e)
+
+### Chore
+- ci: Set GH_REPO so the stable release auto-dispatch can run (#907) (#908) (7f8b5880)
+
+### Contributors
+- @duongductrong
+
 ## [2.3.3] - 2026-12-15
 
 ### Bug Fixes
