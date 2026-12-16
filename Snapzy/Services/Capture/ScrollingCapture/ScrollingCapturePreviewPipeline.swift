@@ -193,16 +193,18 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
   private let queue: DispatchQueue
   // Confined strictly to `queue`.
   private var activeGeneration = 0
+  private var useConditionalVision = true
   private var stitcher: ScrollingCaptureStitcher?
 
   init(queue: DispatchQueue) {
     self.queue = queue
   }
 
-  func reset(generation: Int) {
+  func reset(generation: Int, useConditionalVision: Bool = true) {
     queue.async { [weak self] in
       guard let self, generation >= self.activeGeneration else { return }
       self.activeGeneration = generation
+      self.useConditionalVision = useConditionalVision
       self.stitcher = nil
     }
   }
@@ -241,7 +243,7 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
               traceContext: traceContext
             )
           } else {
-            let newStitcher = ScrollingCaptureStitcher()
+            let newStitcher = ScrollingCaptureStitcher(useConditionalVision: self.useConditionalVision)
             self.stitcher = newStitcher
             update = newStitcher.start(with: image, traceContext: traceContext)
           }

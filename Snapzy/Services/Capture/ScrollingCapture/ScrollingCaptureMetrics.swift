@@ -51,6 +51,10 @@ nonisolated struct ScrollingCaptureSessionMetrics {
   private(set) var guidedVisionMatchCount = 0
   private(set) var recoveryVisionMatchCount = 0
   private(set) var visionEstimateCount = 0
+  private(set) var visionInvokedCount = 0
+  private(set) var fastPathSkippedVisionCount = 0
+  private(set) var recoveryStitchDurationMaxMs = 0
+  private var recoveryStitchDurationsMs: [Int] = []
   private(set) var unsafeStitchCount = 0
   private(set) var tentativeStitchCount = 0
   private(set) var matcherConfidenceTotal = 0.0
@@ -217,6 +221,16 @@ nonisolated struct ScrollingCaptureSessionMetrics {
         visionEstimateCount += 1
       }
 
+      if alignmentDebug.path != .initialFrame {
+        if alignmentDebug.didInvokeVision {
+          visionInvokedCount += 1
+          recoveryStitchDurationsMs.append(stitchDurationMs)
+          recoveryStitchDurationMaxMs = max(recoveryStitchDurationMaxMs, stitchDurationMs)
+        } else {
+          fastPathSkippedVisionCount += 1
+        }
+      }
+
       switch alignmentDebug.path {
       case .fastGuided:
         fastGuidedMatchCount += 1
@@ -336,6 +350,10 @@ nonisolated struct ScrollingCaptureSessionMetrics {
       "guidedVisionMatches": "\(guidedVisionMatchCount)",
       "recoveryVisionMatches": "\(recoveryVisionMatchCount)",
       "visionEstimates": "\(visionEstimateCount)",
+      "visionInvoked": "\(visionInvokedCount)",
+      "fastPathSkippedVision": "\(fastPathSkippedVisionCount)",
+      "recoveryStitchP95Ms": "\(Self.percentile95(recoveryStitchDurationsMs))",
+      "recoveryStitchMaxMs": "\(recoveryStitchDurationMaxMs)",
       "matcherConfidenceAvg": Self.averageString(total: matcherConfidenceTotal, count: matcherConfidenceCount),
       "appendDeltaAvgPx": Self.averageString(total: appendedDeltaTotalPixels, count: appendedCount),
       "appendDeltaMaxPx": "\(appendedDeltaMaxPixels)",
@@ -402,5 +420,12 @@ nonisolated struct ScrollingCaptureSessionMetrics {
 
   private static func formatted(_ value: TimeInterval) -> String {
     String(format: "%.2f", value)
+  }
+
+  private static func percentile95(_ values: [Int]) -> Int {
+    guard !values.isEmpty else { return 0 }
+    let sorted = values.sorted()
+    let index = max(0, min(sorted.count - 1, Int(ceil(0.95 * Double(sorted.count))) - 1))
+    return sorted[index]
   }
 }

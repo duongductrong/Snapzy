@@ -23,6 +23,8 @@ enum ScrollAccuracyTiming {
     let clock = ProcessInfo.processInfo
     var appends = [Double]()
     var previews = [Double]()
+    var visionInvokedCount = 0
+    var recoveryTimes = [Double]()
     for offset in test.offsets.dropFirst() {
       let valid = autoreleasepool {
         guard let frame = ScrollAccuracyFixture.frame(for: test, offset: offset) else { return false }
@@ -35,8 +37,13 @@ enum ScrollAccuracyTiming {
         let finished = clock.systemUptime
         guard case .appended(let delta) = update?.outcome, delta == step,
               update?.outputHeight == test.viewportHeight + offset, preview != nil else { return false }
-        appends.append((stitched - start) * 1_000)
+        let appendMs = (stitched - start) * 1_000
+        appends.append(appendMs)
         previews.append((finished - stitched) * 1_000)
+        if update?.alignmentDebug?.didInvokeVision == true {
+          visionInvokedCount += 1
+          recoveryTimes.append(appendMs)
+        }
         return true
       }
       guard valid else {
@@ -72,6 +79,13 @@ enum ScrollAccuracyTiming {
     }
     let formattedMerge = number(mergeMs)
     print("merged_final,\(test.contentHeight),\(test.contentHeight),1,\(formattedMerge),\(formattedMerge),\(formattedMerge),\(formattedMerge)")
+    if !recoveryTimes.isEmpty {
+      let sorted = recoveryTimes.sorted()
+      let times = [0.5, 0.95, 0.99, 1.0].map { quantile in
+        number(sorted[Int(ceil(quantile * Double(sorted.count))) - 1])
+      }
+      print("vision_recovery,\(test.viewportHeight + step),\(test.contentHeight),\(visionInvokedCount),\(times.joined(separator: ","))")
+    }
     return true
   }
 }

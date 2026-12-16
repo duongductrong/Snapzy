@@ -58,6 +58,7 @@ final class ScrollingCaptureCoordinator {
   private var truthSettleTask: Task<Void, Never>?
   private var unalignedFrameDumpCount = 0
   private var useTimelineFrameSelection = true
+  private var useConditionalVision = true
   private let manualScrollEngine = ScrollingCaptureManualScrollEngine()
   private var liveFrameSource: ScrollingCaptureFrameSource?
   private let liveFrameRing = ScrollingCaptureFrameRing(capacity: 12)
@@ -126,10 +127,11 @@ final class ScrollingCaptureCoordinator {
     cancel()
     sessionGeneration += 1
     useTimelineFrameSelection = ScrollingCaptureConfiguration.useTimelineFrameSelection
+    useConditionalVision = ScrollingCaptureConfiguration.useConditionalVision
     unalignedFrameDumpCount = 0
     committedOutputRevision = 0
     manualScrollEngine.reset()
-    stitcherStore.reset(generation: sessionGeneration)
+    stitcherStore.reset(generation: sessionGeneration, useConditionalVision: useConditionalVision)
     previewPipeline.invalidate(newGeneration: sessionGeneration)
 
     self.onSessionEnded = onSessionEnded
@@ -225,7 +227,7 @@ final class ScrollingCaptureCoordinator {
     manualScrollEngine.reset()
     settledFinalEvidence = nil
     observedSyntheticScrollDistancePoints = 0
-    stitcherStore.reset(generation: sessionGeneration)
+    stitcherStore.reset(generation: sessionGeneration, useConditionalVision: useConditionalVision)
     previewPipeline.invalidate(newGeneration: sessionGeneration)
     autoScrollController.invalidate(generation: sessionGeneration)
     pendingRefreshTask?.cancel()
@@ -1634,7 +1636,7 @@ final class ScrollingCaptureCoordinator {
     manualScrollEngine.reset()
     settledFinalEvidence = nil
     observedSyntheticScrollDistancePoints = 0
-    stitcherStore.reset(generation: sessionGeneration)
+    stitcherStore.reset(generation: sessionGeneration, useConditionalVision: useConditionalVision)
     previewPipeline.invalidate(newGeneration: sessionGeneration)
     liveFrameRing.reset()
     lastAcceptedDeltaPixels = nil

@@ -268,6 +268,12 @@ enum ScrollingCaptureConfiguration {
   nonisolated static var useLegacyStreamCallbackThrottle: Bool {
     UserDefaults.standard.bool(forKey: "perf.scrollingCaptureLegacyCallbackThrottle")
   }
+
+  /// Internal per-session rollout/rollback toggle for P3 conditional Vision fast path.
+  /// Defaults to enabled (`true`); pass `-perf.scrollingCaptureAlwaysUseVision YES` to compare/rollback.
+  nonisolated static var useConditionalVision: Bool {
+    !UserDefaults.standard.bool(forKey: "perf.scrollingCaptureAlwaysUseVision")
+  }
 }
 
 enum ScrollingCaptureAutoScrollStitchAction: Equatable {

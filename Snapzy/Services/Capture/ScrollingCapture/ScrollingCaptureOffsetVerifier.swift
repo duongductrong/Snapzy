@@ -159,6 +159,34 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
     )?.evidence(offset: offset)
   }
 
+  /// Per-strip and seam-zone agreement summary used by the conditional fast path
+  /// to prove multi-region visual consensus before skipping Vision.
+  struct FastPathConsensus {
+    struct BandSummary {
+      let informativeRows: Int
+      let matchingRows: Int
+
+      var matchingFraction: Double {
+        informativeRows > 0 ? Double(matchingRows) / Double(informativeRows) : 0
+      }
+    }
+
+    let totalInformativeRows: Int
+    let totalMatchingRows: Int
+    let bands: [BandSummary]
+    let seamInformativeRows: Int
+    let seamMatchingRows: Int
+    let seamMeanAbsLumaError: Double
+
+    var overallMatchingFraction: Double {
+      totalInformativeRows > 0 ? Double(totalMatchingRows) / Double(totalInformativeRows) : 0
+    }
+
+    var seamMatchingFraction: Double {
+      seamInformativeRows > 0 ? Double(seamMatchingRows) / Double(seamInformativeRows) : 0
+    }
+  }
+
   /// Everything about a pair of frames that does not depend on the offset:
   /// which sampled rows carry content, which of those are fixed chrome, and
   /// where along each row the contrast sits.
@@ -180,6 +208,8 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
       /// Columns carrying contrast, with the value `current` holds at each.
       let columns: [Int]
       let values: [Int]
+      /// Exact mismatch ceiling equivalent to `Double(agreeing) / Double(columns.count) >= minimumMatchingSampleFraction`.
+      let maxAllowedMismatches: Int
       let hasContent: Bool
       /// Carries content and is not fixed chrome, so an offset has to explain it.
       let isInformative: Bool
@@ -191,23 +221,37 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
       let upper = contentBottom - offset
       guard upper - contentTop >= minimumOverlapRows else { return nil }
 
+      let width = previous.width
       var rowsWithContent = 0
       var informativeRows = 0
       var matchedRows = 0
 
-      for row in rows {
-        guard row.y < upper else { break }
-        if row.hasContent { rowsWithContent += 1 }
-        guard row.isInformative else { continue }
-        informativeRows += 1
+      previous.withUnsafePixels { prevPixels in
+        guard let prevBase = prevPixels.baseAddress else { return }
+        for row in rows {
+          guard row.y < upper else { break }
+          if row.hasContent { rowsWithContent += 1 }
+          guard row.isInformative else { continue }
+          informativeRows += 1
 
-        var agreeing = 0
-        for index in row.columns.indices {
-          let previousValue = previous.value(x: row.columns[index], y: row.y + offset)
-          if abs(row.values[index] - previousValue) <= maximumSampleDifference { agreeing += 1 }
-        }
-        if Double(agreeing) / Double(row.columns.count) >= minimumMatchingSampleFraction {
-          matchedRows += 1
+          let prevRowOffset = (row.y + offset) * width
+          let allowedMismatches = row.maxAllowedMismatches
+          var mismatches = 0
+          let cols = row.columns
+          let vals = row.values
+          let count = cols.count
+          var index = 0
+          while index < count {
+            let previousValue = Int(prevBase[prevRowOffset + cols[index]])
+            if abs(vals[index] - previousValue) > maximumSampleDifference {
+              mismatches += 1
+              if mismatches > allowedMismatches { break }
+            }
+            index += 1
+          }
+          if mismatches <= allowedMismatches {
+            matchedRows += 1
+          }
         }
       }
 
@@ -226,6 +270,228 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
       guard evidence.rowsWithContent >= minimumInformativeRows else { return .blank }
       guard evidence.informativeRows >= minimumInformativeRows else { return .noEvidence }
       return evidence.matchingFraction >= minimumMatchingRowFraction ? .verified : .rejected
+    }
+
+    /// Measures consensus across 3 disjoint vertical strips plus seam-zone luma error
+    /// near `contentBottom - offset`.
+    func fastPathConsensus(offset: Int, bandCount: Int = 3) -> FastPathConsensus? {
+      guard offset > 0, bandCount >= 1 else { return nil }
+      let upper = contentBottom - offset
+      let overlap = upper - contentTop
+      guard overlap >= minimumOverlapRows * bandCount else { return nil }
+
+      let seamZoneHeight = min(96, max(32, overlap / 4))
+      let seamStart = max(contentTop, upper - seamZoneHeight)
+      let width = previous.width
+
+      var bandInformative = Array(repeating: 0, count: bandCount)
+      var bandMatching = Array(repeating: 0, count: bandCount)
+      var totalInformative = 0
+      var totalMatching = 0
+      var seamInformative = 0
+      var seamMatching = 0
+      var seamErrorSum = 0
+      var seamSampleCount = 0
+
+      previous.withUnsafePixels { prevPixels in
+        guard let prevBase = prevPixels.baseAddress else { return }
+        for row in rows {
+          guard row.y < upper else { break }
+          guard row.isInformative else { continue }
+
+          let bandIndex = min(bandCount - 1, max(0, ((row.y - contentTop) * bandCount) / overlap))
+          let inSeamZone = row.y >= seamStart
+          totalInformative += 1
+          bandInformative[bandIndex] += 1
+          if inSeamZone { seamInformative += 1 }
+
+          let prevRowOffset = (row.y + offset) * width
+          let cols = row.columns
+          let vals = row.values
+          let count = cols.count
+          var mismatches = 0
+          var rowErrorSum = 0
+          var index = 0
+          while index < count {
+            let diff = abs(vals[index] - Int(prevBase[prevRowOffset + cols[index]]))
+            if inSeamZone { rowErrorSum += diff }
+            if diff > maximumSampleDifference {
+              mismatches += 1
+              if !inSeamZone && mismatches > row.maxAllowedMismatches { break }
+            }
+            index += 1
+          }
+
+          if inSeamZone {
+            seamErrorSum += rowErrorSum
+            seamSampleCount += count
+          }
+          if mismatches <= row.maxAllowedMismatches {
+            totalMatching += 1
+            bandMatching[bandIndex] += 1
+            if inSeamZone { seamMatching += 1 }
+          }
+        }
+      }
+
+      let bands = (0..<bandCount).map {
+        FastPathConsensus.BandSummary(informativeRows: bandInformative[$0], matchingRows: bandMatching[$0])
+      }
+      let seamMeanError = seamSampleCount > 0 ? Double(seamErrorSum) / Double(seamSampleCount) : 255.0
+      return FastPathConsensus(
+        totalInformativeRows: totalInformative,
+        totalMatchingRows: totalMatching,
+        bands: bands,
+        seamInformativeRows: seamInformative,
+        seamMatchingRows: seamMatching,
+        seamMeanAbsLumaError: seamMeanError
+      )
+    }
+
+    /// Scans `range` (skipping `candidate ± exclusionRadius`) for distinct competing offset
+    /// peaks that reach `competingMatchingFraction` under the standard ±24 luma tolerance.
+    /// Returns one representative offset per contiguous competing run (up to `maxPeaks`)
+    /// so the caller can distinguish genuine repeating layouts from loose-luma coincidences.
+    func competingOffsetPeaks(
+      excluding candidate: Int,
+      exclusionRadius: Int,
+      in range: ClosedRange<Int>,
+      competingMatchingFraction: Double = 0.35,
+      maxPeaks: Int = 8
+    ) -> [Int]? {
+      let width = previous.width
+      let informative = rows.filter(\.isInformative)
+      guard informative.count >= minimumInformativeRows else { return nil }
+
+      return previous.withUnsafePixels { prevPixels in
+        guard let prevBase = prevPixels.baseAddress else { return nil }
+        var peaks: [Int] = []
+        var activeCount = informative.count
+        var inRun = false
+        var bestRunOffset = 0
+        var bestRunMatches = -1
+        var lastRunOffset = Int.min
+
+        func flushRun() {
+          if inRun {
+            peaks.append(bestRunOffset)
+            inRun = false
+            bestRunMatches = -1
+          }
+        }
+
+        for offset in range {
+          let upper = contentBottom - offset
+          while activeCount > 0 && informative[activeCount - 1].y >= upper {
+            activeCount -= 1
+          }
+          guard abs(offset - candidate) > exclusionRadius else {
+            flushRun()
+            continue
+          }
+          guard upper - contentTop >= minimumOverlapRows else { break }
+          guard activeCount >= minimumInformativeRows else {
+            flushRun()
+            continue
+          }
+
+          let requiredMatches = max(
+            minimumInformativeRows,
+            Int(ceil(Double(activeCount) * competingMatchingFraction))
+          )
+          let maxAllowedRowFailures = activeCount - requiredMatches
+          var matchedRows = 0
+          var failedRows = 0
+
+          for rowIndex in 0..<activeCount {
+            let row = informative[rowIndex]
+            let prevRowOffset = (row.y + offset) * width
+            let allowedMismatches = row.maxAllowedMismatches
+            let cols = row.columns
+            let vals = row.values
+            let count = cols.count
+            var mismatches = 0
+            var i = 0
+            while i < count {
+              if abs(vals[i] - Int(prevBase[prevRowOffset + cols[i]])) > maximumSampleDifference {
+                mismatches += 1
+                if mismatches > allowedMismatches { break }
+              }
+              i += 1
+            }
+            if mismatches <= allowedMismatches {
+              matchedRows += 1
+            } else {
+              failedRows += 1
+              if failedRows > maxAllowedRowFailures { break }
+            }
+          }
+
+          if matchedRows >= requiredMatches {
+            if inRun && offset - lastRunOffset <= 4 {
+              if matchedRows > bestRunMatches {
+                bestRunMatches = matchedRows
+                bestRunOffset = offset
+              }
+            } else {
+              flushRun()
+              if peaks.count >= maxPeaks { return peaks }
+              inRun = true
+              bestRunOffset = offset
+              bestRunMatches = matchedRows
+            }
+            lastRunOffset = offset
+          } else if inRun && offset - lastRunOffset > 4 {
+            flushRun()
+            if peaks.count >= maxPeaks { return peaks }
+          }
+        }
+        flushRun()
+        return peaks
+      }
+    }
+
+    /// Computes the fraction of informative rows matching at `offset` under a stricter
+    /// luma tolerance (`tolerance`, default 10), separating genuine repeating patterns
+    /// from loose ±24 luma coincidences.
+    func tightMatchingFraction(offset: Int, tolerance: Int = 10) -> Double {
+      guard offset > 0 else { return 0 }
+      let upper = contentBottom - offset
+      guard upper - contentTop >= minimumOverlapRows else { return 0 }
+
+      let width = previous.width
+      var informativeRows = 0
+      var matchedRows = 0
+
+      previous.withUnsafePixels { prevPixels in
+        guard let prevBase = prevPixels.baseAddress else { return }
+        for row in rows {
+          guard row.y < upper else { break }
+          guard row.isInformative else { continue }
+          informativeRows += 1
+
+          let prevRowOffset = (row.y + offset) * width
+          let allowedMismatches = row.maxAllowedMismatches
+          let cols = row.columns
+          let vals = row.values
+          let count = cols.count
+          var mismatches = 0
+          var i = 0
+          while i < count {
+            if abs(vals[i] - Int(prevBase[prevRowOffset + cols[i]])) > tolerance {
+              mismatches += 1
+              if mismatches > allowedMismatches { break }
+            }
+            i += 1
+          }
+          if mismatches <= allowedMismatches {
+            matchedRows += 1
+          }
+        }
+      }
+
+      guard informativeRows >= minimumInformativeRows else { return 0 }
+      return Double(matchedRows) / Double(informativeRows)
     }
   }
 
@@ -306,12 +572,26 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
       let stayedPut = columns.count >= 2
         && Double(unchanged) / Double(columns.count) >= minimumMatchingSampleFraction
       let isInformative = columns.count >= 3 && !stayedPut
+      let maxAllowedMismatches: Int
+      if isInformative {
+        var required = columns.count
+        for k in 0...columns.count {
+          if Double(k) / Double(columns.count) >= minimumMatchingSampleFraction {
+            required = k
+            break
+          }
+        }
+        maxAllowedMismatches = columns.count - required
+      } else {
+        maxAllowedMismatches = 0
+      }
 
       rows.append(
         Plan.Row(
           y: row,
           columns: isInformative ? columns : [],
           values: isInformative ? values : [],
+          maxAllowedMismatches: maxAllowedMismatches,
           hasContent: true,
           isInformative: isInformative
         )

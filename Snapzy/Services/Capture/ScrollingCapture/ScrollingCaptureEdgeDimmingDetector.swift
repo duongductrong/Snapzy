@@ -26,16 +26,21 @@ nonisolated struct ScrollingCaptureLumaPlane {
   /// top row of the image.
   init(rgbaPixels: [UInt8], width: Int, height: Int, bytesPerRow: Int) {
     var luma = [UInt8](repeating: 0, count: width * height)
-    for y in 0..<height {
-      let sourceRow = y * bytesPerRow
-      let destinationRow = y * width
-      for x in 0..<width {
-        let index = sourceRow + x * 4
-        let value =
-          Int(rgbaPixels[index]) * 299 +
-          Int(rgbaPixels[index + 1]) * 587 +
-          Int(rgbaPixels[index + 2]) * 114
-        luma[destinationRow + x] = UInt8(value / 1000)
+    rgbaPixels.withUnsafeBufferPointer { src in
+      luma.withUnsafeMutableBufferPointer { dst in
+        guard let srcBase = src.baseAddress, let dstBase = dst.baseAddress else { return }
+        for y in 0..<height {
+          let sourceRow = y * bytesPerRow
+          let destinationRow = y * width
+          for x in 0..<width {
+            let index = sourceRow + x * 4
+            let value =
+              Int(srcBase[index]) * 299 +
+              Int(srcBase[index + 1]) * 587 +
+              Int(srcBase[index + 2]) * 114
+            dstBase[destinationRow + x] = UInt8(value / 1000)
+          }
+        }
       }
     }
     self.init(width: width, height: height, pixels: luma)
@@ -73,6 +78,10 @@ nonisolated struct ScrollingCaptureLumaPlane {
   func value(x: Int, y: Int) -> Int {
     guard x >= 0, y >= 0, x < width, y < height else { return 0 }
     return Int(pixels[y * width + x])
+  }
+
+  func withUnsafePixels<R>(_ body: (UnsafeBufferPointer<UInt8>) -> R) -> R {
+    pixels.withUnsafeBufferPointer(body)
   }
 }
 
