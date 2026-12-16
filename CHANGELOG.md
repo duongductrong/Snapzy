@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.10] - 2026-12-15
+
+### Features
+- add Ask Where to Save option to After Capture (#916) (e5613280)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.9] - 2026-12-15
 
 ### Chore
