@@ -42,6 +42,7 @@ struct AfterCaptureMatrixView: View {
         actionRow(for: action)
         if action == .save {
           AfterCaptureAskSaveLocationRow(pendingConflict: $pendingConflict)
+          AfterCaptureQuickRenameRow()
         }
       }
     }

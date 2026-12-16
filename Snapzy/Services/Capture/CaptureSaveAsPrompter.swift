@@ -30,17 +30,23 @@ final class CaptureSaveAsPrompter: CaptureSaveAsPrompting {
   private let defaults: UserDefaults
   /// Shows a configured panel; a seam so tests run without AppKit panels.
   private let present: @MainActor (NSSavePanel) async -> URL?
+  /// Shows the Quick Rename prompt; a seam so tests run without AppKit panels.
+  private let presentQuickRename: @MainActor (URL, CaptureType) async -> CaptureQuickRenameResult
   /// Last queued prompt; the next one awaits it.
   private var tail: Task<Void, Never>?
 
   init(
     fileAccess: SandboxFileAccessing = SandboxFileAccessManager.shared,
     defaults: UserDefaults = .standard,
-    present: (@MainActor (NSSavePanel) async -> URL?)? = nil
+    present: (@MainActor (NSSavePanel) async -> URL?)? = nil,
+    presentQuickRename: (@MainActor (URL, CaptureType) async -> CaptureQuickRenameResult)? = nil
   ) {
     self.fileAccess = fileAccess
     self.defaults = defaults
     self.present = present ?? Self.presentPanel
+    self.presentQuickRename = presentQuickRename ?? { url, type in
+      await CaptureQuickRenamePanel.present(for: url, type: type)
+    }
   }
 
   /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
@@ -49,20 +55,51 @@ final class CaptureSaveAsPrompter: CaptureSaveAsPrompting {
 
   func chooseDestination(for url: URL, type: CaptureType) async -> URL? {
     await enqueue { [self] in
-      let panel = NSSavePanel()
-      panel.message = type == .screenshot
-        ? L10n.AfterCapture.savePanelMessageScreenshot
-        : L10n.AfterCapture.savePanelMessageRecording
-      panel.nameFieldStringValue = url.lastPathComponent
-      if let contentType = UTType(filenameExtension: url.pathExtension) {
-        // Same format as the capture: the file is moved, never re-encoded.
-        panel.allowedContentTypes = [contentType]
+      guard defaults.bool(forKey: Self.quickRenameKey) else {
+        return await presentSavePanel(for: url, name: url.lastPathComponent, type: type)
       }
-      panel.canCreateDirectories = true
-      panel.isExtensionHidden = false
-      panel.directoryURL = initialDirectory(for: type)
-      return await present(panel)
+      // Quick Rename: a name prompt, saved in the last-used / export folder.
+      // Never overwrites: a taken name gets the usual _2, _3 suffix.
+      let fileExtension = url.pathExtension
+      let directory = initialDirectory(for: type)
+      switch await presentQuickRename(url, type) {
+      case .save(let baseName):
+        return CaptureOutputNaming.makeUniqueFileURL(
+          in: directory,
+          baseName: Self.sanitizedBaseName(baseName, fileExtension: fileExtension),
+          fileExtension: fileExtension
+        )
+      case .keepGeneratedName:
+        return CaptureOutputNaming.makeUniqueFileURL(
+          in: directory,
+          baseName: url.deletingPathExtension().lastPathComponent,
+          fileExtension: fileExtension
+        )
+      case .chooseFolder(let baseName):
+        let name = Self.sanitizedBaseName(baseName, fileExtension: fileExtension)
+        return await presentSavePanel(
+          for: url,
+          name: fileExtension.isEmpty ? name : "\(name).\(fileExtension)",
+          type: type
+        )
+      }
     }
+  }
+
+  private func presentSavePanel(for url: URL, name: String, type: CaptureType) async -> URL? {
+    let panel = NSSavePanel()
+    panel.message = type == .screenshot
+      ? L10n.AfterCapture.savePanelMessageScreenshot
+      : L10n.AfterCapture.savePanelMessageRecording
+    panel.nameFieldStringValue = name
+    if let contentType = UTType(filenameExtension: url.pathExtension) {
+      // Same format as the capture: the file is moved, never re-encoded.
+      panel.allowedContentTypes = [contentType]
+    }
+    panel.canCreateDirectories = true
+    panel.isExtensionHidden = false
+    panel.directoryURL = initialDirectory(for: type)
+    return await present(panel)
   }
 
   func chooseFolder(forCount count: Int, type: CaptureType) async -> URL? {
@@ -116,6 +153,24 @@ final class CaptureSaveAsPrompter: CaptureSaveAsPrompting {
     }
     return fileAccess.resolvedExportDirectoryURL()
   }
+
+  /// Typed name → file base name: no folder separators, no repeated
+  /// extension ("shot.png" stays "shot" for a PNG).
+  static func sanitizedBaseName(_ name: String, fileExtension: String) -> String {
+    var base = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !fileExtension.isEmpty, base.lowercased().hasSuffix(".\(fileExtension.lowercased())") {
+      base = String(base.dropLast(fileExtension.count + 1))
+    }
+    base = base
+      .replacingOccurrences(of: "/", with: "-")
+      .replacingOccurrences(of: ":", with: "-")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    while base.hasPrefix(".") { base.removeFirst() }
+    return base.isEmpty ? "Untitled" : base
+  }
+
+  /// Settings → After Capture → Quick Rename (global, default off).
+  static let quickRenameKey = "afterCapture.saveAs.quickRename"
 
   static func lastDirectoryKey(_ type: CaptureType) -> String {
     "afterCapture.saveAs.lastDirectory.\(type.rawValue)"

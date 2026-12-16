@@ -9365,6 +9365,36 @@ nonisolated enum L10n {
       defaultValue: "Choose a name and folder after each capture",
       comment: "After capture action description for Ask Where to Save"
     )
+    static let quickRenameAction = string(
+      "after-capture.quick-rename-action",
+      defaultValue: "Quick Rename",
+      comment: "After capture option title: ask for a file name only, in a small prompt, instead of the Save panel"
+    )
+    static let quickRenameDescription = string(
+      "after-capture.quick-rename-description",
+      defaultValue: "Ask only for a name and save to the last-used folder",
+      comment: "After capture option description for Quick Rename"
+    )
+    static let quickRenameTitleScreenshot = string(
+      "after-capture.quick-rename-title-screenshot",
+      defaultValue: "Save Screenshot As",
+      comment: "Title of the Quick Rename prompt shown after a screenshot"
+    )
+    static let quickRenameTitleRecording = string(
+      "after-capture.quick-rename-title-recording",
+      defaultValue: "Save Recording As",
+      comment: "Title of the Quick Rename prompt shown after a recording"
+    )
+    static let quickRenameHint = string(
+      "after-capture.quick-rename-hint",
+      defaultValue: "Return to save · Esc to keep this name",
+      comment: "Keyboard hint at the bottom of the Quick Rename prompt"
+    )
+    static let quickRenameChooseFolder = string(
+      "after-capture.quick-rename-choose-folder",
+      defaultValue: "Choose Folder…",
+      comment: "Button in the Quick Rename prompt that opens the full Save panel"
+    )
     static let savePanelMessageScreenshot = string(
       "after-capture.save-panel-message-screenshot",
       defaultValue: "Choose a name and folder for this screenshot.",
