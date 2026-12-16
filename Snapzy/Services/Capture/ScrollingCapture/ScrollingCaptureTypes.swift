@@ -250,6 +250,24 @@ enum ScrollingCaptureConfiguration {
   }
 
   static let maxOutputHeight = 32_768
+
+  /// Internal per-session rollout/rollback toggle for P2 timeline & overlap frame selection.
+  /// Defaults to enabled (`true`); pass `-perf.scrollingCaptureLegacyFrameSelection YES` to compare/rollback.
+  nonisolated static var useTimelineFrameSelection: Bool {
+    !UserDefaults.standard.bool(forKey: "perf.scrollingCaptureLegacyFrameSelection")
+  }
+
+  /// Internal stream rate toggle (defaults to 30 fps; set `perf.scrollingCaptureStreamFPS` to 60 for A/B tests).
+  nonisolated static var streamMaxFPS: Int {
+    let configured = UserDefaults.standard.integer(forKey: "perf.scrollingCaptureStreamFPS")
+    return configured == 60 ? 60 : 30
+  }
+
+  /// Internal A/B toggle for the legacy callback wall-clock throttle.
+  /// Defaults to `false` so `SCStream.minimumFrameInterval` is the primary rate limiter.
+  nonisolated static var useLegacyStreamCallbackThrottle: Bool {
+    UserDefaults.standard.bool(forKey: "perf.scrollingCaptureLegacyCallbackThrottle")
+  }
 }
 
 enum ScrollingCaptureAutoScrollStitchAction: Equatable {

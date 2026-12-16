@@ -17,6 +17,9 @@ import UniformTypeIdentifiers
 final class ScrollingCaptureCoordinator {
   static let shared = ScrollingCaptureCoordinator()
 
+  private static let syntheticScrollEventTag: Int64 = 0x534E_505A_5343_524C
+  private static let autoScrollResumeMomentumWaitSeconds: TimeInterval = 0.6
+
   private let captureManager = ScreenCaptureManager.shared
   private let maxOutputHeight = ScrollingCaptureConfiguration.maxOutputHeight
   private let liveRefreshIntervalNanoseconds: UInt64 = 50_000_000
@@ -54,8 +57,10 @@ final class ScrollingCaptureCoordinator {
   private var committedOutputRevision = 0
   private var truthSettleTask: Task<Void, Never>?
   private var unalignedFrameDumpCount = 0
+  private var useTimelineFrameSelection = true
+  private let manualScrollEngine = ScrollingCaptureManualScrollEngine()
   private var liveFrameSource: ScrollingCaptureFrameSource?
-  private let liveFrameRing = ScrollingCaptureFrameRing(capacity: 8)
+  private let liveFrameRing = ScrollingCaptureFrameRing(capacity: 12)
   private var commitScheduler: ScrollingCaptureCommitScheduler?
   private var sessionMetrics = ScrollingCaptureSessionMetrics()
   private var didFlushSessionMetrics = false
@@ -67,11 +72,17 @@ final class ScrollingCaptureCoordinator {
   private var localSessionKeyMonitor: Any?
   private var globalSessionKeyMonitor: Any?
   private var pendingRefreshTask: Task<Void, Never>?
+  private var manualDeadlineTask: Task<Void, Never>?
+  private var manualDeadlineToken = 0
+  private var anchorLockTask: Task<Void, Never>?
+  private var streamStartTask: Task<Void, Never>?
   private var autoScrollTask: Task<Void, Never>?
   private var autoScrollTaskID: UUID?
   private let autoScrollController = ScrollingCaptureAutoScrollController()
   private var settledAutoScrollFrame: ScrollingCaptureFrame?
   private var settledAutoScrollStill: CGImage?
+  private var settledFinalEvidence: ScrollingCaptureSettledFrameEvidence?
+  private var observedSyntheticScrollDistancePoints: CGFloat = 0
   /// Manual travel, in signed pixels, that happened after the last accepted
   /// frame and could not be locked before Auto Scroll took over. Until a step
   /// appends, the stitcher is comparing against a stale frame, so this distance
@@ -114,8 +125,10 @@ final class ScrollingCaptureCoordinator {
   ) {
     cancel()
     sessionGeneration += 1
+    useTimelineFrameSelection = ScrollingCaptureConfiguration.useTimelineFrameSelection
     unalignedFrameDumpCount = 0
     committedOutputRevision = 0
+    manualScrollEngine.reset()
     stitcherStore.reset(generation: sessionGeneration)
     previewPipeline.invalidate(newGeneration: sessionGeneration)
 
@@ -196,11 +209,22 @@ final class ScrollingCaptureCoordinator {
       )
     }
     stopAutoScrolling(reason: .cancelRequested)
+    if let stats = liveFrameSource?.statsSnapshot() {
+      sessionMetrics.recordStreamStats(stats)
+    }
     flushSessionMetricsIfNeeded(reason: "cancelled")
     sessionGeneration += 1
     committedOutputRevision = 0
     truthSettleTask?.cancel()
     truthSettleTask = nil
+    anchorLockTask?.cancel()
+    anchorLockTask = nil
+    streamStartTask?.cancel()
+    streamStartTask = nil
+    cancelManualDeadline()
+    manualScrollEngine.reset()
+    settledFinalEvidence = nil
+    observedSyntheticScrollDistancePoints = 0
     stitcherStore.reset(generation: sessionGeneration)
     previewPipeline.invalidate(newGeneration: sessionGeneration)
     autoScrollController.invalidate(generation: sessionGeneration)
@@ -237,6 +261,7 @@ final class ScrollingCaptureCoordinator {
     prefetchedContentTask = nil
     preparedCaptureContext = nil
     pendingScrollDistancePoints = 0
+    observedSyntheticScrollDistancePoints = 0
     pendingScrollDirection = nil
     pendingMixedDirections = false
     lockedScrollDirection = nil
@@ -267,7 +292,8 @@ final class ScrollingCaptureCoordinator {
     guard let sessionModel else { return }
     guard sessionModel.phase == .ready else { return }
 
-    ScrollingCaptureSignpost.event("Start", session: sessionGeneration)
+    let generation = sessionGeneration
+    ScrollingCaptureSignpost.event("Start", session: generation)
     setRegionOverlayInteractionEnabled(false)
     sessionModel.setPhase(.capturing)
     sessionModel.runtimeState = .streaming
@@ -278,10 +304,75 @@ final class ScrollingCaptureCoordinator {
     updatePreviewTruthState()
     installScrollMonitorIfNeeded()
 
-    Task { @MainActor in
-      await startLivePreviewIfPossible()
-      _ = await refreshPreview(reason: "Initial frame captured")
+    if useTimelineFrameSelection {
+      // Lock the initial anchor frame immediately using the prewarmed context
+      // in parallel with SCStream startup so immediate post-Start flicks never
+      // wait behind stream initialization or race to initialize the stitcher.
+      streamStartTask?.cancel()
+      streamStartTask = Task { @MainActor [weak self] in
+        guard let self, !Task.isCancelled, self.sessionGeneration == generation else { return }
+        await self.startLivePreviewIfPossible(generation: generation)
+      }
+
+      anchorLockTask?.cancel()
+      anchorLockTask = Task { @MainActor [weak self] in
+        guard let self, !Task.isCancelled, self.sessionGeneration == generation else { return }
+        defer {
+          if self.sessionGeneration == generation {
+            self.anchorLockTask = nil
+          }
+        }
+        await self.lockInitialAnchorFrame(generation: generation)
+      }
+    } else {
+      anchorLockTask?.cancel()
+      anchorLockTask = Task { @MainActor [weak self] in
+        guard let self, !Task.isCancelled, self.sessionGeneration == generation else { return }
+        defer {
+          if self.sessionGeneration == generation {
+            self.anchorLockTask = nil
+          }
+        }
+        await self.startLivePreviewIfPossible(generation: generation)
+        guard !Task.isCancelled, self.sessionGeneration == generation else { return }
+        _ = await self.refreshPreview(reason: "Initial frame captured")
+      }
     }
+  }
+
+  private func lockInitialAnchorFrame(generation: Int) async {
+    guard generation == sessionGeneration, sessionModel?.phase == .capturing else { return }
+    guard !manualScrollEngine.hasLockedAnchor else { return }
+
+    let update = await refreshPreview(reason: "Initial frame captured", isAnchorLock: true)
+    guard generation == sessionGeneration, let sessionModel else { return }
+
+    if update == nil {
+      sessionModel.runtimeState = .paused
+      sessionModel.setStatus(
+        L10n.ScrollingCaptureStatus.unableToCaptureArea,
+        guidance: .previewNeedsRecovery
+      )
+      updatePreviewTruthState()
+      return
+    }
+
+    if manualScrollEngine.sawScrollBeforeAnchorLock {
+      // Scrolling occurred before a reliable initial frame could be locked:
+      // warn clearly and surface recovery state instead of claiming a clean capture.
+      sessionModel.runtimeState = .paused
+      sessionModel.setStatus(
+        L10n.ScrollingCaptureStatus.couldntAlignFrame,
+        guidance: .previewNeedsRecovery
+      )
+      AppToastManager.shared.show(
+        message: L10n.ScrollingCaptureStatus.capturingFirstFrame,
+        style: .warning
+      )
+      updatePreviewTruthState()
+    }
+
+    evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
   }
 
   private func toggleAutoScrolling() {
@@ -320,22 +411,45 @@ final class ScrollingCaptureCoordinator {
         }
       }
 
+      await self.anchorLockTask?.value
+      guard self.autoScrollTaskID == taskID, !Task.isCancelled else { return }
+
+      if self.useTimelineFrameSelection {
+        let momentumDeadline = ProcessInfo.processInfo.systemUptime + Self.autoScrollResumeMomentumWaitSeconds
+        while self.manualScrollEngine.isMomentumActive,
+              ProcessInfo.processInfo.systemUptime < momentumDeadline,
+              self.autoScrollTaskID == taskID,
+              !Task.isCancelled {
+          try? await Task.sleep(nanoseconds: 25_000_000)
+        }
+        guard self.autoScrollTaskID == taskID, !Task.isCancelled else { return }
+        self.cancelManualDeadline()
+      }
+
       await self.waitForPendingPreviewRefresh()
       guard self.autoScrollTaskID == taskID, !Task.isCancelled else { return }
       self.unlockedManualTravelPixels = 0
-      if abs(self.pendingScrollDistancePoints) > 2 {
+      let remainingManualPixels = self.useTimelineFrameSelection
+        ? self.manualScrollEngine.estimatedSignedDeltaPixels(through: nil, scaleFactor: self.captureScaleFactor)
+        : Int(round(self.pendingScrollDistancePoints * self.captureScaleFactor))
+      let hasManualCarryover = self.useTimelineFrameSelection
+        ? self.manualScrollEngine.hasUnconsumedMotion
+        : abs(self.pendingScrollDistancePoints) > 2
+      if hasManualCarryover {
         // Switching from manual scrolling must lock its last viewport before a
         // synthetic burst resets the distance and starts moving the page again.
         // A viewport that will not lock is no reason to refuse to scroll,
         // though: the steps that follow have their own frames to align, and
         // giving up here is what ended a session the moment it resumed. The
         // first step then has to explain the manual travel as well as its own.
-        let manualTravelPixels = Int(round(self.pendingScrollDistancePoints * self.captureScaleFactor))
-        let update = await self.scheduleCommitRefreshAndWait(reason: "Manual viewport before Auto Scroll")
+        let update = await self.scheduleCommitRefreshAndWait(
+          reason: "Manual viewport before Auto Scroll",
+          expectedSignedDeltaPixelsOverride: abs(remainingManualPixels) > 2 ? remainingManualPixels : nil
+        )
         guard self.autoScrollTaskID == taskID, !Task.isCancelled else { return }
         switch update?.outcome {
         case .ignoredAlignmentFailed, nil:
-          self.unlockedManualTravelPixels = manualTravelPixels
+          self.unlockedManualTravelPixels = remainingManualPixels
         default:
           break
         }
@@ -539,6 +653,7 @@ final class ScrollingCaptureCoordinator {
     taskID: UUID
   ) async -> Bool {
     pendingScrollDistancePoints = 0
+    observedSyntheticScrollDistancePoints = 0
     pendingScrollDirection = nil
     pendingMixedDirections = false
 
@@ -661,6 +776,7 @@ final class ScrollingCaptureCoordinator {
     }
 
     source.localEventsSuppressionInterval = 0
+    scrollEvent.setIntegerValueField(.eventSourceUserData, value: Self.syntheticScrollEventTag)
     scrollEvent.location = quartzGlobalPoint(fromAppKitGlobalPoint: point)
     scrollEvent.post(tap: .cgSessionEventTap)
     return true
@@ -707,21 +823,49 @@ final class ScrollingCaptureCoordinator {
       } else {
         await waitForPendingPreviewRefresh()
       }
+      await anchorLockTask?.value
 
       guard generation == sessionGeneration,
             let sessionModel = self.sessionModel, sessionModel.phase == .capturing else { return }
       beginFinalizing()
 
+      // Verify final viewport stability independently of Auto Scroll so short
+      // settled tail steps (e.g. 12/80 px) commit at Done while mid-motion frames do not.
+      let residualDelta = useTimelineFrameSelection
+        ? manualScrollEngine.finalizationResidualSignedDeltaPixels(scaleFactor: captureScaleFactor)
+        : (abs(pendingScrollDistancePoints) > 2
+          ? Int(round(pendingScrollDistancePoints * captureScaleFactor))
+          : nil)
+      let finalEvidence = await captureSettledFinalEvidence(
+        generation: generation,
+        residualExpectedDeltaPixels: residualDelta
+      )
+      guard generation == sessionGeneration else { return }
+
+      settledFinalEvidence = finalEvidence
+      defer {
+        if self.sessionGeneration == generation {
+          self.settledFinalEvidence = nil
+        }
+      }
+
       // Always seal the current viewport. Auto Scroll zeros pending distance at
       // the start of each burst, so a pending-only check drops the last slice.
-      _ = await refreshPreview(reason: "Final visible frame captured before save")
+      _ = await refreshPreview(
+        reason: "Final visible frame captured before save",
+        expectedSignedDeltaPixelsOverride: finalEvidence?.residualExpectedDeltaPixels ?? residualDelta
+      )
       guard generation == sessionGeneration else { return }
 
       if committedOutputRevision == 0 {
+        settledFinalEvidence = nil
         _ = await refreshPreview(reason: "Current frame captured before save")
       }
       guard generation == sessionGeneration else { return }
 
+      if let stats = liveFrameSource?.statsSnapshot() {
+        sessionMetrics.recordStreamStats(stats)
+      }
       stopLivePreviewIfNeeded()
 
       let expectedRevision = committedOutputRevision
@@ -827,19 +971,83 @@ final class ScrollingCaptureCoordinator {
   private func handleScrollEvent(_ event: NSEvent) {
     guard let selectedRect, let sessionModel else { return }
     guard sessionModel.phase == .capturing else { return }
-    guard abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) else { return }
+
+    let isSynthetic = event.cgEvent?.getIntegerValueField(.eventSourceUserData) == Self.syntheticScrollEventTag
+    let scrollPhase = resolvedScrollPhase(from: event)
+    let isZeroDeltaEndSignal = !isSynthetic && scrollPhase == .ended
+    if !isZeroDeltaEndSignal {
+      guard abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) else { return }
+    }
     guard selectedRect.insetBy(dx: -scrollHitSlop, dy: -scrollHitSlop).contains(NSEvent.mouseLocation) else {
       return
     }
 
     let multiplier: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 18
     let deltaY = CGFloat(event.scrollingDeltaY) * multiplier
-    guard abs(deltaY) > 0.5 else { return }
-    ScrollingCaptureSignpost.event(
-      "Wheel observed", session: sessionGeneration, sourceTime: event.timestamp
-    )
-    sessionMetrics.recordScrollEvent(deltaY: deltaY)
+    guard abs(deltaY) > 0.5 || isZeroDeltaEndSignal else { return }
 
+    let eventTimestamp = event.timestamp > 0 ? event.timestamp : ProcessInfo.processInfo.systemUptime
+    if abs(deltaY) > 0.5 {
+      ScrollingCaptureSignpost.event(
+        "Wheel observed", session: sessionGeneration, sourceTime: eventTimestamp
+      )
+      sessionMetrics.recordScrollEvent(deltaY: deltaY)
+    }
+
+    // Synthetic ticks emitted by Snapzy Auto Scroll feed only the active Auto Scroll
+    // step expectation and never trigger manual scrolling or interrupt Auto Scroll.
+    if isSynthetic {
+      observedSyntheticScrollDistancePoints += deltaY
+      pendingScrollDistancePoints += deltaY
+      lastScrollEventTime = eventTimestamp
+      updatePreviewTruthState()
+      return
+    }
+
+    // Physical user scrolling always has priority over Auto Scroll: stop emitting
+    // synthetic ticks, reconcile any posted distance without double-counting, and
+    // continue manual stitching on the exact same verified anchor.
+    if sessionModel.isAutoScrolling || autoScrollController.suppressesManualCommitLoop {
+      handOffAutoScrollToManual(at: eventTimestamp)
+    }
+
+    if useTimelineFrameSelection {
+      let inputEvent = ScrollingCaptureScrollInputEvent(
+        timestamp: eventTimestamp,
+        deltaPoints: deltaY,
+        hasPreciseDeltas: event.hasPreciseScrollingDeltas,
+        phase: scrollPhase,
+        isSynthetic: false
+      )
+      let acceptedDirection = manualScrollEngine.recordScrollEvent(inputEvent)
+      if !acceptedDirection {
+        sessionModel.setStatus(
+          L10n.ScrollingCaptureStatus.directionChanged,
+          guidance: .keepOneDirection
+        )
+        cancelManualDeadline()
+        commitScheduler?.discardPendingRequest()
+        pendingScrollDistancePoints = 0
+        pendingScrollDirection = nil
+        pendingMixedDirections = false
+        updatePreviewTruthState()
+        return
+      }
+
+      if abs(deltaY) > 0.5 {
+        lastScrollEventTime = eventTimestamp
+        sessionModel.setStatus(
+          L10n.ScrollingCaptureStatus.aligningLatestContent,
+          guidance: .scrollDownSteadily
+        )
+      }
+      evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
+      updatePreviewTruthState()
+      return
+    }
+
+    // Legacy fallback path (enabled via -perf.scrollingCaptureLegacyFrameSelection YES).
+    guard abs(deltaY) > 0.5 else { return }
     let direction = deltaY > 0 ? 1 : -1
     if let lockedScrollDirection, direction != lockedScrollDirection {
       sessionModel.setStatus(
@@ -869,23 +1077,72 @@ final class ScrollingCaptureCoordinator {
       L10n.ScrollingCaptureStatus.aligningLatestContent,
       guidance: .scrollDownSteadily
     )
-    if sessionModel.isAutoScrolling || autoScrollController.suppressesManualCommitLoop {
-      updatePreviewTruthState()
-      return
-    }
     startLiveRefreshLoopIfNeeded()
     updatePreviewTruthState()
   }
 
+  private func resolvedScrollPhase(from event: NSEvent) -> ScrollingCaptureScrollPhase {
+    if event.momentumPhase == .began || event.momentumPhase == .changed {
+      return .momentum
+    }
+    if
+      event.momentumPhase == .ended || event.momentumPhase == .cancelled
+        || event.phase == .ended || event.phase == .cancelled
+    {
+      return .ended
+    }
+    return .active
+  }
+
+  private func handOffAutoScrollToManual(at timestamp: TimeInterval) {
+    let postedDistancePoints: CGFloat
+    if let step = autoScrollController.activeStep, step.hasPostedEvents {
+      let sign: CGFloat = ScrollingCaptureAutoScrollPolicy.wheelDeltaY < 0 ? -1 : 1
+      postedDistancePoints = CGFloat(step.postedTickCount)
+        * CGFloat(abs(ScrollingCaptureAutoScrollPolicy.wheelDeltaY))
+        * sign
+    } else {
+      postedDistancePoints = 0
+    }
+
+    stopAutoScrolling(reason: .userToggle)
+    let abortedBeforeCommit = autoScrollController.abortActiveStepWithoutCommit(generation: sessionGeneration)
+    if abortedBeforeCommit {
+      autoScrollTaskID = nil
+      autoScrollTask?.cancel()
+      autoScrollTask = nil
+      sessionModel?.setAutoScrolling(false)
+      sessionModel?.setAutoScrollStopping(false)
+    }
+
+    if useTimelineFrameSelection, abortedBeforeCommit, abs(postedDistancePoints) > 0.5 {
+      manualScrollEngine.absorbUnobservedAutoScrollTravel(
+        postedDistancePoints: postedDistancePoints,
+        observedSyntheticDistancePoints: observedSyntheticScrollDistancePoints,
+        at: timestamp,
+        scaleFactor: captureScaleFactor
+      )
+    }
+    observedSyntheticScrollDistancePoints = 0
+    pendingScrollDistancePoints = 0
+    pendingScrollDirection = nil
+    pendingMixedDirections = false
+  }
+
   private func refreshPreview(
     reason: String,
-    expectedSignedDeltaPixelsOverride: Int? = nil
+    expectedSignedDeltaPixelsOverride: Int? = nil,
+    commitPlan: ScrollingCaptureCommitPlan? = nil,
+    isAnchorLock: Bool = false
   ) async -> ScrollingCaptureStitchUpdate? {
     let generation = sessionGeneration
     guard let sessionModel else { return nil }
     guard sessionModel.phase == .capturing || sessionModel.phase == .finalizing else { return nil }
     guard !isRefreshingPreview else { return nil }
     let isFinalizingRefresh = sessionModel.phase == .finalizing
+    let isManualTimelineCommit = useTimelineFrameSelection
+      && !isFinalizingRefresh
+      && autoScrollController.activeStep == nil
 
     sessionModel.runtimeState = isFinalizingRefresh ? .finalizing : .committing
     updatePreviewTruthState()
@@ -893,31 +1150,63 @@ final class ScrollingCaptureCoordinator {
     let refreshTrace = ScrollingCaptureSignpost.begin("Refresh", session: generation, step: step)
     let refreshStartedAt = ProcessInfo.processInfo.systemUptime
     isRefreshingPreview = true
+    if useTimelineFrameSelection {
+      manualScrollEngine.markCommitStarted()
+    }
+    var didNotifyManualEngineCompletion = false
     defer {
       ScrollingCaptureSignpost.end(refreshTrace)
       isRefreshingPreview = false
       if generation == sessionGeneration {
+        if useTimelineFrameSelection && !didNotifyManualEngineCompletion {
+          manualScrollEngine.handleCommitCompleted(
+            outcome: nil,
+            mergeDirection: nil,
+            usableContentHeight: 0,
+            frameSequence: nil,
+            frameCapturedAt: ProcessInfo.processInfo.systemUptime,
+            isStillFallback: false,
+            isIdleFlush: commitPlan?.isIdleFlush ?? false,
+            isBridgeAttempt: commitPlan?.isBridgeAttempt ?? false,
+            scaleFactor: captureScaleFactor,
+            now: ProcessInfo.processInfo.systemUptime
+          )
+        }
         lastRefreshTime = ProcessInfo.processInfo.systemUptime
         updatePreviewTruthState()
+        if useTimelineFrameSelection && !isFinalizingRefresh {
+          DispatchQueue.main.async { [weak self] in
+            guard let self, self.sessionGeneration == generation else { return }
+            self.evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
+          }
+        }
       }
     }
 
     do {
       let expectedSignedDeltaPixels: Int?
-      let batchScrollDirection = pendingScrollDirection
-      let hadMixedDirections = pendingMixedDirections
-      if let expectedSignedDeltaPixelsOverride {
-        expectedSignedDeltaPixels = expectedSignedDeltaPixelsOverride
-      } else if abs(pendingScrollDistancePoints) > 2 {
-        expectedSignedDeltaPixels = normalizedExpectedDeltaPixels(
-          from: Int(round(pendingScrollDistancePoints * captureScaleFactor))
-        )
+      let batchScrollDirection: Int?
+      let hadMixedDirections: Bool
+      if isManualTimelineCommit {
+        hadMixedDirections = manualScrollEngine.hasMixedDirections
+        batchScrollDirection = nil
+        expectedSignedDeltaPixels = expectedSignedDeltaPixelsOverride ?? commitPlan?.expectedSignedDeltaPixels
       } else {
-        expectedSignedDeltaPixels = nil
+        batchScrollDirection = pendingScrollDirection
+        hadMixedDirections = pendingMixedDirections
+        if let expectedSignedDeltaPixelsOverride {
+          expectedSignedDeltaPixels = expectedSignedDeltaPixelsOverride
+        } else if abs(pendingScrollDistancePoints) > 2 {
+          expectedSignedDeltaPixels = normalizedExpectedDeltaPixels(
+            from: Int(round(pendingScrollDistancePoints * captureScaleFactor))
+          )
+        } else {
+          expectedSignedDeltaPixels = nil
+        }
+        pendingScrollDistancePoints = 0
+        pendingScrollDirection = nil
+        pendingMixedDirections = false
       }
-      pendingScrollDistancePoints = 0
-      pendingScrollDirection = nil
-      pendingMixedDirections = false
 
       if hadMixedDirections {
         sessionModel.runtimeState = isFinalizingRefresh ? .finalizing : .paused
@@ -946,7 +1235,10 @@ final class ScrollingCaptureCoordinator {
       }
 
       let captureStartedAt = ProcessInfo.processInfo.systemUptime
-      guard let commitFrame = try await captureFrameForCommit() else {
+      guard let commitFrame = try await captureFrameForCommit(
+        commitPlan: commitPlan,
+        isAnchorLock: isAnchorLock
+      ) else {
         sessionModel.runtimeState = isFinalizingRefresh ? .finalizing : .paused
         sessionModel.setStatus(
           isFinalizingRefresh
@@ -976,6 +1268,28 @@ final class ScrollingCaptureCoordinator {
       let captureDurationMs = Self.elapsedMilliseconds(since: captureStartedAt)
       guard generation == sessionGeneration, self.sessionModel != nil else { return nil }
 
+      let resolvedExpectedDeltaPixels: Int?
+      if isAnchorLock {
+        resolvedExpectedDeltaPixels = nil
+      } else if isManualTimelineCommit {
+        let timelineEstimate = manualScrollEngine.estimatedSignedDeltaPixels(
+          through: commitFrame.capturedAt,
+          scaleFactor: captureScaleFactor
+        )
+        resolvedExpectedDeltaPixels = expectedSignedDeltaPixels
+          ?? (abs(timelineEstimate) > 2 ? timelineEstimate : nil)
+      } else {
+        resolvedExpectedDeltaPixels = expectedSignedDeltaPixels
+      }
+
+      let allowsSettledPartialStep: Bool
+      if isFinalizingRefresh {
+        allowsSettledPartialStep = settledFinalEvidence?.isVerifiedSettled ?? false
+      } else {
+        allowsSettledPartialStep = autoScrollController.activeStep != nil
+          && (settledAutoScrollFrame != nil || settledAutoScrollStill != nil)
+      }
+
       let stitchContext = ScrollingCaptureSignpost.Context(
         session: generation,
         step: step,
@@ -988,7 +1302,8 @@ final class ScrollingCaptureCoordinator {
       let stitchOutcome = await stitchCapturedImage(
         generation: generation,
         capturedImage,
-        expectedSignedDeltaPixels: expectedSignedDeltaPixels,
+        expectedSignedDeltaPixels: resolvedExpectedDeltaPixels,
+        allowsSettledPartialStep: allowsSettledPartialStep,
         traceContext: stitchContext
       )
       ScrollingCaptureSignpost.end(stitchTrace)
@@ -996,6 +1311,21 @@ final class ScrollingCaptureCoordinator {
       guard generation == sessionGeneration, let sessionModel = self.sessionModel else { return nil }
 
       guard let update = stitchOutcome.update else {
+        if useTimelineFrameSelection {
+          manualScrollEngine.handleCommitCompleted(
+            outcome: nil,
+            mergeDirection: nil,
+            usableContentHeight: 0,
+            frameSequence: commitFrame.sequenceNumber,
+            frameCapturedAt: commitFrame.capturedAt,
+            isStillFallback: commitFrame.source == .stillFallback,
+            isIdleFlush: commitPlan?.isIdleFlush ?? false,
+            isBridgeAttempt: commitPlan?.isBridgeAttempt ?? false,
+            scaleFactor: captureScaleFactor,
+            now: ProcessInfo.processInfo.systemUptime
+          )
+          didNotifyManualEngineCompletion = true
+        }
         sessionModel.runtimeState = isFinalizingRefresh ? .finalizing : .paused
         sessionModel.setStatus(
           isFinalizingRefresh
@@ -1022,7 +1352,31 @@ final class ScrollingCaptureCoordinator {
         return nil
       }
 
-      liveFrameRing.markCommitted(sequenceNumber: commitFrame.sequenceNumber)
+      if Self.advancedCapture(update) || !useTimelineFrameSelection {
+        liveFrameRing.markCommitted(sequenceNumber: commitFrame.sequenceNumber)
+      }
+      if useTimelineFrameSelection {
+        manualScrollEngine.handleCommitCompleted(
+          outcome: update.outcome,
+          mergeDirection: update.mergeDirection,
+          usableContentHeight: update.usableContentHeight,
+          frameSequence: commitFrame.sequenceNumber,
+          frameCapturedAt: commitFrame.capturedAt,
+          isStillFallback: commitFrame.source == .stillFallback,
+          isIdleFlush: commitPlan?.isIdleFlush ?? false,
+          isBridgeAttempt: commitPlan?.isBridgeAttempt ?? false,
+          scaleFactor: captureScaleFactor,
+          now: ProcessInfo.processInfo.systemUptime
+        )
+        didNotifyManualEngineCompletion = true
+        if commitPlan?.isBridgeAttempt == true, case .appended = update.outcome {
+          sessionMetrics.recordBridgeCommit()
+        }
+        if lockedScrollDirection == nil, let engineDir = manualScrollEngine.lockedDirection {
+          lockedScrollDirection = engineDir
+        }
+      }
+
       let previewPublishStartedAt = ProcessInfo.processInfo.systemUptime
       if update.outputRevision > committedOutputRevision {
         committedOutputRevision = update.outputRevision
@@ -1061,7 +1415,7 @@ final class ScrollingCaptureCoordinator {
       )
       logScrollingCaptureStitchUpdate(
         reason: reason,
-        expectedSignedDeltaPixels: expectedSignedDeltaPixels,
+        expectedSignedDeltaPixels: resolvedExpectedDeltaPixels,
         shouldRenderMergedImage: shouldRenderMergedImage,
         commitFrame: commitFrame,
         update: update,
@@ -1272,6 +1626,14 @@ final class ScrollingCaptureCoordinator {
     committedOutputRevision = 0
     truthSettleTask?.cancel()
     truthSettleTask = nil
+    anchorLockTask?.cancel()
+    anchorLockTask = nil
+    streamStartTask?.cancel()
+    streamStartTask = nil
+    cancelManualDeadline()
+    manualScrollEngine.reset()
+    settledFinalEvidence = nil
+    observedSyntheticScrollDistancePoints = 0
     stitcherStore.reset(generation: sessionGeneration)
     previewPipeline.invalidate(newGeneration: sessionGeneration)
     liveFrameRing.reset()
@@ -1382,14 +1744,50 @@ final class ScrollingCaptureCoordinator {
     let image: CGImage
     let sequenceNumber: Int?
     let source: ScrollingCaptureCommitFrameSource
+    let capturedAt: TimeInterval
     let frameAgeMs: Int?
     let isDuplicateFrame: Bool
   }
 
-  private func captureFrameForCommit() async throws -> CommitFrame? {
+  private func captureFrameForCommit(
+    commitPlan: ScrollingCaptureCommitPlan? = nil,
+    isAnchorLock: Bool = false
+  ) async throws -> CommitFrame? {
     let context = try await ensurePreparedCaptureContext()
-    // Saving must seal the current viewport, even if the stream stopped publishing.
-    let streamFrame = sessionModel?.phase == .finalizing ? nil : selectCommitStreamFrame()
+    let isFinalizing = sessionModel?.phase == .finalizing
+
+    // Finalization with verified settled-frame evidence uses that exact frame.
+    if isFinalizing, let evidence = settledFinalEvidence {
+      guard let normalizedImage = normalizeCommitFrame(evidence.image, context: context) else {
+        return nil
+      }
+      sessionMetrics.recordCommitFrameSelected(
+        source: .stillFallback,
+        frameAgeMs: nil,
+        isDuplicateFrame: false
+      )
+      let commitFrame = CommitFrame(
+        image: normalizedImage,
+        sequenceNumber: nil,
+        source: .stillFallback,
+        capturedAt: evidence.capturedAt,
+        frameAgeMs: nil,
+        isDuplicateFrame: false
+      )
+      logScrollingCaptureCommitFrameSelected(commitFrame)
+      return commitFrame
+    }
+
+    // For initial anchor lock, take the earliest valid stream frame if one already
+    // arrived for this locked region; otherwise fall straight through to a prewarmed still.
+    let streamFrame: ScrollingCaptureFrame?
+    if isFinalizing {
+      streamFrame = nil
+    } else if isAnchorLock {
+      streamFrame = liveFrameRing.frames.first
+    } else {
+      streamFrame = selectCommitStreamFrame(commitPlan: commitPlan)
+    }
 
     if let streamFrame,
        let normalizedImage = normalizeCommitFrame(streamFrame.image, context: context) {
@@ -1406,6 +1804,7 @@ final class ScrollingCaptureCoordinator {
         image: normalizedImage,
         sequenceNumber: streamFrame.sequenceNumber,
         source: .stream,
+        capturedAt: streamFrame.capturedAt,
         frameAgeMs: frameAgeMs,
         isDuplicateFrame: isDuplicate
       )
@@ -1427,9 +1826,12 @@ final class ScrollingCaptureCoordinator {
     }
 
     let stillImage: CGImage?
-    if autoScrollController.activeStep != nil, let settledAutoScrollStill, sessionModel?.phase != .finalizing {
+    let stillCapturedAt: TimeInterval
+    if autoScrollController.activeStep != nil, let settledAutoScrollStill, !isFinalizing {
       stillImage = settledAutoScrollStill
+      stillCapturedAt = ProcessInfo.processInfo.systemUptime
     } else {
+      stillCapturedAt = ProcessInfo.processInfo.systemUptime
       stillImage = try await capturePreparedAreaForSession()
     }
     guard let capturedImage = stillImage else {
@@ -1465,6 +1867,7 @@ final class ScrollingCaptureCoordinator {
       image: normalizedImage,
       sequenceNumber: nil,
       source: .stillFallback,
+      capturedAt: stillCapturedAt,
       frameAgeMs: nil,
       isDuplicateFrame: false
     )
@@ -1472,7 +1875,7 @@ final class ScrollingCaptureCoordinator {
     return commitFrame
   }
 
-  private func selectCommitStreamFrame() -> ScrollingCaptureFrame? {
+  private func selectCommitStreamFrame(commitPlan: ScrollingCaptureCommitPlan? = nil) -> ScrollingCaptureFrame? {
     let lastCommittedSequenceNumber = liveFrameRing.lastCommittedSequenceNumber
     let candidate: ScrollingCaptureFrame?
     if autoScrollController.activeStep != nil {
@@ -1480,6 +1883,27 @@ final class ScrollingCaptureCoordinator {
       if candidate == nil {
         autoScrollController.noteRejectedStaleFrame()
         sessionMetrics.recordAutoScrollRejectedStaleFrame()
+      }
+    } else if useTimelineFrameSelection {
+      if
+        let preferredSeq = commitPlan?.preferredFrameSequence,
+        let plannedFrame = liveFrameRing.frame(sequenceNumber: preferredSeq),
+        plannedFrame.capturedAt > manualScrollEngine.minimumEligibleStreamTimestamp
+      {
+        candidate = plannedFrame
+      } else if commitPlan?.isIdleFlush == true, commitPlan?.preferredFrameSequence == nil {
+        // Explicit idle flush with no post-input stream candidate: capture a fresh still frame.
+        candidate = nil
+      } else if
+        let selected = manualScrollEngine.selectCandidate(
+          from: liveFrameRing.candidateMetadata(),
+          scaleFactor: captureScaleFactor,
+          fallbackViewportHeightPixels: fallbackViewportHeightPixels()
+        )
+      {
+        candidate = liveFrameRing.frame(sequenceNumber: selected.frame.sequenceNumber)
+      } else {
+        candidate = nil
       }
     } else if let lastCommittedSequenceNumber {
       candidate = liveFrameRing.latestFrame(after: lastCommittedSequenceNumber)
@@ -1497,6 +1921,112 @@ final class ScrollingCaptureCoordinator {
     }
 
     return candidate
+  }
+
+  private func fallbackViewportHeightPixels() -> Int {
+    let points = selectedRect?.height ?? 600
+    return max(1, Int((points * max(captureScaleFactor, 1)).rounded()))
+  }
+
+  private func evaluateManualScheduling(at now: TimeInterval) {
+    guard useTimelineFrameSelection else { return }
+    guard let sessionModel, sessionModel.phase == .capturing else { return }
+    guard !sessionModel.isAutoScrolling, !autoScrollController.suppressesManualCommitLoop else { return }
+    guard manualScrollEngine.hasLockedAnchor else { return }
+    guard !isRefreshingPreview else { return }
+
+    if manualScrollEngine.hasMixedDirections {
+      cancelManualDeadline()
+      sessionModel.runtimeState = .paused
+      sessionModel.setStatus(
+        L10n.ScrollingCaptureStatus.mixedDirectionsDetected,
+        guidance: .keepOneDirection
+      )
+      updatePreviewTruthState()
+      return
+    }
+
+    let action = manualScrollEngine.nextAction(
+      now: now,
+      ringFrames: liveFrameRing.candidateMetadata(),
+      scaleFactor: captureScaleFactor,
+      fallbackViewportHeightPixels: fallbackViewportHeightPixels(),
+      hasLiveStream: liveFrameSource != nil && sessionModel.isUsingLivePreview
+    )
+
+    switch action {
+    case .idle:
+      cancelManualDeadline()
+    case .scheduleDeadline(let delay):
+      scheduleManualDeadline(after: delay)
+    case .commit(let plan):
+      cancelManualDeadline()
+      scheduleCommitRefresh(
+        reason: plan.reason,
+        expectedSignedDeltaPixelsOverride: plan.expectedSignedDeltaPixels,
+        commitPlan: plan
+      )
+    }
+  }
+
+  private func scheduleManualDeadline(after delaySeconds: TimeInterval) {
+    let generation = sessionGeneration
+    manualDeadlineToken += 1
+    let token = manualDeadlineToken
+    manualDeadlineTask?.cancel()
+    let clampedDelay = max(0.01, min(delaySeconds, 1.0))
+    let delayNs = UInt64((clampedDelay * 1_000_000_000).rounded())
+    manualDeadlineTask = Task { @MainActor [weak self] in
+      try? await Task.sleep(nanoseconds: delayNs)
+      guard !Task.isCancelled, let self else { return }
+      guard self.sessionGeneration == generation, self.manualDeadlineToken == token else { return }
+      self.manualDeadlineTask = nil
+      let now = ProcessInfo.processInfo.systemUptime
+      self.manualScrollEngine.markDeadlineFired(at: now)
+      self.evaluateManualScheduling(at: now)
+    }
+  }
+
+  private func cancelManualDeadline() {
+    manualDeadlineToken += 1
+    manualDeadlineTask?.cancel()
+    manualDeadlineTask = nil
+  }
+
+  private func captureSettledFinalEvidence(
+    generation: Int,
+    residualExpectedDeltaPixels: Int?
+  ) async -> ScrollingCaptureSettledFrameEvidence? {
+    let lastInputAt = [manualScrollEngine.lastPhysicalScrollAt, lastScrollEventTime].compactMap { $0 }.max()
+    return await ScrollingCaptureFinalFrameVerifier.verifySettled(
+      maxAttempts: 4,
+      quietInterval: ScrollingCaptureFrameStability.quietInterval,
+      sample: { [weak self] attempt in
+        guard let self, !Task.isCancelled, self.sessionGeneration == generation else { return nil }
+        // On attempt 0, if a fresh stream frame already arrived after the last input, use it;
+        // subsequent attempts compare against a newly delivered stream frame or a fresh still.
+        if attempt == 0,
+           let streamFrame = self.liveFrameRing.latest,
+           lastInputAt.map({ streamFrame.capturedAt > $0 }) ?? true {
+          return ScrollingCaptureFinalFrameVerifier.Observation(
+            image: streamFrame.image,
+            capturedAt: streamFrame.capturedAt
+          )
+        }
+        let sampledAt = ProcessInfo.processInfo.systemUptime
+        guard let still = try? await self.capturePreparedAreaForSession() else { return nil }
+        guard !Task.isCancelled, self.sessionGeneration == generation else { return nil }
+        return ScrollingCaptureFinalFrameVerifier.Observation(
+          image: still,
+          capturedAt: sampledAt
+        )
+      },
+      sleep: { seconds in
+        let ns = UInt64((max(0.01, seconds) * 1_000_000_000).rounded())
+        try? await Task.sleep(nanoseconds: ns)
+      },
+      residualExpectedDeltaPixels: residualExpectedDeltaPixels
+    )
   }
 
   private func normalizeCommitFrame(
@@ -1562,25 +2092,38 @@ final class ScrollingCaptureCoordinator {
     }
   }
 
-  private func startLivePreviewIfPossible() async {
-    guard let sessionModel else { return }
+  private func startLivePreviewIfPossible(generation: Int) async {
+    guard generation == sessionGeneration, let sessionModel else { return }
     guard sessionModel.phase == .capturing else { return }
 
+    let frameSource = liveFrameSource ?? ScrollingCaptureFrameSource()
     do {
       let context = try await ensurePreparedCaptureContext()
-      let frameSource = liveFrameSource ?? ScrollingCaptureFrameSource()
+      guard generation == sessionGeneration, !Task.isCancelled, self.sessionModel?.phase == .capturing else {
+        frameSource.stop()
+        return
+      }
       liveFrameSource = frameSource
 
       try await frameSource.start(
         with: context,
-        session: sessionGeneration,
+        session: generation,
         frameHandler: { [weak self] frame in
-          self?.publishLivePreviewFrame(frame)
+          guard let self, self.sessionGeneration == generation else { return }
+          self.publishLivePreviewFrame(frame)
         },
         failureHandler: { [weak self] errorDescription in
-          self?.handleLivePreviewFailure(errorDescription)
+          guard let self, self.sessionGeneration == generation else { return }
+          self.handleLivePreviewFailure(errorDescription)
         }
       )
+      guard generation == sessionGeneration, !Task.isCancelled, let sessionModel = self.sessionModel else {
+        frameSource.stop()
+        if liveFrameSource === frameSource {
+          liveFrameSource = nil
+        }
+        return
+      }
       sessionMetrics.recordLivePreviewStart(success: true)
       if sessionModel.previewImage == nil {
         sessionModel.livePreviewImage = nil
@@ -1602,10 +2145,17 @@ final class ScrollingCaptureCoordinator {
         ]
       )
     } catch {
+      // Release stream resources immediately and switch straight to still fallback.
+      frameSource.stop()
+      if liveFrameSource === frameSource {
+        liveFrameSource = nil
+      }
+      guard generation == sessionGeneration, let sessionModel = self.sessionModel else { return }
       sessionMetrics.recordLivePreviewStart(success: false)
       sessionMetrics.recordLivePreviewFallbackActivation()
       sessionModel.isUsingLivePreview = false
       updatePreviewTruthState()
+      evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
       logScrollingCaptureDebug(
         "live-stream-fallback",
         context: ["error": error.localizedDescription]
@@ -1656,6 +2206,7 @@ final class ScrollingCaptureCoordinator {
       publishDurationMs: publishDurationMs
     )
     updatePreviewTruthState()
+    evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
     if shouldLogLiveFrameSample(observedFrame) {
       logScrollingCaptureDebug(
         "live-frame-sample",
@@ -1673,6 +2224,9 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func handleLivePreviewFailure(_ errorDescription: String) {
+    if let stats = liveFrameSource?.statsSnapshot() {
+      sessionMetrics.recordStreamStats(stats)
+    }
     sessionMetrics.recordLivePreviewFailure()
     DiagnosticLogger.shared.log(
       .warning,
@@ -1683,6 +2237,7 @@ final class ScrollingCaptureCoordinator {
     stopLivePreviewIfNeeded(clearImage: false)
     sessionModel?.runtimeState = .paused
     updatePreviewTruthState()
+    evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
   }
 
   private func normalizedExpectedDeltaPixels(from rawValue: Int) -> Int {
@@ -1705,12 +2260,11 @@ final class ScrollingCaptureCoordinator {
     generation: Int,
     _ capturedImage: CGImage,
     expectedSignedDeltaPixels: Int?,
+    allowsSettledPartialStep: Bool,
     traceContext: ScrollingCaptureSignpost.Context
   ) async -> ScrollingCaptureStitcherStore.ProcessOutcome {
     let maxOutputHeight = maxOutputHeight
     let requiresExpectedTravel = autoScrollController.activeStep != nil && unlockedManualTravelPixels != 0
-    let allowsSettledPartialStep = autoScrollController.activeStep != nil
-      && (settledAutoScrollFrame != nil || settledAutoScrollStill != nil)
 
     return await stitcherStore.processFrame(
       generation: generation,
@@ -1793,7 +2347,8 @@ final class ScrollingCaptureCoordinator {
     guard sessionModel?.phase == .capturing else { return }
     let update = await refreshPreview(
       reason: request.reason,
-      expectedSignedDeltaPixelsOverride: request.expectedSignedDeltaPixels
+      expectedSignedDeltaPixelsOverride: request.expectedSignedDeltaPixels,
+      commitPlan: request.commitPlan
     )
     lastScheduledCommitSequenceNumber = request.sequenceNumber
     lastScheduledCommitUpdate = update
@@ -1815,13 +2370,15 @@ final class ScrollingCaptureCoordinator {
   @discardableResult
   private func scheduleCommitRefresh(
     reason: String,
-    expectedSignedDeltaPixelsOverride: Int? = nil
+    expectedSignedDeltaPixelsOverride: Int? = nil,
+    commitPlan: ScrollingCaptureCommitPlan? = nil
   ) -> ScrollingCaptureCommitScheduler.Request? {
     guard let sessionModel, sessionModel.phase == .capturing else { return nil }
     sessionMetrics.recordCommitScheduled()
     let request = commitScheduler?.schedule(
       reason: reason,
-      expectedSignedDeltaPixels: expectedSignedDeltaPixelsOverride
+      expectedSignedDeltaPixels: expectedSignedDeltaPixelsOverride,
+      commitPlan: commitPlan
     )
     updatePreviewTruthState()
     return request
@@ -1990,7 +2547,11 @@ final class ScrollingCaptureCoordinator {
     sessionModel.previewCommitLagMs = previewLagMs
 
     let isPreviewBehind = committedOutputRevision > sessionModel.previewRevision
-    let hasUncommittedScroll = abs(pendingScrollDistancePoints) > 2 || pendingCommitCount > 0 || isPreviewBehind
+    let hasUncommittedScroll = (useTimelineFrameSelection
+      ? manualScrollEngine.hasUnconsumedMotion
+      : abs(pendingScrollDistancePoints) > 2)
+      || pendingCommitCount > 0
+      || isPreviewBehind
     let hasRecentScrollActivity = lastScrollEventTime.map { now - $0 < previewTruthSettleHysteresisSeconds } ?? false
     let hasLiveMotionActivity = sessionModel.phase == .capturing
       && sessionModel.isUsingLivePreview
@@ -2002,7 +2563,10 @@ final class ScrollingCaptureCoordinator {
       previewTruthState = .ready
     case .capturing:
       if sessionModel.runtimeState == .paused {
-        if sessionModel.livePreviewImage != nil || sessionModel.isUsingLivePreview {
+        if sessionModel.guidanceKind == .previewNeedsRecovery
+          || sessionModel.livePreviewImage != nil
+          || sessionModel.isUsingLivePreview
+        {
           previewTruthState = .pausedRecovery
         } else if sessionModel.previewImage != nil || sessionModel.acceptedFrameCount > 0 {
           previewTruthState = .committedOnly

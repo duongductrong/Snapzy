@@ -27,12 +27,12 @@ flowchart TD
     D --> I["ScrollingCaptureFrameSource + ScrollingCaptureFrameRing"]
     D --> J["ScrollingCaptureCommitScheduler"]
 
-    I --> I1["Timestamped region frames into bounded ring (capacity 8)"]
+    I --> I1["Timestamped region frames into bounded ring (12 frames / 64 MB cap)"]
     I1 --> H
 
-    F --> K["Global scrollWheel monitor + settle timers"]
+    F --> K["Global scrollWheel monitor -> ScrollingCaptureManualScrollEngine"]
     K --> J
-    J --> L["refreshPreview() commits newest eligible frame or still fallback"]
+    J --> L["refreshPreview() commits overlap-aware frame / bridge or still fallback"]
     L --> M["ScrollingCaptureStitcherStore (processingQueue): append / ignore / height-limit"]
     M --> M1["Immutable preview snapshot (outputRevision) -> ScrollingCapturePreviewPipeline"]
     M1 --> H
@@ -40,8 +40,8 @@ flowchart TD
 
     N --> O{"Done, cancel, or limit?"}
     O -->|Continue| K
-    O -->|Done| P["finish() waits for idle commit lane"]
-    P --> Q["Final visible-frame refresh if needed"]
+    O -->|Done| P["finish() waits for anchor & idle commit lane"]
+    P --> Q["ScrollingCaptureFinalFrameVerifier (100 ms stability) + final visible-frame refresh"]
     Q --> R["renderFinalMergedImage() on processingQueue (revision match) -> saveProcessedImage()"]
     R --> S["PostCaptureActionHandler via captureCompletedPublisher"]
 ```
@@ -55,30 +55,27 @@ flowchart TD
 ## Frame Pipeline
 
 - The capture context is prewarmed at session start (and re-prewarmed after region edits) through `ScreenCaptureManager.prepareAreaCapture(rect:excludeDesktopIcons:excludeDesktopWidgets:excludeOwnApplication:prefetchedContentTask:)`, producing a reusable `PreparedAreaCaptureContext` with the session scale factor.
-- **Live lane**: `ScrollingCaptureFrameSource` starts a region-scoped `SCStream` (30 fps max, cursor hidden, `.userInteractive` sample queue). Buffers are throttled to the publish interval, converted through a shared `CIContext`, sequenced, and delivered on the main actor. Incomplete frame statuses are dropped.
-- **Shared timeline**: every published frame is appended to `ScrollingCaptureFrameRing` (capacity 8). Preview rendering and commit selection read the same ring, so the two lanes never diverge on different frame histories. `markCommitted(sequenceNumber:)` tracks progress.
-- **Commit lane**: `ScrollingCaptureCommitScheduler` serializes stitch work and coalesces requests — only the latest pending request survives (`onRequestCoalesced` feeds metrics). `refreshPreview(reason:)` picks the newest ring frame after the last committed sequence number.
-- **Still fallback**: when the ring has no usable new frame (stream not started, failed, or starved), the commit falls back to a still capture through the prewarmed context (`capturePreparedArea`). Commit frame source is logged as `stream` vs `still-fallback`.
+- **Parallel Start & single anchor lock**: pressing Start launches `lockInitialAnchorFrame` (using the prewarmed capture context, taking the earliest valid ring frame if already present or a prewarmed still immediately) concurrently with `SCStream` startup. Auto Scroll and `Done` await `anchorLockTask` so only one request initializes the stitcher. Events arriving after the anchor timestamp are preserved; if physical scrolling occurred before a reliable anchor locked (`sawScrollBeforeAnchorLock`), the session warns and enters `pausedRecovery` instead of reporting a clean top-of-page capture.
+- **Live lane**: `ScrollingCaptureFrameSource` starts a region-scoped `SCStream` (30 fps default via `minimumFrameInterval` as the primary rate limiter, `queueDepth: 3`, cursor hidden, `.userInteractive` sample queue). Each callback releases its `CVPixelBuffer`/`IOSurface` immediately inside a nested `autoreleasepool`, tracks `StreamStats` (callbacks, complete frames, dropped/throttled/conversion failures, frame age, surface hold ms), guards callbacks by `(streamID, session)`, and tears down immediately to still fallback if `startCapture()` fails.
+- **Shared timeline**: every published frame is appended to `ScrollingCaptureFrameRing` (up to 12 frames and a 64 MB byte cap, always retaining at least the 2 newest frames). Preview rendering and commit selection read the same ring, and `ScrollingCaptureFrameStability` (`nonisolated Sendable`) provides grayscale viewport stability checks.
+- **Commit lane**: `ScrollingCaptureCommitScheduler` serializes stitch work and coalesces requests (carrying an optional `ScrollingCaptureCommitPlan`) — only the latest pending request survives (`onRequestCoalesced` feeds metrics). Every callback, timer, `defer`, and async completion is guarded by `sessionGeneration` and request/deadline tokens so stale sessions cannot mutate newer state.
+- **Still fallback**: when the ring has no eligible post-input frame (stream not started, failed, starved, or idle flush with only pre-input stream frames), the commit captures a fresh still through the prewarmed context (`capturePreparedArea`) and advances `minimumEligibleStreamTimestamp` so older stream frames are rejected afterward. Commit frame source is logged as `stream` vs `still-fallback`.
 - `ScrollingCaptureCommitFrameNormalizer` keeps every frame submitted to the stitcher at one pixel scale: it clamps the output scale to `max(sourceScaleFactor, minimumOutputScaleFactor)` and reuses `FrozenAreaCaptureSession.imageByPromotingScaleIfNeeded`. The session output scale is the capture region's native `backingScaleFactor` (no forced 2× floor), so long screenshots from non-Retina displays save at 1× like other screenshot modes (issue #414). Mixed-DPI sessions still promote frames up to the session's higher native scale when needed.
 - Stitching runs off the main actor on a serial `processingQueue` (`com.snapzy.scrolling-capture.processing`, `.userInitiated`) owned exclusively by `ScrollingCaptureStitcherStore`. Full-resolution merged image rendering is always skipped during capture (both streaming and still-fallback).
 - **Off-MainActor incremental preview**: when `outputRevision` advances, the stitcher builds an O(1) immutable `ScrollingCapturePreviewSnapshot` (ARC references to immutable committed strip buffers, plus mutable tail and footer) and submits it to `ScrollingCapturePreviewPipeline` (serial `com.snapzy.scrolling-capture.preview-render`, at most one render in flight and one latest pending request). `ScrollingCapturePreviewTileCache` downscales each committed strip once at canonical width (`vImageScale_ARGB8888`) into 512-row tiles capped at 16 MB (with exact 2× vertical compaction when full), maps tail/footer proportionally against total `outputHeight` without sub-1px fake rows, and delivers strictly monotonic revisions to the main actor. Cancelling or restarting invalidates in-flight renders for older generations.
 
 ## Scroll Detection
 
-- A global `NSEvent` monitor watches `.scrollWheel` while `phase == .capturing`.
-- Events count only when the pointer is inside the region expanded by 32pt hit slop, and only when vertical dominates (`|deltaY| >= |deltaX|`). Non-precise deltas are multiplied by 18; sub-0.5pt deltas are dropped.
-- Deltas accumulate into `pendingScrollDistancePoints` with direction tracking. A direction reversal against the locked direction discards pending work and warns ("keep one direction"); mixed directions within a batch pause the commit and warn.
-- The 50ms live-refresh loop schedules a commit when thresholds pass, with two gears — default (before the first accepted delta) and fast (after):
-
-| Threshold | Default | Fast (locked) |
-| --- | --- | --- |
-| Min pending scroll to commit | 10 pt | 8 pt |
-| Forced refresh distance | 42 pt | 28 pt (adaptive: ~42% of last accepted delta, clamped) |
-| Scroll settle delay | 0.05 s | 0.03 s |
-| Min spacing between commits | 0.09 s | 0.06 s |
-| Scroll idle timeout (flush remaining) | 0.28 s | 0.28 s |
-
-- Accumulated points convert into `expectedSignedDeltaPixels` (points × scale factor), blended and clamped against the last accepted delta (55%–185% band) so the stitcher searches a realistic delta window.
+- A passive global `NSEvent` monitor watches `.scrollWheel` while `phase == .capturing` without blocking, replaying, or modifying physical events.
+- Events count only when the pointer is inside the region expanded by 32pt hit slop, and only when vertical dominates (`|deltaY| >= |deltaX|`), except zero-delta trackpad/momentum `.ended` signals which are always accepted to trigger settle flushes. Non-precise deltas are multiplied by 18; sub-0.5pt deltas (other than `.ended`) are dropped.
+- **Synthetic vs physical priority**: synthetic `CGEvent` scroll ticks posted by Auto Scroll are tagged via `.eventSourceUserData`. Physical user scrolling always takes priority: if Auto Scroll is running, the coordinator immediately stops tick emission, aborts any uncommitted step, and reconciles unobserved posted travel (`absorbUnobservedAutoScrollTravel`) on the same verified anchor without double-counting or resetting the stitcher. Resuming Auto Scroll waits up to 600ms for trackpad `momentumPhase` to finish and locks remaining manual carryover before posting new ticks.
+- **Event-driven timeline scheduling (`ScrollingCaptureManualScrollEngine`)**: replaces the 50ms periodic poll by default (`ScrollingCaptureConfiguration.useTimelineFrameSelection = true`). Scheduling wakes only on scroll input (including zero-delta `.ended`), new stream frame delivery, commit completion, or a single-shot `(sessionGeneration, manualDeadlineToken)`-guarded idle/settle deadline (re-armed immediately if expiry occurred while a commit was in flight).
+  - Separates **verified** progress (`verifiedSequenceNumber`, `verifiedCapturedAt`) from **tried**, **failed**, and **no-movement** frames. Only events up to the accepted frame's `capturedAt` are consumed on `.appended`, preserving events that arrived during stitching and bounded residual travel when the target app renders late. Unchanged frames (`ignoredNoMovement`) are skipped until a newer frame arrives instead of spinning, and residual travel closes once verified stationary after the idle deadline.
+  - Estimates the ≥65% overlap budget from **usable scrolling height** (`usableContentHeight` = viewport height minus detected header, footer, and bottom fade). Prefers the newest frame inside the overlap budget; on fast flicks or after an alignment failure, walks earlier **bridge frames** in chronological order from the ring to catch up. Direction reversal against `lockedDirection` discards opposite queued motion while preserving verified stitch output.
+- **Legacy rollback & internal A/B switches** (per-session launch arguments / `UserDefaults`):
+  - `-perf.scrollingCaptureLegacyFrameSelection YES` restores the legacy 50ms polling loop and `pendingScrollDistancePoints` path.
+  - `-perf.scrollingCaptureStreamMaxFPS 60` overrides the default 30 fps `SCStream` cap for 60 fps A/B checks.
+  - `-perf.scrollingCaptureLegacyStreamThrottle YES` re-enables callback-time throttling on `ScrollingCaptureFrameSource`.
 
 ## Stitching
 
@@ -138,16 +135,17 @@ flowchart TD
 
 ## Finish and Save
 
-1. `finish()` stops auto scroll, enters `.finalizing`, and waits for the commit lane to go idle (`commitScheduler.waitForIdle()` plus in-flight refresh).
-2. A final `refreshPreview` always runs to seal the visible viewport, then a retry runs if `committedOutputRevision == 0`.
-3. The live stream stops, and `ScrollingCaptureStitcherStore.renderFinalMergedImage(generation:expectedRevision:traceContext:)` builds the full-resolution `CGImage` once on `processingQueue`, verifying its `outputRevision` matches `committedOutputRevision`.
-4. `ScreenCaptureManager.saveProcessedImage(_:to:format:scaleFactor:)` writes the file at the session's native output scale and emits `captureCompletedPublisher`.
-5. `ScreenCaptureViewModel`'s single subscription routes the URL into `PostCaptureActionHandler.handleScreenshotCapture(url:)` — Quick Access, clipboard, auto-open, and history behave identically to a standard screenshot. See [`POST_CAPTURE.md`](POST_CAPTURE.md).
-6. Missing/mismatched final renders or save failures never report success with an older image: the session returns to `.capturing`/`.paused` with recovery guidance while keeping the stitcher and current preview ready for another Done attempt.
+1. `finish()` stops auto scroll, waits for `anchorLockTask` and the commit lane to go idle (`commitScheduler.waitForIdle()` plus in-flight refresh), then enters `.finalizing`.
+2. `captureSettledFinalEvidence` runs `ScrollingCaptureFinalFrameVerifier` independently of Auto Scroll's `activeStep`, verifying viewport stability across a 100ms quiet window (up to 4 bounded samples comparing a fresh post-input stream frame or fresh stills) so settled short tail steps (e.g. 12/80 px) commit with `allowsSettledPartialStep = true` while mid-motion frames stay rejected.
+3. A final `refreshPreview` runs with the verified evidence and residual expected travel to seal the visible viewport, then a retry runs if `committedOutputRevision == 0`.
+4. The live stream stops (recording final `StreamStats`), and `ScrollingCaptureStitcherStore.renderFinalMergedImage(generation:expectedRevision:traceContext:)` builds the full-resolution `CGImage` once on `processingQueue`, verifying its `outputRevision` matches `committedOutputRevision`.
+5. `ScreenCaptureManager.saveProcessedImage(_:to:format:scaleFactor:)` writes the file at the session's native output scale and emits `captureCompletedPublisher`.
+6. `ScreenCaptureViewModel`'s single subscription routes the URL into `PostCaptureActionHandler.handleScreenshotCapture(url:)` — Quick Access, clipboard, auto-open, and history behave identically to a standard screenshot. See [`POST_CAPTURE.md`](POST_CAPTURE.md).
+7. Missing/mismatched final renders or save failures never report success with an older image: the session returns to `.capturing`/`.paused` with recovery guidance while keeping the stitcher and current preview ready for another Done attempt.
 
 ## Metrics and Debug Logging
 
-- `ScrollingCaptureSessionMetrics` (`ScrollingCaptureMetrics.swift`) accumulates per-session counters: scroll events, live-preview starts/failures/gaps, commit schedule/coalesce counts, stream vs still-fallback commits, refresh durations by reason, stitch outcomes, alignment paths, safety counts, finalizing duration, blocked inputs.
+- `ScrollingCaptureSessionMetrics` (`ScrollingCaptureMetrics.swift`) accumulates per-session counters: scroll events, live-preview starts/failures/gaps, stream telemetry (`streamCallbacks`, `streamCompleteFrames`, `streamDroppedFrames`, `streamFrameAgeAvgMs`, `streamSurfaceHoldAvgMs`, `streamSurfaceHoldMaxMs`), bridge commits (`bridgeCommits`), commit schedule/coalesce counts, stream vs still-fallback commits, refresh durations by reason, stitch outcomes, alignment paths, safety counts, finalizing duration, blocked inputs.
 - The summary flushes once per session (reason `saved`/`cancelled`) as a `ScrollingCaptureDebug session-summary` debug line plus an info-level metrics line.
 - Debug lines go through `DiagnosticLogger` into `~/Library/Logs/Snapzy/snapzy_YYYY-MM-DD.txt`. Filter them with:
 
@@ -176,8 +174,9 @@ For live profiling in Debug or Release, add `-perf.scrollingCaptureSignposts YES
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureOffsetVerifier.swift` | Whole-overlap offset confirmation over rows that carry content |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureStickyEdges.swift` | Per-row and per-column voting for fixed header/footer chrome and static side columns |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureEdgeDimmingDetector.swift` | Luma plane for row comparisons and per-page bottom-edge fade depth measurement |
-| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureFrameSource.swift` | Region-scoped `SCStream` publishing timestamped frames |
-| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureFrameRing.swift` | Bounded frame history (capacity 8) shared by preview and commit lanes |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureManualScrollEngine.swift` | Deterministic event-driven manual scroll scheduler, overlap/bridge frame selector, Auto Scroll handoff reconciliation, and decoupled `Done` settled-frame verifier |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureFrameSource.swift` | Region-scoped `SCStream` (`queueDepth: 3`, `minimumFrameInterval` rate limit, early surface release, `StreamStats`) |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureFrameRing.swift` | Bounded frame history (12 frames / 64 MB cap, ≥2 newest retained) and `nonisolated Sendable` `ScrollingCaptureFrameStability` |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureCommitScheduler.swift` | Serial commit lane coalescing to the latest pending request |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureCommitFrameNormalizer.swift` | Uniform pixel scale for frames entering the stitcher |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureHUDWindow.swift` | Floating non-activating control panel (Start/Done/Cancel/Auto Scroll) |

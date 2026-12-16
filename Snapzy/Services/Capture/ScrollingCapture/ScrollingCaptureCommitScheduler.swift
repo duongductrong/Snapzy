@@ -14,6 +14,7 @@ final class ScrollingCaptureCommitScheduler {
     let reason: String
     let expectedSignedDeltaPixels: Int?
     let requestedAt: TimeInterval
+    let commitPlan: ScrollingCaptureCommitPlan?
   }
 
   private let onRequestCoalesced: () -> Void
@@ -55,13 +56,18 @@ final class ScrollingCaptureCommitScheduler {
   }
 
   @discardableResult
-  func schedule(reason: String, expectedSignedDeltaPixels: Int?) -> Request {
+  func schedule(
+    reason: String,
+    expectedSignedDeltaPixels: Int?,
+    commitPlan: ScrollingCaptureCommitPlan? = nil
+  ) -> Request {
     nextSequenceNumber += 1
     let request = Request(
       sequenceNumber: nextSequenceNumber,
       reason: reason,
       expectedSignedDeltaPixels: expectedSignedDeltaPixels,
-      requestedAt: ProcessInfo.processInfo.systemUptime
+      requestedAt: ProcessInfo.processInfo.systemUptime,
+      commitPlan: commitPlan
     )
 
     if pendingRequest != nil {

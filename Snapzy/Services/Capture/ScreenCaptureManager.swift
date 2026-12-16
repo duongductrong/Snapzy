@@ -2018,7 +2018,8 @@ final class ScreenCaptureManager: ObservableObject {
   func makeAreaStreamConfiguration(
     from context: PreparedAreaCaptureContext,
     maximumFrameRate: Int = 30,
-    showsCursor: Bool = false
+    showsCursor: Bool = false,
+    queueDepth: Int? = nil
   ) -> SCStreamConfiguration {
     let configuration = SCStreamConfiguration()
     configuration.width = context.outputWidth
@@ -2026,7 +2027,7 @@ final class ScreenCaptureManager: ObservableObject {
     configuration.pixelFormat = kCVPixelFormatType_32BGRA
     configuration.showsCursor = showsCursor
     configuration.sourceRect = context.sourceRect
-    configuration.queueDepth = maximumFrameRate >= 60 ? 3 : 2
+    configuration.queueDepth = queueDepth ?? (maximumFrameRate >= 60 ? 3 : 2)
     configuration.minimumFrameInterval = CMTime(
       value: 1,
       timescale: CMTimeScale(max(1, maximumFrameRate))

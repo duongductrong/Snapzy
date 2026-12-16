@@ -65,6 +65,13 @@ nonisolated struct ScrollingCaptureSessionMetrics {
   private(set) var autoScrollTickCount = 0
   private(set) var autoScrollSettledCommitCount = 0
   private(set) var autoScrollRejectedStaleFrameCount = 0
+  private(set) var bridgeCommitCount = 0
+  private(set) var streamCallbackCount = 0
+  private(set) var streamCompleteFrameCount = 0
+  private(set) var streamDroppedFrameCount = 0
+  private(set) var streamFrameAgeAvgMs = 0.0
+  private(set) var streamSurfaceHoldAvgMs = 0.0
+  private(set) var streamSurfaceHoldMaxMs = 0.0
 
   private var lastLivePreviewFrameAt: TimeInterval?
   private var currentAlignmentFailureStreak = 0
@@ -271,6 +278,27 @@ nonisolated struct ScrollingCaptureSessionMetrics {
     autoScrollRejectedStaleFrameCount += 1
   }
 
+  mutating func recordBridgeCommit() {
+    bridgeCommitCount += 1
+  }
+
+  mutating func recordStreamStats(_ stats: ScrollingCaptureFrameSource.StreamStats) {
+    streamCallbackCount = stats.callbackCount
+    streamCompleteFrameCount = stats.completeFrameCount
+    streamDroppedFrameCount = stats.droppedIncompleteCount
+      + stats.droppedInvalidTimestampCount
+      + stats.droppedThrottledCount
+      + stats.conversionFailureCount
+    streamFrameAgeAvgMs = stats.deliveredFrameCount > 0
+      ? stats.frameAgeTotalMs / Double(stats.deliveredFrameCount)
+      : 0
+    let holdSamples = stats.deliveredFrameCount + stats.conversionFailureCount
+    streamSurfaceHoldAvgMs = holdSamples > 0
+      ? stats.surfaceHoldTotalMs / Double(holdSamples)
+      : 0
+    streamSurfaceHoldMaxMs = stats.surfaceHoldMaxMs
+  }
+
   func summaryContext(reason: String) -> [String: String] {
     let sessionDurationSeconds = max(0, ProcessInfo.processInfo.systemUptime - sessionStartedAt)
     let livePreviewGapCount = max(0, livePreviewFrameCount - 1)
@@ -339,7 +367,14 @@ nonisolated struct ScrollingCaptureSessionMetrics {
       "preStartEscapeCancels": "\(preStartEscapeCancelCount)",
       "autoScrollTicks": "\(autoScrollTickCount)",
       "autoScrollSettledCommits": "\(autoScrollSettledCommitCount)",
-      "autoScrollRejectedStaleFrames": "\(autoScrollRejectedStaleFrameCount)"
+      "autoScrollRejectedStaleFrames": "\(autoScrollRejectedStaleFrameCount)",
+      "bridgeCommits": "\(bridgeCommitCount)",
+      "streamCallbacks": "\(streamCallbackCount)",
+      "streamCompleteFrames": "\(streamCompleteFrameCount)",
+      "streamDroppedFrames": "\(streamDroppedFrameCount)",
+      "streamFrameAgeAvgMs": Self.formatted(streamFrameAgeAvgMs),
+      "streamSurfaceHoldAvgMs": Self.formatted(streamSurfaceHoldAvgMs),
+      "streamSurfaceHoldMaxMs": Self.formatted(streamSurfaceHoldMaxMs)
     ]
   }
 

@@ -68,6 +68,7 @@ nonisolated struct ScrollingCaptureStitchUpdate {
   let safety: ScrollingCaptureStitchSafety
   let alignmentDebug: ScrollingCaptureAlignmentDebugInfo?
   let outputRevision: Int
+  let usableContentHeight: Int
 
   init(
     outcome: ScrollingCaptureStitchOutcome,
@@ -79,7 +80,8 @@ nonisolated struct ScrollingCaptureStitchUpdate {
     likelyReachedBoundary: Bool,
     safety: ScrollingCaptureStitchSafety,
     alignmentDebug: ScrollingCaptureAlignmentDebugInfo?,
-    outputRevision: Int = 0
+    outputRevision: Int = 0,
+    usableContentHeight: Int = 0
   ) {
     self.outcome = outcome
     self.mergedImage = mergedImage
@@ -91,6 +93,7 @@ nonisolated struct ScrollingCaptureStitchUpdate {
     self.safety = safety
     self.alignmentDebug = alignmentDebug
     self.outputRevision = outputRevision
+    self.usableContentHeight = usableContentHeight
   }
 }
 
@@ -469,6 +472,14 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     renderedSlices.reduce(0) { $0 + $1.rowCount }
   }
 
+  /// Moving content height inside a single viewport, excluding detected fixed header,
+  /// fixed footer, and bottom-edge fade depth.
+  var usableContentHeight: Int {
+    guard let baseRaster else { return 0 }
+    let fade = min(measuredDimmedDepth ?? 0, max(0, baseRaster.height - headerHeight - footerHeight) / 3)
+    return max(1, baseRaster.height - headerHeight - footerHeight - fade)
+  }
+
   #if SCROLL_CAPTURE_BENCHMARK
   /// Output row at the start of each rendered slice after the first.
   var benchmarkSeamRows: [Int] {
@@ -542,7 +553,8 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
         appendDeltaY: nil,
         visionAgreementCount: 0
       ),
-      outputRevision: outputRevision
+      outputRevision: outputRevision,
+      usableContentHeight: usableContentHeight
     )
   }
 
@@ -1052,7 +1064,8 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       likelyReachedBoundary: likelyReachedBoundary,
       safety: safety ?? defaultSafety(for: outcome),
       alignmentDebug: alignmentDebug,
-      outputRevision: outputRevision
+      outputRevision: outputRevision,
+      usableContentHeight: usableContentHeight
     )
   }
 
