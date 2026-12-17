@@ -56,6 +56,7 @@ enum PreferencesKeys {
   static let fullscreenShortcut = "fullscreenShortcut"
   static let areaShortcut = "areaShortcut"
   static let allInOneShortcut = "allInOneShortcut"
+  static let screenMemoryShortcut = "screenMemoryShortcut"
   static let allInOneConfiguration = "allInOne.configuration"
   static let areaApplicationCaptureShortcut = "shortcuts.area.applicationCapture"
   static let recordingApplicationCaptureShortcut = "shortcuts.recording.applicationCapture"

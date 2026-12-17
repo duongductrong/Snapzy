@@ -934,6 +934,9 @@ final class AppStatusBarController: ObservableObject {
       item.isEnabled = true
       return item
 
+    case .screenMemory:
+      return makeScreenMemoryMenuItem(viewModel: viewModel, shortcutManager: shortcutManager)
+
     case .automations:
       return makeAutomationsMenuItem(viewModel: viewModel)
     }
@@ -975,6 +978,108 @@ final class AppStatusBarController: ObservableObject {
     submenu.addItem(manage)
     item.submenu = submenu
     return item
+  }
+
+  /// "Screen Memory" submenu: capture floating card, scrolling card, blank note, Snapzy Notes, and visibility toggle.
+  private func makeScreenMemoryMenuItem(
+    viewModel: ScreenCaptureViewModel,
+    shortcutManager: KeyboardShortcutManager
+  ) -> NSMenuItem {
+    let item = NSMenuItem(title: L10n.ScreenMemory.title, action: nil, keyEquivalent: "")
+    item.image = MenuBarItemImage.symbol("rectangle.stack")
+    item.isEnabled = true
+
+    let submenu = NSMenu()
+    submenu.autoenablesItems = false
+
+    let captureItem = NSMenuItem(
+      title: L10n.ScreenMemory.menuCapture,
+      action: #selector(screenMemoryCaptureAction),
+      keyEquivalent: ""
+    )
+    applyConfiguredShortcut(captureItem, for: .screenMemory, using: shortcutManager)
+    captureItem.target = self
+    captureItem.image = MenuBarItemImage.symbol("viewfinder")
+    captureItem.isEnabled = viewModel.hasPermission
+    submenu.addItem(captureItem)
+
+    let scrollingItem = NSMenuItem(
+      title: L10n.ScreenMemory.menuScrolling,
+      action: #selector(screenMemoryScrollingAction),
+      keyEquivalent: ""
+    )
+    scrollingItem.target = self
+    scrollingItem.image = MenuBarItemImage.symbol("arrow.up.and.down")
+    scrollingItem.isEnabled = viewModel.hasPermission && !ScrollingCaptureCoordinator.shared.isActive
+    submenu.addItem(scrollingItem)
+
+    submenu.addItem(NSMenuItem.separator())
+
+    let newNoteItem = NSMenuItem(
+      title: L10n.ScreenMemory.menuNewNote,
+      action: #selector(screenMemoryNewNoteAction),
+      keyEquivalent: ""
+    )
+    newNoteItem.target = self
+    newNoteItem.image = MenuBarItemImage.symbol("square.and.pencil")
+    newNoteItem.isEnabled = true
+    submenu.addItem(newNoteItem)
+
+    let notesItem = NSMenuItem(
+      title: L10n.ScreenMemory.menuOpenNotes,
+      action: #selector(screenMemoryOpenNotesAction),
+      keyEquivalent: ""
+    )
+    notesItem.target = self
+    notesItem.image = MenuBarItemImage.symbol("note.text")
+    notesItem.isEnabled = true
+    submenu.addItem(notesItem)
+
+    if ScreenMemoryCoordinator.shared.hasActiveCards {
+      submenu.addItem(NSMenuItem.separator())
+      let isHidden = ScreenMemoryCoordinator.shared.areCardsHidden
+      let toggleItem = NSMenuItem(
+        title: isHidden ? L10n.ScreenMemory.menuShowAll : L10n.ScreenMemory.menuHideAll,
+        action: #selector(screenMemoryToggleVisibilityAction),
+        keyEquivalent: ""
+      )
+      toggleItem.target = self
+      toggleItem.image = MenuBarItemImage.symbol(isHidden ? "eye" : "eye.slash")
+      toggleItem.isEnabled = true
+      submenu.addItem(toggleItem)
+    }
+
+    item.submenu = submenu
+    return item
+  }
+
+  @objc private func screenMemoryCaptureAction() {
+    logMenuAction("screenMemoryCapture")
+    DispatchQueue.main.async {
+      ScreenMemoryCoordinator.shared.startCapture()
+    }
+  }
+
+  @objc private func screenMemoryScrollingAction() {
+    logMenuAction("screenMemoryScrolling")
+    DispatchQueue.main.async {
+      ScreenMemoryCoordinator.shared.startScrollingCapture()
+    }
+  }
+
+  @objc private func screenMemoryNewNoteAction() {
+    logMenuAction("screenMemoryNewNote")
+    ScreenMemoryCoordinator.shared.createBlankNoteCard(floatImmediately: true)
+  }
+
+  @objc private func screenMemoryOpenNotesAction() {
+    logMenuAction("screenMemoryOpenNotes")
+    ScreenMemoryCoordinator.shared.openNotesWindow()
+  }
+
+  @objc private func screenMemoryToggleVisibilityAction() {
+    logMenuAction("screenMemoryToggleVisibility")
+    ScreenMemoryCoordinator.shared.toggleCardsVisibility()
   }
 
   @objc private func runAutomationMenuAction(_ sender: NSMenuItem) {

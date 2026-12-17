@@ -394,6 +394,9 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     if action != .allInOne, AllInOneCaptureController.shared.isActive {
       AllInOneCaptureController.shared.cancel()
     }
+    if action != .screenMemory, ScreenMemoryCoordinator.shared.isCaptureOverlayActive {
+      ScreenMemoryCoordinator.shared.cancelActiveCapture()
+    }
     switch action {
     case .captureFullscreen:
       captureFullscreen()
@@ -419,6 +422,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       captureTranslate()
     case .allInOne:
       startAllInOneCapture()
+    case .screenMemory:
+      ScreenMemoryCoordinator.shared.startCapture()
     case .captureSmartElement:
       SmartElementCaptureController.shared.startCapture()
     case .captureObjectCutout:
