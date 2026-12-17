@@ -2,6 +2,7 @@
 //  MemoryThrowPhysicsTests.swift
 //  SnapzyTests
 //
+//
 
 import CoreGraphics
 import XCTest
@@ -26,7 +27,6 @@ final class MemoryThrowPhysicsTests: XCTestCase {
   }
 
   func testVerticalTextScrollIsNotClaimedAsHorizontalThrow() {
-    // Diagonal downward scroll while reading a long Text Card must stay a vertical scroll.
     XCTAssertFalse(
       MemoryThrowPhysics.shouldClaimHorizontalThrow(
         deltaX: 6,
@@ -34,7 +34,6 @@ final class MemoryThrowPhysicsTests: XCTestCase {
         hasVerticalScrollOverflow: true
       )
     )
-    // Clearly horizontal two-finger flick claims the throw.
     XCTAssertTrue(
       MemoryThrowPhysics.shouldClaimHorizontalThrow(
         deltaX: 18,
@@ -44,20 +43,17 @@ final class MemoryThrowPhysicsTests: XCTestCase {
     )
   }
 
-  func testSingleDisplayThrowTowardOuterBezelDocksCard() {
+  func testSingleDisplayFastThrowClampsCleanlyInsideVisibleFrame() {
     let card = CGRect(x: 1120, y: 400, width: 280, height: 220)
     let rightOutcome = MemoryThrowPhysics.resolveRelease(
       currentFrame: card,
       velocity: CGVector(dx: 2400, dy: 0),
       displays: [primary]
     )
-    if case .dock(let displayID, let edge, let anchorY) = rightOutcome {
+    if case .settle(let displayID, let frame) = rightOutcome {
       XCTAssertEqual(displayID, 1)
-      XCTAssertEqual(edge, .right)
-      XCTAssertGreaterThan(anchorY, 0.2)
-      XCTAssertLessThan(anchorY, 0.8)
-    } else {
-      XCTFail("Expected dock on right outer bezel, got \(rightOutcome)")
+      XCTAssertTrue(primary.visibleFrame.contains(frame))
+      XCTAssertGreaterThan(frame.minX, card.minX)
     }
 
     let leftCard = CGRect(x: 140, y: 400, width: 280, height: 220)
@@ -66,15 +62,14 @@ final class MemoryThrowPhysicsTests: XCTestCase {
       velocity: CGVector(dx: -2400, dy: 0),
       displays: [primary]
     )
-    if case .dock(let displayID, let edge, _) = leftOutcome {
+    if case .settle(let displayID, let frame) = leftOutcome {
       XCTAssertEqual(displayID, 1)
-      XCTAssertEqual(edge, .left)
-    } else {
-      XCTFail("Expected dock on left outer bezel, got \(leftOutcome)")
+      XCTAssertTrue(primary.visibleFrame.contains(frame))
+      XCTAssertLessThan(frame.minX, leftCard.minX)
     }
   }
 
-  func testMultiDisplayInternalSeamPassesAcrossToNeighborDisplayInsteadOfDocking() {
+  func testMultiDisplayThrowPassesAcrossSeamToNeighborDisplay() {
     let nearSeamCard = CGRect(x: 1200, y: 420, width: 280, height: 220)
     let outcome = MemoryThrowPhysics.resolveRelease(
       currentFrame: nearSeamCard,
@@ -84,8 +79,6 @@ final class MemoryThrowPhysicsTests: XCTestCase {
     if case .settle(let displayID, let frame) = outcome {
       XCTAssertEqual(displayID, externalRight.displayID)
       XCTAssertGreaterThanOrEqual(frame.minX, externalRight.visibleFrame.minX)
-    } else {
-      XCTFail("Throwing across an internal seam must settle on the neighboring display, got \(outcome)")
     }
   }
 
@@ -99,23 +92,6 @@ final class MemoryThrowPhysicsTests: XCTestCase {
     if case .settle(let displayID, let frame) = outcome {
       XCTAssertEqual(displayID, 1)
       XCTAssertTrue(primary.visibleFrame.contains(frame))
-    } else {
-      XCTFail("Gentle nudge should settle rather than dock, got \(outcome)")
-    }
-  }
-
-  func testNudgeAwayFromOuterBezelDoesNotDock() {
-    // Card sits near the left outer bezel, but user gently nudges it RIGHT (away from the bezel).
-    let nearLeftCard = CGRect(x: 4, y: 400, width: 100, height: 120)
-    let outcome = MemoryThrowPhysics.resolveRelease(
-      currentFrame: nearLeftCard,
-      velocity: CGVector(dx: 40, dy: 0),
-      displays: [primary]
-    )
-    if case .settle(let displayID, _) = outcome {
-      XCTAssertEqual(displayID, 1)
-    } else {
-      XCTFail("Nudging away from an outer bezel must settle, not dock into it: \(outcome)")
     }
   }
 

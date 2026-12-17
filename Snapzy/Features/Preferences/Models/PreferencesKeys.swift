@@ -170,6 +170,19 @@ enum PreferencesKeys {
   static let quickAccessOptimizePresets = "quickAccess.optimize.presets.v1"
   static let quickAccessOptimizeLastCustom = "quickAccess.optimize.lastCustom.v1"
 
+  // Screen Memory
+  nonisolated static let screenMemoryDefaultCaptureMode = "screenMemory.defaultCaptureMode"
+  nonisolated static let screenMemoryModePillSide = "screenMemory.modePillSide"
+  nonisolated static let screenMemoryPlaySounds = "screenMemory.playSounds"
+  nonisolated static let screenMemoryDefaultPalette = "screenMemory.defaultPalette"
+  nonisolated static let screenMemoryDefaultOpacity = "screenMemory.defaultOpacity"
+  nonisolated static let screenMemoryLockHoverDimOpacity = "screenMemory.lockHoverDimOpacity"
+  nonisolated static let screenMemoryTwoFingerThrowEnabled = "screenMemory.twoFingerThrowEnabled"
+  nonisolated static let screenMemoryShakeToDismissEnabled = "screenMemory.shakeToDismissEnabled"
+  nonisolated static let screenMemoryPinchToResizeEnabled = "screenMemory.pinchToResizeEnabled"
+  nonisolated static let screenMemoryInlineCalculatorEnabled = "screenMemory.inlineCalculatorEnabled"
+  nonisolated static let screenMemoryMaxLibraryImages = "screenMemory.maxLibraryImages"
+
   // Recording
   static let recordingFormat = "recording.format"
   static let recordingFileNameTemplate = "recording.fileNameTemplate"

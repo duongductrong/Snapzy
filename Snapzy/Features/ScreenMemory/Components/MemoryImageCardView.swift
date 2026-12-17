@@ -20,7 +20,6 @@ struct MemoryImageCardView: View {
   let onClose: () -> Void
   let onChangeOpacity: (Double) -> Void
   let onToggleLock: () -> Void
-  let onDock: (MemoryCardEdge) -> Void
   let onOpenInNotes: () -> Void
   let onCopyImage: () -> Void
   let onExtractText: () -> Void
@@ -111,7 +110,6 @@ struct MemoryImageCardView: View {
           onSelectPalette: { _ in },
           onChangeOpacity: onChangeOpacity,
           onToggleLock: onToggleLock,
-          onDock: onDock,
           onOpenInNotes: onOpenInNotes,
           onCopyPrimary: onCopyImage,
           onCopyMarkdown: nil,

@@ -17,7 +17,7 @@ final class MemoryNotesWindowController: NSObject, NSWindowDelegate {
   private let viewModel = MemoryNotesViewModel()
   private let onNewNote: () -> UUID
   private let onFloatCard: (UUID) -> Void
-  private let onDockCard: (UUID, MemoryCardEdge) -> Void
+  private let onArchiveCard: (UUID) -> Void
   private let onExtractText: (UUID) -> Void
   private let onOpenInAnnotate: (UUID) -> Void
   private let onDeletePermanently: (UUID) -> Void
@@ -29,7 +29,7 @@ final class MemoryNotesWindowController: NSObject, NSWindowDelegate {
     store: ScreenMemoryStore,
     onNewNote: @escaping () -> UUID,
     onFloatCard: @escaping (UUID) -> Void,
-    onDockCard: @escaping (UUID, MemoryCardEdge) -> Void,
+    onArchiveCard: @escaping (UUID) -> Void,
     onExtractText: @escaping (UUID) -> Void,
     onOpenInAnnotate: @escaping (UUID) -> Void,
     onDeletePermanently: @escaping (UUID) -> Void,
@@ -38,7 +38,7 @@ final class MemoryNotesWindowController: NSObject, NSWindowDelegate {
     self.store = store
     self.onNewNote = onNewNote
     self.onFloatCard = onFloatCard
-    self.onDockCard = onDockCard
+    self.onArchiveCard = onArchiveCard
     self.onExtractText = onExtractText
     self.onOpenInAnnotate = onOpenInAnnotate
     self.onDeletePermanently = onDeletePermanently
@@ -101,7 +101,7 @@ final class MemoryNotesWindowController: NSObject, NSWindowDelegate {
         self.viewModel.selectedCardID = createdID
       },
       onFloatCard: onFloatCard,
-      onDockCard: onDockCard,
+      onArchiveCard: onArchiveCard,
       onExtractText: onExtractText,
       onOpenInAnnotate: onOpenInAnnotate,
       onDeletePermanently: onDeletePermanently

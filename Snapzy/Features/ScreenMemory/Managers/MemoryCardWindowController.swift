@@ -16,7 +16,6 @@ import SwiftUI
 
 @MainActor
 struct MemoryCardWindowCallbacks {
-  let onDock: (UUID, UInt32, MemoryCardEdge, CGFloat) -> Void
   let onArchive: (UUID) -> Void
   let onDeletePermanently: (UUID) -> Void
   let onOpenInNotes: (UUID) -> Void
@@ -197,39 +196,6 @@ final class MemoryCardWindowController {
     }
   }
 
-  func popOut(from dockSliverFrame: CGRect) {
-    guard case .floating(_, let targetFrame) = viewModel.card.placement else {
-      show()
-      return
-    }
-    isHiddenByCoordinator = false
-    entranceFrom = nil
-    panel.alphaValue = CGFloat(viewModel.card.opacity)
-    panel.setFrame(dockSliverFrame, display: true)
-    panel.orderFrontRegardless()
-
-    registerPinchRouter()
-    updateLockHoverMonitors()
-
-    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-      panel.setFrame(targetFrame, display: true)
-      return
-    }
-
-    let dx = targetFrame.midX - dockSliverFrame.midX
-    let launchVelocity = CGVector(dx: dx >= 0 ? 520 : -520, dy: 0)
-    startSpringFlight(
-      from: dockSliverFrame,
-      to: targetFrame,
-      restoringSize: targetFrame.size,
-      initialVelocity: launchVelocity,
-      onArrive: { [weak self] in
-        self?.viewModel.tiltDegrees = 0
-        self?.viewModel.flightScale = 1.0
-      }
-    )
-  }
-
   func update(card: MemoryCard) {
     let previous = viewModel.card
     viewModel.card = card
@@ -325,9 +291,6 @@ final class MemoryCardWindowController {
         guard let self else { return }
         self.store.updateCard(self.cardID, touchUpdatedAt: false) { $0.isLocked.toggle() }
         MemorySound.checkToggle.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-      },
-      onDock: { [weak self] edge in
-        self?.launchManualDock(edge: edge)
       },
       onOpenInNotes: { [weak self] in
         guard let self else { return }
@@ -531,6 +494,13 @@ final class MemoryCardWindowController {
     let nextOrigin = CGPoint(x: dragInitialFrame.origin.x + dx, y: dragInitialFrame.origin.y + dy)
     panel.setFrameOrigin(nextOrigin)
 
+    guard ScreenMemoryPreferences.shakeToDismissEnabled() else {
+      if viewModel.isShakeArmed {
+        viewModel.isShakeArmed = false
+      }
+      return
+    }
+
     let state = shakeDetector.update(x: mouse.x, timestamp: event.timestamp)
     switch state {
     case .armed:
@@ -550,7 +520,8 @@ final class MemoryCardWindowController {
 
   private func handleWindowDragEnded(_ event: NSEvent) {
     isDraggingWindow = false
-    let shouldDismiss = shakeDetector.endDrag(timestamp: event.timestamp)
+    let shouldDismiss = ScreenMemoryPreferences.shakeToDismissEnabled()
+      && shakeDetector.endDrag(timestamp: event.timestamp)
     viewModel.isShakeArmed = false
     if shouldDismiss {
       triggerShakeDismissal()
@@ -600,6 +571,7 @@ final class MemoryCardWindowController {
   // MARK: - Two-Finger Horizontal Throw & 120Hz Ballistic Flight
 
   private func handleScrollWheel(_ event: NSEvent) -> Bool {
+    guard ScreenMemoryPreferences.twoFingerThrowEnabled() else { return false }
     guard event.hasPreciseScrollingDeltas else { return false }
 
     // Do not throw an Image Card while the user is panning/inspecting inside zoom mode.
@@ -681,17 +653,10 @@ final class MemoryCardWindowController {
       )
 
       switch outcome {
-      case .dock(let displayID, let edge, let anchorY):
-        MemorySound.throwWhoosh.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        animateThrowToDock(
-          displayID: displayID,
-          edge: edge,
-          anchorY: anchorY,
-          velocity: velocity,
-          displays: displays
-        )
-
       case .settle(let displayID, let targetFrame):
+        if hypot(velocity.dx, velocity.dy) >= 900 {
+          MemorySound.throwWhoosh.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        }
         startSpringFlight(
           from: panel.frame,
           to: targetFrame,
@@ -711,77 +676,6 @@ final class MemoryCardWindowController {
     }
 
     return false
-  }
-
-  private func launchManualDock(edge: MemoryCardEdge) {
-    let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
-    let currentDisplay = activeDisplayGeometry()
-    guard let target = ScreenMemoryStore.resolveOuterBezelTarget(
-      preferredDisplayID: currentDisplay.displayID,
-      preferredEdge: edge,
-      in: displays
-    ) else {
-      return
-    }
-    let anchorY = (panel.frame.midY - target.display.visibleFrame.minY) / max(target.display.visibleFrame.height, 1)
-    let launchVel = CGVector(dx: target.edge == .left ? -1200 : 1200, dy: 0)
-    MemorySound.throwWhoosh.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-    animateThrowToDock(
-      displayID: target.display.displayID,
-      edge: target.edge,
-      anchorY: anchorY,
-      velocity: launchVel,
-      displays: displays
-    )
-  }
-
-  private func animateThrowToDock(
-    displayID: UInt32,
-    edge: MemoryCardEdge,
-    anchorY: CGFloat,
-    velocity: CGVector,
-    displays: [MemoryDisplayGeometry]
-  ) {
-    guard let display = displays.first(where: { $0.displayID == displayID }) ?? displays.first else {
-      callbacks.onDock(cardID, displayID, edge, anchorY)
-      return
-    }
-
-    let restingSize = panel.frame.size
-
-    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-      callbacks.onDock(cardID, display.displayID, edge, anchorY)
-      return
-    }
-
-    // Align vertical landing zone with MemoryDockLayout's Quick Access avoidance so settling never snaps.
-    let avoidance = MemoryDockLayout.cornerAvoidance(
-      for: edge,
-      quickAccessPosition: QuickAccessManager.shared.position
-    )
-    let dockPanel = MemoryDockLayout.panelFrame(
-      for: edge,
-      on: display,
-      avoidance: avoidance,
-      cardCount: max(store.dockedCards(displayID: display.displayID, edge: edge).count + 1, 1)
-    )
-    let sliverSize = CGSize(width: MemoryDockLayout.restingPeekWidth, height: MemoryDockLayout.sliverHeight)
-    let targetX = edge == .left ? display.frame.minX : display.frame.maxX - sliverSize.width
-    let targetY = dockPanel.midY - sliverSize.height * 0.5
-    let targetRect = CGRect(origin: CGPoint(x: targetX, y: targetY), size: sliverSize)
-
-    startSpringFlight(
-      from: panel.frame,
-      to: targetRect,
-      restoringSize: restingSize,
-      initialVelocity: velocity,
-      onArrive: { [weak self] in
-        guard let self else { return }
-        MemorySound.dockSettle.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        MemorySound.hapticAlignment()
-        self.callbacks.onDock(self.cardID, display.displayID, edge, anchorY)
-      }
-    )
   }
 
   private func startSpringFlight(
@@ -930,6 +824,7 @@ final class MemoryCardWindowController {
     }
 
     // Default pinch resizes the floating Memory Card smoothly around its center without store churn.
+    guard ScreenMemoryPreferences.pinchToResizeEnabled() else { return }
     let factor = min(max(1.0 + delta, 0.80), 1.25)
     let current = panel.frame
     let display = activeDisplayGeometry()
@@ -1011,7 +906,11 @@ final class MemoryCardWindowController {
     let insideCard = frame.contains(mouseLocation)
     if insideCard != isDimmedByLockHover {
       isDimmedByLockHover = insideCard
-      let targetAlpha: CGFloat = insideCard ? 0.20 : CGFloat(viewModel.card.opacity)
+      let dimAlpha = min(
+        CGFloat(ScreenMemoryPreferences.lockHoverDimOpacity()),
+        CGFloat(viewModel.card.opacity)
+      )
+      let targetAlpha: CGFloat = insideCard ? dimAlpha : CGFloat(viewModel.card.opacity)
       NSAnimationContext.runAnimationGroup { ctx in
         ctx.duration = 0.14
         panel.animator().alphaValue = targetAlpha
@@ -1209,7 +1108,6 @@ private struct MemoryCardHostRootView: View {
   let onSelectPalette: (MemoryCardPalette) -> Void
   let onChangeOpacity: (Double) -> Void
   let onToggleLock: () -> Void
-  let onDock: (MemoryCardEdge) -> Void
   let onOpenInNotes: () -> Void
   let onCopyPrimary: () -> Void
   let onCopyMarkdown: () -> Void
@@ -1234,7 +1132,6 @@ private struct MemoryCardHostRootView: View {
           onSelectPalette: onSelectPalette,
           onChangeOpacity: onChangeOpacity,
           onToggleLock: onToggleLock,
-          onDock: onDock,
           onOpenInNotes: onOpenInNotes,
           onCopyPlainText: onCopyPrimary,
           onCopyMarkdown: onCopyMarkdown,
@@ -1254,7 +1151,6 @@ private struct MemoryCardHostRootView: View {
           onClose: onClose,
           onChangeOpacity: onChangeOpacity,
           onToggleLock: onToggleLock,
-          onDock: onDock,
           onOpenInNotes: onOpenInNotes,
           onCopyImage: onCopyPrimary,
           onExtractText: onExtractText,

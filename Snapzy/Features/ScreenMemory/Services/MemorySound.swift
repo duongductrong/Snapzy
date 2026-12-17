@@ -33,8 +33,8 @@ enum MemorySound: Sendable {
 
   func play(reduceMotion: Bool = false) {
     guard !reduceMotion else { return }
-    let enabled = UserDefaults.standard.object(forKey: PreferencesKeys.playSounds) as? Bool ?? true
-    guard enabled else { return }
+    let globalEnabled = UserDefaults.standard.object(forKey: PreferencesKeys.playSounds) as? Bool ?? true
+    guard globalEnabled, ScreenMemoryPreferences.playSoundsEnabled() else { return }
 
     guard let copy = Self.sound(named: soundName)?.copy() as? NSSound else { return }
     copy.volume = volume
@@ -43,6 +43,7 @@ enum MemorySound: Sendable {
 
   static func hapticAlignment() {
     guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+    guard ScreenMemoryPreferences.playSoundsEnabled() else { return }
     NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
   }
 

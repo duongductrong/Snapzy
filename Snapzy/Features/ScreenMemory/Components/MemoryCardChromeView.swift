@@ -18,7 +18,6 @@ struct MemoryCardChromeBarView: View {
   let onSelectPalette: (MemoryCardPalette) -> Void
   let onChangeOpacity: (Double) -> Void
   let onToggleLock: () -> Void
-  let onDock: (MemoryCardEdge) -> Void
   let onOpenInNotes: () -> Void
   let onCopyPrimary: () -> Void
   let onCopyMarkdown: (() -> Void)?
@@ -130,10 +129,6 @@ struct MemoryCardChromeBarView: View {
         MemoryCardMorePopoverView(
           card: card,
           onChangeOpacity: onChangeOpacity,
-          onDock: { edge in
-            showMorePopover = false
-            onDock(edge)
-          },
           onCopyPrimary: {
             showMorePopover = false
             onCopyPrimary()
@@ -278,7 +273,6 @@ struct MemoryPalettePopoverView: View {
 private struct MemoryCardMorePopoverView: View {
   let card: MemoryCard
   let onChangeOpacity: (Double) -> Void
-  let onDock: (MemoryCardEdge) -> Void
   let onCopyPrimary: () -> Void
   let onCopyMarkdown: (() -> Void)?
   let onAddChecklist: (() -> Void)?
@@ -347,18 +341,6 @@ private struct MemoryCardMorePopoverView: View {
       }
 
       Divider()
-
-      MemoryPopoverActionRow(
-        icon: "sidebar.left",
-        title: L10n.ScreenMemory.actionDockLeft,
-        action: { onDock(.left) }
-      )
-
-      MemoryPopoverActionRow(
-        icon: "sidebar.right",
-        title: L10n.ScreenMemory.actionDockRight,
-        action: { onDock(.right) }
-      )
 
       MemoryPopoverActionRow(
         icon: "note.text",

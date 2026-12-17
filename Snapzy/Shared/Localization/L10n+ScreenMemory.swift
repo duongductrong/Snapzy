@@ -162,14 +162,6 @@ extension L10n {
       L10n.string("screen-memory.action-add-divider", defaultValue: "Insert Divider", comment: "Action to insert a wavy divider into a Text Card")
     }
 
-    static var actionDockLeft: String {
-      L10n.string("screen-memory.action-dock-left", defaultValue: "Dock to Left Edge", comment: "Action to dock a floating card to the left bezel")
-    }
-
-    static var actionDockRight: String {
-      L10n.string("screen-memory.action-dock-right", defaultValue: "Dock to Right Edge", comment: "Action to dock a floating card to the right bezel")
-    }
-
     static var actionFloat: String {
       L10n.string("screen-memory.action-float", defaultValue: "Float on Desktop", comment: "Action to restore a card as a floating desktop card")
     }
@@ -294,10 +286,6 @@ extension L10n {
       L10n.string("screen-memory.notes-status-floating", defaultValue: "Floating", comment: "Badge showing a card is currently floating on desktop")
     }
 
-    static var notesStatusDocked: String {
-      L10n.string("screen-memory.notes-status-docked", defaultValue: "Docked", comment: "Badge showing a card is currently docked to a screen edge")
-    }
-
     static var notesEmptyTitle: String {
       L10n.string("screen-memory.notes-empty-title", defaultValue: "No notes yet", comment: "Empty state title in Snapzy Notes sidebar")
     }
@@ -316,6 +304,273 @@ extension L10n {
 
     static var notesSelectPrompt: String {
       L10n.string("screen-memory.notes-select-prompt", defaultValue: "Select a note or image to view", comment: "Empty detail pane prompt in Snapzy Notes")
+    }
+
+    // MARK: - Settings Tab
+
+    static var settingsPreviewCards: String {
+      L10n.string("screen-memory.settings-preview-cards", defaultValue: "Floating Cards", comment: "Screen Memory Settings preview segment: floating cards scene")
+    }
+
+    static var settingsPreviewCapture: String {
+      L10n.string("screen-memory.settings-preview-capture", defaultValue: "Capture Frame", comment: "Screen Memory Settings preview segment: capture overlay scene")
+    }
+
+    static var settingsPreviewLockHint: String {
+      L10n.string("screen-memory.settings-preview-lock-hint", defaultValue: "Click lock icon to preview hover dim", comment: "Tooltip on preview card lock button")
+    }
+
+    static var settingsPreviewPillHint: String {
+      L10n.string("screen-memory.settings-preview-pill-hint", defaultValue: "Click pill to test mode switch", comment: "Tooltip on preview capture mode pill")
+    }
+
+    static var settingsSectionCapture: String {
+      L10n.string("screen-memory.settings-section-capture", defaultValue: "Capture", comment: "Screen Memory Settings section header: capture")
+    }
+
+    static var settingsSectionCards: String {
+      L10n.string("screen-memory.settings-section-cards", defaultValue: "Floating Cards", comment: "Screen Memory Settings section header: floating cards")
+    }
+
+    static var settingsSectionGestures: String {
+      L10n.string("screen-memory.settings-section-gestures", defaultValue: "Gestures & Editor", comment: "Screen Memory Settings section header: gestures and editor")
+    }
+
+    static var settingsSectionNotes: String {
+      L10n.string("screen-memory.settings-section-notes", defaultValue: "Snapzy Notes & Storage", comment: "Screen Memory Settings section header: notes and storage")
+    }
+
+    static var settingsDefaultModeTitle: String {
+      L10n.string("screen-memory.settings-default-mode-title", defaultValue: "Default capture mode", comment: "Setting title: default Screen Memory capture mode")
+    }
+
+    static var settingsDefaultModeDescription: String {
+      L10n.string(
+        "screen-memory.settings-default-mode-desc",
+        defaultValue: "Choose whether Screen Memory opens in your last used mode or always starts in Image or Text mode.",
+        comment: "Setting description: default Screen Memory capture mode"
+      )
+    }
+
+    static var settingsDefaultModeRemember: String {
+      L10n.string("screen-memory.settings-default-mode-remember", defaultValue: "Remember Last", comment: "Picker option: remember last capture mode")
+    }
+
+    static var settingsPillSideTitle: String {
+      L10n.string("screen-memory.settings-pill-side-title", defaultValue: "Mode pill position", comment: "Setting title: capture crosshair mode pill side")
+    }
+
+    static var settingsPillSideDescription: String {
+      L10n.string(
+        "screen-memory.settings-pill-side-desc",
+        defaultValue: "Choose which side of the capture crosshair the curved Image/Text mode pill hugs.",
+        comment: "Setting description: capture crosshair mode pill side"
+      )
+    }
+
+    static var settingsPillSideLeft: String {
+      L10n.string("screen-memory.settings-pill-side-left", defaultValue: "Left of Crosshair", comment: "Picker option: place mode pill on left of crosshair")
+    }
+
+    static var settingsPillSideRight: String {
+      L10n.string("screen-memory.settings-pill-side-right", defaultValue: "Right of Crosshair", comment: "Picker option: place mode pill on right of crosshair")
+    }
+
+    static var settingsPlaySoundsTitle: String {
+      L10n.string("screen-memory.settings-play-sounds-title", defaultValue: "Sound & haptic feedback", comment: "Setting title: Screen Memory sounds and haptics")
+    }
+
+    static var settingsPlaySoundsDescription: String {
+      L10n.string(
+        "screen-memory.settings-play-sounds-desc",
+        defaultValue: "Play subtle tactile sounds and trackpad haptics when switching modes, capturing, throwing, or shaking cards.",
+        comment: "Setting description: Screen Memory sounds and haptics"
+      )
+    }
+
+    static var settingsShortcutTitle: String {
+      L10n.string("screen-memory.settings-shortcut-title", defaultValue: "Capture shortcut", comment: "Setting title: Screen Memory global shortcut")
+    }
+
+    static var settingsShortcutDescription: String {
+      L10n.string(
+        "screen-memory.settings-shortcut-desc",
+        defaultValue: "Global hotkey to launch the Screen Memory capture overlay.",
+        comment: "Setting description: Screen Memory global shortcut"
+      )
+    }
+
+    static var settingsShortcutCustomize: String {
+      L10n.string("screen-memory.settings-shortcut-customize", defaultValue: "Customize…", comment: "Button title to jump to Shortcuts tab")
+    }
+
+    static var settingsDefaultPaletteTitle: String {
+      L10n.string("screen-memory.settings-default-palette-title", defaultValue: "Default note color", comment: "Setting title: default Text Memory Card palette")
+    }
+
+    static var settingsDefaultPaletteDescription: String {
+      L10n.string(
+        "screen-memory.settings-default-palette-desc",
+        defaultValue: "Surface style applied to newly captured Text Cards and blank notes.",
+        comment: "Setting description: default Text Memory Card palette"
+      )
+    }
+
+    static var settingsDefaultOpacityTitle: String {
+      L10n.string("screen-memory.settings-default-opacity-title", defaultValue: "Default card opacity", comment: "Setting title: default opacity for newly created cards")
+    }
+
+    static var settingsDefaultOpacityDescription: String {
+      L10n.string(
+        "screen-memory.settings-default-opacity-desc",
+        defaultValue: "Initial transparency applied to newly created floating Image and Text Cards.",
+        comment: "Setting description: default opacity for newly created cards"
+      )
+    }
+
+    static var settingsLockHoverOpacityTitle: String {
+      L10n.string("screen-memory.settings-lock-hover-opacity-title", defaultValue: "Locked hover opacity", comment: "Setting title: hover dim opacity for locked click-through cards")
+    }
+
+    static var settingsLockHoverOpacityDescription: String {
+      L10n.string(
+        "screen-memory.settings-lock-hover-opacity-desc",
+        defaultValue: "How faint a locked click-through card becomes when your pointer moves over it.",
+        comment: "Setting description: hover dim opacity for locked click-through cards"
+      )
+    }
+
+    static var settingsThrowTitle: String {
+      L10n.string("screen-memory.settings-throw-title", defaultValue: "Two-finger throw glide", comment: "Setting title: enable two-finger throw physics")
+    }
+
+    static var settingsThrowDescription: String {
+      L10n.string(
+        "screen-memory.settings-throw-desc",
+        defaultValue: "Flick horizontally with two fingers on a trackpad to glide a floating card across displays.",
+        comment: "Setting description: enable two-finger throw physics"
+      )
+    }
+
+    static var settingsShakeTitle: String {
+      L10n.string("screen-memory.settings-shake-title", defaultValue: "Shake to move to Notes", comment: "Setting title: enable shake-to-dismiss")
+    }
+
+    static var settingsShakeDescription: String {
+      L10n.string(
+        "screen-memory.settings-shake-desc",
+        defaultValue: "Shake a floating card quickly while dragging it to archive it into Snapzy Notes.",
+        comment: "Setting description: enable shake-to-dismiss"
+      )
+    }
+
+    static var settingsPinchTitle: String {
+      L10n.string("screen-memory.settings-pinch-title", defaultValue: "Pinch to resize cards", comment: "Setting title: enable pinch-to-resize on floating cards")
+    }
+
+    static var settingsPinchDescription: String {
+      L10n.string(
+        "screen-memory.settings-pinch-desc",
+        defaultValue: "Pinch with two fingers over a floating card to scale its window smoothly around its center.",
+        comment: "Setting description: enable pinch-to-resize on floating cards"
+      )
+    }
+
+    static var settingsCalcTitle: String {
+      L10n.string("screen-memory.settings-calc-title", defaultValue: "Inline math calculator", comment: "Setting title: enable inline math calculator")
+    }
+
+    static var settingsCalcDescription: String {
+      L10n.string(
+        "screen-memory.settings-calc-desc",
+        defaultValue: "Automatically evaluate arithmetic and percentage expressions ending with \"=\" inside Text Cards and Notes.",
+        comment: "Setting description: enable inline math calculator"
+      )
+    }
+
+    static var settingsMaxImagesTitle: String {
+      L10n.string("screen-memory.settings-max-images-title", defaultValue: "Keep unpinned archived images", comment: "Setting title: unpinned library image retention cap")
+    }
+
+    static var settingsMaxImagesDescription: String {
+      L10n.string(
+        "screen-memory.settings-max-images-desc",
+        defaultValue: "Maximum number of unpinned image cards retained in Snapzy Notes. Text notes and pinned images are never removed.",
+        comment: "Setting description: unpinned library image retention cap"
+      )
+    }
+
+    static func settingsMaxImagesCount(_ count: Int) -> String {
+      L10n.format(
+        "screen-memory.settings-max-images-count",
+        defaultValue: "%d images",
+        comment: "Picker label for archived image retention limit",
+        count
+      )
+    }
+
+    static var settingsOpenNotesTitle: String {
+      L10n.string("screen-memory.settings-open-notes-title", defaultValue: "Snapzy Notes library", comment: "Setting title: open Snapzy Notes library")
+    }
+
+    static func settingsOpenNotesSummary(_ notes: Int, _ images: Int) -> String {
+      L10n.format(
+        "screen-memory.settings-open-notes-summary",
+        defaultValue: "%d notes · %d archived images",
+        comment: "Live subtitle summarizing note and archived image counts in Snapzy Notes",
+        notes,
+        images
+      )
+    }
+
+    static var settingsOpenNotesButton: String {
+      L10n.string("screen-memory.settings-open-notes-button", defaultValue: "Open Notes", comment: "Button title to open Snapzy Notes window")
+    }
+
+    static var settingsClearImagesTitle: String {
+      L10n.string("screen-memory.settings-clear-images-title", defaultValue: "Clear unpinned archived images", comment: "Setting title: clear unpinned archived images")
+    }
+
+    static var settingsClearImagesDescription: String {
+      L10n.string(
+        "screen-memory.settings-clear-images-desc",
+        defaultValue: "Removes unpinned image cards stored in Snapzy Notes while keeping all text notes and pinned items.",
+        comment: "Setting description: clear unpinned archived images"
+      )
+    }
+
+    static func settingsClearImagesButton(_ count: Int) -> String {
+      L10n.format(
+        "screen-memory.settings-clear-images-button",
+        defaultValue: "Clear (%d)",
+        comment: "Destructive button label to clear archived unpinned images",
+        count
+      )
+    }
+
+    static var settingsClearImagesEmpty: String {
+      L10n.string("screen-memory.settings-clear-images-empty", defaultValue: "Clean", comment: "Disabled button label when no unpinned archived images exist")
+    }
+
+    static var settingsSpecThrow: String {
+      L10n.string("screen-memory.settings-spec-throw", defaultValue: "Throw", comment: "Compact spec badge in Settings preview: throw gesture enabled")
+    }
+
+    static var settingsSpecShake: String {
+      L10n.string("screen-memory.settings-spec-shake", defaultValue: "Shake", comment: "Compact spec badge in Settings preview: shake gesture enabled")
+    }
+
+    static var settingsSpecPinch: String {
+      L10n.string("screen-memory.settings-spec-pinch", defaultValue: "Pinch", comment: "Compact spec badge in Settings preview: pinch gesture enabled")
+    }
+
+    static func settingsSpecLock(_ percent: Int) -> String {
+      L10n.format(
+        "screen-memory.settings-spec-lock",
+        defaultValue: "Lock %d%%",
+        comment: "Compact spec badge in Settings preview showing locked hover opacity percentage",
+        percent
+      )
     }
 
     static func paletteName(_ palette: MemoryCardPalette) -> String {

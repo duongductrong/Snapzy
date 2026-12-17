@@ -2,9 +2,12 @@
 //  MemoryCaptureOverlayController.swift
 //  Snapzy
 //
-//  Full-screen per-display Screen Memory capture overlay with a custom high-contrast
-//  crosshair, curved liquid-metaball Image/Text mode pill, zero-relayout CAShapeLayer
-//  selection marquee, and clean off-main region capture.
+//  Full-screen per-display Screen Memory capture overlay adhering directly to
+//  Snapzy's native Area Capture design system (`AreaSelectionOverlayView` dim
+//  overlay, sharp 2pt white selection border, native vector crosshair cursor,
+//  `CoordinateBubbleStyle` coordinate/size indicator, and bottom mode hint bar),
+//  paired with a 120Hz liquid-metaball Image/Text crescent pill on the left
+//  flank of the crosshair.
 //
 
 import AppKit
@@ -17,17 +20,20 @@ import SwiftUI
 @MainActor
 final class MemoryCaptureOverlayState: ObservableObject {
   @Published var mode: MemoryCaptureMode = .image
+  @Published var morphProgress: CGFloat = 1.0
+  @Published var morphVelocity: CGFloat = 0.0
   @Published var isScrollingArmed: Bool = false
-  @Published var selectionSize: CGSize = .zero
-  @Published var isSelecting: Bool = false
+  @Published var isPillOnLeftSide: Bool = true
 
   init(initialMode: MemoryCaptureMode = .image, isScrollingArmed: Bool = false) {
     self.mode = initialMode
+    self.morphProgress = initialMode == .text ? 0.0 : 1.0
+    self.morphVelocity = 0.0
     self.isScrollingArmed = isScrollingArmed
   }
 
   // Explicit and nonisolated: see #668.
-  deinit {}
+  nonisolated deinit {}
 }
 
 @MainActor
@@ -56,10 +62,13 @@ final class MemoryCaptureOverlayController {
   private var globalKeyMonitor: Any?
   private var localScrollMonitor: Any?
   private var previousFrontmostApp: NSRunningApplication?
-  private var isSystemCursorHidden = false
   private var isActive = false
   private var scrollSwitchAccumulator: CGFloat = 0
   private var lastModeSwitchTimestamp: TimeInterval = 0
+
+  // 120Hz display-synced spring driving the curved pill's liquid-metaball morph.
+  private let morphDisplayLink = ScreenMemoryDisplayLink()
+  private var morphTarget: CGFloat = 1.0
 
   init() {}
 
@@ -85,8 +94,14 @@ final class MemoryCaptureOverlayController {
     isActive = true
     completion = onComplete
     state = MemoryCaptureOverlayState(initialMode: initialMode, isScrollingArmed: armScrolling)
+    morphTarget = state.morphProgress
     scrollSwitchAccumulator = 0
     previousFrontmostApp = NSWorkspace.shared.frontmostApplication
+
+    let showDimOverlay = UserDefaults.standard
+      .object(forKey: PreferencesKeys.screenshotShowSelectionAreaOverlay) as? Bool ?? true
+    let preferredPillSide = ScreenMemoryPreferences.modePillSide()
+    state.isPillOnLeftSide = (preferredPillSide == .left)
 
     let pointer = NSEvent.mouseLocation
     var activeScreenPanel: MemoryCaptureOverlayPanel?
@@ -101,6 +116,8 @@ final class MemoryCaptureOverlayController {
         screen: screen,
         displayID: displayID,
         state: state,
+        showSelectionAreaOverlay: showDimOverlay,
+        preferredPillSide: preferredPillSide,
         onToggleMode: { [weak self] in self?.toggleMode() },
         onToggleScrolling: { [weak self] in self?.toggleScrollingArmed() },
         onCancel: { [weak self] in self?.cancel() },
@@ -121,12 +138,12 @@ final class MemoryCaptureOverlayController {
     }
 
     installEventMonitors()
-    // Activate Snapzy so local key events (Esc/Tab/Space/S) and NSCursor.hide() work even
-    // when Screen Memory was triggered via global shortcut from another active application.
     NSApp.activate(ignoringOtherApps: true)
     (activeScreenPanel ?? panels.first)?.makeKeyAndOrderFront(nil)
-    hideSystemCursorIfNeeded()
     syncCursorAcrossScreens(globalPoint: pointer)
+    for view in overlayViews.values {
+      view.applyActiveCursor()
+    }
   }
 
   func cancel() {
@@ -140,18 +157,21 @@ final class MemoryCaptureOverlayController {
     handler?(.cancelled)
   }
 
-  // MARK: - Mode & Input Handling
+  // MARK: - 120Hz Spring-Driven Mode Switching
 
   private func toggleMode() {
     let now = ProcessInfo.processInfo.systemUptime
-    guard now - lastModeSwitchTimestamp > 0.08 else { return }
+    guard now - lastModeSwitchTimestamp > 0.07 else { return }
     lastModeSwitchTimestamp = now
 
     state.mode = state.mode == .image ? .text : .image
+    morphTarget = state.mode == .text ? 0.0 : 1.0
     MemorySound.modeSwitch.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     MemorySound.hapticAlignment()
+
+    startMorphSpring()
     for view in overlayViews.values {
-      view.refreshAppearanceForMode()
+      view.refreshModeHint()
     }
   }
 
@@ -159,7 +179,55 @@ final class MemoryCaptureOverlayController {
     state.isScrollingArmed.toggle()
     MemorySound.modeSwitch.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     for view in overlayViews.values {
-      view.refreshAppearanceForMode()
+      view.refreshModeHint()
+    }
+  }
+
+  private func startMorphSpring() {
+    let activeScreen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) })
+      ?? NSScreen.main
+
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      morphDisplayLink.stop()
+      state.morphProgress = morphTarget
+      state.morphVelocity = 0
+      return
+    }
+
+    // Keep existing velocity if already running so rapid toggles reverse seamlessly at 120Hz.
+    guard !morphDisplayLink.isRunning else { return }
+
+    morphDisplayLink.start(on: activeScreen) { [weak self] dt in
+      self?.stepMorphSpring(dt: CGFloat(dt))
+    }
+  }
+
+  private func stepMorphSpring(dt: CGFloat) {
+    let clampedDT = min(max(dt, 1.0 / 240.0), 1.0 / 30.0)
+    // Fluid, silky spring tuned for 120Hz liquid-metaball flow (slightly underdamped).
+    let response: CGFloat = 0.28
+    let dampingRatio: CGFloat = 0.78
+    let omega = (2.0 * .pi) / response
+    let stiffness = omega * omega
+    let damping = 2.0 * dampingRatio * omega
+
+    var p = state.morphProgress
+    var v = state.morphVelocity
+    let substeps = 2
+    let h = clampedDT / CGFloat(substeps)
+    for _ in 0..<substeps {
+      let accel = stiffness * (morphTarget - p) - damping * v
+      v += accel * h
+      p += v * h
+    }
+
+    if abs(morphTarget - p) < 0.0005 && abs(v) < 0.005 {
+      state.morphProgress = morphTarget
+      state.morphVelocity = 0
+      morphDisplayLink.stop()
+    } else {
+      state.morphProgress = p
+      state.morphVelocity = v
     }
   }
 
@@ -184,14 +252,14 @@ final class MemoryCaptureOverlayController {
 
     localScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
       guard let self, self.isActive else { return event }
-      // Ignore trackpad inertia so one flick toggles Image <-> Text exactly once.
+      // Ignore trackpad inertia so one flick switches Image <-> Text cleanly once.
       guard event.momentumPhase == [] else { return nil }
       if event.phase == .began || event.phase == .ended || event.phase == .cancelled {
         self.scrollSwitchAccumulator = 0
       }
       let delta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 12
       self.scrollSwitchAccumulator += delta
-      if abs(self.scrollSwitchAccumulator) >= 22 {
+      if abs(self.scrollSwitchAccumulator) >= 14 {
         self.scrollSwitchAccumulator = 0
         self.toggleMode()
       }
@@ -237,7 +305,6 @@ final class MemoryCaptureOverlayController {
     let screenFrame = screen.frame
     let scaleFactor = screen.backingScaleFactor
 
-    // Hide overlays before taking the clean display snapshot so zero marquee chrome leaks.
     let excludedIDs = CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs()
     teardown()
 
@@ -287,6 +354,7 @@ final class MemoryCaptureOverlayController {
   private func teardown() {
     isActive = false
     completion = nil
+    morphDisplayLink.stop()
 
     if let keyMonitor {
       NSEvent.removeMonitor(keyMonitor)
@@ -309,19 +377,7 @@ final class MemoryCaptureOverlayController {
     }
     panels.removeAll()
     overlayViews.removeAll()
-    unhideSystemCursorIfNeeded()
-  }
-
-  private func hideSystemCursorIfNeeded() {
-    guard !isSystemCursorHidden else { return }
-    NSCursor.hide()
-    isSystemCursorHidden = true
-  }
-
-  private func unhideSystemCursorIfNeeded() {
-    guard isSystemCursorHidden else { return }
-    NSCursor.unhide()
-    isSystemCursorHidden = false
+    NSCursor.arrow.set()
   }
 
   static func displayID(for screen: NSScreen) -> CGDirectDisplayID {
@@ -364,45 +420,69 @@ private final class MemoryCaptureOverlayPanel: NSPanel {
   }
 
   // Explicit and nonisolated: see #668.
-  deinit {}
+  nonisolated deinit {}
 
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
 }
 
-// MARK: - Zero-Relayout Overlay Canvas View
+// MARK: - Snapzy Design-System Capture Canvas View
 
 @MainActor
 private final class MemoryCaptureOverlayCanvasView: NSView {
   private let screen: NSScreen
   private let displayID: CGDirectDisplayID
   private let state: MemoryCaptureOverlayState
+  private let showSelectionAreaOverlay: Bool
+  private let preferredPillSide: ScreenMemoryModePillSide
   private let onToggleMode: () -> Void
   private let onToggleScrolling: () -> Void
   private let onCancel: () -> Void
   private let onMouseMovedGlobal: (NSPoint) -> Void
   private let onSelectionFinished: (CGRect, NSScreen, CGDirectDisplayID) -> Void
 
-  private let dimLayer = CAShapeLayer()
-  private let marqueeGlowLayer = CAShapeLayer()
-  private let marqueeFillLayer = CAShapeLayer()
-  private let marqueeBorderLayer = CAShapeLayer()
-  private let crosshairShadowLayer = CAShapeLayer()
-  private let crosshairLayer = CAShapeLayer()
+  // Layers matching Snapzy's `AreaSelectionOverlayView` 1:1.
+  private let dimLayer = CALayer()
+  private let reusableDimMaskLayer = CAShapeLayer()
+  private let insideSelectionOverlayLayer = CAShapeLayer()
+  private let selectionBorderLayer = CAShapeLayer()
+  private let sizeIndicatorBackgroundLayer = CALayer()
+  private let sizeIndicatorTextLayer = CATextLayer()
+  private let modeHintBackgroundLayer = CALayer()
+  private let modeHintTextLayer = CATextLayer()
 
-  private var modePillHost: NSHostingView<MemoryCursorModePillHostView>!
-  private var dimensionHost: NSHostingView<MemorySelectionDimensionPillView>!
-  private var hintHost: NSHostingView<MemoryOverlayHintBarView>!
-
+  private var modePillHost: MemoryPassthroughHostingView<MemoryCursorModePillHostView>!
   private var dragOrigin: NSPoint?
   private var currentRect: CGRect = .zero
+  private var currentMousePosition: NSPoint = .zero
+  private var lastSizeIndicatorText: String?
+  private var lastSizeIndicatorTextSize: CGSize = .zero
   private var trackingArea: NSTrackingArea?
+
+  // Exact appearance constants from `AreaSelectionOverlayView` & `CoordinateBubbleStyle`.
+  private static let dimColor = NSColor.black.withAlphaComponent(0.4)
+  private static let selectionBorderColor = NSColor.white
+  private static let selectionBorderWidth: CGFloat = 2.0
+  private static let overlayFont = NSFont.systemFont(ofSize: 12, weight: .medium)
+  private static let disabledActions: [String: CAAction] = [
+    "position": NSNull(),
+    "bounds": NSNull(),
+    "path": NSNull(),
+    "hidden": NSNull(),
+    "opacity": NSNull(),
+    "backgroundColor": NSNull(),
+    "frame": NSNull(),
+    "contents": NSNull(),
+    "contentsScale": NSNull(),
+  ]
 
   init(
     frame: NSRect,
     screen: NSScreen,
     displayID: CGDirectDisplayID,
     state: MemoryCaptureOverlayState,
+    showSelectionAreaOverlay: Bool,
+    preferredPillSide: ScreenMemoryModePillSide,
     onToggleMode: @escaping () -> Void,
     onToggleScrolling: @escaping () -> Void,
     onCancel: @escaping () -> Void,
@@ -412,6 +492,8 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
     self.screen = screen
     self.displayID = displayID
     self.state = state
+    self.showSelectionAreaOverlay = showSelectionAreaOverlay
+    self.preferredPillSide = preferredPillSide
     self.onToggleMode = onToggleMode
     self.onToggleScrolling = onToggleScrolling
     self.onCancel = onCancel
@@ -421,8 +503,8 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
 
     wantsLayer = true
     setupLayers()
-    setupHostedViews()
-    refreshAppearanceForMode()
+    setupModePill()
+    refreshModeHint()
   }
 
   @available(*, unavailable)
@@ -431,10 +513,39 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
   }
 
   // Explicit and nonisolated: see #668.
-  deinit {}
+  nonisolated deinit {}
 
   override var acceptsFirstResponder: Bool { true }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+  private var activeCursor: NSCursor {
+    showSelectionAreaOverlay
+      ? NSCursor.vectorScreenshotCrosshairLight
+      : NSCursor.vectorScreenshotCrosshairHighContrast
+  }
+
+  func applyActiveCursor() {
+    guard window?.isVisible ?? true else { return }
+    activeCursor.set()
+  }
+
+  override func resetCursorRects() {
+    addCursorRect(bounds, cursor: activeCursor)
+  }
+
+  override func cursorUpdate(with _: NSEvent) {
+    applyActiveCursor()
+  }
+
+  override func mouseEntered(with event: NSEvent) {
+    applyActiveCursor()
+    onMouseMovedGlobal(NSEvent.mouseLocation)
+  }
+
+  override func mouseExited(with _: NSEvent) {
+    modePillHost.isHidden = true
+    hideSizeIndicator()
+  }
 
   override func updateTrackingAreas() {
     super.updateTrackingAreas()
@@ -443,7 +554,7 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
     }
     let area = NSTrackingArea(
       rect: bounds,
-      options: [.activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect],
+      options: [.activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect, .cursorUpdate],
       owner: self,
       userInfo: nil
     )
@@ -451,121 +562,249 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
     trackingArea = area
   }
 
+  // MARK: - Layer Setup (Exact AreaSelectionOverlayView Visual Parity)
+
   private func setupLayers() {
     guard let root = layer else { return }
-    root.backgroundColor = NSColor.clear.cgColor
+    let backingScale = screen.backingScaleFactor
 
-    dimLayer.fillRule = .evenOdd
-    dimLayer.fillColor = NSColor.black.withAlphaComponent(0.16).cgColor
-    dimLayer.frame = bounds
-    root.addSublayer(dimLayer)
-
-    marqueeGlowLayer.fillColor = NSColor.clear.cgColor
-    marqueeGlowLayer.lineWidth = 6
-    marqueeGlowLayer.shadowOpacity = 0.55
-    marqueeGlowLayer.shadowRadius = 10
-    marqueeGlowLayer.shadowOffset = .zero
-    root.addSublayer(marqueeGlowLayer)
-
-    marqueeFillLayer.lineWidth = 0
-    root.addSublayer(marqueeFillLayer)
-
-    marqueeBorderLayer.fillColor = NSColor.clear.cgColor
-    marqueeBorderLayer.lineWidth = 2.0
-    root.addSublayer(marqueeBorderLayer)
-
-    crosshairShadowLayer.strokeColor = NSColor.black.withAlphaComponent(0.65).cgColor
-    crosshairShadowLayer.lineWidth = 3.2
-    crosshairShadowLayer.lineCap = .round
-    root.addSublayer(crosshairShadowLayer)
-
-    crosshairLayer.strokeColor = NSColor.white.cgColor
-    crosshairLayer.lineWidth = 1.6
-    crosshairLayer.lineCap = .round
-    root.addSublayer(crosshairLayer)
-  }
-
-  private func setupHostedViews() {
-    modePillHost = NSHostingView(rootView: MemoryCursorModePillHostView(state: state))
-    modePillHost.frame = NSRect(x: -200, y: -200, width: 38, height: 78)
-    addSubview(modePillHost)
-
-    dimensionHost = NSHostingView(rootView: MemorySelectionDimensionPillView(state: state))
-    dimensionHost.frame = NSRect(x: -200, y: -200, width: 136, height: 28)
-    dimensionHost.isHidden = true
-    addSubview(dimensionHost)
-
-    hintHost = MemoryPassthroughHostingView(rootView: MemoryOverlayHintBarView(state: state))
-    layoutHintBar()
-    addSubview(hintHost)
-  }
-
-  private func layoutHintBar() {
-    let hintSize = hintHost.fittingSize
-    let hintWidth = min(max(hintSize.width + 24, 340), max(340, bounds.width - 48))
-    let hintHeight = max(hintSize.height, 32)
-    hintHost.frame = NSRect(
-      x: round((bounds.width - hintWidth) * 0.5),
-      y: 34,
-      width: round(hintWidth),
-      height: round(hintHeight)
-    )
-  }
-
-  func refreshAppearanceForMode() {
-    layoutHintBar()
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    let accent = activeAccentNSColor
-    marqueeBorderLayer.strokeColor = accent.cgColor
-    marqueeGlowLayer.strokeColor = accent.withAlphaComponent(0.32).cgColor
-    marqueeGlowLayer.shadowColor = accent.cgColor
-    marqueeFillLayer.fillColor = accent.withAlphaComponent(0.08).cgColor
+
+    root.backgroundColor = NSColor.clear.cgColor
+
+    dimLayer.backgroundColor = showSelectionAreaOverlay ? Self.dimColor.cgColor : nil
+    dimLayer.frame = bounds
+    dimLayer.actions = Self.disabledActions
+    root.addSublayer(dimLayer)
+
+    reusableDimMaskLayer.fillRule = .evenOdd
+    reusableDimMaskLayer.actions = Self.disabledActions
+
+    insideSelectionOverlayLayer.fillColor = NSColor.black.withAlphaComponent(0.12).cgColor
+    insideSelectionOverlayLayer.strokeColor = NSColor.black.withAlphaComponent(0.3).cgColor
+    insideSelectionOverlayLayer.lineWidth = 4.0
+    insideSelectionOverlayLayer.isHidden = true
+    insideSelectionOverlayLayer.actions = Self.disabledActions
+    root.addSublayer(insideSelectionOverlayLayer)
+
+    selectionBorderLayer.strokeColor = Self.selectionBorderColor.cgColor
+    selectionBorderLayer.fillColor = nil
+    selectionBorderLayer.lineWidth = Self.selectionBorderWidth
+    selectionBorderLayer.isHidden = true
+    selectionBorderLayer.actions = Self.disabledActions
+    root.addSublayer(selectionBorderLayer)
+
+    sizeIndicatorBackgroundLayer.backgroundColor = CoordinateBubbleStyle.backgroundColor.cgColor
+    sizeIndicatorBackgroundLayer.cornerRadius = CoordinateBubbleStyle.cornerRadius
+    sizeIndicatorBackgroundLayer.actions = Self.disabledActions
+    sizeIndicatorBackgroundLayer.isHidden = true
+    sizeIndicatorBackgroundLayer.zPosition = 10
+    root.addSublayer(sizeIndicatorBackgroundLayer)
+
+    sizeIndicatorTextLayer.alignmentMode = .left
+    sizeIndicatorTextLayer.contentsScale = backingScale
+    sizeIndicatorTextLayer.font = CoordinateBubbleStyle.font as CTFont
+    sizeIndicatorTextLayer.fontSize = CoordinateBubbleStyle.font.pointSize
+    sizeIndicatorTextLayer.foregroundColor = CoordinateBubbleStyle.textColor.cgColor
+    sizeIndicatorTextLayer.shadowColor = CoordinateBubbleStyle.shadowColor.cgColor
+    sizeIndicatorTextLayer.shadowOffset = CoordinateBubbleStyle.shadowOffset
+    sizeIndicatorTextLayer.shadowRadius = CoordinateBubbleStyle.shadowRadius
+    sizeIndicatorTextLayer.shadowOpacity = CoordinateBubbleStyle.shadowOpacity
+    sizeIndicatorTextLayer.actions = Self.disabledActions
+    sizeIndicatorTextLayer.isHidden = true
+    sizeIndicatorTextLayer.zPosition = 10
+    root.addSublayer(sizeIndicatorTextLayer)
+
+    modeHintBackgroundLayer.backgroundColor = NSColor.black.withAlphaComponent(0.68).cgColor
+    modeHintBackgroundLayer.cornerRadius = Radius.controlS
+    modeHintBackgroundLayer.actions = Self.disabledActions
+    modeHintBackgroundLayer.zPosition = 10
+    root.addSublayer(modeHintBackgroundLayer)
+
+    modeHintTextLayer.alignmentMode = .center
+    modeHintTextLayer.contentsScale = backingScale
+    modeHintTextLayer.font = Self.overlayFont as CTFont
+    modeHintTextLayer.fontSize = Self.overlayFont.pointSize
+    modeHintTextLayer.foregroundColor = NSColor.white.cgColor
+    modeHintTextLayer.actions = Self.disabledActions
+    modeHintTextLayer.zPosition = 10
+    root.addSublayer(modeHintTextLayer)
+
     CATransaction.commit()
   }
+
+  private func setupModePill() {
+    modePillHost = MemoryPassthroughHostingView(rootView: MemoryCursorModePillHostView(state: state))
+    modePillHost.sizingOptions = []
+    modePillHost.frame = NSRect(x: -200, y: -200, width: 42, height: 80)
+    modePillHost.isHidden = true
+    addSubview(modePillHost)
+  }
+
+  func refreshModeHint() {
+    let modeLabel = state.isScrollingArmed
+      ? L10n.ScreenMemory.modeScroll
+      : (state.mode == .text ? L10n.ScreenMemory.modeText : L10n.ScreenMemory.modeImage)
+    let body = state.isScrollingArmed
+      ? L10n.ScreenMemory.overlayHintScrolling
+      : L10n.ScreenMemory.overlayHint
+    let hint = "\(modeLabel)  ·  \(body)"
+
+    let attributes: [NSAttributedString.Key: Any] = [
+      .font: Self.overlayFont,
+      .foregroundColor: NSColor.white,
+    ]
+    let hintSize = hint.size(withAttributes: attributes)
+    let padding = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+    let backgroundRect = CGRect(
+      x: round((bounds.width - hintSize.width) * 0.5 - padding.left),
+      y: 24,
+      width: ceil(hintSize.width + padding.left + padding.right),
+      height: ceil(hintSize.height + padding.top + padding.bottom)
+    )
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    modeHintBackgroundLayer.frame = backgroundRect
+    modeHintBackgroundLayer.isHidden = false
+    modeHintTextLayer.string = hint
+    modeHintTextLayer.frame = CGRect(
+      x: backgroundRect.minX + padding.left,
+      y: backgroundRect.minY + padding.bottom - 1,
+      width: ceil(hintSize.width),
+      height: ceil(hintSize.height)
+    )
+    modeHintTextLayer.isHidden = false
+    CATransaction.commit()
+  }
+
+  // MARK: - Pointer & Left-Side Mode Pill Tracking
 
   func updateCursor(globalPoint: NSPoint) {
     let isOnThisScreen = screen.frame.contains(globalPoint)
     guard isOnThisScreen else {
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-      crosshairLayer.isHidden = true
-      crosshairShadowLayer.isHidden = true
-      CATransaction.commit()
       modePillHost.isHidden = true
+      hideSizeIndicator()
       return
     }
 
     let local = NSPoint(x: globalPoint.x - screen.frame.minX, y: globalPoint.y - screen.frame.minY)
-    let arm: CGFloat = 10
-    let path = CGMutablePath()
-    path.move(to: CGPoint(x: local.x - arm, y: local.y))
-    path.addLine(to: CGPoint(x: local.x + arm, y: local.y))
-    path.move(to: CGPoint(x: local.x, y: local.y - arm))
-    path.addLine(to: CGPoint(x: local.x, y: local.y + arm))
+    currentMousePosition = local
+
+    // Place the curved crescent pill on the user's preferred flank (left by default),
+    // flipping smoothly to the opposite flank only near a screen bezel.
+    let pillWidth = modePillHost.frame.width
+    let pillHeight = modePillHost.frame.height
+    let leftX = local.x - pillWidth - 10
+    let rightX = local.x + 12
+    let placeOnLeft: Bool
+    switch preferredPillSide {
+    case .left:
+      placeOnLeft = leftX >= 6
+    case .right:
+      placeOnLeft = (rightX + pillWidth) > (bounds.maxX - 6)
+    }
+    if state.isPillOnLeftSide != placeOnLeft {
+      state.isPillOnLeftSide = placeOnLeft
+    }
+    let pillX = placeOnLeft ? leftX : rightX
+    let pillY = min(max(local.y - pillHeight * 0.5, 8), bounds.maxY - pillHeight - 8)
+    modePillHost.setFrameOrigin(NSPoint(x: round(pillX), y: round(pillY)))
+    modePillHost.isHidden = false
+
+    if dragOrigin == nil {
+      updateCoordinateIndicator(at: local)
+    } else if currentRect.width >= 1, currentRect.height >= 1 {
+      updateSizeIndicator(for: currentRect)
+    }
+  }
+
+  private func updateCoordinateIndicator(at point: CGPoint) {
+    let localX = Int(point.x)
+    let localY = Int(bounds.height - point.y)
+    renderBubbleIndicator(text: "\(localX)\n\(localY)", near: point)
+  }
+
+  private func updateSizeIndicator(for rect: CGRect) {
+    let text = "\(Int(rect.width))\n\(Int(rect.height))"
+    renderBubbleIndicator(text: text, near: currentMousePosition)
+  }
+
+  private func renderBubbleIndicator(text: String, near point: CGPoint) {
+    let textChanged = text != lastSizeIndicatorText
+    let textSize: CGSize
+    if textChanged {
+      let attrs: [NSAttributedString.Key: Any] = [.font: CoordinateBubbleStyle.font]
+      let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+      var maxWidth: CGFloat = 0
+      var totalHeight: CGFloat = 0
+      for line in lines {
+        let sz = String(line).size(withAttributes: attrs)
+        maxWidth = max(maxWidth, sz.width)
+        totalHeight += sz.height
+      }
+      textSize = CGSize(width: ceil(maxWidth), height: ceil(totalHeight))
+      lastSizeIndicatorText = text
+      lastSizeIndicatorTextSize = textSize
+    } else {
+      textSize = lastSizeIndicatorTextSize
+    }
+
+    let offset: CGFloat = 12
+    var textRect: CGRect
+    if state.isPillOnLeftSide {
+      textRect = CGRect(
+        x: point.x + offset,
+        y: point.y - textSize.height - 4,
+        width: textSize.width,
+        height: textSize.height
+      )
+      if textRect.maxX > bounds.maxX - 4 {
+        textRect.origin.x = point.x - textSize.width - offset
+      }
+    } else {
+      textRect = CGRect(
+        x: point.x - textSize.width - offset,
+        y: point.y - textSize.height - 4,
+        width: textSize.width,
+        height: textSize.height
+      )
+      if textRect.minX < bounds.minX + 4 {
+        textRect.origin.x = point.x + offset
+      }
+    }
+    if textRect.minY < bounds.minY + 4 {
+      textRect.origin.y = point.y + offset
+    }
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    crosshairLayer.isHidden = false
-    crosshairShadowLayer.isHidden = false
-    crosshairShadowLayer.path = path
-    crosshairLayer.path = path
+    sizeIndicatorBackgroundLayer.frame = textRect.insetBy(
+      dx: -CoordinateBubbleStyle.horizontalInset,
+      dy: -CoordinateBubbleStyle.verticalInset
+    )
+    sizeIndicatorBackgroundLayer.isHidden = false
+    if textChanged {
+      sizeIndicatorTextLayer.string = text
+    }
+    sizeIndicatorTextLayer.frame = textRect
+    sizeIndicatorTextLayer.isHidden = false
     CATransaction.commit()
+  }
 
-    let pillWidth = modePillHost.frame.width
-    let pillHeight = modePillHost.frame.height
-    let preferRightX = local.x + 16
-    let pillX = (preferRightX + pillWidth <= bounds.maxX - 8)
-      ? preferRightX
-      : local.x - pillWidth - 14
-    let pillY = min(max(local.y - pillHeight * 0.5, 8), bounds.maxY - pillHeight - 8)
-    modePillHost.frame = NSRect(x: round(pillX), y: round(pillY), width: pillWidth, height: pillHeight)
-    modePillHost.isHidden = false
+  private func hideSizeIndicator() {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    sizeIndicatorBackgroundLayer.isHidden = true
+    sizeIndicatorTextLayer.isHidden = true
+    CATransaction.commit()
   }
 
   // MARK: - Mouse Events
 
   override func mouseMoved(with event: NSEvent) {
+    applyActiveCursor()
     onMouseMovedGlobal(NSEvent.mouseLocation)
   }
 
@@ -574,16 +813,16 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
   }
 
   override func mouseDown(with event: NSEvent) {
+    applyActiveCursor()
     let local = convert(event.locationInWindow, from: nil)
     dragOrigin = local
     currentRect = CGRect(origin: local, size: .zero)
-    state.isSelecting = true
-    state.selectionSize = .zero
     updateMarqueeLayers()
     onMouseMovedGlobal(NSEvent.mouseLocation)
   }
 
   override func mouseDragged(with event: NSEvent) {
+    applyActiveCursor()
     guard let origin = dragOrigin else { return }
     let current = convert(event.locationInWindow, from: nil)
     currentRect = CGRect(
@@ -592,7 +831,6 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
       width: abs(current.x - origin.x),
       height: abs(current.y - origin.y)
     ).intersection(bounds)
-    state.selectionSize = currentRect.size
     updateMarqueeLayers()
     onMouseMovedGlobal(NSEvent.mouseLocation)
   }
@@ -600,7 +838,6 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
   override func mouseUp(with event: NSEvent) {
     guard dragOrigin != nil else { return }
     dragOrigin = nil
-    state.isSelecting = false
 
     let globalRect = CGRect(
       x: screen.frame.minX + currentRect.minX,
@@ -615,56 +852,36 @@ private final class MemoryCaptureOverlayCanvasView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
-    let outer = CGMutablePath()
-    outer.addRect(bounds)
+    if currentRect.width >= 1, currentRect.height >= 1 {
+      // Exact sharp rectangular selection matching Snapzy's `AreaSelectionOverlayView`.
+      let selectionPath = CGPath(rect: currentRect, transform: nil)
+      selectionBorderLayer.path = selectionPath
+      selectionBorderLayer.isHidden = false
 
-    if currentRect.width >= 2, currentRect.height >= 2 {
-      let corner = min(Radius.card, min(currentRect.width, currentRect.height) * 0.25)
-      let selectionPath = CGPath(
-        roundedRect: currentRect,
-        cornerWidth: corner,
-        cornerHeight: corner,
-        transform: nil
-      )
-      outer.addPath(selectionPath)
-      marqueeGlowLayer.path = selectionPath
-      marqueeFillLayer.path = selectionPath
-      marqueeBorderLayer.path = selectionPath
-
-      let dimWidth: CGFloat = 136
-      let dimHeight: CGFloat = 28
-      let dimX = min(max(currentRect.midX - dimWidth * 0.5, 12), bounds.maxX - dimWidth - 12)
-      let preferredTopY = currentRect.maxY + 10
-      let dimY = (preferredTopY + dimHeight <= bounds.maxY - 12)
-        ? preferredTopY
-        : max(12, currentRect.minY - dimHeight - 10)
-      dimensionHost.frame = NSRect(x: round(dimX), y: round(dimY), width: dimWidth, height: dimHeight)
-      dimensionHost.isHidden = false
+      if showSelectionAreaOverlay {
+        let maskPath = CGMutablePath()
+        maskPath.addRect(bounds)
+        maskPath.addRect(currentRect)
+        reusableDimMaskLayer.path = maskPath
+        dimLayer.mask = reusableDimMaskLayer
+        insideSelectionOverlayLayer.isHidden = true
+      } else {
+        dimLayer.mask = nil
+        insideSelectionOverlayLayer.path = selectionPath
+        insideSelectionOverlayLayer.isHidden = false
+      }
+      updateSizeIndicator(for: currentRect)
     } else {
-      marqueeGlowLayer.path = nil
-      marqueeFillLayer.path = nil
-      marqueeBorderLayer.path = nil
-      dimensionHost.isHidden = true
+      selectionBorderLayer.isHidden = true
+      dimLayer.mask = nil
+      insideSelectionOverlayLayer.isHidden = true
     }
 
-    dimLayer.path = outer
     CATransaction.commit()
-  }
-
-  private var activeAccentNSColor: NSColor {
-    if state.isScrollingArmed {
-      return NSColor(calibratedRed: 0.17, green: 0.80, blue: 0.58, alpha: 1.0)
-    }
-    switch state.mode {
-    case .image:
-      return NSColor(calibratedRed: 0.99, green: 0.52, blue: 0.09, alpha: 1.0)
-    case .text:
-      return NSColor(calibratedRed: 0.08, green: 0.56, blue: 1.00, alpha: 1.0)
-    }
   }
 }
 
-// MARK: - Hosted SwiftUI Chrome Inside Overlay
+// MARK: - Hosted SwiftUI Mode Pill
 
 private struct MemoryCursorModePillHostView: View {
   @ObservedObject var state: MemoryCaptureOverlayState
@@ -672,85 +889,12 @@ private struct MemoryCursorModePillHostView: View {
   var body: some View {
     MemoryCursorModePillView(
       mode: state.mode,
-      isScrollingArmed: state.isScrollingArmed
+      morphProgress: state.morphProgress,
+      morphVelocity: state.morphVelocity,
+      isScrollingArmed: state.isScrollingArmed,
+      isLeftSide: state.isPillOnLeftSide
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-  }
-}
-
-private struct MemorySelectionDimensionPillView: View {
-  @ObservedObject var state: MemoryCaptureOverlayState
-
-  var body: some View {
-    HStack(spacing: 6) {
-      Circle()
-        .fill(modeDotColor)
-        .frame(width: 6, height: 6)
-
-      Text("\(Int(round(state.selectionSize.width))) × \(Int(round(state.selectionSize.height)))")
-        .font(.system(size: 11, weight: .semibold).monospacedDigit())
-        .foregroundStyle(LiquidGlassTokens.inkOverlay)
-    }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 5)
-    .liquidGlassSurface(
-      shape: Capsule(style: .continuous),
-      substrate: LiquidGlassTokens.baseDarkness,
-      tint: 0.06,
-      layer: .backdrop,
-      nativeGlassTint: Color.black.opacity(0.52)
-    )
-    .contentShape(Capsule(style: .continuous))
-  }
-
-  private var modeDotColor: Color {
-    if state.isScrollingArmed {
-      return Color(red: 0.17, green: 0.80, blue: 0.58)
-    }
-    return state.mode == .text
-      ? Color(red: 0.08, green: 0.56, blue: 1.00)
-      : Color(red: 0.99, green: 0.52, blue: 0.09)
-  }
-}
-
-private struct MemoryOverlayHintBarView: View {
-  @ObservedObject var state: MemoryCaptureOverlayState
-
-  var body: some View {
-    HStack(spacing: 8) {
-      Text(state.isScrollingArmed ? L10n.ScreenMemory.modeScroll : (state.mode == .text ? L10n.ScreenMemory.modeText : L10n.ScreenMemory.modeImage))
-        .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(Color.white)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(
-          Capsule(style: .continuous)
-            .fill(badgeColor)
-        )
-
-      Text(state.isScrollingArmed ? L10n.ScreenMemory.overlayHintScrolling : L10n.ScreenMemory.overlayHint)
-        .font(.system(size: 11.5, weight: .medium))
-        .foregroundStyle(LiquidGlassTokens.inkOverlay.opacity(0.92))
-    }
-    .padding(.horizontal, 12)
-    .padding(.vertical, 6)
-    .liquidGlassSurface(
-      shape: Capsule(style: .continuous),
-      substrate: LiquidGlassTokens.baseDarkness,
-      tint: 0.05,
-      layer: .backdrop,
-      nativeGlassTint: Color.black.opacity(0.56)
-    )
-    .contentShape(Capsule(style: .continuous))
-  }
-
-  private var badgeColor: Color {
-    if state.isScrollingArmed {
-      return Color(red: 0.17, green: 0.72, blue: 0.52)
-    }
-    return state.mode == .text
-      ? Color(red: 0.08, green: 0.56, blue: 1.00)
-      : Color(red: 0.96, green: 0.48, blue: 0.08)
   }
 }
 

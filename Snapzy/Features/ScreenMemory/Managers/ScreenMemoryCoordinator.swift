@@ -2,9 +2,9 @@
 //  ScreenMemoryCoordinator.swift
 //  Snapzy
 //
-//  Central orchestrator for Screen Memory: bridges the liquid-metaball capture
-//  overlay, Scrolling Capture handoff, off-main OCR text recognition, floating
-//  Memory Card windows, outer-bezel edge docks, and the unified Snapzy Notes window.
+//  Central orchestrator for Screen Memory: bridges the capture overlay,
+//  Scrolling Capture handoff, off-main OCR text recognition, floating
+//  Memory Card windows, and the unified Snapzy Notes window.
 //
 
 import AppKit
@@ -19,17 +19,10 @@ private nonisolated let logger = Logger(subsystem: "Snapzy", category: "ScreenMe
 final class ScreenMemoryCoordinator {
   static let shared = ScreenMemoryCoordinator()
 
-  private struct DockKey: Hashable {
-    let displayID: UInt32
-    let edge: MemoryCardEdge
-  }
-
   let store: ScreenMemoryStore
   private let overlayController = MemoryCaptureOverlayController()
   private var floatingControllers: [UUID: MemoryCardWindowController] = [:]
   private var pendingEntranceSources: [UUID: CGRect] = [:]
-  private var pendingPopOutSources: [UUID: CGRect] = [:]
-  private var dockControllers: [DockKey: MemoryEdgeDockController] = [:]
   private var notesWindowController: MemoryNotesWindowController?
 
   private var cancellables = Set<AnyCancellable>()
@@ -38,7 +31,6 @@ final class ScreenMemoryCoordinator {
   private var isStarted = false
   private var lastCaptureMode: MemoryCaptureMode = .image
   private var latestCardsSnapshot: [MemoryCard] = []
-  private var latestQuickAccessPosition: QuickAccessPosition = .bottomRight
   private(set) var areCardsHidden = false
 
   init(store: ScreenMemoryStore = .shared) {
@@ -49,7 +41,7 @@ final class ScreenMemoryCoordinator {
   nonisolated deinit {}
 
   var hasActiveCards: Bool {
-    !store.floatingCards.isEmpty || !store.dockedCards.isEmpty
+    !store.floatingCards.isEmpty
   }
 
   var isCaptureOverlayActive: Bool {
@@ -69,8 +61,7 @@ final class ScreenMemoryCoordinator {
     let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
     store.reconcileDisplays(displays)
     latestCardsSnapshot = store.cards
-    latestQuickAccessPosition = QuickAccessManager.shared.position
-    syncWindows(cards: latestCardsSnapshot, quickAccessPosition: latestQuickAccessPosition)
+    syncWindows(cards: latestCardsSnapshot)
 
     // `@Published` delivers on `willSet`: always reconcile from the emitted value, never stale `store.cards`.
     store.$cards
@@ -78,16 +69,7 @@ final class ScreenMemoryCoordinator {
       .sink { [weak self] newCards in
         guard let self else { return }
         self.latestCardsSnapshot = newCards
-        self.syncWindows(cards: newCards, quickAccessPosition: self.latestQuickAccessPosition)
-      }
-      .store(in: &cancellables)
-
-    QuickAccessManager.shared.$position
-      .dropFirst()
-      .sink { [weak self] newPosition in
-        guard let self else { return }
-        self.latestQuickAccessPosition = newPosition
-        self.syncDockPanels(cards: self.latestCardsSnapshot, quickAccessPosition: newPosition)
+        self.syncWindows(cards: newCards)
       }
       .store(in: &cancellables)
 
@@ -101,7 +83,7 @@ final class ScreenMemoryCoordinator {
         let liveDisplays = MemoryCaptureOverlayController.currentDisplayGeometries()
         self.store.reconcileDisplays(liveDisplays)
         self.latestCardsSnapshot = self.store.cards
-        self.syncWindows(cards: self.latestCardsSnapshot, quickAccessPosition: self.latestQuickAccessPosition)
+        self.syncWindows(cards: self.latestCardsSnapshot)
       }
     }
   }
@@ -129,7 +111,7 @@ final class ScreenMemoryCoordinator {
       return
     }
 
-    let mode = initialMode ?? lastCaptureMode
+    let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
     overlayController.start(initialMode: mode, armScrolling: false) { [weak self] outcome in
       self?.handleCaptureOutcome(outcome)
     }
@@ -142,7 +124,7 @@ final class ScreenMemoryCoordinator {
       overlayController.cancel()
     }
 
-    let mode = initialMode ?? lastCaptureMode
+    let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
     overlayController.start(initialMode: mode, armScrolling: true) { [weak self] outcome in
       self?.handleCaptureOutcome(outcome)
     }
@@ -172,7 +154,8 @@ final class ScreenMemoryCoordinator {
     let card = MemoryCard(
       payload: .text(.empty),
       placement: placement,
-      palette: store.lastUsedPalette
+      palette: ScreenMemoryPreferences.defaultPalette(),
+      opacity: ScreenMemoryPreferences.defaultOpacity()
     )
     store.addCard(card)
     if floatImmediately {
@@ -190,7 +173,6 @@ final class ScreenMemoryCoordinator {
     for controller in floatingControllers.values {
       controller.setHidden(areCardsHidden)
     }
-    syncDockPanels(cards: latestCardsSnapshot, quickAccessPosition: latestQuickAccessPosition)
   }
 
   func undoLastDismissal() {
@@ -285,7 +267,8 @@ final class ScreenMemoryCoordinator {
         id: cardID,
         payload: .image(content),
         placement: .floating(displayID: targetDisplay.displayID, frame: clamped),
-        palette: .glass
+        palette: .glass,
+        opacity: ScreenMemoryPreferences.defaultOpacity()
       )
       presentNewFloatingCard(card, entranceFrom: selectionRect)
 
@@ -305,7 +288,8 @@ final class ScreenMemoryCoordinator {
         document: loadingDoc,
         frame: clamped,
         displayID: targetDisplay.displayID,
-        palette: store.lastUsedPalette
+        palette: ScreenMemoryPreferences.defaultPalette(),
+        opacity: ScreenMemoryPreferences.defaultOpacity()
       )
       presentNewFloatingCard(card, entranceFrom: selectionRect)
       runOCR(for: card.id, image: image)
@@ -351,19 +335,17 @@ final class ScreenMemoryCoordinator {
 
   // MARK: - Window Reconciliation (Driven Strictly by Emitted Snapshots)
 
-  private func syncWindows(cards: [MemoryCard], quickAccessPosition: QuickAccessPosition) {
+  private func syncWindows(cards: [MemoryCard]) {
     let activeFloating = cards
       .filter { $0.placement.isFloating }
       .sorted { $0.zOrder < $1.zOrder }
     let activeFloatingIDs = Set(activeFloating.map(\.id))
 
-    // Remove controllers for cards that are no longer floating.
     for (id, controller) in floatingControllers where !activeFloatingIDs.contains(id) {
       controller.close(animated: false)
       floatingControllers.removeValue(forKey: id)
     }
 
-    // Create or update floating controllers.
     for card in activeFloating {
       if let existing = floatingControllers[card.id] {
         existing.update(card: card)
@@ -378,62 +360,9 @@ final class ScreenMemoryCoordinator {
         )
         floatingControllers[card.id] = controller
         if !areCardsHidden {
-          if let popSource = pendingPopOutSources.removeValue(forKey: card.id) {
-            controller.popOut(from: popSource)
-          } else {
-            controller.show()
-          }
+          controller.show()
         }
       }
-    }
-
-    syncDockPanels(cards: cards, quickAccessPosition: quickAccessPosition)
-  }
-
-  private func syncDockPanels(cards: [MemoryCard], quickAccessPosition: QuickAccessPosition) {
-    let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
-    let displaysByID = Dictionary(displays.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
-
-    var grouped: [DockKey: [MemoryCard]] = [:]
-    let dockedOrdered = cards
-      .filter { $0.placement.isDocked }
-      .sorted { $0.updatedAt > $1.updatedAt }
-    for card in dockedOrdered {
-      if case .docked(let displayID, let edge, _, _) = card.placement {
-        grouped[DockKey(displayID: displayID, edge: edge), default: []].append(card)
-      }
-    }
-
-    // Tear down dock controllers that no longer have any docked cards.
-    for (key, controller) in dockControllers where grouped[key] == nil {
-      controller.close()
-      dockControllers.removeValue(forKey: key)
-    }
-
-    for (key, dockedCards) in grouped {
-      guard let display = displaysByID[key.displayID] ?? displays.first else { continue }
-      let controller: MemoryEdgeDockController
-      if let existing = dockControllers[key] {
-        controller = existing
-      } else {
-        let created = MemoryEdgeDockController(
-          display: display,
-          edge: key.edge,
-          quickAccessPosition: quickAccessPosition,
-          store: store,
-          onPopOut: { [weak self] cardID, sliverScreenRect in
-            self?.popOutDockedCard(cardID, from: sliverScreenRect)
-          }
-        )
-        dockControllers[key] = created
-        controller = created
-      }
-      controller.update(
-        cards: dockedCards,
-        display: display,
-        quickAccessPosition: quickAccessPosition,
-        isHidden: areCardsHidden
-      )
     }
   }
 
@@ -441,9 +370,6 @@ final class ScreenMemoryCoordinator {
 
   private func makeCardCallbacks() -> MemoryCardWindowCallbacks {
     MemoryCardWindowCallbacks(
-      onDock: { [weak self] cardID, displayID, edge, anchorY in
-        self?.store.dockCard(cardID, displayID: displayID, edge: edge, anchorY: anchorY)
-      },
       onArchive: { [weak self] cardID in
         self?.archiveCardWithUndo(cardID)
       },
@@ -467,17 +393,6 @@ final class ScreenMemoryCoordinator {
     )
   }
 
-  private func popOutDockedCard(_ cardID: UUID, from sliverScreenRect: CGRect) {
-    areCardsHidden = false
-    pendingPopOutSources[cardID] = sliverScreenRect
-    let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
-    guard store.floatCard(cardID, on: displays) != nil else {
-      pendingPopOutSources.removeValue(forKey: cardID)
-      return
-    }
-    MemorySound.popOut.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-  }
-
   private func archiveCardWithUndo(_ cardID: UUID) {
     let sourceScreen: NSScreen? = {
       guard let frame = floatingControllers[cardID]?.windowFrame else { return NSScreen.main }
@@ -485,7 +400,6 @@ final class ScreenMemoryCoordinator {
       return NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? NSScreen.main
     }()
 
-    // Remove and animate out cleanly; store.archiveCard emits newCards without this card in .floating.
     if let controller = floatingControllers.removeValue(forKey: cardID) {
       controller.close(animated: true)
     }
@@ -527,7 +441,8 @@ final class ScreenMemoryCoordinator {
       document: MemoryTextDocument(blocks: [], isOCRLoading: true),
       frame: shifted,
       displayID: targetDisplay.displayID,
-      palette: store.lastUsedPalette
+      palette: ScreenMemoryPreferences.defaultPalette(),
+      opacity: ScreenMemoryPreferences.defaultOpacity()
     )
     presentNewFloatingCard(textCard, entranceFrom: sourceFrame)
     runOCR(for: textCard.id, image: cgImage)
@@ -542,7 +457,6 @@ final class ScreenMemoryCoordinator {
     let sourceURL = store.imageURL(for: content.imageFileName)
     guard FileManager.default.fileExists(atPath: sourceURL.path) else { return }
 
-    // Copy to a detached temp file so Annotate saves never overwrite the immutable card asset.
     let detachedURL = FileManager.default.temporaryDirectory
       .appendingPathComponent("Snapzy_MemoryAnnotate_\(UUID().uuidString).png")
     do {
@@ -571,19 +485,8 @@ final class ScreenMemoryCoordinator {
         _ = self.store.floatCard(cardID, on: displays)
         MemorySound.popOut.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
       },
-      onDockCard: { [weak self] cardID, edge in
-        guard let self else { return }
-        self.areCardsHidden = false
-        let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
-        let display = self.displayUnderMouse(from: displays)
-        guard let target = ScreenMemoryStore.resolveOuterBezelTarget(
-          preferredDisplayID: display.displayID,
-          preferredEdge: edge,
-          in: displays
-        ) else {
-          return
-        }
-        self.store.dockCard(cardID, displayID: target.display.displayID, edge: target.edge, anchorY: 0.5)
+      onArchiveCard: { [weak self] cardID in
+        self?.archiveCardWithUndo(cardID)
       },
       onExtractText: { [weak self] cardID in
         self?.extractTextCard(fromImageCardID: cardID)

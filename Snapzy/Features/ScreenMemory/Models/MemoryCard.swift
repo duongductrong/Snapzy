@@ -16,11 +16,6 @@ nonisolated enum MemoryCaptureMode: String, Codable, Equatable, CaseIterable, Se
   case text
 }
 
-nonisolated enum MemoryCardEdge: String, Codable, Equatable, Hashable, Sendable {
-  case left
-  case right
-}
-
 nonisolated enum MemoryCardPalette: String, Codable, Equatable, CaseIterable, Sendable {
   case glass
   case paper
@@ -99,16 +94,10 @@ extension MemoryCardPalette {
 
 nonisolated enum MemoryCardPlacement: Codable, Equatable, Sendable {
   case floating(displayID: UInt32, frame: CGRect)
-  case docked(displayID: UInt32, edge: MemoryCardEdge, anchorY: CGFloat, lastFloatingFrame: CGRect)
   case library(archivedAt: Date, lastFloatingFrame: CGRect?)
 
   var isFloating: Bool {
     if case .floating = self { return true }
-    return false
-  }
-
-  var isDocked: Bool {
-    if case .docked = self { return true }
     return false
   }
 
@@ -121,10 +110,64 @@ nonisolated enum MemoryCardPlacement: Codable, Equatable, Sendable {
     switch self {
     case .floating(_, let frame):
       return frame
-    case .docked(_, _, _, let lastFloatingFrame):
-      return lastFloatingFrame
     case .library(_, let lastFloatingFrame):
       return lastFloatingFrame
+    }
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case floating
+    case docked
+    case library
+  }
+
+  private enum FloatingKeys: String, CodingKey {
+    case displayID
+    case frame
+  }
+
+  private enum LegacyDockedKeys: String, CodingKey {
+    case displayID
+    case lastFloatingFrame
+  }
+
+  private enum LibraryKeys: String, CodingKey {
+    case archivedAt
+    case lastFloatingFrame
+  }
+
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    if container.contains(.floating) {
+      let nested = try container.nestedContainer(keyedBy: FloatingKeys.self, forKey: .floating)
+      let displayID = try nested.decode(UInt32.self, forKey: .displayID)
+      let frame = try nested.decode(CGRect.self, forKey: .frame)
+      self = .floating(displayID: displayID, frame: frame)
+    } else if container.contains(.docked) {
+      // Migrate any previously persisted docked card seamlessly into a floating card.
+      let nested = try container.nestedContainer(keyedBy: LegacyDockedKeys.self, forKey: .docked)
+      let displayID = try nested.decode(UInt32.self, forKey: .displayID)
+      let frame = try nested.decode(CGRect.self, forKey: .lastFloatingFrame)
+      self = .floating(displayID: displayID, frame: frame)
+    } else {
+      let nested = try container.nestedContainer(keyedBy: LibraryKeys.self, forKey: .library)
+      let archivedAt = try nested.decode(Date.self, forKey: .archivedAt)
+      let lastFrame = try nested.decodeIfPresent(CGRect.self, forKey: .lastFloatingFrame)
+      self = .library(archivedAt: archivedAt, lastFloatingFrame: lastFrame)
+    }
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    switch self {
+    case .floating(let displayID, let frame):
+      var nested = container.nestedContainer(keyedBy: FloatingKeys.self, forKey: .floating)
+      try nested.encode(displayID, forKey: .displayID)
+      try nested.encode(frame, forKey: .frame)
+    case .library(let archivedAt, let lastFloatingFrame):
+      var nested = container.nestedContainer(keyedBy: LibraryKeys.self, forKey: .library)
+      try nested.encode(archivedAt, forKey: .archivedAt)
+      try nested.encodeIfPresent(lastFloatingFrame, forKey: .lastFloatingFrame)
     }
   }
 }
@@ -455,12 +498,14 @@ nonisolated struct MemoryCard: Identifiable, Codable, Equatable, Sendable {
     frame: CGRect,
     displayID: UInt32,
     palette: MemoryCardPalette = .mint,
+    opacity: Double = 1.0,
     zOrder: Int = 0
   ) -> MemoryCard {
     MemoryCard(
       payload: .text(document),
       placement: .floating(displayID: displayID, frame: frame),
       palette: palette,
+      opacity: opacity,
       zOrder: zOrder
     )
   }

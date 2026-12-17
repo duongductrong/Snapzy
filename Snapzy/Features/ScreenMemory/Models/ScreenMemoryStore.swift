@@ -20,9 +20,9 @@ private nonisolated let logger = Logger(subsystem: "Snapzy", category: "ScreenMe
 final class ScreenMemoryStore: ObservableObject {
   static let shared = ScreenMemoryStore()
 
-  /// Maximum number of unpinned image cards retained in `.library`.
+  /// Default maximum number of unpinned image cards retained in `.library`.
   /// Text notes and pinned image cards are never auto-evicted.
-  static let maxUnpinnedLibraryImages = 40
+  static let maxUnpinnedLibraryImages = ScreenMemoryPreferences.defaultMaxLibraryImagesValue
 
   struct UndoEntry {
     let card: MemoryCard
@@ -35,17 +35,20 @@ final class ScreenMemoryStore: ObservableObject {
   private let storageDirectory: URL
   private let imagesDirectory: URL
   private let metadataURL: URL
+  private let userDefaults: UserDefaults
   private let persistenceQueue = DispatchQueue(label: "com.trongduong.snapzy.screenmemory.io", qos: .utility)
   private let imageCache = NSCache<NSString, NSImage>()
   private var saveWorkItem: DispatchWorkItem?
   private var undoStack: [UndoEntry] = []
   private var nextZOrder: Int = 1
 
-  init(storageDirectory: URL? = nil) {
+  init(storageDirectory: URL? = nil, userDefaults: UserDefaults = .standard) {
     let root = storageDirectory ?? Self.defaultStorageDirectory()
     self.storageDirectory = root
     self.imagesDirectory = root.appendingPathComponent("images", isDirectory: true)
     self.metadataURL = root.appendingPathComponent("cards.json")
+    self.userDefaults = userDefaults
+    self.lastUsedPalette = ScreenMemoryPreferences.defaultPalette(userDefaults: userDefaults)
 
     imageCache.countLimit = 80
     imageCache.totalCostLimit = 96 * 1024 * 1024
@@ -73,23 +76,6 @@ final class ScreenMemoryStore: ObservableObject {
       .sorted { $0.zOrder < $1.zOrder }
   }
 
-  var dockedCards: [MemoryCard] {
-    cards
-      .filter { $0.placement.isDocked }
-      .sorted { $0.updatedAt > $1.updatedAt }
-  }
-
-  func dockedCards(displayID: UInt32, edge: MemoryCardEdge) -> [MemoryCard] {
-    cards
-      .filter { card in
-        if case .docked(let d, let e, _, _) = card.placement {
-          return d == displayID && e == edge
-        }
-        return false
-      }
-      .sorted { $0.updatedAt > $1.updatedAt }
-  }
-
   var libraryCards: [MemoryCard] {
     cards
       .filter { $0.placement.isInLibrary }
@@ -112,6 +98,14 @@ final class ScreenMemoryStore: ObservableObject {
 
   var canUndoDismissal: Bool {
     !undoStack.isEmpty
+  }
+
+  var unpinnedArchivedImageCount: Int {
+    cards.filter { $0.placement.isInLibrary && $0.payload.isImage && !$0.isPinnedInNotes }.count
+  }
+
+  var textNoteCount: Int {
+    cards.filter { $0.payload.isText }.count
   }
 
   func card(id: UUID) -> MemoryCard? {
@@ -154,21 +148,6 @@ final class ScreenMemoryStore: ObservableObject {
     updateCard(id, touchUpdatedAt: false) { card in
       card.zOrder = allocateZOrder()
     }
-  }
-
-  func dockCard(_ id: UUID, displayID: UInt32, edge: MemoryCardEdge, anchorY: CGFloat) {
-    guard let idx = cards.firstIndex(where: { $0.id == id }) else { return }
-    var card = cards[idx]
-    let lastFrame = card.placement.lastKnownFloatingFrame ?? CGRect(x: 200, y: 200, width: 320, height: 240)
-    card.placement = .docked(
-      displayID: displayID,
-      edge: edge,
-      anchorY: min(max(anchorY, 0.08), 0.92),
-      lastFloatingFrame: lastFrame
-    )
-    card.updatedAt = Date()
-    cards[idx] = card
-    scheduleSave()
   }
 
   @discardableResult
@@ -227,6 +206,32 @@ final class ScreenMemoryStore: ObservableObject {
     scheduleSave()
   }
 
+  /// Applies the current `screenMemoryMaxLibraryImages` cap immediately when lowered in Settings.
+  func applyLibraryImageCap() {
+    let beforeCount = cards.count
+    evictExcessUnpinnedLibraryImages()
+    if cards.count != beforeCount {
+      scheduleSave()
+    }
+  }
+
+  /// Removes all unpinned archived images from Snapzy Notes while keeping every Text Note and pinned image intact.
+  @discardableResult
+  func clearArchivedUnpinnedImages() -> Int {
+    let targets = cards.filter { $0.placement.isInLibrary && $0.payload.isImage && !$0.isPinnedInNotes }
+    guard !targets.isEmpty else { return 0 }
+    let removedIDs = Set(targets.map(\.id))
+    for card in targets {
+      if case .image(let content) = card.payload {
+        removeImageAsset(fileName: content.imageFileName)
+      }
+    }
+    cards.removeAll { removedIDs.contains($0.id) }
+    undoStack.removeAll { removedIDs.contains($0.card.id) }
+    scheduleSave()
+    return targets.count
+  }
+
   /// Restores the most recently archived card to its previous placement (clamped to live displays).
   @discardableResult
   func undoLastDismissal(on displays: [MemoryDisplayGeometry]) -> MemoryCard? {
@@ -238,19 +243,6 @@ final class ScreenMemoryStore: ObservableObject {
     case .floating(_, let frame):
       let resolved = resolveDisplayAndClampedFrame(for: frame, on: displays)
       restored.placement = .floating(displayID: resolved.displayID, frame: resolved.frame)
-    case .docked(let displayID, let edge, let anchorY, let lastFrame):
-      if let display = displays.first(where: { $0.displayID == displayID }),
-         MemoryDockLayout.outerBezelEdges(for: display, among: displays).contains(edge) {
-        restored.placement = .docked(
-          displayID: displayID,
-          edge: edge,
-          anchorY: anchorY,
-          lastFloatingFrame: lastFrame
-        )
-      } else {
-        let resolved = resolveDisplayAndClampedFrame(for: lastFrame, on: displays)
-        restored.placement = .floating(displayID: resolved.displayID, frame: resolved.frame)
-      }
     case .library(_, let lastFrame):
       let frame = lastFrame ?? defaultCenteredFrame(for: restored, on: displays)
       let resolved = resolveDisplayAndClampedFrame(for: frame, on: displays)
@@ -263,7 +255,7 @@ final class ScreenMemoryStore: ObservableObject {
     return restored
   }
 
-  /// Ensures every floating or docked card lives on a currently connected display and outer bezel.
+  /// Ensures every floating card lives on a currently connected display inside its visibleFrame.
   func reconcileDisplays(_ displays: [MemoryDisplayGeometry]) {
     guard !displays.isEmpty else { return }
     let byID = Dictionary(displays.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
@@ -279,24 +271,6 @@ final class ScreenMemoryStore: ObservableObject {
           cards[idx].placement = .floating(displayID: target.displayID, frame: clamped)
           didChange = true
         }
-      case .docked(let displayID, let edge, let anchorY, let lastFrame):
-        if let target = byID[displayID],
-           MemoryDockLayout.outerBezelEdges(for: target, among: displays).contains(edge) {
-          continue
-        }
-        if let resolved = Self.resolveOuterBezelTarget(preferredDisplayID: displayID, preferredEdge: edge, in: displays) {
-          let clampedLast = MemoryThrowPhysics.clampFrame(lastFrame, inside: resolved.display.visibleFrame)
-          cards[idx].placement = .docked(
-            displayID: resolved.display.displayID,
-            edge: resolved.edge,
-            anchorY: anchorY,
-            lastFloatingFrame: clampedLast
-          )
-        } else {
-          let clamped = MemoryThrowPhysics.clampFrame(lastFrame, inside: fallback.visibleFrame)
-          cards[idx].placement = .floating(displayID: fallback.displayID, frame: clamped)
-        }
-        didChange = true
       case .library:
         continue
       }
@@ -305,36 +279,6 @@ final class ScreenMemoryStore: ObservableObject {
     if didChange {
       scheduleSave()
     }
-  }
-
-  /// Resolves a valid `(display, outerBezelEdge)` pair so a middle monitor on a 3+ display
-  /// setup never docks onto an unreachable internal seam.
-  static func resolveOuterBezelTarget(
-    preferredDisplayID: UInt32,
-    preferredEdge: MemoryCardEdge,
-    in displays: [MemoryDisplayGeometry]
-  ) -> (display: MemoryDisplayGeometry, edge: MemoryCardEdge)? {
-    if let preferred = displays.first(where: { $0.displayID == preferredDisplayID }) {
-      let edges = MemoryDockLayout.outerBezelEdges(for: preferred, among: displays)
-      if edges.contains(preferredEdge) {
-        return (preferred, preferredEdge)
-      }
-      if let alt = edges.first {
-        return (preferred, alt)
-      }
-    }
-    // Prefer a display that owns the requested outer edge (e.g. rightmost monitor for .right).
-    if let match = displays.first(where: {
-      MemoryDockLayout.outerBezelEdges(for: $0, among: displays).contains(preferredEdge)
-    }) {
-      return (match, preferredEdge)
-    }
-    for display in displays {
-      if let anyEdge = MemoryDockLayout.outerBezelEdges(for: display, among: displays).first {
-        return (display, anyEdge)
-      }
-    }
-    return nil
   }
 
   // MARK: - Image Asset Management
@@ -497,12 +441,13 @@ final class ScreenMemoryStore: ObservableObject {
   }
 
   private func evictExcessUnpinnedLibraryImages() {
+    let cap = ScreenMemoryPreferences.maxLibraryImages(userDefaults: userDefaults)
     let candidates = cards
       .filter { $0.placement.isInLibrary && $0.payload.isImage && !$0.isPinnedInNotes }
       .sorted { $0.updatedAt > $1.updatedAt }
 
-    guard candidates.count > Self.maxUnpinnedLibraryImages else { return }
-    let evicted = candidates.dropFirst(Self.maxUnpinnedLibraryImages)
+    guard candidates.count > cap else { return }
+    let evicted = candidates.dropFirst(cap)
     let evictedIDs = Set(evicted.map(\.id))
 
     for card in evicted {

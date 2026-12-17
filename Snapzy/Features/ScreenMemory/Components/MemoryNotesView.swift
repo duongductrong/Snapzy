@@ -38,7 +38,7 @@ final class MemoryNotesViewModel: ObservableObject {
       case .all:
         break
       case .active:
-        guard card.placement.isFloating || card.placement.isDocked else { return false }
+        guard card.placement.isFloating else { return false }
       case .notes:
         guard card.payload.isText else { return false }
       case .images:
@@ -62,7 +62,7 @@ struct MemoryNotesView: View {
   @ObservedObject var viewModel: MemoryNotesViewModel
   let onNewNote: () -> Void
   let onFloatCard: (UUID) -> Void
-  let onDockCard: (UUID, MemoryCardEdge) -> Void
+  let onArchiveCard: (UUID) -> Void
   let onExtractText: (UUID) -> Void
   let onOpenInAnnotate: (UUID) -> Void
   let onDeletePermanently: (UUID) -> Void
@@ -286,18 +286,18 @@ struct MemoryNotesView: View {
 
   private func detailToolbar(for card: MemoryCard) -> some View {
     HStack(spacing: 6) {
-      // Placement status pill + Float/Dock toggle
+      // Placement toggle: Float on Desktop <-> Move to Notes
       Button {
         if card.placement.isFloating {
-          onDockCard(card.id, .right)
+          onArchiveCard(card.id)
         } else {
           onFloatCard(card.id)
         }
       } label: {
         HStack(spacing: 5) {
-          Image(systemName: card.placement.isFloating ? "sidebar.right" : "macwindow.on.rectangle")
+          Image(systemName: card.placement.isFloating ? "tray.and.arrow.down" : "macwindow.on.rectangle")
             .font(.system(size: 11.5, weight: .medium))
-          Text(card.placement.isFloating ? L10n.ScreenMemory.actionDockRight : L10n.ScreenMemory.actionFloat)
+          Text(card.placement.isFloating ? L10n.ScreenMemory.actionClose : L10n.ScreenMemory.actionFloat)
             .font(.system(size: 11.5, weight: .medium))
         }
         .foregroundStyle(LiquidGlassTokens.inkPrimary)
@@ -680,8 +680,6 @@ private struct MemoryNotesSidebarRow: View {
     switch card.placement {
     case .floating:
       return L10n.ScreenMemory.notesStatusFloating
-    case .docked:
-      return L10n.ScreenMemory.notesStatusDocked
     case .library:
       return nil
     }

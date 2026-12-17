@@ -21,7 +21,6 @@ struct MemoryTextCardView: View {
   let onSelectPalette: (MemoryCardPalette) -> Void
   let onChangeOpacity: (Double) -> Void
   let onToggleLock: () -> Void
-  let onDock: (MemoryCardEdge) -> Void
   let onOpenInNotes: () -> Void
   let onCopyPlainText: () -> Void
   let onCopyMarkdown: () -> Void
@@ -59,7 +58,6 @@ struct MemoryTextCardView: View {
         onSelectPalette: onSelectPalette,
         onChangeOpacity: onChangeOpacity,
         onToggleLock: onToggleLock,
-        onDock: onDock,
         onOpenInNotes: onOpenInNotes,
         onCopyPrimary: onCopyPlainText,
         onCopyMarkdown: onCopyMarkdown,
@@ -120,6 +118,7 @@ struct MemoryTextCardEditorView: View {
 
   @State private var showingTranslatedPreview = true
   @FocusState private var focusedBlockID: UUID?
+  @AppStorage(PreferencesKeys.screenMemoryInlineCalculatorEnabled) private var inlineCalculatorEnabled = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var primaryInk: Color {
@@ -377,7 +376,7 @@ struct MemoryTextCardEditorView: View {
     strikethrough: Bool,
     tracking: CGFloat = 0
   ) -> some View {
-    let calcMatch = MemoryInlineCalculator.evaluateLine(block.text)
+    let calcMatch = inlineCalculatorEnabled ? MemoryInlineCalculator.evaluateLine(block.text) : nil
     let isOnlyEmptyBlock = document.blocks.count == 1 && block.text.isEmpty
 
     HStack(alignment: .firstTextBaseline, spacing: 6) {

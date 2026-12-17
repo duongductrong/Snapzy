@@ -2,6 +2,7 @@
 //  MemoryCardStoreTests.swift
 //  SnapzyTests
 //
+//
 
 import CoreGraphics
 import Foundation
@@ -11,6 +12,8 @@ import XCTest
 @MainActor
 final class MemoryCardStoreTests: XCTestCase {
   private var tempDir: URL!
+  private var defaultsSuiteName: String!
+  private var testDefaults: UserDefaults!
 
   private let primaryDisplay = MemoryDisplayGeometry(
     displayID: 1,
@@ -22,15 +25,21 @@ final class MemoryCardStoreTests: XCTestCase {
     super.setUp()
     tempDir = FileManager.default.temporaryDirectory
       .appendingPathComponent("ScreenMemoryStoreTests-\(UUID().uuidString)", isDirectory: true)
+    defaultsSuiteName = "ScreenMemoryStoreTests.\(UUID().uuidString)"
+    testDefaults = UserDefaults(suiteName: defaultsSuiteName)!
   }
 
   override func tearDown() {
     try? FileManager.default.removeItem(at: tempDir)
+    if let defaultsSuiteName {
+      UserDefaults.standard.removePersistentDomain(forName: defaultsSuiteName)
+    }
+    testDefaults = nil
     super.tearDown()
   }
 
   func testPersistenceRoundTripAndPlacementTransitions() throws {
-    let store = ScreenMemoryStore(storageDirectory: tempDir)
+    let store = ScreenMemoryStore(storageDirectory: tempDir, userDefaults: testDefaults)
     let card = MemoryCard.makeTextCard(
       document: MemoryTextDocument.parse(fromOCRText: "Showcase:\n- [ ] Test"),
       frame: CGRect(x: 120, y: 200, width: 320, height: 240),
@@ -38,11 +47,7 @@ final class MemoryCardStoreTests: XCTestCase {
       palette: .paper
     )
     store.addCard(card)
-    store.dockCard(card.id, displayID: 1, edge: .right, anchorY: 0.5)
-    XCTAssertEqual(store.dockedCards(displayID: 1, edge: .right).count, 1)
-
-    let floated = try XCTUnwrap(store.floatCard(card.id, on: [primaryDisplay]))
-    XCTAssertTrue(floated.placement.isFloating)
+    XCTAssertEqual(store.floatingCards.count, 1)
 
     let archived = try XCTUnwrap(store.archiveCard(card.id))
     XCTAssertTrue(archived.placement.isInLibrary)
@@ -51,18 +56,40 @@ final class MemoryCardStoreTests: XCTestCase {
     let restored = try XCTUnwrap(store.undoLastDismissal(on: [primaryDisplay]))
     XCTAssertTrue(restored.placement.isFloating)
 
+    let floated = try XCTUnwrap(store.floatCard(card.id, on: [primaryDisplay]))
+    XCTAssertTrue(floated.placement.isFloating)
+
     store.flushNow()
-    let reloaded = ScreenMemoryStore(storageDirectory: tempDir)
+    let reloaded = ScreenMemoryStore(storageDirectory: tempDir, userDefaults: testDefaults)
     XCTAssertEqual(reloaded.cards.count, 1)
     XCTAssertEqual(reloaded.cards.first?.id, card.id)
     XCTAssertEqual(reloaded.cards.first?.palette, .paper)
   }
 
+  func testLegacyDockedPlacementMigratesCleanlyToFloatingOnDecode() throws {
+    let legacyJSON = """
+    {
+      "docked": {
+        "anchorY": 0.5,
+        "displayID": 1,
+        "edge": "right",
+        "lastFloatingFrame": [[100, 200], [320, 240]]
+      }
+    }
+    """
+    let decoded = try JSONDecoder().decode(MemoryCardPlacement.self, from: Data(legacyJSON.utf8))
+    if case .floating(let displayID, let frame) = decoded {
+      XCTAssertEqual(displayID, 1)
+      XCTAssertEqual(frame, CGRect(x: 100, y: 200, width: 320, height: 240))
+    } else {
+      XCTFail("Expected legacy docked placement to decode as floating, got \(decoded)")
+    }
+  }
+
   func testLibraryEvictsOnlyExcessUnpinnedImageCardsAndDeletesPNGAssets() throws {
-    let store = ScreenMemoryStore(storageDirectory: tempDir)
+    let store = ScreenMemoryStore(storageDirectory: tempDir, userDefaults: testDefaults)
     let cgImage = try XCTUnwrap(TestImageFactory.solidColor(width: 24, height: 24))
 
-    // Add 5 text cards to library — must never be evicted.
     var textIDs: [UUID] = []
     for i in 0..<5 {
       let card = MemoryCard.makeTextCard(
@@ -75,7 +102,6 @@ final class MemoryCardStoreTests: XCTestCase {
       textIDs.append(card.id)
     }
 
-    // Add 5 pinned image cards to library — must never be evicted.
     var pinnedImageFiles: [String] = []
     for _ in 0..<5 {
       let id = UUID()
@@ -92,7 +118,6 @@ final class MemoryCardStoreTests: XCTestCase {
       pinnedImageFiles.append(file)
     }
 
-    // Add 45 unpinned image cards to library — oldest 5 must be evicted + PNG deleted.
     var unpinnedFiles: [String] = []
     for idx in 0..<45 {
       let id = UUID()
@@ -110,7 +135,6 @@ final class MemoryCardStoreTests: XCTestCase {
       store.updateCard(card.id, touchUpdatedAt: false) { $0.updatedAt = Date(timeIntervalSince1970: 1_000 + Double(idx)) }
       unpinnedFiles.append(file)
     }
-    // Trigger one final archive so eviction checks the stamped updatedAt ordering.
     let trigger = MemoryCard.makeTextCard(
       document: MemoryTextDocument.parse(fromOCRText: "Trigger"),
       frame: CGRect(x: 100, y: 100, width: 200, height: 200),
@@ -120,7 +144,6 @@ final class MemoryCardStoreTests: XCTestCase {
     store.archiveCard(trigger.id)
     store.flushNow()
 
-    // All 5 text cards (+ trigger) and all 5 pinned images remain intact.
     for id in textIDs {
       XCTAssertNotNil(store.card(id: id))
     }
@@ -131,14 +154,13 @@ final class MemoryCardStoreTests: XCTestCase {
     let remainingUnpinnedImages = store.libraryCards.filter { $0.payload.isImage && !$0.isPinnedInNotes }
     XCTAssertEqual(remainingUnpinnedImages.count, ScreenMemoryStore.maxUnpinnedLibraryImages)
 
-    // The 5 oldest unpinned PNG files were deleted from disk.
     for oldFile in unpinnedFiles.prefix(5) {
       XCTAssertFalse(FileManager.default.fileExists(atPath: store.imageURL(for: oldFile).path))
     }
   }
 
   func testReconcileDisplaysMovesCardsFromDisconnectedMonitorOntoPrimary() {
-    let store = ScreenMemoryStore(storageDirectory: tempDir)
+    let store = ScreenMemoryStore(storageDirectory: tempDir, userDefaults: testDefaults)
     let offscreenCard = MemoryCard.makeTextCard(
       document: MemoryTextDocument.parse(fromOCRText: "External monitor note"),
       frame: CGRect(x: 2400, y: 500, width: 320, height: 220),
@@ -156,34 +178,54 @@ final class MemoryCardStoreTests: XCTestCase {
     }
   }
 
-  func testReconcileThreeDisplayMiddleMonitorNeverDocksOnInternalSeam() {
-    let left = MemoryDisplayGeometry(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1440, height: 900))
-    let middle = MemoryDisplayGeometry(displayID: 2, frame: CGRect(x: 1440, y: 0, width: 1440, height: 900))
-    let right = MemoryDisplayGeometry(displayID: 3, frame: CGRect(x: 2880, y: 0, width: 1440, height: 900))
-    let displays = [left, middle, right]
+  func testDynamicCapAndClearArchivedUnpinnedImagesPreserveTextAndPinnedImages() throws {
+    testDefaults.set(20, forKey: PreferencesKeys.screenMemoryMaxLibraryImages)
+    let store = ScreenMemoryStore(storageDirectory: tempDir, userDefaults: testDefaults)
+    let cgImage = try XCTUnwrap(TestImageFactory.solidColor(width: 16, height: 16))
 
-    let store = ScreenMemoryStore(storageDirectory: tempDir)
-    let card = MemoryCard(
-      payload: .text(MemoryTextDocument.parse(fromOCRText: "Middle screen card")),
-      placement: .docked(
-        displayID: middle.displayID,
-        edge: .right,
-        anchorY: 0.5,
-        lastFloatingFrame: CGRect(x: 1600, y: 300, width: 300, height: 220)
-      )
+    let note = MemoryCard.makeTextCard(
+      document: MemoryTextDocument.parse(fromOCRText: "Keep this note"),
+      frame: CGRect(x: 80, y: 80, width: 280, height: 180),
+      displayID: 1
     )
-    store.addCard(card)
+    store.addCard(note)
+    store.archiveCard(note.id)
 
-    store.reconcileDisplays(displays)
+    let pinnedID = UUID()
+    let pinnedFile = try XCTUnwrap(store.saveImageAsset(cgImage, for: pinnedID))
+    let pinnedImg = MemoryCard(
+      id: pinnedID,
+      payload: .image(MemoryImageContent(imageFileName: pinnedFile, pixelWidth: 16, pixelHeight: 16, scaleFactor: 2)),
+      placement: .floating(displayID: 1, frame: CGRect(x: 80, y: 80, width: 160, height: 160)),
+      isPinnedInNotes: true
+    )
+    store.addCard(pinnedImg)
+    store.archiveCard(pinnedImg.id)
 
-    if case .docked(let resolvedDisplayID, let resolvedEdge, _, _) = store.card(id: card.id)?.placement {
-      let resolvedDisplay = displays.first { $0.displayID == resolvedDisplayID }!
-      let outerEdges = MemoryDockLayout.outerBezelEdges(for: resolvedDisplay, among: displays)
-      XCTAssertTrue(outerEdges.contains(resolvedEdge), "Docked card must reside on a true outer bezel edge")
-      XCTAssertEqual(resolvedDisplayID, right.displayID)
-      XCTAssertEqual(resolvedEdge, .right)
-    } else {
-      XCTFail("Expected docked card migrated to true outer bezel on rightmost display")
+    for idx in 0..<24 {
+      let id = UUID()
+      let file = try XCTUnwrap(store.saveImageAsset(cgImage, for: id))
+      let img = MemoryCard(
+        id: id,
+        createdAt: Date().addingTimeInterval(Double(idx)),
+        updatedAt: Date().addingTimeInterval(Double(idx)),
+        payload: .image(MemoryImageContent(imageFileName: file, pixelWidth: 16, pixelHeight: 16, scaleFactor: 2)),
+        placement: .library(archivedAt: Date().addingTimeInterval(Double(idx)), lastFloatingFrame: nil)
+      )
+      store.addCard(img)
     }
+
+    store.applyLibraryImageCap()
+    XCTAssertEqual(store.unpinnedArchivedImageCount, 20)
+    XCTAssertNotNil(store.card(id: note.id))
+    XCTAssertNotNil(store.card(id: pinnedImg.id))
+
+    let cleared = store.clearArchivedUnpinnedImages()
+    store.flushNow()
+    XCTAssertEqual(cleared, 20)
+    XCTAssertEqual(store.unpinnedArchivedImageCount, 0)
+    XCTAssertEqual(store.textNoteCount, 1)
+    XCTAssertNotNil(store.card(id: note.id))
+    XCTAssertNotNil(store.card(id: pinnedImg.id))
   }
 }
