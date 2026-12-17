@@ -10,6 +10,9 @@ import Combine
 import SwiftUI
 
 final class ScrollingCaptureHUDWindow: NSPanel {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   private var anchorRect: CGRect
   private weak var model: ScrollingCaptureSessionModel?
   private var phaseObservation: AnyCancellable?

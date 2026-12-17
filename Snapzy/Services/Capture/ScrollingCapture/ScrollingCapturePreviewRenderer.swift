@@ -41,6 +41,9 @@ struct ScrollingCapturePreviewRenderer: NSViewRepresentable {
 }
 
 final class ScrollingCapturePreviewImageView: NSView {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   private let contentLayer = CALayer()
   private var currentImage: CGImage?
   private var currentImageSize: CGSize = .zero

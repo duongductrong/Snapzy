@@ -52,7 +52,7 @@ nonisolated final class ScrollingCapturePreviewTileCache {
     var lastRenderedRevision = 0
   }
 
-  private final class Tile {
+  private nonisolated final class Tile {
     let width: Int
     let capacityRows: Int
     let bytesPerRow: Int

@@ -468,6 +468,9 @@ enum ScrollingCaptureAutoScrollPolicy {
 
 @MainActor
 final class ScrollingCaptureSessionModel: ObservableObject {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   let sessionID: Int
   var selectedRect: CGRect
   @Published var phase: ScrollingCapturePhase = .ready

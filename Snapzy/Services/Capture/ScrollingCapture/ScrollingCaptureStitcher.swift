@@ -404,7 +404,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
   }
 
   /// Per-pair, per-region cache of `OverlapMetrics` strictly scoped to a single `append` call.
-  private final class OverlapMetricsCache {
+  private nonisolated final class OverlapMetricsCache {
     private var bottomCache: [Int: OverlapMetrics?] = [:]
     private var topCache: [Int: OverlapMetrics?] = [:]
 
@@ -434,7 +434,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
   /// that pair. The plan depends only on the pair and the regions left out of
   /// it, and the sweeps of the guided and recovery searches ask about the same
   /// offsets again.
-  private final class OffsetVerification {
+  private nonisolated final class OffsetVerification {
     private let plan: ScrollingCaptureOffsetVerifier.Plan?
     private var verdicts: [ScrollingCaptureOffsetVerifier.Verdict?]
 

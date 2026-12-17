@@ -9,6 +9,9 @@ import Foundation
 
 @MainActor
 final class ScrollingCaptureCommitScheduler {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   struct Request {
     let sequenceNumber: Int
     let reason: String

@@ -12,6 +12,9 @@ import Foundation
 import ScreenCaptureKit
 
 final class ScrollingCaptureFrameSource: NSObject {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   nonisolated struct StreamStats: Equatable, Sendable {
     var callbackCount = 0
     var completeFrameCount = 0
@@ -26,7 +29,7 @@ final class ScrollingCaptureFrameSource: NSObject {
     var surfaceHoldMaxMs = 0.0
   }
 
-  private final class StreamReference: @unchecked Sendable {
+  private nonisolated final class StreamReference: @unchecked Sendable {
     let stream: SCStream
 
     init(_ stream: SCStream) {

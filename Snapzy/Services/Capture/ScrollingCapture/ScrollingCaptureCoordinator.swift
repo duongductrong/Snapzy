@@ -15,6 +15,9 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class ScrollingCaptureCoordinator {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   static let shared = ScrollingCaptureCoordinator()
 
   private static let syntheticScrollEventTag: Int64 = 0x534E_505A_5343_524C

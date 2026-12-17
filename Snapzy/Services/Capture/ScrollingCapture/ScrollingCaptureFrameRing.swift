@@ -25,6 +25,9 @@ struct ScrollingCaptureFrame {
 }
 
 final class ScrollingCaptureFrameRing {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   /// Bounded memory ceiling (96 MB holds 5–7 Retina frames on large selections
   /// and up to full `capacity` on standard viewports).
   static let defaultMaxBytes = 96 * 1024 * 1024
