@@ -34,6 +34,8 @@ swiftc -O -parse-as-library -D SCROLL_CAPTURE_BENCHMARK \
   -module-cache-path "$MODULE_CACHE_PATH" \
   -o "$BINARY_PATH" \
   scripts/swift-tools/scrolling-capture-accuracy/*.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureAutoScrollSettleEvaluator.swift \
+  Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureContinuousAutoScrollEngine.swift \
   Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureEdgeDimmingDetector.swift \
   Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureFrameRing.swift \
   Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureManualScrollEngine.swift \

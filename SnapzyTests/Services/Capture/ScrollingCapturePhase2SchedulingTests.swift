@@ -477,6 +477,45 @@ final class ScrollingCapturePhase2SchedulingTests: XCTestCase {
     XCTAssertNil(plan.preferredFrameSequence)
   }
 
+  func testFrameRing_temporalBridgeThinningPreservesEarlyBridgeFramesAcrossLongStitch() throws {
+    // Each 200x200 RGBA image is 160,000 bytes. Cap at 800,000 bytes -> holds at most 5 frames.
+    let ring = ScrollingCaptureFrameRing(capacity: 12, maxBytes: 800_000)
+    let baseImg = try XCTUnwrap(TestImageFactory.solidColor(width: 200, height: 200, red: 20, green: 40, blue: 60))
+
+    // Anchor locks at t = 1.00 (still-fallback with sequenceNumber == nil).
+    ring.markAnchor(capturedAt: 1.00, sequenceNumber: nil)
+
+    // Pre-scroll idle frames at t = 1.10..1.50 before user starts scrolling.
+    for seq in 1...5 {
+      ring.append(ScrollingCaptureFrame(sequenceNumber: seq, image: baseImg, capturedAt: 1.00 + Double(seq) * 0.10, motionScore: nil))
+    }
+
+    // Active scroll starts at t = 2.00 -> advance eviction floor so idle frames evict first.
+    ring.advanceEvictionFloor(capturedAt: 1.95)
+
+    // 30 frames arrive over 1.0 second (t = 2.00 .. 2.97) while a stitch is running.
+    for offset in 0..<30 {
+      let seq = 10 + offset
+      let ts = 2.00 + Double(offset) * (1.0 / 30.0)
+      ring.append(ScrollingCaptureFrame(sequenceNumber: seq, image: baseImg, capturedAt: ts, motionScore: nil))
+    }
+
+    let keptSeqs = ring.frames.map(\.sequenceNumber)
+    XCTAssertEqual(keptSeqs.count, 5)
+    XCTAssertLessThanOrEqual(ring.estimatedBytes, 800_000)
+    // Earliest post-floor bridge frame (seq 10) AND newest frame (seq 39) are preserved,
+    // with interior frames spread across the 1s burst instead of only the last ~133ms.
+    XCTAssertEqual(keptSeqs.first, 10, "Earliest active-scroll bridge frame must survive thinning")
+    XCTAssertEqual(keptSeqs.last, 39, "Newest frame must always be preserved")
+    let maxGap = zip(ring.frames, ring.frames.dropFirst()).map { $1.capturedAt - $0.capturedAt }.max() ?? 0
+    XCTAssertLessThan(maxGap, 0.45, "Thinned bridge frames should evenly span the 1s scroll burst")
+
+    // Once bridge frame 20 commits, frames <= 20 evict FIFO first on subsequent appends.
+    ring.markCommitted(sequenceNumber: 20)
+    ring.append(ScrollingCaptureFrame(sequenceNumber: 40, image: baseImg, capturedAt: 3.00, motionScore: nil))
+    XCTAssertTrue(ring.frames.allSatisfy { $0.sequenceNumber > 10 }, "Committed/old frames must evict first")
+  }
+
   // MARK: - Helpers
 
   private func makeRepeatedBandFrame(width: Int, height: Int, offset: Int) -> CGImage? {

@@ -137,6 +137,8 @@ nonisolated final class ScrollingCapturePreviewTileCache {
   private var partialRowRGBA: [Float] = []
   private var partialRowWeight: Double = 0
   private var rowScratch: [UInt8] = []
+  private var floatRowScratch: [Float] = []
+  private var floatRowScratchB: [Float] = []
   private var horizontalScratch: [UInt8] = []
 
   // Cache of the most recently rendered preview so identical revisions skip recomposition.
@@ -161,6 +163,8 @@ nonisolated final class ScrollingCapturePreviewTileCache {
     partialRowRGBA.removeAll(keepingCapacity: false)
     partialRowWeight = 0
     rowScratch.removeAll(keepingCapacity: false)
+    floatRowScratch.removeAll(keepingCapacity: false)
+    floatRowScratchB.removeAll(keepingCapacity: false)
     horizontalScratch.removeAll(keepingCapacity: false)
     lastOutputRevision = 0
     lastTargetWidth = 0
@@ -263,6 +267,8 @@ nonisolated final class ScrollingCapturePreviewTileCache {
     partialRowRGBA = [Float](repeating: 0, count: self.cacheWidth * 4)
     partialRowWeight = 0
     rowScratch = [UInt8](repeating: 0, count: self.cacheWidth * 4)
+    floatRowScratch = [Float](repeating: 0, count: self.cacheWidth * 4)
+    floatRowScratchB = [Float](repeating: 0, count: self.cacheWidth * 4)
     lastOutputRevision = 0
     lastPreviewImage = nil
   }
@@ -281,25 +287,32 @@ nonisolated final class ScrollingCapturePreviewTileCache {
     }
 
     let channelCount = cacheWidth * 4
-    for rowIndex in 0..<scaledRowCount {
+    let vCount = vDSP_Length(channelCount)
+    var low: Float = 0
+    var high: Float = 255
+    var half: Float = 0.5
+
+    var rowIndex = 0
+    while rowIndex < scaledRowCount {
       let rowBase = rowIndex * scaledBytesPerRow
       var remaining = verticalScale
+
+      horizontalScratch.withUnsafeBufferPointer { src in
+        floatRowScratch.withUnsafeMutableBufferPointer { scratch in
+          guard let srcBase = src.baseAddress, let scratchBase = scratch.baseAddress else { return }
+          vDSP_vfltu8(srcBase.advanced(by: rowBase), 1, scratchBase, 1, vCount)
+        }
+      }
 
       while remaining > 1e-9 {
         let spaceInPartial = 1.0 - partialRowWeight
         let contribution = min(remaining, spaceInPartial)
-        let weightFloat = Float(contribution)
+        var weightFloat = Float(contribution)
 
-        horizontalScratch.withUnsafeBufferPointer { src in
+        floatRowScratch.withUnsafeBufferPointer { src in
           partialRowRGBA.withUnsafeMutableBufferPointer { dst in
-            var idx = 0
-            while idx < channelCount {
-              dst[idx] += Float(src[rowBase + idx]) * weightFloat
-              dst[idx + 1] += Float(src[rowBase + idx + 1]) * weightFloat
-              dst[idx + 2] += Float(src[rowBase + idx + 2]) * weightFloat
-              dst[idx + 3] += Float(src[rowBase + idx + 3]) * weightFloat
-              idx += 4
-            }
+            guard let srcBase = src.baseAddress, let dstBase = dst.baseAddress else { return }
+            vDSP_vsma(srcBase, 1, &weightFloat, dstBase, 1, dstBase, 1, vCount)
           }
         }
 
@@ -307,20 +320,21 @@ nonisolated final class ScrollingCapturePreviewTileCache {
         remaining -= contribution
 
         if partialRowWeight >= 1.0 - 1e-6 {
-          let invWeight = Float(1.0 / partialRowWeight)
+          var invWeight = Float(1.0 / partialRowWeight)
           partialRowRGBA.withUnsafeMutableBufferPointer { src in
-            rowScratch.withUnsafeMutableBufferPointer { dst in
-              var idx = 0
-              while idx < channelCount {
-                dst[idx] = Self.clampByte(src[idx] * invWeight)
-                dst[idx + 1] = Self.clampByte(src[idx + 1] * invWeight)
-                dst[idx + 2] = Self.clampByte(src[idx + 2] * invWeight)
-                dst[idx + 3] = Self.clampByte(src[idx + 3] * invWeight)
-                src[idx] = 0
-                src[idx + 1] = 0
-                src[idx + 2] = 0
-                src[idx + 3] = 0
-                idx += 4
+            floatRowScratchB.withUnsafeMutableBufferPointer { temp in
+              rowScratch.withUnsafeMutableBufferPointer { dst in
+                guard
+                  let srcBase = src.baseAddress,
+                  let tempBase = temp.baseAddress,
+                  let dstBase = dst.baseAddress
+                else { return }
+                vDSP_vsmul(srcBase, 1, &invWeight, tempBase, 1, vCount)
+                vDSP_vclip(tempBase, 1, &low, &high, tempBase, 1, vCount)
+                vDSP_vsadd(tempBase, 1, &half, tempBase, 1, vCount)
+                vDSP_vclip(tempBase, 1, &low, &high, tempBase, 1, vCount)
+                vDSP_vfixu8(tempBase, 1, dstBase, 1, vCount)
+                vDSP_vclr(srcBase, 1, vCount)
               }
             }
           }
@@ -330,6 +344,7 @@ nonisolated final class ScrollingCapturePreviewTileCache {
           }
         }
       }
+      rowIndex += 1
     }
   }
 
@@ -358,23 +373,37 @@ nonisolated final class ScrollingCapturePreviewTileCache {
   /// Folds one pre-compaction completed row (now worth 0.5 post-compaction rows)
   /// into the boundary accumulator, flushing if it completes a compacted row.
   private func foldCompactedHalfRow(_ rowPixels: [UInt8]) {
-    let channelCount = cacheWidth * 4
+    let vCount = vDSP_Length(cacheWidth * 4)
+    var half: Float = 0.5
+    var low: Float = 0
+    var high: Float = 255
     rowPixels.withUnsafeBufferPointer { src in
-      partialRowRGBA.withUnsafeMutableBufferPointer { dst in
-        for idx in 0..<channelCount {
-          dst[idx] += Float(src[idx]) * 0.5
+      floatRowScratchB.withUnsafeMutableBufferPointer { temp in
+        partialRowRGBA.withUnsafeMutableBufferPointer { dst in
+          guard let srcBase = src.baseAddress, let tempBase = temp.baseAddress, let dstBase = dst.baseAddress else {
+            return
+          }
+          vDSP_vfltu8(srcBase, 1, tempBase, 1, vCount)
+          vDSP_vsma(tempBase, 1, &half, dstBase, 1, dstBase, 1, vCount)
         }
       }
     }
     partialRowWeight += 0.5
 
     if partialRowWeight >= 1.0 - 1e-6 {
-      let invWeight = Float(1.0 / partialRowWeight)
+      var invWeight = Float(1.0 / partialRowWeight)
       partialRowRGBA.withUnsafeMutableBufferPointer { src in
-        rowScratch.withUnsafeMutableBufferPointer { dst in
-          for idx in 0..<channelCount {
-            dst[idx] = Self.clampByte(src[idx] * invWeight)
-            src[idx] = 0
+        floatRowScratchB.withUnsafeMutableBufferPointer { temp in
+          rowScratch.withUnsafeMutableBufferPointer { dst in
+            guard let srcBase = src.baseAddress, let tempBase = temp.baseAddress, let dstBase = dst.baseAddress else {
+              return
+            }
+            vDSP_vsmul(srcBase, 1, &invWeight, tempBase, 1, vCount)
+            vDSP_vclip(tempBase, 1, &low, &high, tempBase, 1, vCount)
+            vDSP_vsadd(tempBase, 1, &half, tempBase, 1, vCount)
+            vDSP_vclip(tempBase, 1, &low, &high, tempBase, 1, vCount)
+            vDSP_vfixu8(tempBase, 1, dstBase, 1, vCount)
+            vDSP_vclr(srcBase, 1, vCount)
           }
         }
       }
@@ -395,12 +424,18 @@ nonisolated final class ScrollingCapturePreviewTileCache {
     guard totalCompletedCacheRows >= 2 else { return }
 
     let rowBytes = cacheWidth * 4
+    let vCount = vDSP_Length(rowBytes)
     let newCompletedRows = totalCompletedCacheRows / 2
     let leftoverRow = totalCompletedCacheRows % 2
     var newTiles: [Tile] = []
     var averagedRow = [UInt8](repeating: 0, count: rowBytes)
+    var compactFloatA = [Float](repeating: 0, count: rowBytes)
+    var compactFloatB = [Float](repeating: 0, count: rowBytes)
+    var half: Float = 0.5
+    var one: Float = 1.0
 
-    for pairIndex in 0..<newCompletedRows {
+    var pairIndex = 0
+    while pairIndex < newCompletedRows {
       let r0 = pairIndex * 2
       let r1 = r0 + 1
       let t0 = tiles[r0 / tileHeight]
@@ -410,14 +445,23 @@ nonisolated final class ScrollingCapturePreviewTileCache {
 
       t0.pixels.withUnsafeBufferPointer { p0 in
         t1.pixels.withUnsafeBufferPointer { p1 in
-          averagedRow.withUnsafeMutableBufferPointer { dst in
-            var idx = 0
-            while idx < rowBytes {
-              dst[idx] = UInt8((Int(p0[o0 + idx]) + Int(p1[o1 + idx]) + 1) >> 1)
-              dst[idx + 1] = UInt8((Int(p0[o0 + idx + 1]) + Int(p1[o1 + idx + 1]) + 1) >> 1)
-              dst[idx + 2] = UInt8((Int(p0[o0 + idx + 2]) + Int(p1[o1 + idx + 2]) + 1) >> 1)
-              dst[idx + 3] = UInt8((Int(p0[o0 + idx + 3]) + Int(p1[o1 + idx + 3]) + 1) >> 1)
-              idx += 4
+          compactFloatA.withUnsafeMutableBufferPointer { f0 in
+            compactFloatB.withUnsafeMutableBufferPointer { f1 in
+              averagedRow.withUnsafeMutableBufferPointer { dst in
+                guard
+                  let p0Base = p0.baseAddress,
+                  let p1Base = p1.baseAddress,
+                  let f0Base = f0.baseAddress,
+                  let f1Base = f1.baseAddress,
+                  let dstBase = dst.baseAddress
+                else { return }
+                vDSP_vfltu8(p0Base.advanced(by: o0), 1, f0Base, 1, vCount)
+                vDSP_vfltu8(p1Base.advanced(by: o1), 1, f1Base, 1, vCount)
+                vDSP_vadd(f0Base, 1, f1Base, 1, f0Base, 1, vCount)
+                vDSP_vsadd(f0Base, 1, &one, f0Base, 1, vCount)
+                vDSP_vsmul(f0Base, 1, &half, f0Base, 1, vCount)
+                vDSP_vfixu8(f0Base, 1, dstBase, 1, vCount)
+              }
             }
           }
         }
@@ -429,11 +473,13 @@ nonisolated final class ScrollingCapturePreviewTileCache {
         newTiles.append(Tile(width: cacheWidth, capacityRows: tileHeight))
       }
       newTiles[targetTileIndex].writeRow(averagedRow, at: targetLocalRow)
+      pairIndex += 1
     }
 
     // Scale existing partial row weight by 0.5 and fold any odd trailing completed row into it.
-    for idx in 0..<partialRowRGBA.count {
-      partialRowRGBA[idx] *= 0.5
+    partialRowRGBA.withUnsafeMutableBufferPointer { dst in
+      guard let dstBase = dst.baseAddress else { return }
+      vDSP_vsmul(dstBase, 1, &half, dstBase, 1, vCount)
     }
     partialRowWeight *= 0.5
 
@@ -442,9 +488,13 @@ nonisolated final class ScrollingCapturePreviewTileCache {
       let sourceTile = tiles[lastRowIndex / tileHeight]
       let sourceOffset = (lastRowIndex % tileHeight) * rowBytes
       sourceTile.pixels.withUnsafeBufferPointer { src in
-        partialRowRGBA.withUnsafeMutableBufferPointer { dst in
-          for idx in 0..<rowBytes {
-            dst[idx] += Float(src[sourceOffset + idx]) * 0.5
+        floatRowScratchB.withUnsafeMutableBufferPointer { temp in
+          partialRowRGBA.withUnsafeMutableBufferPointer { dst in
+            guard let srcBase = src.baseAddress, let tempBase = temp.baseAddress, let dstBase = dst.baseAddress else {
+              return
+            }
+            vDSP_vfltu8(srcBase.advanced(by: sourceOffset), 1, tempBase, 1, vCount)
+            vDSP_vsma(tempBase, 1, &half, dstBase, 1, dstBase, 1, vCount)
           }
         }
       }

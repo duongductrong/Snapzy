@@ -202,6 +202,9 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
     /// First row below the scrolling area.
     fileprivate let contentBottom: Int
     fileprivate let contentTop: Int
+    let totalRowsWithContent: Int
+    let totalInformativeRows: Int
+    let totalChangedSamples: Int
 
     fileprivate struct Row {
       let y: Int
@@ -228,29 +231,41 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
 
       previous.withUnsafePixels { prevPixels in
         guard let prevBase = prevPixels.baseAddress else { return }
-        for row in rows {
-          guard row.y < upper else { break }
-          if row.hasContent { rowsWithContent += 1 }
-          guard row.isInformative else { continue }
-          informativeRows += 1
-
-          let prevRowOffset = (row.y + offset) * width
-          let allowedMismatches = row.maxAllowedMismatches
-          var mismatches = 0
-          let cols = row.columns
-          let vals = row.values
-          let count = cols.count
-          var index = 0
-          while index < count {
-            let previousValue = Int(prevBase[prevRowOffset + cols[index]])
-            if abs(vals[index] - previousValue) > maximumSampleDifference {
-              mismatches += 1
-              if mismatches > allowedMismatches { break }
+        rows.withUnsafeBufferPointer { rowBuf in
+          guard let rowBase = rowBuf.baseAddress else { return }
+          let rowCount = rowBuf.count
+          var rowIdx = 0
+          while rowIdx < rowCount {
+            let row = rowBase[rowIdx]
+            if row.y >= upper { break }
+            if row.hasContent { rowsWithContent += 1 }
+            if row.isInformative {
+              informativeRows += 1
+              let prevRowOffset = (row.y + offset) * width
+              let allowedMismatches = row.maxAllowedMismatches
+              var mismatches = 0
+              row.columns.withUnsafeBufferPointer { colBuf in
+                row.values.withUnsafeBufferPointer { valBuf in
+                  guard let colBase = colBuf.baseAddress, let valBase = valBuf.baseAddress else { return }
+                  let count = colBuf.count
+                  var index = 0
+                  while index < count {
+                    let previousValue = Int(prevBase[prevRowOffset + colBase[index]])
+                    let curVal = valBase[index]
+                    let diff = curVal >= previousValue ? curVal - previousValue : previousValue - curVal
+                    if diff > maximumSampleDifference {
+                      mismatches += 1
+                      if mismatches > allowedMismatches { break }
+                    }
+                    index += 1
+                  }
+                }
+              }
+              if mismatches <= allowedMismatches {
+                matchedRows += 1
+              }
             }
-            index += 1
-          }
-          if mismatches <= allowedMismatches {
-            matchedRows += 1
+            rowIdx += 1
           }
         }
       }
@@ -403,21 +418,28 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
           var matchedRows = 0
           var failedRows = 0
 
-          for rowIndex in 0..<activeCount {
+          var rowIndex = 0
+          while rowIndex < activeCount {
             let row = informative[rowIndex]
             let prevRowOffset = (row.y + offset) * width
             let allowedMismatches = row.maxAllowedMismatches
-            let cols = row.columns
-            let vals = row.values
-            let count = cols.count
             var mismatches = 0
-            var i = 0
-            while i < count {
-              if abs(vals[i] - Int(prevBase[prevRowOffset + cols[i]])) > maximumSampleDifference {
-                mismatches += 1
-                if mismatches > allowedMismatches { break }
+            row.columns.withUnsafeBufferPointer { colBuf in
+              row.values.withUnsafeBufferPointer { valBuf in
+                guard let colBase = colBuf.baseAddress, let valBase = valBuf.baseAddress else { return }
+                let count = colBuf.count
+                var i = 0
+                while i < count {
+                  let curVal = valBase[i]
+                  let prevVal = Int(prevBase[prevRowOffset + colBase[i]])
+                  let diff = curVal >= prevVal ? curVal - prevVal : prevVal - curVal
+                  if diff > maximumSampleDifference {
+                    mismatches += 1
+                    if mismatches > allowedMismatches { break }
+                  }
+                  i += 1
+                }
               }
-              i += 1
             }
             if mismatches <= allowedMismatches {
               matchedRows += 1
@@ -425,6 +447,7 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
               failedRows += 1
               if failedRows > maxAllowedRowFailures { break }
             }
+            rowIndex += 1
           }
 
           if matchedRows >= requiredMatches {
@@ -529,73 +552,102 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
     let rowStep = max(1, (contentBottom - contentTop) / max(1, rowSamples))
     let columnStep = max(1, columnSpan / max(1, columnSamples))
 
+    let width = previous.width
     var rows: [Plan.Row] = []
     rows.reserveCapacity((contentBottom - contentTop) / rowStep + 1)
+    var totalRowsWithContent = 0
+    var totalInformativeRows = 0
+    var totalChangedSamples = 0
 
-    for row in stride(from: contentTop, to: contentBottom, by: rowStep) {
-      var columns: [Int] = []
-      var values: [Int] = []
-      var unchanged = 0
-      var minimum = 255
-      var maximum = 0
-      var verticalChange = 0
-      var samples = 0
-      let rowAbove = max(0, row - 1)
+    previous.withUnsafePixels { prevPixels in
+      current.withUnsafePixels { currPixels in
+        guard let prevBase = prevPixels.baseAddress, let currBase = currPixels.baseAddress else { return }
 
-      for column in stride(from: firstColumn, to: lastColumn, by: columnStep) {
-        let value = current.value(x: column, y: row)
-        minimum = min(minimum, value)
-        maximum = max(maximum, value)
-        verticalChange = max(verticalChange, abs(value - current.value(x: column, y: rowAbove)))
-        samples += 1
+        var row = contentTop
+        while row < contentBottom {
+          var columns: [Int] = []
+          var values: [Int] = []
+          var unchanged = 0
+          var minimum = 255
+          var maximum = 0
+          var verticalChange = 0
+          var samples = 0
+          let rowOffset = row * width
+          let rowAboveOffset = (row > 0 ? row - 1 : 0) * width
 
-        // Samples that carry contrast say the most: flat background agrees
-        // however the frames are aligned.
-        let neighbour = current.value(x: min(lastColumn - 1, column + columnStep), y: row)
-        guard abs(value - neighbour) >= backgroundRowSpread else { continue }
-        columns.append(column)
-        values.append(value)
-        if abs(value - previous.value(x: column, y: row)) <= unchangedSampleDifference {
-          unchanged += 1
-        }
-      }
+          var column = firstColumn
+          while column < lastColumn {
+            let value = Int(currBase[rowOffset + column])
+            if value < minimum { minimum = value }
+            if value > maximum { maximum = value }
+            let aboveVal = Int(currBase[rowAboveOffset + column])
+            let vDiff = value >= aboveVal ? value - aboveVal : aboveVal - value
+            if vDiff > verticalChange { verticalChange = vDiff }
+            let prevVal = Int(prevBase[rowOffset + column])
+            let pDiff = value >= prevVal ? value - prevVal : prevVal - value
+            if pDiff > unchangedSampleDifference {
+              totalChangedSamples += 1
+            }
+            samples += 1
 
-      // Both directions count: a line of text varies along its width, while a
-      // horizontal rule is flat across but differs sharply from the row above.
-      let spread = max(maximum - minimum, verticalChange)
-      guard samples > 0, spread >= backgroundRowSpread else { continue }
-
-      // A row that did not move is fixed chrome — a toolbar, a pinned header, a
-      // prompt box — and no offset makes it agree. On a window capture such
-      // rows can outnumber the scrolling content and vote down the true
-      // offset, so they say nothing either way.
-      let stayedPut = columns.count >= 2
-        && Double(unchanged) / Double(columns.count) >= minimumMatchingSampleFraction
-      let isInformative = columns.count >= 3 && !stayedPut
-      let maxAllowedMismatches: Int
-      if isInformative {
-        var required = columns.count
-        for k in 0...columns.count {
-          if Double(k) / Double(columns.count) >= minimumMatchingSampleFraction {
-            required = k
-            break
+            // Samples that carry contrast say the most: flat background agrees
+            // however the frames are aligned.
+            let nextCol = column + columnStep < lastColumn ? column + columnStep : lastColumn - 1
+            let neighbour = Int(currBase[rowOffset + nextCol])
+            let hDiff = value >= neighbour ? value - neighbour : neighbour - value
+            if hDiff >= backgroundRowSpread {
+              columns.append(column)
+              values.append(value)
+              if pDiff <= unchangedSampleDifference {
+                unchanged += 1
+              }
+            }
+            column += columnStep
           }
-        }
-        maxAllowedMismatches = columns.count - required
-      } else {
-        maxAllowedMismatches = 0
-      }
 
-      rows.append(
-        Plan.Row(
-          y: row,
-          columns: isInformative ? columns : [],
-          values: isInformative ? values : [],
-          maxAllowedMismatches: maxAllowedMismatches,
-          hasContent: true,
-          isInformative: isInformative
-        )
-      )
+          // Both directions count: a line of text varies along its width, while a
+          // horizontal rule is flat across but differs sharply from the row above.
+          let spread = max(maximum - minimum, verticalChange)
+          if samples > 0, spread >= backgroundRowSpread {
+            // A row that did not move is fixed chrome — a toolbar, a pinned header, a
+            // prompt box — and no offset makes it agree. On a window capture such
+            // rows can outnumber the scrolling content and vote down the true
+            // offset, so they say nothing either way.
+            let stayedPut = columns.count >= 2
+              && Double(unchanged) / Double(columns.count) >= minimumMatchingSampleFraction
+            let isInformative = columns.count >= 3 && !stayedPut
+            let maxAllowedMismatches: Int
+            if isInformative {
+              var required = columns.count
+              var k = 0
+              while k <= columns.count {
+                if Double(k) / Double(columns.count) >= minimumMatchingSampleFraction {
+                  required = k
+                  break
+                }
+                k += 1
+              }
+              maxAllowedMismatches = columns.count - required
+              totalInformativeRows += 1
+            } else {
+              maxAllowedMismatches = 0
+            }
+            totalRowsWithContent += 1
+
+            rows.append(
+              Plan.Row(
+                y: row,
+                columns: isInformative ? columns : [],
+                values: isInformative ? values : [],
+                maxAllowedMismatches: maxAllowedMismatches,
+                hasContent: true,
+                isInformative: isInformative
+              )
+            )
+          }
+          row += rowStep
+        }
+      }
     }
 
     return Plan(
@@ -603,7 +655,10 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
       current: current,
       rows: rows,
       contentBottom: contentBottom,
-      contentTop: contentTop
+      contentTop: contentTop,
+      totalRowsWithContent: totalRowsWithContent,
+      totalInformativeRows: totalInformativeRows,
+      totalChangedSamples: totalChangedSamples
     )
   }
 }

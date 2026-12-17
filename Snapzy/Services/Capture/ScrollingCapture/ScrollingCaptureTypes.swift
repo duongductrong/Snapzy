@@ -274,6 +274,20 @@ enum ScrollingCaptureConfiguration {
   nonisolated static var useConditionalVision: Bool {
     !UserDefaults.standard.bool(forKey: "perf.scrollingCaptureAlwaysUseVision")
   }
+
+  /// Internal per-session rollback toggle for P4 Step A event-driven Auto Scroll settle.
+  /// Defaults to `false` (skip blind 300 ms sleep when stream is active); pass
+  /// `-perf.scrollingCaptureLegacyAutoScrollSettle YES` to compare/rollback.
+  nonisolated static var useLegacyAutoScrollSettleDelay: Bool {
+    UserDefaults.standard.bool(forKey: "perf.scrollingCaptureLegacyAutoScrollSettle")
+  }
+
+  /// Internal per-session toggle for P4 Step B bounded continuous Auto Scroll.
+  /// Defaults to `false` (uses verified Step A until live Release A/B confirms smoothness
+  /// on target apps); pass `-perf.scrollingCaptureContinuousAutoScroll YES` to enable per session.
+  nonisolated static var useContinuousAutoScroll: Bool {
+    UserDefaults.standard.bool(forKey: "perf.scrollingCaptureContinuousAutoScroll")
+  }
 }
 
 enum ScrollingCaptureAutoScrollStitchAction: Equatable {

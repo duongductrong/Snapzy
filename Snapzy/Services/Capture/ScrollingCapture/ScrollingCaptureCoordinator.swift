@@ -59,7 +59,17 @@ final class ScrollingCaptureCoordinator {
   private var unalignedFrameDumpCount = 0
   private var useTimelineFrameSelection = true
   private var useConditionalVision = true
+  private var useLegacyAutoScrollSettleDelay = false
+  private var useContinuousAutoScroll = false
   private let manualScrollEngine = ScrollingCaptureManualScrollEngine()
+  private let autoScrollSettleRunner = ScrollingCaptureAutoScrollSettleRunner()
+  private let continuousAutoScrollEngine = ScrollingCaptureContinuousAutoScrollEngine()
+  private var continuousInFlightCommitTask: Task<Void, Never>?
+  private var lastUsableContentHeightPixels = 0
+  private var autoScrollWakeupContinuation: CheckedContinuation<Void, Never>?
+  private var autoScrollWakeupTimerTask: Task<Void, Never>?
+  private var stopAutoScrollRequestedAt: TimeInterval?
+  private var finalizationAutoScrollCarryoverPixels = 0
   private var liveFrameSource: ScrollingCaptureFrameSource?
   private let liveFrameRing = ScrollingCaptureFrameRing(capacity: 12)
   private var commitScheduler: ScrollingCaptureCommitScheduler?
@@ -70,6 +80,7 @@ final class ScrollingCaptureCoordinator {
   private var format: ImageFormat = .png
   private var prefetchedContentTask: ShareableContentPrefetchTask?
   private var scrollMonitor: Any?
+  private var localScrollMonitor: Any?
   private var localSessionKeyMonitor: Any?
   private var globalSessionKeyMonitor: Any?
   private var pendingRefreshTask: Task<Void, Never>?
@@ -128,9 +139,18 @@ final class ScrollingCaptureCoordinator {
     sessionGeneration += 1
     useTimelineFrameSelection = ScrollingCaptureConfiguration.useTimelineFrameSelection
     useConditionalVision = ScrollingCaptureConfiguration.useConditionalVision
+    useLegacyAutoScrollSettleDelay = ScrollingCaptureConfiguration.useLegacyAutoScrollSettleDelay
+    useContinuousAutoScroll = ScrollingCaptureConfiguration.useContinuousAutoScroll
     unalignedFrameDumpCount = 0
     committedOutputRevision = 0
+    lastUsableContentHeightPixels = 0
+    continuousInFlightCommitTask?.cancel()
+    continuousInFlightCommitTask = nil
+    stopAutoScrollRequestedAt = nil
+    finalizationAutoScrollCarryoverPixels = 0
     manualScrollEngine.reset()
+    autoScrollSettleRunner.reset(generation: sessionGeneration)
+    signalAutoScrollSettleWakeup()
     stitcherStore.reset(generation: sessionGeneration, useConditionalVision: useConditionalVision)
     previewPipeline.invalidate(newGeneration: sessionGeneration)
 
@@ -224,7 +244,14 @@ final class ScrollingCaptureCoordinator {
     streamStartTask?.cancel()
     streamStartTask = nil
     cancelManualDeadline()
+    signalAutoScrollSettleWakeup()
+    continuousInFlightCommitTask?.cancel()
+    continuousInFlightCommitTask = nil
+    lastUsableContentHeightPixels = 0
     manualScrollEngine.reset()
+    autoScrollSettleRunner.reset(generation: sessionGeneration)
+    stopAutoScrollRequestedAt = nil
+    finalizationAutoScrollCarryoverPixels = 0
     settledFinalEvidence = nil
     observedSyntheticScrollDistancePoints = 0
     stitcherStore.reset(generation: sessionGeneration, useConditionalVision: useConditionalVision)
@@ -244,6 +271,10 @@ final class ScrollingCaptureCoordinator {
     if let scrollMonitor {
       NSEvent.removeMonitor(scrollMonitor)
       self.scrollMonitor = nil
+    }
+    if let localScrollMonitor {
+      NSEvent.removeMonitor(localScrollMonitor)
+      self.localScrollMonitor = nil
     }
 
     for overlay in regionOverlayWindows {
@@ -403,6 +434,12 @@ final class ScrollingCaptureCoordinator {
       guard let self else { return }
       defer {
         if self.autoScrollTaskID == taskID {
+          self.signalAutoScrollSettleWakeup()
+          _ = self.autoScrollController.abortActiveStepWithoutCommit(generation: self.sessionGeneration)
+          self.continuousInFlightCommitTask = nil
+          if self.useContinuousAutoScroll {
+            self.sessionMetrics.recordContinuousAutoScrollTelemetry(self.continuousAutoScrollEngine.telemetry)
+          }
           self.sessionModel?.setAutoScrolling(false)
           self.sessionModel?.setAutoScrollStopping(false)
           self.autoScrollTask = nil
@@ -410,6 +447,17 @@ final class ScrollingCaptureCoordinator {
           self.settledAutoScrollFrame = nil
           self.settledAutoScrollStill = nil
           self.unlockedManualTravelPixels = 0
+          if let stopRequestedAt = self.stopAutoScrollRequestedAt {
+            self.stopAutoScrollRequestedAt = nil
+            self.sessionMetrics.recordStopAutoScrollToManual(
+              durationMs: Self.elapsedMilliseconds(since: stopRequestedAt)
+            )
+          }
+          if self.useTimelineFrameSelection,
+             self.sessionModel?.phase == .capturing,
+             self.manualScrollEngine.hasUnconsumedMotion {
+            self.evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
+          }
         }
       }
 
@@ -457,6 +505,20 @@ final class ScrollingCaptureCoordinator {
         }
       }
       var isRetry = false
+      if self.useContinuousAutoScroll, let rect = self.selectedRect, let model = self.sessionModel {
+        let usableH = self.lastUsableContentHeightPixels > 0
+          ? self.lastUsableContentHeightPixels
+          : max(1, Int((rect.height * max(self.captureScaleFactor, 1)).rounded()))
+        self.continuousAutoScrollEngine.reset(
+          at: ProcessInfo.processInfo.systemUptime,
+          usableContentHeightPixels: usableH,
+          currentOutputHeightPixels: model.stitchedPixelHeight,
+          scaleFactor: self.captureScaleFactor,
+          initialVerifiedSequence: self.liveFrameRing.lastCommittedSequenceNumber,
+          hasLiveStream: self.liveFrameSource != nil && model.isUsingLivePreview
+        )
+      }
+      var continuousPointerWasOutside = false
 
       while self.autoScrollTaskID == taskID && !Task.isCancelled {
         guard
@@ -468,10 +530,27 @@ final class ScrollingCaptureCoordinator {
         guard let rect = self.selectedRect else { break }
 
         if self.autoScrollController.stopReason != .none {
+          await self.continuousInFlightCommitTask?.value
           if self.autoScrollController.isWaitingForCommitResult {
             await self.waitForPendingPreviewRefresh()
           }
           break
+        }
+
+        if self.useContinuousAutoScroll,
+           self.continuousAutoScrollEngine.mode == .continuousB
+             || self.continuousAutoScrollEngine.mode == .recovering
+        {
+          let shouldContinue = await self.runContinuousAutoScrollIteration(
+            taskID: taskID,
+            rect: rect,
+            sessionModel: sessionModel,
+            pointerWasOutside: &continuousPointerWasOutside
+          )
+          if !shouldContinue {
+            return
+          }
+          continue
         }
 
         let mouseLocation = NSEvent.mouseLocation
@@ -523,6 +602,24 @@ final class ScrollingCaptureCoordinator {
           "Auto step", session: step.generation, step: self.autoScrollController.stepCount
         )
         defer { ScrollingCaptureSignpost.end(stepTrace) }
+
+        // Capture pre-step baseline signature once off MainActor before posting ticks so
+        // Step A can distinguish "moved then settled" from "has not started scrolling yet".
+        let baselineSignature: ScrollingCaptureAutoScrollFrameSignature?
+        if let baselineFrame = self.liveFrameRing.latest {
+          baselineSignature = await self.autoScrollSettleRunner.signature(
+            for: baselineFrame.image,
+            sequenceNumber: baselineFrame.sequenceNumber,
+            generation: step.generation
+          )
+        } else {
+          baselineSignature = nil
+        }
+        guard self.autoScrollTaskID == taskID, self.autoScrollController.stopReason == .none else {
+          _ = self.autoScrollController.abortActiveStepWithoutCommit(generation: self.sessionGeneration)
+          break
+        }
+
         let didPostScroll = await self.postAutoScrollBurst(
           step: step,
           at: scrollTargetPoint,
@@ -556,22 +653,59 @@ final class ScrollingCaptureCoordinator {
           expectedSignedDeltaPixels = stepPixels + self.unlockedManualTravelPixels
         }
         var update: ScrollingCaptureStitchUpdate?
-        var action: ScrollingCaptureAutoScrollStitchAction
+        var action: ScrollingCaptureAutoScrollStitchAction = .keepScrolling
+        var isRetryCommitAttempt = false
         repeat {
-          let waitTrace = ScrollingCaptureSignpost.begin(
-            "Auto settle delay", session: step.generation, step: self.autoScrollController.stepCount
-          )
-          try? await Task.sleep(nanoseconds: step.plan.settleNanoseconds)
-          ScrollingCaptureSignpost.end(waitTrace)
-          guard self.autoScrollTaskID == taskID, !Task.isCancelled else { return }
+          if self.handleAutoScrollStopBeforeCommitIfNeeded(
+            generation: self.sessionGeneration,
+            expectedSignedDeltaPixels: expectedSignedDeltaPixels
+          ) {
+            return
+          }
 
-          guard await self.waitForSettledAutoScrollFrame(generation: self.sessionGeneration) else {
+          let hasLiveStream = self.liveFrameSource != nil && self.sessionModel?.isUsingLivePreview == true
+          let useFastStepASettle = !self.useLegacyAutoScrollSettleDelay
+            && !isRetryCommitAttempt
+            && hasLiveStream
+
+          if !useFastStepASettle {
+            let waitTrace = ScrollingCaptureSignpost.begin(
+              "Auto settle delay", session: step.generation, step: self.autoScrollController.stepCount
+            )
+            let delaySeconds = Double(step.plan.settleNanoseconds) / 1_000_000_000
+            await self.waitForAutoScrollWakeup(timeoutSeconds: delaySeconds, generation: self.sessionGeneration)
+            ScrollingCaptureSignpost.end(waitTrace)
+            guard self.autoScrollTaskID == taskID, !Task.isCancelled else { return }
+            if self.handleAutoScrollStopBeforeCommitIfNeeded(
+              generation: self.sessionGeneration,
+              expectedSignedDeltaPixels: expectedSignedDeltaPixels
+            ) {
+              return
+            }
+          }
+
+          let settleOutcome = await self.waitForSettledAutoScrollFrame(
+            generation: self.sessionGeneration,
+            baselineSignature: baselineSignature,
+            isRetry: isRetry || isRetryCommitAttempt
+          )
+          switch settleOutcome {
+          case .settled:
+            break
+          case .interrupted:
+            _ = self.handleAutoScrollStopBeforeCommitIfNeeded(
+              generation: self.sessionGeneration,
+              expectedSignedDeltaPixels: expectedSignedDeltaPixels
+            )
+            return
+          case .failed:
             // An animating or unavailable viewport is not evidence of a boundary.
             self.stopAutoScrolling(reason: .userToggle)
             _ = self.autoScrollController.abortActiveStepWithoutCommit(generation: self.sessionGeneration)
             self.sessionModel?.setStatus(L10n.ScrollingCaptureStatus.couldntAlignFrame, guidance: .keepSteadierPace)
             return
           }
+
           guard
             self.autoScrollTaskID == taskID,
             self.autoScrollController.markReadyToCommit(generation: self.sessionGeneration),
@@ -591,14 +725,24 @@ final class ScrollingCaptureCoordinator {
           }
           guard
             self.autoScrollTaskID == taskID,
-            self.sessionModel?.phase == .capturing,
             let nextAction = self.autoScrollController.handleCommitResult(
               generation: self.sessionGeneration,
               stepID: step.id,
               update: update
             )
           else { return }
+          if self.useContinuousAutoScroll {
+            let hasStream = self.liveFrameSource != nil && self.sessionModel?.isUsingLivePreview == true
+            self.continuousAutoScrollEngine.handleCommitResult(
+              update: update,
+              frameSequence: self.settledAutoScrollFrame?.sequenceNumber,
+              at: ProcessInfo.processInfo.systemUptime,
+              hasLiveStream: hasStream
+            )
+          }
+          guard self.sessionModel?.phase == .capturing else { return }
           action = nextAction
+          isRetryCommitAttempt = action == .retryCommit
         } while action == .retryCommit && self.autoScrollController.stopReason == .none
 
         isRetry = action == .retryStep
@@ -621,6 +765,9 @@ final class ScrollingCaptureCoordinator {
           self.stopAutoScrolling(reason: .userToggle)
           return
         case .finishCapture:
+          if self.useContinuousAutoScroll {
+            self.continuousAutoScrollEngine.noteAutoFinishAtBoundary(at: ProcessInfo.processInfo.systemUptime)
+          }
           self.finish(calledFromAutoScrollLoop: true)
           return
         }
@@ -628,8 +775,250 @@ final class ScrollingCaptureCoordinator {
     }
   }
 
+  /// Runs one iteration of Phase 4 Step B bounded continuous Auto Scroll (or lost-evidence recovery).
+  /// Returns `false` when the Auto Scroll task should terminate (finish/stop/cancel).
+  private func runContinuousAutoScrollIteration(
+    taskID: UUID,
+    rect: CGRect,
+    sessionModel: ScrollingCaptureSessionModel,
+    pointerWasOutside: inout Bool
+  ) async -> Bool {
+    let generation = sessionGeneration
+    let now = ProcessInfo.processInfo.systemUptime
+    let mouseLocation = NSEvent.mouseLocation
+    let targetPoint = ScrollingCaptureAutoScrollPolicy.scrollTargetPoint(
+      mouseLocation: mouseLocation,
+      selectedRect: rect
+    )
+    let pointerInside = targetPoint != nil
+
+    if !pointerInside {
+      if !pointerWasOutside {
+        pointerWasOutside = true
+        continuousAutoScrollEngine.notePointerExited(at: now)
+      }
+      sessionModel.setStatus(
+        L10n.ScrollingCaptureStatus.autoScrollPausedMoveMouseInside,
+        guidance: .placeMouseInsideSelection
+      )
+      await waitForAutoScrollWakeup(timeoutSeconds: 0.05, generation: generation)
+      return autoScrollTaskID == taskID && !Task.isCancelled
+    }
+
+    if pointerWasOutside {
+      pointerWasOutside = false
+      continuousAutoScrollEngine.notePointerReturned(at: now)
+      if sessionModel.guidanceKind == .placeMouseInsideSelection {
+        sessionModel.setStatus(
+          L10n.ScrollingCaptureStatus.sessionActive(
+            sessionModel.acceptedFrameCount,
+            sessionModel.stitchedPixelHeight
+          ),
+          guidance: .scrollDownSteadily
+        )
+      }
+    }
+
+    let hasLiveStream = liveFrameSource != nil && sessionModel.isUsingLivePreview
+    let action = continuousAutoScrollEngine.nextAction(
+      now: now,
+      ringFrames: liveFrameRing.candidateMetadata(),
+      pointerInsideSelection: pointerInside,
+      stopRequested: autoScrollController.stopReason != .none,
+      hasLiveStream: hasLiveStream
+    )
+
+    switch action {
+    case .emitTick(let nextWakeDelay):
+      guard
+        autoScrollTaskID == taskID,
+        autoScrollController.stopReason == .none,
+        sessionModel.phase == .capturing,
+        sessionModel.stitchedPixelHeight < maxOutputHeight,
+        let target = ScrollingCaptureAutoScrollPolicy.scrollTargetPoint(
+          mouseLocation: NSEvent.mouseLocation,
+          selectedRect: rect
+        )
+      else {
+        return true
+      }
+
+      if postScrollEvent(deltaY: ScrollingCaptureAutoScrollPolicy.wheelDeltaY, at: target) {
+        let tickTime = ProcessInfo.processInfo.systemUptime
+        continuousAutoScrollEngine.noteTickEmitted(at: tickTime)
+        sessionMetrics.recordAutoScrollTick()
+        ScrollingCaptureSignpost.event("Synthetic tick", session: generation, step: autoScrollController.stepCount)
+      }
+      await waitForAutoScrollWakeup(timeoutSeconds: nextWakeDelay, generation: generation)
+      return autoScrollTaskID == taskID && !Task.isCancelled
+
+    case .commitFrame(let preferredSequence, let expectedSignedDelta, let isBridge):
+      let commitPlan = ScrollingCaptureCommitPlan(
+        reason: isBridge ? "Continuous Auto Scroll bridge" : "Continuous Auto Scroll frame",
+        expectedSignedDeltaPixels: expectedSignedDelta,
+        preferredFrameSequence: preferredSequence,
+        isBridgeAttempt: isBridge,
+        isIdleFlush: false
+      )
+      continuousAutoScrollEngine.noteCommitStarted(
+        at: ProcessInfo.processInfo.systemUptime,
+        expectedSignedDeltaPixels: expectedSignedDelta
+      )
+      let scheduledRequest = scheduleCommitRefresh(
+        reason: commitPlan.reason,
+        expectedSignedDeltaPixelsOverride: expectedSignedDelta,
+        commitPlan: commitPlan
+      )
+      if let scheduledRequest {
+        continuousInFlightCommitTask = Task { @MainActor [weak self] in
+          guard let self else { return }
+          await self.commitScheduler?.waitForIdle()
+          guard self.sessionGeneration == generation else { return }
+          let update = self.lastScheduledCommitSequenceNumber >= scheduledRequest.sequenceNumber
+            ? self.lastScheduledCommitUpdate
+            : nil
+          let hasStream = self.liveFrameSource != nil && self.sessionModel?.isUsingLivePreview == true
+          self.continuousAutoScrollEngine.handleCommitResult(
+            update: update,
+            frameSequence: preferredSequence,
+            at: ProcessInfo.processInfo.systemUptime,
+            hasLiveStream: hasStream
+          )
+          self.signalAutoScrollSettleWakeup()
+        }
+      } else {
+        continuousAutoScrollEngine.handleCommitResult(
+          update: nil,
+          frameSequence: preferredSequence,
+          at: ProcessInfo.processInfo.systemUptime,
+          hasLiveStream: hasLiveStream
+        )
+      }
+      return autoScrollTaskID == taskID && !Task.isCancelled
+
+    case .wait(let delay):
+      await waitForAutoScrollWakeup(timeoutSeconds: delay, generation: generation)
+      return autoScrollTaskID == taskID && !Task.isCancelled
+
+    case .useStepA:
+      await continuousInFlightCommitTask?.value
+      continuousInFlightCommitTask = nil
+      return autoScrollTaskID == taskID && !Task.isCancelled
+
+    case .recover(let bridgeSequence, let expectedSignedDelta):
+      // Never emit ticks during recovery: try bridge frame first, else wait for settle and retry same viewport.
+      await continuousInFlightCommitTask?.value
+      continuousInFlightCommitTask = nil
+      guard autoScrollTaskID == taskID, !Task.isCancelled, autoScrollController.stopReason == .none else {
+        return false
+      }
+
+      if let bridgeSequence {
+        let plan = ScrollingCaptureCommitPlan(
+          reason: "Continuous Auto Scroll bridge recovery",
+          expectedSignedDeltaPixels: expectedSignedDelta,
+          preferredFrameSequence: bridgeSequence,
+          isBridgeAttempt: true,
+          isIdleFlush: false
+        )
+        continuousAutoScrollEngine.noteCommitStarted(
+          at: ProcessInfo.processInfo.systemUptime,
+          expectedSignedDeltaPixels: expectedSignedDelta
+        )
+        let update = await scheduleCommitRefreshAndWait(
+          reason: plan.reason,
+          expectedSignedDeltaPixelsOverride: expectedSignedDelta,
+          commitPlan: plan
+        )
+        guard autoScrollTaskID == taskID, !Task.isCancelled else { return false }
+        let hasStream = liveFrameSource != nil && self.sessionModel?.isUsingLivePreview == true
+        continuousAutoScrollEngine.handleCommitResult(
+          update: update,
+          frameSequence: bridgeSequence,
+          at: ProcessInfo.processInfo.systemUptime,
+          hasLiveStream: hasStream
+        )
+      } else {
+        let settleOutcome = await waitForSettledAutoScrollFrame(
+          generation: generation,
+          baselineSignature: nil,
+          isRetry: true
+        )
+        guard autoScrollTaskID == taskID, !Task.isCancelled else { return false }
+        guard settleOutcome == .settled else {
+          stopAutoScrolling(reason: .userToggle)
+          sessionModel.setStatus(L10n.ScrollingCaptureStatus.couldntAlignFrame, guidance: .keepSteadierPace)
+          return false
+        }
+        continuousAutoScrollEngine.noteCommitStarted(
+          at: ProcessInfo.processInfo.systemUptime,
+          expectedSignedDeltaPixels: expectedSignedDelta
+        )
+        let plan = ScrollingCaptureCommitPlan(
+          reason: "Continuous Auto Scroll settled recovery",
+          expectedSignedDeltaPixels: expectedSignedDelta,
+          preferredFrameSequence: settledAutoScrollFrame?.sequenceNumber,
+          isBridgeAttempt: false,
+          isIdleFlush: true
+        )
+        let update = await scheduleCommitRefreshAndWait(
+          reason: plan.reason,
+          expectedSignedDeltaPixelsOverride: expectedSignedDelta,
+          commitPlan: plan
+        )
+        guard autoScrollTaskID == taskID, !Task.isCancelled else { return false }
+        let hasStream = liveFrameSource != nil && self.sessionModel?.isUsingLivePreview == true
+        continuousAutoScrollEngine.handleCommitResult(
+          update: update,
+          frameSequence: settledAutoScrollFrame?.sequenceNumber,
+          at: ProcessInfo.processInfo.systemUptime,
+          hasLiveStream: hasStream
+        )
+      }
+
+      if continuousAutoScrollEngine.consecutiveFailures >= ScrollingCaptureAutoScrollPolicy.alignmentFailureStopThreshold {
+        stopAutoScrolling(reason: .userToggle)
+        sessionModel.setStatus(L10n.ScrollingCaptureStatus.couldntAlignFrame, guidance: .keepSteadierPace)
+        return false
+      }
+      return true
+
+    case .finish(let reason):
+      await continuousInFlightCommitTask?.value
+      continuousInFlightCommitTask = nil
+      if reason == "height-limit" {
+        finish(calledFromAutoScrollLoop: true)
+        return false
+      }
+      let unverified = continuousAutoScrollEngine.unverifiedDisplacementPixels
+      if autoScrollController.stopReason == .finishRequested, unverified > 2 {
+        finalizationAutoScrollCarryoverPixels = -Int(unverified.rounded())
+      } else if autoScrollController.stopReason == .userToggle, useTimelineFrameSelection, unverified > 2 {
+        let points = CGFloat(unverified) / max(captureScaleFactor, 1)
+        manualScrollEngine.absorbUnobservedAutoScrollTravel(
+          postedDistancePoints: -points,
+          observedSyntheticDistancePoints: 0,
+          at: ProcessInfo.processInfo.systemUptime,
+          scaleFactor: captureScaleFactor
+        )
+      }
+      return false
+    }
+  }
+
   private func stopAutoScrolling(reason: ScrollingCaptureAutoScrollStopReason = .userToggle) {
+    if reason == .userToggle, autoScrollTask != nil, stopAutoScrollRequestedAt == nil {
+      stopAutoScrollRequestedAt = ProcessInfo.processInfo.systemUptime
+      ScrollingCaptureSignpost.event(
+        "Stop auto scroll",
+        session: sessionGeneration,
+        step: autoScrollController.stepCount
+      )
+    } else if reason != .userToggle {
+      stopAutoScrollRequestedAt = nil
+    }
     autoScrollController.requestStop(reason)
+    signalAutoScrollSettleWakeup()
     let isStopping = autoScrollTask != nil && reason != .cancelRequested
     sessionModel?.setAutoScrollStopping(isStopping)
     if !isStopping {
@@ -639,6 +1028,81 @@ final class ScrollingCaptureCoordinator {
       autoScrollTaskID = nil
       autoScrollTask?.cancel()
       autoScrollTask = nil
+    }
+  }
+
+  /// Interrupts an uncommitted Auto Scroll settle wait immediately when Stop or Done is requested,
+  /// so end-of-page confirmation or settle sleeps never block the user's button press.
+  private func handleAutoScrollStopBeforeCommitIfNeeded(
+    generation: Int,
+    expectedSignedDeltaPixels: Int?
+  ) -> Bool {
+    let reason = autoScrollController.stopReason
+    guard reason != .none else { return false }
+
+    let aborted = autoScrollController.abortActiveStepWithoutCommit(generation: generation)
+    guard aborted else { return true }
+
+    switch reason {
+    case .finishRequested:
+      // Skip boundary-retry carryover; for normal posted steps hand travel to finish()'s single final check.
+      if autoScrollController.consecutiveNoMovementCount == 0,
+         let expectedSignedDeltaPixels,
+         abs(expectedSignedDeltaPixels) > 2 {
+        finalizationAutoScrollCarryoverPixels = expectedSignedDeltaPixels
+      }
+    case .userToggle:
+      if useTimelineFrameSelection,
+         let expectedSignedDeltaPixels,
+         abs(expectedSignedDeltaPixels) > 2 {
+        let postedPoints = CGFloat(expectedSignedDeltaPixels) / max(captureScaleFactor, 1)
+        manualScrollEngine.absorbUnobservedAutoScrollTravel(
+          postedDistancePoints: postedPoints,
+          observedSyntheticDistancePoints: 0,
+          at: ProcessInfo.processInfo.systemUptime,
+          scaleFactor: captureScaleFactor
+        )
+      }
+    case .cancelRequested, .none:
+      break
+    }
+    observedSyntheticScrollDistancePoints = 0
+    pendingScrollDistancePoints = 0
+    pendingScrollDirection = nil
+    pendingMixedDirections = false
+    return true
+  }
+
+  private func waitForAutoScrollWakeup(timeoutSeconds: TimeInterval, generation: Int) async {
+    guard generation == sessionGeneration, !Task.isCancelled else { return }
+    let clamped = max(0.005, timeoutSeconds)
+    let delayNs = UInt64((clamped * 1_000_000_000).rounded())
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        self.signalAutoScrollSettleWakeup()
+        guard generation == self.sessionGeneration, !Task.isCancelled else {
+          continuation.resume()
+          return
+        }
+        self.autoScrollWakeupContinuation = continuation
+        self.autoScrollWakeupTimerTask = Task { @MainActor [weak self] in
+          try? await Task.sleep(nanoseconds: delayNs)
+          self?.signalAutoScrollSettleWakeup()
+        }
+      }
+    } onCancel: {
+      Task { @MainActor [weak self] in
+        self?.signalAutoScrollSettleWakeup()
+      }
+    }
+  }
+
+  private func signalAutoScrollSettleWakeup() {
+    autoScrollWakeupTimerTask?.cancel()
+    autoScrollWakeupTimerTask = nil
+    if let continuation = autoScrollWakeupContinuation {
+      autoScrollWakeupContinuation = nil
+      continuation.resume()
     }
   }
 
@@ -694,46 +1158,133 @@ final class ScrollingCaptureCoordinator {
     return didPostScroll
   }
 
-  private func waitForSettledAutoScrollFrame(generation: Int) async -> Bool {
+  private enum AutoScrollSettleWaitOutcome {
+    case settled
+    case interrupted
+    case failed
+  }
+
+  private func waitForSettledAutoScrollFrame(
+    generation: Int,
+    baselineSignature: ScrollingCaptureAutoScrollFrameSignature?,
+    isRetry: Bool
+  ) async -> AutoScrollSettleWaitOutcome {
     let interval = ScrollingCaptureSignpost.begin(
       "Wait for stable frame", session: generation, step: autoScrollController.stepCount
     )
     defer { ScrollingCaptureSignpost.end(interval) }
+    let settleStartedAt = ProcessInfo.processInfo.systemUptime
     settledAutoScrollFrame = nil
     settledAutoScrollStill = nil
+
+    let stepAnchorAt = autoScrollController.activeStep?.lastSyntheticEventAt ?? settleStartedAt
     let timeout = Double(ScrollingCaptureAutoScrollPolicy.freshFrameTimeoutNanoseconds) / 1_000_000_000
-    let deadline = ProcessInfo.processInfo.systemUptime + (liveFrameSource == nil ? 0 : timeout)
-    var stability = ScrollingCaptureFrameStability()
+    var tracker = ScrollingCaptureAutoScrollSettleTracker(
+      stepStartedAt: stepAnchorAt,
+      isRetry: isRetry,
+      baselineSignature: baselineSignature,
+      configuration: ScrollingCaptureAutoScrollSettleTracker.Configuration(
+        quietInterval: ScrollingCaptureFrameStability.quietInterval,
+        noMotionMinimumWait: 0.24,
+        retryNoMotionMinimumWait: 0.30,
+        streamTimeout: timeout
+      )
+    )
     var lastCountedSequence: Int?
-    while ProcessInfo.processInfo.systemUptime < deadline, !Task.isCancelled {
-      guard autoScrollController.matchesGeneration(generation) else { return false }
+    var latestEligibleFrame: ScrollingCaptureFrame?
+
+    while liveFrameSource != nil, sessionModel?.isUsingLivePreview == true, !Task.isCancelled {
+      guard autoScrollController.matchesGeneration(generation) else { return .interrupted }
+      if autoScrollController.stopReason != .none { return .interrupted }
+
+      var newSignature: ScrollingCaptureAutoScrollFrameSignature?
+      var newSequence: Int?
+
       if let frame = liveFrameRing.latest,
          autoScrollController.isFrameEligible(capturedAt: frame.capturedAt, generation: generation) {
+        latestEligibleFrame = frame
         if lastCountedSequence != frame.sequenceNumber {
           autoScrollController.notePostEventFrame(capturedAt: frame.capturedAt, generation: generation)
           lastCountedSequence = frame.sequenceNumber
-        }
-        if stability.observe(frame.image, at: ProcessInfo.processInfo.systemUptime) {
-          settledAutoScrollFrame = frame
-          return true
+          newSequence = frame.sequenceNumber
+          newSignature = await autoScrollSettleRunner.signature(
+            for: frame.image,
+            sequenceNumber: frame.sequenceNumber,
+            generation: generation
+          )
+          guard !Task.isCancelled, autoScrollController.matchesGeneration(generation) else {
+            return .interrupted
+          }
+          if autoScrollController.stopReason != .none { return .interrupted }
         }
       }
-      try? await Task.sleep(nanoseconds: 16_000_000)
+
+      let now = ProcessInfo.processInfo.systemUptime
+      let decision = tracker.observe(signature: newSignature, sequenceNumber: newSequence, at: now)
+      switch decision {
+      case .settled:
+        if let latestEligibleFrame {
+          settledAutoScrollFrame = latestEligibleFrame
+          sessionMetrics.recordAutoScrollSettle(
+            durationMs: Self.elapsedMilliseconds(since: settleStartedAt),
+            usedStillFallback: false
+          )
+          return .settled
+        }
+        // Defensive: fall through to fresh still verification if ring was cleared concurrently.
+      case .wait(let nextCheckDelay):
+        await waitForAutoScrollWakeup(timeoutSeconds: nextCheckDelay, generation: generation)
+        continue
+      case .fallbackToStills:
+        break
+      }
+      break
     }
-    // A static desktop may produce no post-event stream frames at all. Verify
-    // fresh stills too, rather than equating a stream timeout with a settled page.
-    stability = ScrollingCaptureFrameStability()
-    for _ in 0..<4 {
-      guard !Task.isCancelled, autoScrollController.matchesGeneration(generation),
-            let image = try? await capturePreparedAreaForSession() else { return false }
-      guard !Task.isCancelled, autoScrollController.matchesGeneration(generation) else { return false }
-      if stability.observe(image, at: ProcessInfo.processInfo.systemUptime) {
+
+    // Weak/delayed/lost stream or silent static desktop: compare fresh stills off MainActor
+    // across a finite retry window so blinking carets do not stall and end-of-page stays reliable.
+    var previousStillSignature: ScrollingCaptureAutoScrollFrameSignature?
+    var lastStillChangedAt: TimeInterval?
+    for attempt in 0..<4 {
+      guard !Task.isCancelled, autoScrollController.matchesGeneration(generation) else {
+        return .interrupted
+      }
+      if autoScrollController.stopReason != .none { return .interrupted }
+      guard let image = try? await capturePreparedAreaForSession() else { return .failed }
+      guard !Task.isCancelled, autoScrollController.matchesGeneration(generation) else {
+        return .interrupted
+      }
+      if autoScrollController.stopReason != .none { return .interrupted }
+
+      let observedAt = ProcessInfo.processInfo.systemUptime
+      guard let signature = await autoScrollSettleRunner.signature(
+        for: image,
+        sequenceNumber: nil,
+        generation: generation
+      ) else {
+        return .failed
+      }
+      if let previousStillSignature {
+        if signature.hasVerticalContentMotion(comparedTo: previousStillSignature) {
+          lastStillChangedAt = observedAt
+        }
+      } else {
+        lastStillChangedAt = observedAt
+      }
+      previousStillSignature = signature
+      if observedAt - (lastStillChangedAt ?? observedAt) >= ScrollingCaptureFrameStability.quietInterval {
         settledAutoScrollStill = image
-        return true
+        sessionMetrics.recordAutoScrollSettle(
+          durationMs: Self.elapsedMilliseconds(since: settleStartedAt),
+          usedStillFallback: true
+        )
+        return .settled
       }
-      try? await Task.sleep(nanoseconds: 120_000_000)
+      if attempt + 1 < 4 {
+        await waitForAutoScrollWakeup(timeoutSeconds: 0.12, generation: generation)
+      }
     }
-    return false
+    return .failed
   }
 
   private func requestAccessibilityPermissionForAutoScrollIfNeeded() -> Bool {
@@ -804,12 +1355,21 @@ final class ScrollingCaptureCoordinator {
     }
 
     isFinishRequested = true
+    let finishRequestedAt = ProcessInfo.processInfo.systemUptime
+    finalizationAutoScrollCarryoverPixels = 0
     let generation = sessionGeneration
     let initialRevision = sessionModel.acceptedFrameCount
     ScrollingCaptureSignpost.event(
       calledFromAutoScrollLoop ? "Auto reached end" : "Done",
       session: generation,
       revision: initialRevision
+    )
+    // Reflect finalizing state on the HUD immediately on press, lock repeated clicks,
+    // and start measuring from the button timestamp while keeping the live stream active
+    // until final-frame verification finishes.
+    beginFinalizing(
+      requestedAt: finishRequestedAt,
+      triggeredByAutoEnd: calledFromAutoScrollLoop
     )
     stopAutoScrolling(reason: .finishRequested)
 
@@ -828,16 +1388,23 @@ final class ScrollingCaptureCoordinator {
       await anchorLockTask?.value
 
       guard generation == sessionGeneration,
-            let sessionModel = self.sessionModel, sessionModel.phase == .capturing else { return }
-      beginFinalizing()
+            let sessionModel = self.sessionModel, sessionModel.phase == .finalizing else { return }
 
       // Verify final viewport stability independently of Auto Scroll so short
       // settled tail steps (e.g. 12/80 px) commit at Done while mid-motion frames do not.
-      let residualDelta = useTimelineFrameSelection
+      let manualResidual = useTimelineFrameSelection
         ? manualScrollEngine.finalizationResidualSignedDeltaPixels(scaleFactor: captureScaleFactor)
         : (abs(pendingScrollDistancePoints) > 2
           ? Int(round(pendingScrollDistancePoints * captureScaleFactor))
           : nil)
+      let carryover = finalizationAutoScrollCarryoverPixels
+      finalizationAutoScrollCarryoverPixels = 0
+      let residualDelta: Int?
+      if carryover != 0 {
+        residualDelta = carryover + (manualResidual ?? 0)
+      } else {
+        residualDelta = manualResidual
+      }
       let finalEvidence = await captureSettledFinalEvidence(
         generation: generation,
         residualExpectedDeltaPixels: residualDelta
@@ -855,13 +1422,17 @@ final class ScrollingCaptureCoordinator {
       // the start of each burst, so a pending-only check drops the last slice.
       _ = await refreshPreview(
         reason: "Final visible frame captured before save",
-        expectedSignedDeltaPixelsOverride: finalEvidence?.residualExpectedDeltaPixels ?? residualDelta
+        expectedSignedDeltaPixelsOverride: finalEvidence?.residualExpectedDeltaPixels ?? residualDelta,
+        isFinalCommit: true
       )
       guard generation == sessionGeneration else { return }
 
       if committedOutputRevision == 0 {
         settledFinalEvidence = nil
-        _ = await refreshPreview(reason: "Current frame captured before save")
+        _ = await refreshPreview(
+          reason: "Current frame captured before save",
+          isFinalCommit: true
+        )
       }
       guard generation == sessionGeneration else { return }
 
@@ -935,6 +1506,8 @@ final class ScrollingCaptureCoordinator {
       guard generation == sessionGeneration, let sessionModel = self.sessionModel else { return }
       switch result {
       case .success:
+        let usableReadyAt = ProcessInfo.processInfo.systemUptime
+        sessionMetrics.recordUsableImageReady(at: usableReadyAt)
         ScrollingCaptureSignpost.event("Image saved", session: generation, revision: finalResult.outputRevision)
         // The completion event carries the routing; the run now owns the file.
         if self.routing == routing { self.routing = .standard }
@@ -961,11 +1534,24 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func installScrollMonitorIfNeeded() {
-    guard scrollMonitor == nil else { return }
-
-    scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-      DispatchQueue.main.async {
+    if scrollMonitor == nil {
+      scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+        DispatchQueue.main.async {
+          self?.handleScrollEvent(event)
+        }
+      }
+      if scrollMonitor == nil {
+        DiagnosticLogger.shared.log(
+          .warning,
+          .capture,
+          "Scrolling capture global scroll monitor could not be installed"
+        )
+      }
+    }
+    if localScrollMonitor == nil {
+      localScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
         self?.handleScrollEvent(event)
+        return event
       }
     }
   }
@@ -1001,6 +1587,9 @@ final class ScrollingCaptureCoordinator {
     if isSynthetic {
       observedSyntheticScrollDistancePoints += deltaY
       pendingScrollDistancePoints += deltaY
+      if useContinuousAutoScroll, continuousAutoScrollEngine.mode == .continuousB {
+        continuousAutoScrollEngine.observeSyntheticScrollDeltaPixels(Double(deltaY * captureScaleFactor))
+      }
       lastScrollEventTime = eventTimestamp
       updatePreviewTruthState()
       return
@@ -1014,6 +1603,7 @@ final class ScrollingCaptureCoordinator {
     }
 
     if useTimelineFrameSelection {
+      let wasIdle = !manualScrollEngine.hasUnconsumedMotion && !manualScrollEngine.isCommitInFlight
       let inputEvent = ScrollingCaptureScrollInputEvent(
         timestamp: eventTimestamp,
         deltaPoints: deltaY,
@@ -1034,6 +1624,11 @@ final class ScrollingCaptureCoordinator {
         pendingMixedDirections = false
         updatePreviewTruthState()
         return
+      }
+
+      if wasIdle, abs(deltaY) > 0.5 {
+        // Pre-scroll idle frames do not need to occupy bridge slots once active scrolling starts.
+        liveFrameRing.advanceEvictionFloor(capturedAt: max(0, eventTimestamp - 0.05))
       }
 
       if abs(deltaY) > 0.5 {
@@ -1103,12 +1698,19 @@ final class ScrollingCaptureCoordinator {
       postedDistancePoints = CGFloat(step.postedTickCount)
         * CGFloat(abs(ScrollingCaptureAutoScrollPolicy.wheelDeltaY))
         * sign
+    } else if useContinuousAutoScroll, continuousAutoScrollEngine.unverifiedDisplacementPixels > 2 {
+      let sign: CGFloat = ScrollingCaptureAutoScrollPolicy.wheelDeltaY < 0 ? -1 : 1
+      postedDistancePoints = (CGFloat(continuousAutoScrollEngine.unverifiedDisplacementPixels) / max(captureScaleFactor, 1)) * sign
     } else {
       postedDistancePoints = 0
     }
 
     stopAutoScrolling(reason: .userToggle)
     let abortedBeforeCommit = autoScrollController.abortActiveStepWithoutCommit(generation: sessionGeneration)
+      || (useContinuousAutoScroll && continuousAutoScrollEngine.mode == .continuousB)
+    if useContinuousAutoScroll {
+      continuousAutoScrollEngine.forceFallbackToStepA(at: timestamp, reason: "manual-handoff")
+    }
     if abortedBeforeCommit {
       autoScrollTaskID = nil
       autoScrollTask?.cancel()
@@ -1135,18 +1737,20 @@ final class ScrollingCaptureCoordinator {
     reason: String,
     expectedSignedDeltaPixelsOverride: Int? = nil,
     commitPlan: ScrollingCaptureCommitPlan? = nil,
-    isAnchorLock: Bool = false
+    isAnchorLock: Bool = false,
+    isFinalCommit: Bool = false
   ) async -> ScrollingCaptureStitchUpdate? {
     let generation = sessionGeneration
     guard let sessionModel else { return nil }
     guard sessionModel.phase == .capturing || sessionModel.phase == .finalizing else { return nil }
     guard !isRefreshingPreview else { return nil }
-    let isFinalizingRefresh = sessionModel.phase == .finalizing
+    let isFinalizingRefresh = isFinalCommit
     let isManualTimelineCommit = useTimelineFrameSelection
       && !isFinalizingRefresh
       && autoScrollController.activeStep == nil
+      && !sessionModel.isAutoScrolling
 
-    sessionModel.runtimeState = isFinalizingRefresh ? .finalizing : .committing
+    sessionModel.runtimeState = (isFinalizingRefresh || sessionModel.phase == .finalizing) ? .finalizing : .committing
     updatePreviewTruthState()
     let step = autoScrollController.activeStep == nil ? 0 : autoScrollController.stepCount
     let refreshTrace = ScrollingCaptureSignpost.begin("Refresh", session: generation, step: step)
@@ -1239,7 +1843,8 @@ final class ScrollingCaptureCoordinator {
       let captureStartedAt = ProcessInfo.processInfo.systemUptime
       guard let commitFrame = try await captureFrameForCommit(
         commitPlan: commitPlan,
-        isAnchorLock: isAnchorLock
+        isAnchorLock: isAnchorLock,
+        isFinalCommit: isFinalizingRefresh
       ) else {
         sessionModel.runtimeState = isFinalizingRefresh ? .finalizing : .paused
         sessionModel.setStatus(
@@ -1354,8 +1959,24 @@ final class ScrollingCaptureCoordinator {
         return nil
       }
 
+      if update.usableContentHeight > 0 {
+        lastUsableContentHeightPixels = update.usableContentHeight
+      }
       if Self.advancedCapture(update) || !useTimelineFrameSelection {
-        liveFrameRing.markCommitted(sequenceNumber: commitFrame.sequenceNumber)
+        if case .initialized = update.outcome {
+          liveFrameRing.markAnchor(
+            capturedAt: commitFrame.capturedAt,
+            sequenceNumber: commitFrame.sequenceNumber
+          )
+        } else {
+          liveFrameRing.markCommitted(sequenceNumber: commitFrame.sequenceNumber)
+        }
+      } else if case .ignoredNoMovement = update.outcome {
+        // Frame was confirmed identical to the anchor; earlier frames can be evicted first.
+        liveFrameRing.advanceEvictionFloor(
+          capturedAt: commitFrame.capturedAt,
+          sequenceNumber: commitFrame.sequenceNumber
+        )
       }
       if useTimelineFrameSelection {
         manualScrollEngine.handleCommitCompleted(
@@ -1633,7 +2254,14 @@ final class ScrollingCaptureCoordinator {
     streamStartTask?.cancel()
     streamStartTask = nil
     cancelManualDeadline()
+    signalAutoScrollSettleWakeup()
+    continuousInFlightCommitTask?.cancel()
+    continuousInFlightCommitTask = nil
+    lastUsableContentHeightPixels = 0
     manualScrollEngine.reset()
+    autoScrollSettleRunner.reset(generation: sessionGeneration)
+    stopAutoScrollRequestedAt = nil
+    finalizationAutoScrollCarryoverPixels = 0
     settledFinalEvidence = nil
     observedSyntheticScrollDistancePoints = 0
     stitcherStore.reset(generation: sessionGeneration, useConditionalVision: useConditionalVision)
@@ -1753,10 +2381,11 @@ final class ScrollingCaptureCoordinator {
 
   private func captureFrameForCommit(
     commitPlan: ScrollingCaptureCommitPlan? = nil,
-    isAnchorLock: Bool = false
+    isAnchorLock: Bool = false,
+    isFinalCommit: Bool = false
   ) async throws -> CommitFrame? {
     let context = try await ensurePreparedCaptureContext()
-    let isFinalizing = sessionModel?.phase == .finalizing
+    let isFinalizing = isFinalCommit
 
     // Finalization with verified settled-frame evidence uses that exact frame.
     if isFinalizing, let evidence = settledFinalEvidence {
@@ -1886,14 +2515,12 @@ final class ScrollingCaptureCoordinator {
         autoScrollController.noteRejectedStaleFrame()
         sessionMetrics.recordAutoScrollRejectedStaleFrame()
       }
+    } else if let preferredSeq = commitPlan?.preferredFrameSequence,
+              let plannedFrame = liveFrameRing.frame(sequenceNumber: preferredSeq),
+              (!useTimelineFrameSelection || plannedFrame.capturedAt > manualScrollEngine.minimumEligibleStreamTimestamp) {
+      candidate = plannedFrame
     } else if useTimelineFrameSelection {
-      if
-        let preferredSeq = commitPlan?.preferredFrameSequence,
-        let plannedFrame = liveFrameRing.frame(sequenceNumber: preferredSeq),
-        plannedFrame.capturedAt > manualScrollEngine.minimumEligibleStreamTimestamp
-      {
-        candidate = plannedFrame
-      } else if commitPlan?.isIdleFlush == true, commitPlan?.preferredFrameSequence == nil {
+      if commitPlan?.isIdleFlush == true, commitPlan?.preferredFrameSequence == nil {
         // Explicit idle flush with no post-input stream candidate: capture a fresh still frame.
         candidate = nil
       } else if
@@ -2184,7 +2811,7 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func publishLivePreviewFrame(_ frame: ScrollingCaptureFrame) {
-    guard let sessionModel, sessionModel.phase == .capturing else { return }
+    guard let sessionModel, sessionModel.phase == .capturing || sessionModel.phase == .finalizing else { return }
 
     let publishStartedAt = ProcessInfo.processInfo.systemUptime
     ScrollingCaptureSignpost.event(
@@ -2193,6 +2820,13 @@ final class ScrollingCaptureCoordinator {
     )
     let observedFrame = liveFrameRing.append(frame)
     livePreviewFrameSequence = observedFrame.sequenceNumber
+    signalAutoScrollSettleWakeup()
+    // Keep ring fresh during finalizing for settled-frame verification, without
+    // overriding finalizing UI state or scheduling new manual commits.
+    if sessionModel.phase == .finalizing {
+      lastLivePreviewPublishedAt = observedFrame.capturedAt
+      return
+    }
     // Show raw live viewport only before the first stitched frame locks; once a
     // committed preview exists, keep it steady and surface stream motion via the
     // lightweight activity indicator so raw/stitched frames never flicker.
@@ -2237,7 +2871,10 @@ final class ScrollingCaptureCoordinator {
       context: ["error": errorDescription]
     )
     stopLivePreviewIfNeeded(clearImage: false)
-    sessionModel?.runtimeState = .paused
+    signalAutoScrollSettleWakeup()
+    if sessionModel?.phase == .capturing {
+      sessionModel?.runtimeState = .paused
+    }
     updatePreviewTruthState()
     evaluateManualScheduling(at: ProcessInfo.processInfo.systemUptime)
   }
@@ -2346,7 +2983,7 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func performScheduledCommit(_ request: ScrollingCaptureCommitScheduler.Request) async {
-    guard sessionModel?.phase == .capturing else { return }
+    guard let phase = sessionModel?.phase, phase == .capturing || phase == .finalizing else { return }
     let update = await refreshPreview(
       reason: request.reason,
       expectedSignedDeltaPixelsOverride: request.expectedSignedDeltaPixels,
@@ -2388,18 +3025,21 @@ final class ScrollingCaptureCoordinator {
 
   private func scheduleCommitRefreshAndWait(
     reason: String,
-    expectedSignedDeltaPixelsOverride: Int? = nil
+    expectedSignedDeltaPixelsOverride: Int? = nil,
+    commitPlan: ScrollingCaptureCommitPlan? = nil
   ) async -> ScrollingCaptureStitchUpdate? {
     guard let commitScheduler else {
       return await refreshPreview(
         reason: reason,
-        expectedSignedDeltaPixelsOverride: expectedSignedDeltaPixelsOverride
+        expectedSignedDeltaPixelsOverride: expectedSignedDeltaPixelsOverride,
+        commitPlan: commitPlan
       )
     }
 
     guard let request = scheduleCommitRefresh(
       reason: reason,
-      expectedSignedDeltaPixelsOverride: expectedSignedDeltaPixelsOverride
+      expectedSignedDeltaPixelsOverride: expectedSignedDeltaPixelsOverride,
+      commitPlan: commitPlan
     ) else {
       return nil
     }
@@ -2409,13 +3049,17 @@ final class ScrollingCaptureCoordinator {
     return lastScheduledCommitUpdate
   }
 
-  private func beginFinalizing() {
+  private func beginFinalizing(
+    requestedAt: TimeInterval = ProcessInfo.processInfo.systemUptime,
+    triggeredByAutoEnd: Bool = false
+  ) {
     guard let sessionModel else { return }
 
     pendingRefreshTask?.cancel()
     pendingRefreshTask = nil
     truthSettleTask?.cancel()
     truthSettleTask = nil
+    cancelManualDeadline()
     sessionModel.setPhase(.finalizing)
     sessionModel.runtimeState = .finalizing
     sessionModel.setStatus(
@@ -2423,7 +3067,10 @@ final class ScrollingCaptureCoordinator {
       guidance: .lockingCurrentCapture
     )
     sessionModel.setPreviewCaption(L10n.ScrollingCapture.captionFinalizingStitchedResult)
-    sessionMetrics.recordFinalizingStarted(at: ProcessInfo.processInfo.systemUptime)
+    sessionMetrics.recordFinalizingStarted(
+      at: requestedAt,
+      triggeredByAutoEnd: triggeredByAutoEnd
+    )
     updatePreviewTruthState()
   }
 

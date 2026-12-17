@@ -329,6 +329,60 @@ final class ScrollingCapturePhase3FastAlignmentTests: XCTestCase {
     XCTAssertNotNil(stitcher.mergedImage(), "Verified content before blank limit must remain savable")
   }
 
+  func testLumaPlaneVImage_matchesScalarLumaFormulaBitForBit() {
+    let width = 137
+    let height = 29
+    let bytesPerRow = width * 4 + 12 // include non-zero row padding
+    var rgba = [UInt8](repeating: 0, count: height * bytesPerRow)
+    for y in 0..<height {
+      for x in 0..<width {
+        let i = y * bytesPerRow + x * 4
+        rgba[i] = UInt8((x * 19 + y * 37) & 0xFF)
+        rgba[i + 1] = UInt8((x * 53 + y * 11) & 0xFF)
+        rgba[i + 2] = UInt8((x * 7 + y * 83) & 0xFF)
+        rgba[i + 3] = 255
+      }
+    }
+
+    let plane = ScrollingCaptureLumaPlane(rgbaPixels: rgba, width: width, height: height, bytesPerRow: bytesPerRow)
+    for y in 0..<height {
+      for x in 0..<width {
+        let i = y * bytesPerRow + x * 4
+        let expected = (Int(rgba[i]) * 299 + Int(rgba[i + 1]) * 587 + Int(rgba[i + 2]) * 114) / 1000
+        XCTAssertEqual(plane.value(x: x, y: y), expected, "Mismatch at (\(x), \(y))")
+      }
+    }
+  }
+
+  func testStationaryNonBlankFastPath_skipsVisionWithoutBreakingBlankOrSmallMove() throws {
+    let width = 360
+    let height = 420
+    let frame0 = try XCTUnwrap(makeUniqueTexturedFrame(width: width, height: height, offset: 0))
+    let frameSame = try XCTUnwrap(makeUniqueTexturedFrame(width: width, height: height, offset: 0))
+    let frameMoved = try XCTUnwrap(makeUniqueTexturedFrame(width: width, height: height, offset: 24))
+
+    let stitcher = ScrollingCaptureStitcher(useConditionalVision: true)
+    _ = stitcher.start(with: frame0)
+
+    let stationary = try XCTUnwrap(
+      stitcher.append(frameSame, maxOutputHeight: 10_000, expectedSignedDeltaPixels: -29, renderMergedImage: false)
+    )
+    guard case .ignoredNoMovement = stationary.outcome else {
+      return XCTFail("Expected .ignoredNoMovement for identical non-blank frame, got \(stationary.outcome)")
+    }
+    XCTAssertEqual(stationary.alignmentDebug?.path, .duplicateBoundary)
+    XCTAssertEqual(stationary.alignmentDebug?.didInvokeVision, false, "Stationary non-blank frame should skip Vision")
+
+    // A genuine small 24 px move right after must still append accurately.
+    let moved = try XCTUnwrap(
+      stitcher.append(frameMoved, maxOutputHeight: 10_000, expectedSignedDeltaPixels: -24, renderMergedImage: false)
+    )
+    guard case .appended(let deltaY) = moved.outcome else {
+      return XCTFail("Expected .appended(24) after stationary frame, got \(moved.outcome)")
+    }
+    XCTAssertEqual(deltaY, 24)
+  }
+
   // MARK: - Helpers
 
   private func makeUniqueTexturedFrame(width: Int, height: Int, offset: Int) -> CGImage? {

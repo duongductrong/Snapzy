@@ -89,27 +89,46 @@ nonisolated enum ScrollingCaptureStickyEdgeDetector {
     let limit = Int(Double(height) * maximumFraction)
     let columnStep = max(1, (lastColumn - firstColumn) / 80)
 
-    func isChrome(row: Int) -> Bool? {
-      var contrasty = 0
-      var stayed = 0
-      for column in stride(from: firstColumn, to: lastColumn, by: columnStep) {
-        let value = current.value(x: column, y: row)
-        let neighbour = current.value(x: min(lastColumn - 1, column + columnStep), y: row)
-        guard abs(value - neighbour) >= contrastFloor else { continue }
-        contrasty += 1
-        if abs(value - previous.value(x: column, y: row)) <= sameRowTolerance {
-          stayed += 1
+    let width = previous.width
+    var samples: [Int: Bool] = [:]
+    samples.reserveCapacity(limit * 2)
+
+    previous.withUnsafePixels { prevPixels in
+      current.withUnsafePixels { currPixels in
+        guard let prevBase = prevPixels.baseAddress, let currBase = currPixels.baseAddress else { return }
+
+        func isChrome(row: Int) -> Bool? {
+          let rowOffset = row * width
+          var contrasty = 0
+          var stayed = 0
+          var column = firstColumn
+          while column < lastColumn {
+            let value = Int(currBase[rowOffset + column])
+            let nextCol = column + columnStep < lastColumn ? column + columnStep : lastColumn - 1
+            let neighbour = Int(currBase[rowOffset + nextCol])
+            let contrast = value >= neighbour ? value - neighbour : neighbour - value
+            if contrast >= contrastFloor {
+              contrasty += 1
+              let prevVal = Int(prevBase[rowOffset + column])
+              let diff = value >= prevVal ? value - prevVal : prevVal - value
+              if diff <= sameRowTolerance {
+                stayed += 1
+              }
+            }
+            column += columnStep
+          }
+          guard contrasty >= minimumContrastySamples else { return nil }
+          return Double(stayed) / Double(contrasty) >= chromeRowFraction
+        }
+
+        var row = 0
+        while row < limit {
+          if let verdict = isChrome(row: row) { samples[row] = verdict }
+          let mirrored = height - 1 - row
+          if mirrored > row, let verdict = isChrome(row: mirrored) { samples[mirrored] = verdict }
+          row += 1
         }
       }
-      guard contrasty >= minimumContrastySamples else { return nil }
-      return Double(stayed) / Double(contrasty) >= chromeRowFraction
-    }
-
-    var samples: [Int: Bool] = [:]
-    for row in 0..<limit {
-      if let verdict = isChrome(row: row) { samples[row] = verdict }
-      let mirrored = height - 1 - row
-      if mirrored > row, let verdict = isChrome(row: mirrored) { samples[mirrored] = verdict }
     }
     return samples
   }
@@ -158,27 +177,45 @@ nonisolated enum ScrollingCaptureStickyEdgeDetector {
     let limit = Int(Double(width) * maximumSideFraction)
     let rowStep = max(1, (lastRow - firstRow) / 80)
 
-    func isStatic(column: Int) -> Bool? {
-      var contrasty = 0
-      var stayed = 0
-      for row in stride(from: firstRow, to: lastRow, by: rowStep) {
-        let value = current.value(x: column, y: row)
-        let neighbour = current.value(x: column, y: min(lastRow - 1, row + rowStep))
-        guard abs(value - neighbour) >= contrastFloor else { continue }
-        contrasty += 1
-        if abs(value - previous.value(x: column, y: row)) <= sameRowTolerance {
-          stayed += 1
+    var samples: [Int: Bool] = [:]
+    samples.reserveCapacity(limit * 2)
+
+    previous.withUnsafePixels { prevPixels in
+      current.withUnsafePixels { currPixels in
+        guard let prevBase = prevPixels.baseAddress, let currBase = currPixels.baseAddress else { return }
+
+        func isStatic(column: Int) -> Bool? {
+          var contrasty = 0
+          var stayed = 0
+          var row = firstRow
+          while row < lastRow {
+            let rowOffset = row * width + column
+            let value = Int(currBase[rowOffset])
+            let nextRow = row + rowStep < lastRow ? row + rowStep : lastRow - 1
+            let neighbour = Int(currBase[nextRow * width + column])
+            let contrast = value >= neighbour ? value - neighbour : neighbour - value
+            if contrast >= contrastFloor {
+              contrasty += 1
+              let prevVal = Int(prevBase[rowOffset])
+              let diff = value >= prevVal ? value - prevVal : prevVal - value
+              if diff <= sameRowTolerance {
+                stayed += 1
+              }
+            }
+            row += rowStep
+          }
+          guard contrasty >= minimumContrastySamples else { return nil }
+          return Double(stayed) / Double(contrasty) >= staticColumnFraction
+        }
+
+        var column = 0
+        while column < limit {
+          if let verdict = isStatic(column: column) { samples[column] = verdict }
+          let mirrored = width - 1 - column
+          if mirrored > column, let verdict = isStatic(column: mirrored) { samples[mirrored] = verdict }
+          column += 1
         }
       }
-      guard contrasty >= minimumContrastySamples else { return nil }
-      return Double(stayed) / Double(contrasty) >= staticColumnFraction
-    }
-
-    var samples: [Int: Bool] = [:]
-    for column in 0..<limit {
-      if let verdict = isStatic(column: column) { samples[column] = verdict }
-      let mirrored = width - 1 - column
-      if mirrored > column, let verdict = isStatic(column: mirrored) { samples[mirrored] = verdict }
     }
     return samples
   }

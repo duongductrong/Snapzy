@@ -218,39 +218,46 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       let safeRowStride = max(1, rowStride)
       let lhsBytesPerRow = bytesPerRow
       let rhsBytesPerRow = other.bytesPerRow
-      var total = 0.0
+      var totalColor = 0
+      var totalLuma = 0
       var count = 0
 
       buffer.pixels.withUnsafeBufferPointer { lhs in
         other.buffer.pixels.withUnsafeBufferPointer { rhs in
-          for rowOffset in stride(from: 0, to: rowCount, by: safeRowStride) {
+          guard let lhsBase = lhs.baseAddress, let rhsBase = rhs.baseAddress else { return }
+          var rowOffset = 0
+          while rowOffset < rowCount {
             let lhsOffset = (startRow + rowOffset) * lhsBytesPerRow
             let rhsOffset = (otherStartRow + rowOffset) * rhsBytesPerRow
 
-            for x in stride(from: safeStart, to: safeEnd, by: safeColumnStride) {
+            var x = safeStart
+            while x < safeEnd {
               let lhsIndex = lhsOffset + x * 4
               let rhsIndex = rhsOffset + x * 4
-              let lr = Int(lhs[lhsIndex])
-              let lg = Int(lhs[lhsIndex + 1])
-              let lb = Int(lhs[lhsIndex + 2])
-              let rr = Int(rhs[rhsIndex])
-              let rg = Int(rhs[rhsIndex + 1])
-              let rb = Int(rhs[rhsIndex + 2])
-              let dr = abs(lr - rr)
-              let dg = abs(lg - rg)
-              let db = abs(lb - rb)
+              let lr = Int(lhsBase[lhsIndex])
+              let lg = Int(lhsBase[lhsIndex + 1])
+              let lb = Int(lhsBase[lhsIndex + 2])
+              let rr = Int(rhsBase[rhsIndex])
+              let rg = Int(rhsBase[rhsIndex + 1])
+              let rb = Int(rhsBase[rhsIndex + 2])
+              let dr = lr >= rr ? lr - rr : rr - lr
+              let dg = lg >= rg ? lg - rg : rg - lg
+              let db = lb >= rb ? lb - rb : rb - lb
               let lhsLuma = lr * 299 + lg * 587 + lb * 114
               let rhsLuma = rr * 299 + rg * 587 + rb * 114
-              let colorAverage = Double(dr + dg + db) / 3.0
-              let lumaDifference = Double(abs(lhsLuma - rhsLuma)) / 1000.0
-              total += colorAverage * 0.42 + lumaDifference * 0.58
+              let dl = lhsLuma >= rhsLuma ? lhsLuma - rhsLuma : rhsLuma - lhsLuma
+              totalColor += dr + dg + db
+              totalLuma += dl
               count += 1
+              x += safeColumnStride
             }
+            rowOffset += safeRowStride
           }
         }
       }
 
-      return count > 0 ? total / Double(count) : 255
+      guard count > 0 else { return 255 }
+      return (Double(totalColor) * (0.42 / 3.0) + Double(totalLuma) * (0.58 / 1000.0)) / Double(count)
     }
 
     func copyRows(
@@ -466,6 +473,13 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     func tightMatchingFraction(offset: Int, tolerance: Int = 10) -> Double {
       plan?.tightMatchingFraction(offset: offset, tolerance: tolerance) ?? 1.0
     }
+
+    var isVisuallyStationaryNonBlank: Bool {
+      guard let plan else { return false }
+      return plan.totalRowsWithContent >= ScrollingCaptureOffsetVerifier.minimumInformativeRows
+        && plan.totalInformativeRows == 0
+        && plan.totalChangedSamples <= 12
+    }
   }
 
   private var baseRaster: RasterImage?
@@ -665,7 +679,14 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       return currentUpdate(outcome: .ignoredAlignmentFailed, includeMergedImage: renderMergedImage)
     }
 
-    let previousLuma = lastLuma ?? lastRaster.makeLumaPlane()
+    let previousLuma: ScrollingCaptureLumaPlane
+    if let cachedLuma = lastLuma {
+      previousLuma = cachedLuma
+    } else {
+      let computed = lastRaster.makeLumaPlane()
+      self.lastLuma = computed
+      previousLuma = computed
+    }
     let currentLuma = raster.makeLumaPlane()
     // Until the votes settle, this pair's own estimate keeps chrome that has
     // not been voted in yet out of the matching region. Static side columns,
@@ -705,6 +726,33 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       leadingStaticWidth: inferredLeadingStaticWidth,
       trailingStaticWidth: inferredTrailingStaticWidth
     )
+
+    // Fast path for visually stationary non-blank frames: when the full 160x64
+    // verification grid confirms content exists, zero informative rows moved,
+    // <=12 samples changed across the entire content area (tolerating a blinking
+    // caret), and RGB+luma content difference is < 1.5, skip Vision + broad search
+    // + sweep and return `ignoredNoMovement` immediately. Blank pages
+    // (`totalRowsWithContent < 4`) bypass this so blank-overlap travel still works.
+    if useConditionalVision,
+       frameDifference < 1.5,
+       verification.isVisuallyStationaryNonBlank
+    {
+      return currentUpdate(
+        outcome: .ignoredNoMovement,
+        includeMergedImage: renderMergedImage,
+        likelyReachedBoundary: true,
+        alignmentDebug: ScrollingCaptureAlignmentDebugInfo(
+          path: .duplicateBoundary,
+          usedVisionEstimate: false,
+          didInvokeVision: false,
+          confidence: 1,
+          pixelScore: nil,
+          totalScore: nil,
+          appendDeltaY: nil,
+          visionAgreementCount: 0
+        )
+      )
+    }
 
     let fadeIsSettledForFastPath = dimmingMeasurementCount >= Self.maximumDimmingMeasurements
       || (dimmingMeasurementCount >= 1 && (measuredDimmedDepth ?? 0) == 0)

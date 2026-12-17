@@ -69,6 +69,24 @@ nonisolated struct ScrollingCaptureSessionMetrics {
   private(set) var autoScrollTickCount = 0
   private(set) var autoScrollSettledCommitCount = 0
   private(set) var autoScrollRejectedStaleFrameCount = 0
+  private(set) var autoScrollSettleCount = 0
+  private(set) var autoScrollSettleDurationTotalMs = 0
+  private(set) var autoScrollSettleDurationMaxMs = 0
+  private(set) var autoScrollSettleStillFallbackCount = 0
+  private(set) var autoScrollContinuousDistancePx = 0
+  private(set) var autoScrollContinuousDurationMs = 0
+  private(set) var autoScrollStepADistancePx = 0
+  private(set) var autoScrollStepADurationMs = 0
+  private(set) var autoScrollModeTransitions = 0
+  private(set) var autoScrollFallbacksToStepA = 0
+  private(set) var autoScrollLongestPauseMs = 0
+  private(set) var autoScrollEndToAutoFinishMs: Int?
+  private(set) var autoScrollFallbackReasons: [String: Int] = [:]
+  private(set) var stopAutoScrollToManualCount = 0
+  private(set) var stopAutoScrollToManualTotalMs = 0
+  private(set) var stopAutoScrollToManualMaxMs = 0
+  private(set) var doneToUsableImageMs: Int?
+  private(set) var autoEndToUsableImageMs: Int?
   private(set) var bridgeCommitCount = 0
   private(set) var streamCallbackCount = 0
   private(set) var streamCompleteFrameCount = 0
@@ -80,6 +98,8 @@ nonisolated struct ScrollingCaptureSessionMetrics {
   private var lastLivePreviewFrameAt: TimeInterval?
   private var currentAlignmentFailureStreak = 0
   private var finalizingStartedAt: TimeInterval?
+  private var finishRequestedAt: TimeInterval?
+  private var finishTriggeredByAutoEnd = false
 
   var hadActivity: Bool {
     scrollEventCount > 0
@@ -261,15 +281,67 @@ nonisolated struct ScrollingCaptureSessionMetrics {
     refreshDurationTotalMs += totalDurationMs
   }
 
-  mutating func recordFinalizingStarted(at timestamp: TimeInterval) {
+  mutating func recordFinalizingStarted(
+    at timestamp: TimeInterval,
+    triggeredByAutoEnd: Bool = false
+  ) {
     finalizingStartCount += 1
     finalizingStartedAt = timestamp
+    finishRequestedAt = timestamp
+    finishTriggeredByAutoEnd = triggeredByAutoEnd
   }
 
   mutating func recordFinalizingCompleted(at timestamp: TimeInterval) {
     guard let finalizingStartedAt else { return }
     finalizingDurationTotalMs += Int(((timestamp - finalizingStartedAt) * 1_000).rounded())
     self.finalizingStartedAt = nil
+  }
+
+  mutating func recordUsableImageReady(at timestamp: TimeInterval) {
+    guard let finishRequestedAt else { return }
+    let elapsedMs = max(0, Int(((timestamp - finishRequestedAt) * 1_000).rounded()))
+    if finishTriggeredByAutoEnd {
+      autoEndToUsableImageMs = elapsedMs
+    } else {
+      doneToUsableImageMs = elapsedMs
+    }
+    self.finishRequestedAt = nil
+  }
+
+  mutating func recordStopAutoScrollToManual(durationMs: Int) {
+    let clamped = max(0, durationMs)
+    stopAutoScrollToManualCount += 1
+    stopAutoScrollToManualTotalMs += clamped
+    stopAutoScrollToManualMaxMs = max(stopAutoScrollToManualMaxMs, clamped)
+  }
+
+  mutating func recordAutoScrollSettle(durationMs: Int, usedStillFallback: Bool) {
+    let clamped = max(0, durationMs)
+    autoScrollSettleCount += 1
+    autoScrollSettleDurationTotalMs += clamped
+    autoScrollSettleDurationMaxMs = max(autoScrollSettleDurationMaxMs, clamped)
+    if usedStillFallback {
+      autoScrollSettleStillFallbackCount += 1
+    }
+  }
+
+  mutating func recordContinuousAutoScrollTelemetry(
+    _ telemetry: ScrollingCaptureContinuousAutoScrollTelemetry
+  ) {
+    autoScrollContinuousDistancePx += telemetry.continuousDistancePixels
+    autoScrollContinuousDurationMs += Int((telemetry.continuousDurationSeconds * 1_000).rounded())
+    autoScrollStepADistancePx += telemetry.stepADistancePixels
+    autoScrollStepADurationMs += Int((telemetry.stepADurationSeconds * 1_000).rounded())
+    autoScrollModeTransitions += telemetry.modeTransitionCount
+    autoScrollFallbacksToStepA += telemetry.fallbackToStepACount
+    let pauseMs = Int((telemetry.longestPauseSeconds * 1_000).rounded())
+    autoScrollLongestPauseMs = max(autoScrollLongestPauseMs, pauseMs)
+    if let endMs = telemetry.endOfPageToAutoFinishSeconds.map({ Int(($0 * 1_000).rounded()) }) {
+      autoScrollEndToAutoFinishMs = endMs
+    }
+    for (reason, count) in telemetry.fallbackReasons {
+      autoScrollFallbackReasons[reason, default: 0] += count
+    }
   }
 
   mutating func recordFinalizingBlockedInput() {
@@ -386,6 +458,28 @@ nonisolated struct ScrollingCaptureSessionMetrics {
       "autoScrollTicks": "\(autoScrollTickCount)",
       "autoScrollSettledCommits": "\(autoScrollSettledCommitCount)",
       "autoScrollRejectedStaleFrames": "\(autoScrollRejectedStaleFrameCount)",
+      "autoScrollSettleAvgMs": Self.averageString(
+        total: autoScrollSettleDurationTotalMs,
+        count: autoScrollSettleCount
+      ),
+      "autoScrollSettleMaxMs": "\(autoScrollSettleDurationMaxMs)",
+      "autoScrollSettleStillFallbacks": "\(autoScrollSettleStillFallbackCount)",
+      "autoScrollContinuousPx": "\(autoScrollContinuousDistancePx)",
+      "autoScrollContinuousMs": "\(autoScrollContinuousDurationMs)",
+      "autoScrollStepAPx": "\(autoScrollStepADistancePx)",
+      "autoScrollStepAMs": "\(autoScrollStepADurationMs)",
+      "autoScrollModeTransitions": "\(autoScrollModeTransitions)",
+      "autoScrollFallbacksToStepA": "\(autoScrollFallbacksToStepA)",
+      "autoScrollFallbackReasons": Self.compactDescription(autoScrollFallbackReasons),
+      "autoScrollLongestPauseMs": "\(autoScrollLongestPauseMs)",
+      "autoScrollEndToAutoFinishMs": autoScrollEndToAutoFinishMs.map(String.init) ?? "none",
+      "stopAutoScrollToManualAvgMs": Self.averageString(
+        total: stopAutoScrollToManualTotalMs,
+        count: stopAutoScrollToManualCount
+      ),
+      "stopAutoScrollToManualMaxMs": "\(stopAutoScrollToManualMaxMs)",
+      "doneToUsableImageMs": doneToUsableImageMs.map(String.init) ?? "none",
+      "autoEndToUsableImageMs": autoEndToUsableImageMs.map(String.init) ?? "none",
       "bridgeCommits": "\(bridgeCommitCount)",
       "streamCallbacks": "\(streamCallbackCount)",
       "streamCompleteFrames": "\(streamCompleteFrameCount)",
