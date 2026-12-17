@@ -228,27 +228,29 @@ private final class MemoryNotesWindow: NSWindow {
       // Also handle standard Edit shortcuts for SwiftUI TextField field editors (e.g. sidebar search).
       let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
       let key = event.charactersIgnoringModifiers?.lowercased()
+      let code = Int(event.keyCode)
       if modifiers == .command {
-        switch key {
-        case "a":
+        if key == "a" || code == kVK_ANSI_A {
           textView.selectAll(nil)
           return true
-        case "c":
+        }
+        if key == "c" || code == kVK_ANSI_C {
           textView.copy(nil)
           return true
-        case "x":
+        }
+        if key == "x" || code == kVK_ANSI_X {
           textView.cut(nil)
           return true
-        case "v":
+        }
+        if key == "v" || code == kVK_ANSI_V {
           textView.paste(nil)
           return true
-        case "z":
+        }
+        if key == "z" || code == kVK_ANSI_Z {
           textView.undoManager?.undo()
           return true
-        default:
-          break
         }
-      } else if modifiers == [.command, .shift], key == "z" {
+      } else if modifiers == [.command, .shift], (key == "z" || code == kVK_ANSI_Z) {
         textView.undoManager?.redo()
         return true
       }
