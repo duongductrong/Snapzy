@@ -201,8 +201,117 @@ final class MemoryNoteEditorCodecTests: XCTestCase {
 
     let large = try XCTUnwrap(TestImageFactory.solidColor(width: 800, height: 500))
     let preparedLarge = MemoryOCRPreprocessor.prepareForOCR(large)
-    XCTAssertEqual(preparedLarge.width, 800)
-    XCTAssertEqual(preparedLarge.height, 500)
+    XCTAssertEqual(preparedLarge.width, 800 + 32)
+    XCTAssertEqual(preparedLarge.height, 500 + 32)
+  }
+
+  func testOCRPreprocessorResolvesSystemAndInputSourceLanguagesOverEnglishAppUI() {
+    XCTAssertEqual(
+      MemoryOCRPreprocessor.resolvePreferredLanguage(
+        appLanguage: "en",
+        systemLanguages: ["vi-VN", "en-VN"],
+        inputSourceLanguages: ["en"]
+      ),
+      "vi"
+    )
+    XCTAssertEqual(
+      MemoryOCRPreprocessor.resolvePreferredLanguage(
+        appLanguage: "en",
+        systemLanguages: ["en-US"],
+        inputSourceLanguages: ["vi"]
+      ),
+      "vi"
+    )
+    XCTAssertEqual(
+      MemoryOCRPreprocessor.resolvePreferredLanguage(
+        appLanguage: "en",
+        systemLanguages: ["en-US", "ja-JP"],
+        inputSourceLanguages: ["en"]
+      ),
+      "ja"
+    )
+    XCTAssertEqual(
+      MemoryOCRPreprocessor.resolvePreferredLanguage(
+        appLanguage: "vi",
+        systemLanguages: ["en-US"],
+        inputSourceLanguages: ["en"]
+      ),
+      "vi"
+    )
+    XCTAssertNil(
+      MemoryOCRPreprocessor.resolvePreferredLanguage(
+        appLanguage: "en",
+        systemLanguages: ["en-US"],
+        inputSourceLanguages: ["en"]
+      )
+    )
+
+    XCTAssertFalse(MemoryOCRPreprocessor.supportsFastFallback(for: "vi"))
+    XCTAssertFalse(MemoryOCRPreprocessor.supportsFastFallback(for: "ja"))
+    XCTAssertFalse(MemoryOCRPreprocessor.supportsFastFallback(for: "zh-Hans"))
+    XCTAssertFalse(MemoryOCRPreprocessor.supportsFastFallback(for: "ru"))
+    XCTAssertFalse(MemoryOCRPreprocessor.supportsFastFallback(for: nil))
+    XCTAssertTrue(MemoryOCRPreprocessor.supportsFastFallback(for: "en"))
+  }
+
+  func testFloatingCardPointerZoneClassifiesTopDragBarSideRimButtonsAndEditorBody() {
+    let size = CGSize(width: 320, height: 220)
+
+    // Text card zones
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 314, y: 6), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .cornerResize
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 22, y: 200), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .topBarButton
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 54, y: 200), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .topBarButton
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 298, y: 200), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .topBarButton
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 160, y: 200), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .topBarDrag
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 6, y: 100), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .sideRimDrag
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 314, y: 100), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .sideRimDrag
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 160, y: 6), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .sideRimDrag
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 160, y: 110), cardSize: size, isTextCard: true, isImageZoomMode: false),
+      .textEditorBody
+    )
+
+    // Image card zones
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 160, y: 200), cardSize: size, isTextCard: false, isImageZoomMode: false),
+      .topBarDrag
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 160, y: 24), cardSize: size, isTextCard: false, isImageZoomMode: false),
+      .bottomActionBar
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 160, y: 110), cardSize: size, isTextCard: false, isImageZoomMode: false),
+      .imageBodyDrag
+    )
+    XCTAssertEqual(
+      MemoryCardPointerZone.classify(localPoint: CGPoint(x: 160, y: 110), cardSize: size, isTextCard: false, isImageZoomMode: true),
+      .imageZoomPan
+    )
   }
 
   func testOCRFastFallbackRecognizesRenderedSingleLineText() async throws {

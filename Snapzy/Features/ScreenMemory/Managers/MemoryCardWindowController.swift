@@ -441,61 +441,60 @@ final class MemoryCardWindowController {
     let local = event.locationInWindow
     let size = panel.frame.size
 
-    // Bottom-right corner 14x14pt resize grip (outside bottom action buttons).
-    if local.x >= size.width - 14, local.y <= 14 {
+    let isImageZoomMode: Bool
+    if case .image(let imgContent) = viewModel.card.payload {
+      isImageZoomMode = imgContent.isImageZoomMode
+    } else {
+      isImageZoomMode = false
+    }
+
+    let zone = MemoryCardPointerZone.classify(
+      localPoint: local,
+      cardSize: size,
+      isTextCard: viewModel.card.payload.isText,
+      isImageZoomMode: isImageZoomMode
+    )
+
+    switch zone {
+    case .cornerResize:
       isResizingCorner = true
       dragInitialMouseLocation = NSEvent.mouseLocation
       dragInitialFrame = panel.frame
       return true
-    }
 
-    // Never arm drag over native controls, the drag-out PNG chip, or anywhere inside the note editor.
-    if let hit = panel.contentView?.hitTest(local) {
-      let inTopChromeBar = local.y >= size.height - 38
-      let inSideRim = local.x <= 12 || local.x >= size.width - 12 || local.y <= 12
-      if !inTopChromeBar && !inSideRim && isInsideNoteEditor(hit) {
-        if !panel.isKeyWindow {
-          panel.makeKey()
-        }
+    case .topBarButton, .bottomActionBar, .imageZoomPan:
+      return false
+
+    case .topBarDrag, .sideRimDrag:
+      // Never swallow native buttons/sliders if one overlaps a rim edge.
+      if let hit = panel.contentView?.hitTest(local),
+         hit is NSButton || hit is NSSlider || hit is MemoryImageDragOutNSView {
         return false
       }
-      if hit is NSTextView || hit is NSTextField || hit is NSButton || hit is NSSlider || hit is MemoryImageDragOutNSView {
-        if hit is NSTextView || hit is NSTextField, !panel.isKeyWindow {
-          panel.makeKey()
-        }
+      // Claim window drag immediately so NSTextView's modal mouseDown tracking loop
+      // cannot swallow leftMouseDragged events on floating Text Memory Cards.
+      isDraggingWindow = true
+      dragInitialMouseLocation = NSEvent.mouseLocation
+      dragInitialFrame = panel.frame
+      shakeDetector.reset()
+      viewModel.isShakeArmed = false
+      return true
+
+    case .textEditorBody:
+      if !panel.isKeyWindow {
+        panel.makeKey()
+      }
+      return false
+
+    case .imageBodyDrag:
+      if let hit = panel.contentView?.hitTest(local),
+         hit is NSButton || hit is NSSlider || hit is MemoryImageDragOutNSView {
         return false
       }
-    }
-
-    // Exclude SwiftUI chrome button zones so single clicks never get dragged instead of firing.
-    let inTopChromeBar = local.y >= size.height - 38
-    let overTopLeadingButtons = inTopChromeBar && local.x <= 72
-    let overTopTrailingButtons = inTopChromeBar && local.x >= size.width - 104
-    if overTopLeadingButtons || overTopTrailingButtons {
+      // Record drag candidate WITHOUT swallowing mouseDown so double-click zoom still fires.
+      pendingDrag = PendingDrag(startMouse: NSEvent.mouseLocation, startFrame: panel.frame)
       return false
     }
-
-    // Exclude Image Card bottom hover action bar and zoomed image panning area.
-    if case .image(let imgContent) = viewModel.card.payload {
-      let overBottomActionBar = local.y <= 46
-      if overBottomActionBar {
-        return false
-      }
-      if imgContent.isImageZoomMode && !inTopChromeBar {
-        return false
-      }
-    }
-
-    // For Text cards, arm drag only from the open middle of the top strip or outer 12pt rim;
-    // clicks and drags inside the editor body belong exclusively to native NSTextView selection.
-    if viewModel.card.payload.isText {
-      let inSideRim = local.x <= 12 || local.x >= size.width - 12 || local.y <= 12
-      guard inTopChromeBar || inSideRim else { return false }
-    }
-
-    // Record drag candidate WITHOUT swallowing mouseDown so clicks & double-clicks still fire!
-    pendingDrag = PendingDrag(startMouse: NSEvent.mouseLocation, startFrame: panel.frame)
-    return false
   }
 
   private func handleWindowDragged(_ event: NSEvent) {
@@ -536,7 +535,7 @@ final class MemoryCardWindowController {
     viewModel.isShakeArmed = false
     if shouldDismiss {
       triggerShakeDismissal()
-    } else {
+    } else if panel.frame != dragInitialFrame {
       persistCurrentFloatingFrame()
     }
   }
@@ -1030,17 +1029,6 @@ final class MemoryCardWindowController {
 
   // MARK: - Helpers
 
-  private func isInsideNoteEditor(_ view: NSView) -> Bool {
-    var cursor: NSView? = view
-    while let node = cursor {
-      if node is MemoryNoteTextView || node is MemoryNoteScrollView {
-        return true
-      }
-      cursor = node.superview
-    }
-    return false
-  }
-
   private func persistCurrentFloatingFrame() {
     let display = activeDisplayGeometry()
     let frame = panel.frame
@@ -1057,6 +1045,56 @@ final class MemoryCardWindowController {
     return displays.first(where: { $0.frame.contains(center) })
       ?? displays.first
       ?? MemoryDisplayGeometry(displayID: CGMainDisplayID(), frame: CGRect(x: 0, y: 0, width: 1440, height: 900))
+  }
+}
+
+// MARK: - Pointer Hit-Zone Classification
+
+nonisolated enum MemoryCardPointerZone: Equatable {
+  case cornerResize
+  case topBarButton
+  case topBarDrag
+  case sideRimDrag
+  case bottomActionBar
+  case imageZoomPan
+  case textEditorBody
+  case imageBodyDrag
+
+  static func classify(
+    localPoint: CGPoint,
+    cardSize: CGSize,
+    isTextCard: Bool,
+    isImageZoomMode: Bool
+  ) -> MemoryCardPointerZone {
+    // Bottom-right corner 14x14pt resize grip.
+    if localPoint.x >= cardSize.width - 14, localPoint.y <= 14 {
+      return .cornerResize
+    }
+
+    // Top 38pt chrome & drag bar.
+    if localPoint.y >= cardSize.height - 38 {
+      let leadingButtonWidth: CGFloat = isTextCard ? 66 : 40
+      let trailingButtonWidth: CGFloat = isTextCard ? 96 : 68
+      if localPoint.x <= leadingButtonWidth || localPoint.x >= cardSize.width - trailingButtonWidth {
+        return .topBarButton
+      }
+      return .topBarDrag
+    }
+
+    if isTextCard {
+      let inSideRim = localPoint.x <= 12
+        || localPoint.x >= cardSize.width - 12
+        || localPoint.y <= 12
+      return inSideRim ? .sideRimDrag : .textEditorBody
+    }
+
+    if localPoint.y <= 46 {
+      return .bottomActionBar
+    }
+    if isImageZoomMode {
+      return .imageZoomPan
+    }
+    return .imageBodyDrag
   }
 }
 

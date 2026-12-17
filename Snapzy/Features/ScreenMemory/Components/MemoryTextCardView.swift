@@ -39,18 +39,8 @@ struct MemoryTextCardView: View {
   var body: some View {
     let shape = Radius.rect(Radius.card)
 
-    ZStack(alignment: .top) {
-      // Main structured editor body
-      MemoryTextCardEditorView(
-        document: document,
-        palette: card.palette,
-        isLocked: card.isLocked,
-        topContentPadding: 34,
-        onDocumentChange: onDocumentChange,
-        onScrollOverflowChanged: onScrollOverflowChanged
-      )
-
-      // Minimal floating hover chrome
+    VStack(spacing: 0) {
+      // Dedicated top header & drag handle strip (never overlapped by NSTextView).
       MemoryCardChromeBarView(
         card: card,
         isHovered: isHovered,
@@ -76,6 +66,18 @@ struct MemoryTextCardView: View {
         },
         onShare: onShare,
         onDeletePermanently: onDeletePermanently
+      )
+      .frame(height: 36)
+      .contentShape(Rectangle())
+
+      // Main structured editor body
+      MemoryTextCardEditorView(
+        document: document,
+        palette: card.palette,
+        isLocked: card.isLocked,
+        topContentPadding: 8,
+        onDocumentChange: onDocumentChange,
+        onScrollOverflowChanged: onScrollOverflowChanged
       )
     }
     .background {

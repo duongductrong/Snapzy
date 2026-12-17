@@ -355,7 +355,7 @@ final class MemoryNoteTextView: NSTextView {
     }
     let area = NSTrackingArea(
       rect: .zero,
-      options: [.activeInActiveApp, .activeAlways, .mouseMoved, .inVisibleRect],
+      options: [.activeInActiveApp, .activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect],
       owner: self,
       userInfo: nil
     )
@@ -611,7 +611,20 @@ final class MemoryNoteTextView: NSTextView {
   }
 
   override func mouseMoved(with event: NSEvent) {
-    let point = convert(event.locationInWindow, from: nil)
+    let local = event.locationInWindow
+    if let panel = window as? NSPanel {
+      let size = panel.frame.size
+      if local.y >= size.height - 38
+        || local.x <= 12
+        || local.x >= size.width - 12
+        || local.y <= 12 {
+        NSCursor.arrow.set()
+        if toolTip != nil { toolTip = nil }
+        return
+      }
+    }
+
+    let point = convert(local, from: nil)
     let overCheckbox = checkboxTargets.contains { $0.rect.insetBy(dx: -4, dy: -4).contains(point) }
     let overCalc = calcPillTargets.contains { $0.rect.insetBy(dx: -3, dy: -3).contains(point) }
     if overCheckbox || overCalc {
@@ -622,6 +635,14 @@ final class MemoryNoteTextView: NSTextView {
     let nextTooltip = overCalc ? L10n.ScreenMemory.calcInsertHint : nil
     if toolTip != nextTooltip {
       toolTip = nextTooltip
+    }
+  }
+
+  override func mouseExited(with event: NSEvent) {
+    super.mouseExited(with: event)
+    NSCursor.arrow.set()
+    if toolTip != nil {
+      toolTip = nil
     }
   }
 

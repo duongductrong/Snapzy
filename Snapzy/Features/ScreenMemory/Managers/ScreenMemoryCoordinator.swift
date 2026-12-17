@@ -310,7 +310,11 @@ final class ScreenMemoryCoordinator {
 
   private func runOCR(for cardID: UUID, image: CGImage) {
     ocrTasks[cardID]?.cancel()
-    let preferredLanguage = AppLanguageManager.shared.activeOCRLanguageIdentifier
+    let preferredLanguage = MemoryOCRPreprocessor.resolvePreferredLanguage(
+      appLanguage: AppLanguageManager.shared.activeOCRLanguageIdentifier,
+      systemLanguages: Locale.preferredLanguages,
+      inputSourceLanguages: MemoryOCRPreprocessor.currentKeyboardInputSourceLanguages()
+    )
     ocrTasks[cardID] = Task { @MainActor [weak self] in
       guard let self else { return }
       defer { self.ocrTasks[cardID] = nil }
@@ -338,9 +342,10 @@ final class ScreenMemoryCoordinator {
       } catch OCRError.noTextFound {
         self.finishEmptyOCRCard(cardID, toastMessage: L10n.ScreenMemory.ocrEmpty)
       } catch {
-        // Vision `.accurate` threw an engine error (e.g. CRImageReaderError / E5RT).
-        // For an editable scratchpad card, fall back to `.fast` recognition before giving up.
-        if let recovered = await MemoryOCRPreprocessor.fastFallbackRecognize(in: prepared),
+        // Only fall back to `.fast` when the resolved language is readable by `.fast`.
+        // Never corrupt Vietnamese, CJK, Russian, or auto-detected multilingual text with `.fast`.
+        if MemoryOCRPreprocessor.supportsFastFallback(for: preferredLanguage),
+           let recovered = await MemoryOCRPreprocessor.fastFallbackRecognize(in: prepared),
            !Task.isCancelled {
           let parsed = MemoryTextDocument.parse(fromOCRText: recovered)
           self.store.updateCard(cardID) { card in

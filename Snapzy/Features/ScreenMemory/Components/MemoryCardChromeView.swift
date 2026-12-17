@@ -92,6 +92,19 @@ struct MemoryCardChromeBarView: View {
 
       Spacer(minLength: 4)
 
+      if card.payload.isText && !card.isLocked {
+        Capsule(style: .continuous)
+          .fill(
+            card.palette.isSolidSurface
+              ? Color.black.opacity(isHovered ? 0.24 : 0.12)
+              : Color.white.opacity(isHovered ? 0.30 : 0.14)
+          )
+          .frame(width: 28, height: 3.5)
+          .allowsHitTesting(false)
+      }
+
+      Spacer(minLength: 4)
+
       // Top-trailing: Translate shortcut (Text cards), Overflow menu, Circular Lock toggle
       if let onTranslate, card.payload.isText {
         MemoryCardOverlayCircleButton(
@@ -175,7 +188,8 @@ struct MemoryCardChromeBarView: View {
       )
     }
     .padding(.horizontal, 10)
-    .padding(.top, 9)
+    .padding(.top, 8)
+    .padding(.bottom, 4)
     .animation(reduceMotion ? .easeOut(duration: 0.12) : LiquidGlassTokens.hoverSpring, value: unlockedChromeVisible)
     .animation(reduceMotion ? .easeOut(duration: 0.12) : LiquidGlassTokens.hoverSpring, value: lockButtonVisible)
   }

@@ -2,26 +2,95 @@
 //  MemoryOCRPreprocessor.swift
 //  Snapzy
 //
-//  Off-main OCR crop normalization (detached sRGB bitmap, quiet edge margin
-//  for tight single-line crops, and 2x upscale for tiny 1x UI strips) plus
-//  fast-level fallback when Vision `.accurate` fails with an engine error.
+//  Off-main OCR crop normalization (detached sRGB bitmap, edge-sampled quiet
+//  margin so glyphs near selection edges are never clipped, and 2x upscale for
+//  tiny 1x UI strips), multilingual OCR language resolution across app UI,
+//  active keyboard input source, and macOS preferred languages, plus guarded
+//  fast-level fallback only for Latin languages `.fast` can actually read.
 //
 
+import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
 import Vision
 
 nonisolated enum MemoryOCRPreprocessor {
-  /// Minimum pixel dimensions below which a tight text crop benefits from a quiet border.
-  private static let paddingTriggerWidth = 220
-  private static let paddingTriggerHeight = 140
-  private static let quietMarginPixels = 24
+  /// Minimum pixel dimensions below which a tight text crop receives a wider quiet border.
+  private static let tightCropTriggerWidth = 220
+  private static let tightCropTriggerHeight = 140
+  private static let tightQuietMarginPixels = 24
+  private static let standardQuietMarginPixels = 16
+  private static let maxMarginSourceDimension = 4096
   /// Single-line 1x UI crops shorter than this are upscaled 2x for cleaner glyph detection.
   private static let upscaleTriggerHeight = 56
 
+  /// Languages backed by a dedicated bilingual `[lang, "en-US"]` profile in `VisionOCRProfile`.
+  private static let specializedOCRLanguages: Set<String> = [
+    "vi", "zh-Hans", "zh-Hant", "ja", "ko", "ru", "es", "fr", "de",
+  ]
+
+  /// Resolves the best OCR language identifier for Screen Memory without letting an
+  /// English app-UI override hide the user's macOS language or active keyboard layout.
+  ///
+  /// - Returns: A specialized language code (whose `VisionOCRProfile` includes `"en-US"`
+  ///   so mixed Latin + native text reads accurately), or `nil` for Vision auto-detection
+  ///   (never `"en"`, which would allow `.fast` fallback to strip non-English diacritics).
+  @MainActor
+  static func resolvePreferredLanguage(
+    appLanguage: String?,
+    systemLanguages: [String],
+    inputSourceLanguages: [String]
+  ) -> String? {
+    if let normalizedApp = AppLanguageManager.normalizedLanguageIdentifier(from: appLanguage),
+       specializedOCRLanguages.contains(normalizedApp) {
+      return normalizedApp
+    }
+
+    for candidate in inputSourceLanguages {
+      if let normalized = AppLanguageManager.normalizedLanguageIdentifier(from: candidate),
+         specializedOCRLanguages.contains(normalized) {
+        return normalized
+      }
+    }
+
+    for candidate in systemLanguages {
+      if let normalized = AppLanguageManager.normalizedLanguageIdentifier(from: candidate),
+         specializedOCRLanguages.contains(normalized) {
+        return normalized
+      }
+    }
+
+    return nil
+  }
+
+  /// Active macOS keyboard input source languages (e.g. `["vi"]` for Telex, `["ja"]` for Kana).
+  /// Must be called on the main actor because `TISCopyCurrentKeyboardInputSource` requires main thread.
+  @MainActor
+  static func currentKeyboardInputSourceLanguages() -> [String] {
+    guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+          let rawPointer = TISGetInputSourceProperty(source, kTISPropertyInputSourceLanguages) else {
+      return []
+    }
+    let languages = Unmanaged<CFArray>.fromOpaque(rawPointer).takeUnretainedValue()
+    return (languages as? [String]) ?? []
+  }
+
+  /// Whether `.fast` Vision recognition can read the resolved language without destroying
+  /// diacritics or non-Latin scripts. Returns `false` for `nil` (auto-detect), Vietnamese,
+  /// CJK, Russian, and any other script `.fast` cannot read accurately.
+  @MainActor
+  static func supportsFastFallback(for languageIdentifier: String?) -> Bool {
+    guard let normalized = AppLanguageManager.normalizedLanguageIdentifier(from: languageIdentifier),
+          !normalized.isEmpty else {
+      return false
+    }
+    let supported = VisionOCRWorker.fastRecognitionLanguages
+    return supported.contains { $0 == normalized || $0.hasPrefix(normalized + "-") }
+  }
+
   /// Returns a detached 8-bit sRGB bitmap suitable for Vision OCR.
-  /// Tight crops get an edge-sampled quiet margin so glyphs never touch pixel boundaries,
-  /// and tiny 1x height strips are upscaled 2x with high-quality interpolation.
+  /// Every crop receives an edge-sampled quiet margin so characters touching the selection
+  /// boundary are never clipped, and tiny 1x strips are upscaled 2x with high-quality filtering.
   static func prepareForOCR(_ image: CGImage) -> CGImage {
     let srcW = image.width
     let srcH = image.height
@@ -30,8 +99,14 @@ nonisolated enum MemoryOCRPreprocessor {
     let scale = srcH < upscaleTriggerHeight ? 2 : 1
     let scaledW = srcW * scale
     let scaledH = srcH * scale
-    let needsMargin = srcW < paddingTriggerWidth || srcH < paddingTriggerHeight
-    let margin = needsMargin ? quietMarginPixels : 0
+    let margin: Int
+    if srcW < tightCropTriggerWidth || srcH < tightCropTriggerHeight {
+      margin = tightQuietMarginPixels
+    } else if scaledW <= maxMarginSourceDimension && scaledH <= maxMarginSourceDimension {
+      margin = standardQuietMarginPixels
+    } else {
+      margin = 0
+    }
 
     let dstW = scaledW + margin * 2
     let dstH = scaledH + margin * 2
@@ -60,9 +135,8 @@ nonisolated enum MemoryOCRPreprocessor {
     return context.makeImage() ?? image
   }
 
-  /// Fast-recognition fallback used only when `OCRService`'s `.accurate` pipeline throws an
-  /// engine error (for example macOS Vision `CRImageReaderError` / E5RT failures on locales
-  /// where `OCRService` intentionally skips `.fast` auto-fallback).
+  /// Fast-recognition fallback used ONLY when `OCRService`'s `.accurate` pipeline throws an
+  /// engine error AND `supportsFastFallback(for:)` confirms `.fast` supports the target language.
   static func fastFallbackRecognize(in image: CGImage) async -> String? {
     let config = VisionRecognitionConfiguration(
       usesLanguageCorrection: true,
