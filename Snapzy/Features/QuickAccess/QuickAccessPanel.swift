@@ -215,7 +215,7 @@ final class QuickAccessPanel: NSPanel {
   /// hover, its action buttons never appear, and every click lands on the card body
   /// (#698). Feed the panel one move at the current pointer location so hover is
   /// checked right away. No-op while the pointer is outside the panel.
-  private func resyncHoverAtPointer() {
+  func resyncHoverAtPointer() {
     let screenPoint = NSEvent.mouseLocation
     guard frame.contains(screenPoint),
           let event = NSEvent.mouseEvent(
