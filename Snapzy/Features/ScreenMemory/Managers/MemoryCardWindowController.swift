@@ -449,9 +449,20 @@ final class MemoryCardWindowController {
       return true
     }
 
-    // Never arm drag over native controls or the drag-out PNG chip.
+    // Never arm drag over native controls, the drag-out PNG chip, or anywhere inside the note editor.
     if let hit = panel.contentView?.hitTest(local) {
+      let inTopChromeBar = local.y >= size.height - 38
+      let inSideRim = local.x <= 12 || local.x >= size.width - 12 || local.y <= 12
+      if !inTopChromeBar && !inSideRim && isInsideNoteEditor(hit) {
+        if !panel.isKeyWindow {
+          panel.makeKey()
+        }
+        return false
+      }
       if hit is NSTextView || hit is NSTextField || hit is NSButton || hit is NSSlider || hit is MemoryImageDragOutNSView {
+        if hit is NSTextView || hit is NSTextField, !panel.isKeyWindow {
+          panel.makeKey()
+        }
         return false
       }
     }
@@ -475,10 +486,10 @@ final class MemoryCardWindowController {
       }
     }
 
-    // For Text cards, arm drag only from the open middle of the top strip or outer 14pt rim;
-    // clicks in the editor body focus text cleanly.
+    // For Text cards, arm drag only from the open middle of the top strip or outer 12pt rim;
+    // clicks and drags inside the editor body belong exclusively to native NSTextView selection.
     if viewModel.card.payload.isText {
-      let inSideRim = local.x <= 14 || local.x >= size.width - 14 || local.y <= 12
+      let inSideRim = local.x <= 12 || local.x >= size.width - 12 || local.y <= 12
       guard inTopChromeBar || inSideRim else { return false }
     }
 
@@ -1019,6 +1030,17 @@ final class MemoryCardWindowController {
 
   // MARK: - Helpers
 
+  private func isInsideNoteEditor(_ view: NSView) -> Bool {
+    var cursor: NSView? = view
+    while let node = cursor {
+      if node is MemoryNoteTextView || node is MemoryNoteScrollView {
+        return true
+      }
+      cursor = node.superview
+    }
+    return false
+  }
+
   private func persistCurrentFloatingFrame() {
     let display = activeDisplayGeometry()
     let frame = panel.frame
@@ -1084,6 +1106,14 @@ private final class MemoryCardPanel: NSPanel {
     cardTrackingArea = area
   }
 
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if let responder = firstResponder as? NSView,
+       responder.performKeyEquivalent(with: event) {
+      return true
+    }
+    return super.performKeyEquivalent(with: event)
+  }
+
   override func sendEvent(_ event: NSEvent) {
     if event.type == .mouseEntered, event.trackingArea === cardTrackingArea {
       onHoverChanged?(true)
@@ -1091,6 +1121,14 @@ private final class MemoryCardPanel: NSPanel {
       onHoverChanged?(false)
     }
     if onEvent?(event) == true {
+      return
+    }
+    // Non-activating floating panels in accessory apps do not have an active Edit menu;
+    // dispatch Cmd+A/C/X/V/Z directly to the focused NSTextView before AppKit drops them.
+    if event.type == .keyDown,
+       event.modifierFlags.contains(.command),
+       firstResponder is NSTextView,
+       performKeyEquivalent(with: event) {
       return
     }
     super.sendEvent(event)

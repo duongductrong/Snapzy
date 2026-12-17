@@ -8,6 +8,7 @@
 //  1-click Snapzy Translation.
 //
 
+import AppKit
 import SwiftUI
 
 struct MemoryTextCardView: View {
@@ -117,7 +118,6 @@ struct MemoryTextCardEditorView: View {
   var onScrollOverflowChanged: ((Bool) -> Void)? = nil
 
   @State private var showingTranslatedPreview = true
-  @FocusState private var focusedBlockID: UUID?
   @AppStorage(PreferencesKeys.screenMemoryInlineCalculatorEnabled) private var inlineCalculatorEnabled = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -131,6 +131,26 @@ struct MemoryTextCardEditorView: View {
 
   private var hairlineInk: Color {
     useAdaptiveNotesInk ? LiquidGlassTokens.inkFaint : palette.hairlineColor
+  }
+
+  private var editorStyle: MemoryNoteEditorStyle {
+    let isDarkSurface = useAdaptiveNotesInk || !palette.isSolidSurface
+    if isDarkSurface {
+      return MemoryNoteEditorStyle(
+        primaryInk: NSColor.white.withAlphaComponent(0.92),
+        mutedInk: NSColor.white.withAlphaComponent(0.56),
+        hairlineInk: NSColor.white.withAlphaComponent(0.20),
+        accentInk: .controlAccentColor,
+        isDarkSurface: true
+      )
+    }
+    return MemoryNoteEditorStyle(
+      primaryInk: NSColor.black.withAlphaComponent(0.88),
+      mutedInk: NSColor.black.withAlphaComponent(0.46),
+      hairlineInk: NSColor.black.withAlphaComponent(palette == .paper ? 0.14 : 0.18),
+      accentInk: .controlAccentColor,
+      isDarkSurface: false
+    )
   }
 
   var body: some View {
@@ -178,42 +198,17 @@ struct MemoryTextCardEditorView: View {
           }
         }
       } else {
-        GeometryReader { outerGeo in
-          ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 6) {
-              ForEach(document.blocks) { block in
-                blockRow(for: block)
-              }
-
-              // Tap-below area to append a new paragraph quickly.
-              if !isLocked {
-                Color.clear
-                  .frame(height: 28)
-                  .contentShape(Rectangle())
-                  .onTapGesture {
-                    appendBlockIfNeeded()
-                  }
-              }
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, document.translatedPreview == nil ? topContentPadding : 8)
-            .padding(.bottom, 14)
-            .background(
-              GeometryReader { contentGeo in
-                Color.clear
-                  .onAppear {
-                    onScrollOverflowChanged?(contentGeo.size.height > outerGeo.size.height + 6)
-                  }
-                  .onChange(of: contentGeo.size.height) { newHeight in
-                    onScrollOverflowChanged?(newHeight > outerGeo.size.height + 6)
-                  }
-                  .onChange(of: outerGeo.size.height) { newOuter in
-                    onScrollOverflowChanged?(contentGeo.size.height > newOuter + 6)
-                  }
-              }
-            )
-          }
-        }
+        MemoryNativeNoteEditor(
+          document: document,
+          style: editorStyle,
+          isLocked: isLocked,
+          inlineCalculatorEnabled: inlineCalculatorEnabled,
+          topContentPadding: document.translatedPreview == nil ? topContentPadding : 8,
+          reduceMotion: reduceMotion,
+          onDocumentChange: onDocumentChange,
+          onScrollOverflowChanged: onScrollOverflowChanged
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
   }
@@ -278,237 +273,6 @@ struct MemoryTextCardEditorView: View {
       }
       .buttonStyle(.plain)
     }
-  }
-
-  @ViewBuilder
-  private func blockRow(for block: MemoryTextBlock) -> some View {
-    switch block.kind {
-    case .divider:
-      MemoryWavyDividerShape()
-        .stroke(hairlineInk, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
-        .frame(height: 8)
-        .padding(.vertical, 6)
-        .contextMenu {
-          if !isLocked {
-            Button(L10n.ScreenMemory.actionDelete) {
-              removeBlock(id: block.id)
-            }
-          }
-        }
-
-    case .checklist(let isChecked):
-      HStack(alignment: .firstTextBaseline, spacing: 9) {
-        Button {
-          guard !isLocked else { return }
-          var next = document
-          next.toggleChecklist(blockID: block.id)
-          MemorySound.checkToggle.play(reduceMotion: reduceMotion)
-          onDocumentChange(next)
-        } label: {
-          ZStack {
-            if isChecked {
-              Circle()
-                .fill(Color(red: 0.14, green: 0.72, blue: 0.42))
-              Image(systemName: "checkmark")
-                .font(.system(size: 9.5, weight: .bold))
-                .foregroundStyle(Color.white)
-            } else {
-              Circle()
-                .strokeBorder(mutedInk.opacity(0.75), lineWidth: 1.5)
-            }
-          }
-          .frame(width: 17, height: 17)
-          .scaleEffect(isChecked ? 1.0 : 0.96)
-          .contentShape(Circle())
-          .animation(reduceMotion ? .none : .spring(response: 0.22, dampingFraction: 0.68), value: isChecked)
-        }
-        .buttonStyle(.plain)
-        .offset(y: 2)
-
-        editableTextField(
-          for: block,
-          font: .system(size: 13.5, weight: .regular),
-          textColor: isChecked ? mutedInk : primaryInk,
-          strikethrough: isChecked
-        )
-      }
-
-    case .numbered(let number):
-      HStack(alignment: .firstTextBaseline, spacing: 7) {
-        Text("\(number).")
-          .font(.system(size: 13.5, weight: .medium).monospacedDigit())
-          .foregroundStyle(mutedInk)
-          .frame(minWidth: 18, alignment: .trailing)
-
-        editableTextField(
-          for: block,
-          font: .system(size: 13.5, weight: .regular),
-          textColor: primaryInk,
-          strikethrough: false
-        )
-      }
-
-    case .heading:
-      editableTextField(
-        for: block,
-        font: .system(size: 19, weight: .bold),
-        textColor: primaryInk,
-        strikethrough: false,
-        tracking: -0.02 * 19
-      )
-      .padding(.bottom, 2)
-
-    case .paragraph:
-      editableTextField(
-        for: block,
-        font: .system(size: 13.5, weight: .regular),
-        textColor: primaryInk,
-        strikethrough: false
-      )
-    }
-  }
-
-  @ViewBuilder
-  private func editableTextField(
-    for block: MemoryTextBlock,
-    font: Font,
-    textColor: Color,
-    strikethrough: Bool,
-    tracking: CGFloat = 0
-  ) -> some View {
-    let calcMatch = inlineCalculatorEnabled ? MemoryInlineCalculator.evaluateLine(block.text) : nil
-    let isOnlyEmptyBlock = document.blocks.count == 1 && block.text.isEmpty
-
-    HStack(alignment: .firstTextBaseline, spacing: 6) {
-      TextField(
-        isOnlyEmptyBlock ? L10n.ScreenMemory.editorPlaceholder : "",
-        text: Binding(
-          get: {
-            document.blocks.first(where: { $0.id == block.id })?.text ?? block.text
-          },
-          set: { newValue in
-            guard !isLocked else { return }
-            updateBlockText(id: block.id, newText: newValue)
-          }
-        ),
-        axis: .vertical
-      )
-      .textFieldStyle(.plain)
-      .font(font)
-      .tracking(tracking)
-      .foregroundStyle(textColor)
-      .strikethrough(strikethrough, color: mutedInk)
-      .disabled(isLocked)
-      .focused($focusedBlockID, equals: block.id)
-      .onSubmit {
-        guard !isLocked else { return }
-        if let calcMatch {
-          commitCalculation(match: calcMatch, blockID: block.id)
-        } else {
-          insertBlockAfter(id: block.id)
-        }
-      }
-      .contextMenu {
-        if !isLocked && document.blocks.count > 1 {
-          Button(L10n.ScreenMemory.actionDelete) {
-            removeBlock(id: block.id)
-          }
-        }
-      }
-
-      if let calcMatch, !isLocked {
-        Button {
-          commitCalculation(match: calcMatch, blockID: block.id)
-        } label: {
-          Text(calcMatch.formattedResult)
-            .font(.system(size: 12, weight: .semibold).monospacedDigit())
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2.5)
-            .background(
-              Capsule(style: .continuous)
-                .fill(Color(red: 0.08, green: 0.56, blue: 1.00))
-            )
-            .contentShape(Capsule(style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .help(L10n.ScreenMemory.calcInsertHint)
-        .transition(.scale(scale: 0.9).combined(with: .opacity))
-      }
-    }
-  }
-
-  // MARK: - Block Editing Helpers
-
-  private func updateBlockText(id: UUID, newText: String) {
-    var next = document
-    guard let idx = next.blocks.firstIndex(where: { $0.id == id }) else { return }
-    next.blocks[idx].text = newText
-    _ = next.applyAutoFormatIfNeeded(blockID: id)
-    onDocumentChange(next)
-  }
-
-  private func commitCalculation(match: MemoryCalculationMatch, blockID: UUID) {
-    var next = document
-    guard let idx = next.blocks.firstIndex(where: { $0.id == blockID }) else { return }
-    let trimmed = next.blocks[idx].text.trimmingCharacters(in: .whitespaces)
-    next.blocks[idx].text = "\(trimmed) \(match.formattedResult)"
-    MemorySound.checkToggle.play(reduceMotion: reduceMotion)
-    onDocumentChange(next)
-  }
-
-  private func insertBlockAfter(id: UUID) {
-    var next = document
-    guard let idx = next.blocks.firstIndex(where: { $0.id == id }) else { return }
-    let current = next.blocks[idx]
-
-    // Pressing Enter on an empty checklist/numbered item reverts it cleanly to a plain paragraph.
-    if current.text.trimmingCharacters(in: .whitespaces).isEmpty {
-      switch current.kind {
-      case .checklist, .numbered:
-        next.blocks[idx].kind = .paragraph
-        onDocumentChange(next)
-        return
-      default:
-        break
-      }
-    }
-
-    let nextKind: MemoryTextBlock.Kind
-    switch current.kind {
-    case .checklist:
-      nextKind = .checklist(isChecked: false)
-    case .numbered(let number):
-      nextKind = .numbered(index: number + 1)
-    case .heading, .paragraph, .divider:
-      nextKind = .paragraph
-    }
-
-    let created = MemoryTextBlock(kind: nextKind, text: "")
-    next.blocks.insert(created, at: idx + 1)
-    onDocumentChange(next)
-    focusedBlockID = created.id
-  }
-
-  private func appendBlockIfNeeded() {
-    if let last = document.blocks.last, last.kind != .divider, last.text.isEmpty {
-      focusedBlockID = last.id
-      return
-    }
-    var next = document
-    let created = MemoryTextBlock(kind: .paragraph, text: "")
-    next.blocks.append(created)
-    onDocumentChange(next)
-    focusedBlockID = created.id
-  }
-
-  private func removeBlock(id: UUID) {
-    var next = document
-    next.blocks.removeAll { $0.id == id }
-    if next.blocks.isEmpty {
-      next.blocks = [MemoryTextBlock(kind: .paragraph, text: "")]
-    }
-    onDocumentChange(next)
   }
 }
 

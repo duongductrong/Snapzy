@@ -220,8 +220,50 @@ private final class MemoryNotesWindow: NSWindow {
   // Explicit and nonisolated: see #668.
   nonisolated deinit {}
 
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if let textView = firstResponder as? NSTextView {
+      if textView.performKeyEquivalent(with: event) {
+        return true
+      }
+      // Also handle standard Edit shortcuts for SwiftUI TextField field editors (e.g. sidebar search).
+      let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+      let key = event.charactersIgnoringModifiers?.lowercased()
+      if modifiers == .command {
+        switch key {
+        case "a":
+          textView.selectAll(nil)
+          return true
+        case "c":
+          textView.copy(nil)
+          return true
+        case "x":
+          textView.cut(nil)
+          return true
+        case "v":
+          textView.paste(nil)
+          return true
+        case "z":
+          textView.undoManager?.undo()
+          return true
+        default:
+          break
+        }
+      } else if modifiers == [.command, .shift], key == "z" {
+        textView.undoManager?.redo()
+        return true
+      }
+    }
+    return super.performKeyEquivalent(with: event)
+  }
+
   override func sendEvent(_ event: NSEvent) {
     if event.type == .keyDown, onKeyDown?(event) == true {
+      return
+    }
+    if event.type == .keyDown,
+       event.modifierFlags.contains(.command),
+       firstResponder is NSTextView,
+       performKeyEquivalent(with: event) {
       return
     }
     super.sendEvent(event)
