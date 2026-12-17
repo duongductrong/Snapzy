@@ -128,6 +128,7 @@ jobs:
             SnapzyTests/AreaSelectionMultiMonitorReconciliationTests
             SnapzyTests/AreaSelectionSessionLifecycleTests
             SnapzyTests/AreaSelectionHoverPerformanceTests
+            SnapzyTests/AreaSelectionDragCadenceBenchmarkTests
             SnapzyTests/AreaSelectionControllerTests
             SnapzyTests/AreaSelectionModelsTests
             SnapzyTests/AreaSelectionOverlayPassthroughStaleLocationTests

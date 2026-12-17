@@ -250,6 +250,44 @@ enum ScrollingCaptureConfiguration {
   }
 
   static let maxOutputHeight = 32_768
+
+  /// Internal per-session rollout/rollback toggle for P2 timeline & overlap frame selection.
+  /// Defaults to enabled (`true`); pass `-perf.scrollingCaptureLegacyFrameSelection YES` to compare/rollback.
+  nonisolated static var useTimelineFrameSelection: Bool {
+    !UserDefaults.standard.bool(forKey: "perf.scrollingCaptureLegacyFrameSelection")
+  }
+
+  /// Internal stream rate toggle (defaults to 30 fps; set `perf.scrollingCaptureStreamFPS` to 60 for A/B tests).
+  nonisolated static var streamMaxFPS: Int {
+    let configured = UserDefaults.standard.integer(forKey: "perf.scrollingCaptureStreamFPS")
+    return configured == 60 ? 60 : 30
+  }
+
+  /// Internal A/B toggle for the legacy callback wall-clock throttle.
+  /// Defaults to `false` so `SCStream.minimumFrameInterval` is the primary rate limiter.
+  nonisolated static var useLegacyStreamCallbackThrottle: Bool {
+    UserDefaults.standard.bool(forKey: "perf.scrollingCaptureLegacyCallbackThrottle")
+  }
+
+  /// Internal per-session rollout/rollback toggle for P3 conditional Vision fast path.
+  /// Defaults to enabled (`true`); pass `-perf.scrollingCaptureAlwaysUseVision YES` to compare/rollback.
+  nonisolated static var useConditionalVision: Bool {
+    !UserDefaults.standard.bool(forKey: "perf.scrollingCaptureAlwaysUseVision")
+  }
+
+  /// Internal per-session rollback toggle for P4 Step A event-driven Auto Scroll settle.
+  /// Defaults to `false` (skip blind 300 ms sleep when stream is active); pass
+  /// `-perf.scrollingCaptureLegacyAutoScrollSettle YES` to compare/rollback.
+  nonisolated static var useLegacyAutoScrollSettleDelay: Bool {
+    UserDefaults.standard.bool(forKey: "perf.scrollingCaptureLegacyAutoScrollSettle")
+  }
+
+  /// Internal per-session toggle for P4 Step B bounded continuous Auto Scroll.
+  /// Defaults to `false` (uses verified Step A until live Release A/B confirms smoothness
+  /// on target apps); pass `-perf.scrollingCaptureContinuousAutoScroll YES` to enable per session.
+  nonisolated static var useContinuousAutoScroll: Bool {
+    UserDefaults.standard.bool(forKey: "perf.scrollingCaptureContinuousAutoScroll")
+  }
 }
 
 enum ScrollingCaptureAutoScrollStitchAction: Equatable {
@@ -430,30 +468,98 @@ enum ScrollingCaptureAutoScrollPolicy {
 
 @MainActor
 final class ScrollingCaptureSessionModel: ObservableObject {
-  @Published var selectedRect: CGRect
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
+  let sessionID: Int
+  var selectedRect: CGRect
   @Published var phase: ScrollingCapturePhase = .ready
-  @Published var runtimeState: ScrollingCaptureRuntimeState = .ready
-  @Published var statusText = L10n.ScrollingCaptureStatus.adjustRegion
+  var runtimeState: ScrollingCaptureRuntimeState = .ready
+  var statusText = L10n.ScrollingCaptureStatus.adjustRegion
   @Published var guidanceKind: ScrollingCaptureSelectionGuidanceKind = .frameOnlyScrollingContent
   @Published var previewCaption = L10n.ScrollingCapture.captionStartCaptureToLockFirstFrame
   @Published var previewImage: CGImage?
+  @Published var previewRevision = 0
   @Published var livePreviewImage: CGImage?
-  @Published var isUsingLivePreview = false
+  var isUsingLivePreview = false
+  @Published var isLiveActivityActive = false
   @Published var previewTruthState: ScrollingCapturePreviewTruthState = .ready
-  @Published var previewCommitLagMs = 0
-  @Published var pendingCommitCount = 0
+  var previewCommitLagMs = 0
+  var pendingCommitCount = 0
+  var committedOutputRevision = 0
   @Published var acceptedFrameCount = 0
-  @Published var stitchedPixelHeight = 0
+  var stitchedPixelHeight = 0
   @Published var isAutoScrolling = false
   @Published var isAutoScrollStopping = false
 
-  init(selectedRect: CGRect) {
+  init(selectedRect: CGRect, sessionID: Int = 0) {
+    self.sessionID = sessionID
     self.selectedRect = selectedRect
+  }
+
+  func setPhase(_ newValue: ScrollingCapturePhase) {
+    guard phase != newValue else { return }
+    phase = newValue
   }
 
   func setStatus(_ text: String, guidance: ScrollingCaptureSelectionGuidanceKind) {
     statusText = text
-    guidanceKind = guidance
+    if guidanceKind != guidance {
+      guidanceKind = guidance
+    }
+  }
+
+  func setPreviewCaption(_ newValue: String) {
+    guard previewCaption != newValue else { return }
+    previewCaption = newValue
+  }
+
+  func setPreviewTruthState(_ newValue: ScrollingCapturePreviewTruthState) {
+    guard previewTruthState != newValue else { return }
+    previewTruthState = newValue
+  }
+
+  func setLiveActivityActive(_ newValue: Bool) {
+    guard isLiveActivityActive != newValue else { return }
+    isLiveActivityActive = newValue
+  }
+
+  func setAcceptedFrameCount(_ newValue: Int) {
+    guard acceptedFrameCount != newValue else { return }
+    acceptedFrameCount = newValue
+  }
+
+  func setAutoScrolling(_ newValue: Bool) {
+    guard isAutoScrolling != newValue else { return }
+    isAutoScrolling = newValue
+  }
+
+  func setAutoScrollStopping(_ newValue: Bool) {
+    guard isAutoScrollStopping != newValue else { return }
+    isAutoScrollStopping = newValue
+  }
+
+  /// Applies a rendered stitched preview only if its revision advances strictly forward.
+  /// Clears any initial live viewport frame so the UI never oscillates back to raw frames.
+  @discardableResult
+  func applyPreviewImage(_ image: CGImage, revision: Int) -> Bool {
+    guard revision > previewRevision else { return false }
+    if livePreviewImage != nil {
+      livePreviewImage = nil
+    }
+    previewRevision = revision
+    previewImage = image
+    return true
+  }
+
+  /// Applies a raw live viewport frame ONLY before the first stitched preview has locked.
+  func applyInitialLiveViewport(_ image: CGImage) {
+    guard previewImage == nil, previewRevision == 0 else { return }
+    livePreviewImage = image
+  }
+
+  var isPreviewCaughtUp: Bool {
+    committedOutputRevision > 0 && previewRevision >= committedOutputRevision
   }
 
   var selectionSummary: String {

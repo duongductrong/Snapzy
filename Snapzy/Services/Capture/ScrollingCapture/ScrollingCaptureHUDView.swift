@@ -45,12 +45,23 @@ struct ScrollingCaptureHUDView: View {
           .disabled(!model.canCancelSession)
 
         Button(action: onToggleAutoScroll) {
-          Label(
-            model.isAutoScrolling ? L10n.ScrollingCapture.stopAutoScroll : L10n.ScrollingCapture.autoScroll,
-            systemImage: model.isAutoScrolling ? "stop.fill" : "play.fill"
-          )
-          .lineLimit(1)
-          .fixedSize(horizontal: true, vertical: false)
+          ZStack {
+            // Reserve stable width across toggle states so Cancel and Done never shift.
+            Label(L10n.ScrollingCapture.autoScroll, systemImage: "play.fill")
+              .lineLimit(1)
+              .fixedSize(horizontal: true, vertical: false)
+              .hidden()
+            Label(L10n.ScrollingCapture.stopAutoScroll, systemImage: "stop.fill")
+              .lineLimit(1)
+              .fixedSize(horizontal: true, vertical: false)
+              .hidden()
+            Label(
+              model.isAutoScrolling ? L10n.ScrollingCapture.stopAutoScroll : L10n.ScrollingCapture.autoScroll,
+              systemImage: model.isAutoScrolling ? "stop.fill" : "play.fill"
+            )
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+          }
         }
         .buttonStyle(.liquidGlass(
           emphasis: model.isAutoScrolling ? .primary : .secondary,

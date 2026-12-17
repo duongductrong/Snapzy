@@ -25,6 +25,9 @@ struct ScrollingCaptureAutoScrollStep: Equatable {
 /// Serializes Auto Scroll so a new synthetic step cannot start while a commit is pending,
 /// and so synthetic wheel events cannot schedule the manual-scroll commit loop.
 final class ScrollingCaptureAutoScrollController {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   private(set) var phase: ScrollingCaptureAutoScrollPhase = .idle
   private(set) var activeStep: ScrollingCaptureAutoScrollStep?
   private(set) var generation = 0

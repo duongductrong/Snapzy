@@ -10,8 +10,17 @@ import Combine
 import SwiftUI
 
 final class ScrollingCaptureHUDWindow: NSPanel {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   private var anchorRect: CGRect
-  private var modelObservation: AnyCancellable?
+  private weak var model: ScrollingCaptureSessionModel?
+  private var phaseObservation: AnyCancellable?
+  private var lastMeasuredPhase: ScrollingCapturePhase?
+  private var cachedSize: CGSize = .zero
+  private lazy var layoutCoalescer = ScrollingCaptureDisplayUpdateCoalescer { [weak self] in
+    self?.refreshContentSize()
+  }
 
   init(
     anchorRect: CGRect,
@@ -22,6 +31,7 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     onToggleAutoScroll: @escaping () -> Void
   ) {
     self.anchorRect = anchorRect
+    self.model = model
 
     super.init(
       contentRect: .zero,
@@ -47,27 +57,63 @@ final class ScrollingCaptureHUDWindow: NSPanel {
       onToggleAutoScroll: onToggleAutoScroll
     ))
 
-    modelObservation = model.objectWillChange.sink { [weak self] _ in
-      DispatchQueue.main.async {
-        self?.refreshContentSize()
+    // HUD button widths stay fixed while capturing; only phase changes alter HUD layout.
+    phaseObservation = model.$phase
+      .map { $0 == .ready }
+      .removeDuplicates()
+      .dropFirst()
+      .sink { [weak self] _ in
+        DispatchQueue.main.async {
+          guard let self else { return }
+          self.lastMeasuredPhase = nil
+          self.layoutCoalescer.schedule(from: self.contentView)
+        }
       }
-    }
 
     refreshContentSize()
   }
 
+  override func orderOut(_ sender: Any?) {
+    layoutCoalescer.invalidate()
+    super.orderOut(sender)
+  }
+
+  override func close() {
+    layoutCoalescer.invalidate()
+    phaseObservation?.cancel()
+    phaseObservation = nil
+    super.close()
+  }
+
   func updateAnchorRect(_ rect: CGRect) {
+    guard anchorRect != rect else { return }
     anchorRect = rect
-    refreshContentSize()
+    layoutCoalescer.schedule(from: contentView)
   }
 
   func refreshContentSize() {
     guard let contentView else { return }
 
-    contentView.layoutSubtreeIfNeeded()
-    let size = Self.resolvedContentSize(for: contentView.fittingSize)
-    setContentSize(size)
-    position(near: anchorRect, size: size)
+    let currentPhase = model?.phase
+    let size: CGSize
+    if lastMeasuredPhase == currentPhase, cachedSize.width > 0, cachedSize.height > 0 {
+      size = cachedSize
+    } else {
+      let interval = ScrollingCaptureSignpost.begin(
+        "Layout HUD",
+        session: model?.sessionID ?? 0,
+        revision: model?.previewRevision ?? model?.acceptedFrameCount ?? 0
+      )
+      defer { ScrollingCaptureSignpost.end(interval) }
+      contentView.layoutSubtreeIfNeeded()
+      size = Self.resolvedContentSize(for: contentView.fittingSize)
+      cachedSize = size
+      lastMeasuredPhase = currentPhase
+    }
+
+    let targetFrame = resolvedFrame(near: anchorRect, size: size)
+    guard frame != targetFrame else { return }
+    setFrame(targetFrame, display: false)
   }
 
   nonisolated static func resolvedContentSize(for fittingSize: CGSize) -> CGSize {
@@ -77,15 +123,15 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     )
   }
 
-  private func position(near rect: CGRect, size: CGSize) {
+  private func resolvedFrame(near rect: CGRect, size: CGSize) -> CGRect {
     guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(rect) }) ?? NSScreen.main else {
-      return
+      return CGRect(origin: frame.origin, size: size)
     }
 
     let visible = screen.visibleFrame
     let x = min(max(visible.minX + 12, rect.midX - size.width / 2), visible.maxX - size.width - 12)
     let y = min(visible.maxY - size.height - 12, rect.maxY + 16)
-    setFrame(CGRect(x: x, y: y, width: size.width, height: size.height), display: false)
+    return CGRect(x: x.rounded(), y: y.rounded(), width: size.width, height: size.height)
   }
 
   override var canBecomeKey: Bool { false }

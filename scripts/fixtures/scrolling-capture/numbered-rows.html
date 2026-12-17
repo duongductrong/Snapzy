@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Snapzy scrolling capture test</title>
+<style>
+  body { margin: 48px; background: #182434; color: #e3edf7; font: 15px/1.5 system-ui; }
+  main { display: grid; grid-template-columns: 214px 720px; gap: 32px; align-items: start; }
+  h1 { font-size: 21px; line-height: 1.2; margin: 0 0 20px; }
+  p { margin: 0 0 16px; }
+  output { display: block; white-space: pre-line; color: #90e5d2; font-variant-numeric: tabular-nums; }
+  #page {
+    height: 500px; overflow: auto; overscroll-behavior: none; scrollbar-width: none;
+    outline: 2px solid #82edd6; outline-offset: 2px;
+    background: white; color: #16263a; font: 14px/25px ui-monospace, monospace;
+  }
+  #page::-webkit-scrollbar { display: none; }
+  .row { height: 25px; display: grid; grid-template-columns: 68px 100px 1fr; }
+  .row:nth-child(even) { background: #edf2f6; }
+  .row:nth-child(20n + 1) { background: #a6eada; }
+  .row > span { padding-inline: 10px; }
+  .code { display: grid; grid-template-columns: repeat(24, 1fr); align-items: center; }
+  .code i { margin-right: 4px; }
+</style>
+<main>
+  <aside>
+    <h1>Scrolling capture test</h1>
+    <p>Select the light rectangle only. Each row shows its number and starting position in CSS pixels.</p>
+    <p id="dimensions"></p>
+    <p><kbd>R</kbd> Reset to top<br><kbd>M</kbd> Show measurements</p>
+    <output id="result"></output>
+  </aside>
+  <div id="page" tabindex="0" aria-label="Numbered test rows"></div>
+</main>
+<script>
+  const page = document.getElementById('page');
+  const result = document.getElementById('result');
+  const query = new URLSearchParams(location.search);
+  const requested = Number(query.get('rows'));
+  const paced = query.get('paced') === '1';
+  const count = [220, 420, 620, 1240].includes(requested) ? requested : 420;
+  const colors = ['#273c64', '#bc4b37', '#237969', '#7655a4'];
+  // Vary most of each row. A repeated stripe or a fixed-width counter alone
+  // leaves hundreds of plausible matches on a long page.
+  let seed = 31;
+  for (let row = 0; row < count; row++) {
+    const line = document.createElement('div');
+    line.className = 'row';
+    line.innerHTML = '<span>' + String(row + 1).padStart(4, '0') +
+      '</span><span>' + row * 25 + ' px</span><div class="code" aria-hidden="true"></div>';
+    for (let column = 0; column < 24; column++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const mark = document.createElement('i');
+      mark.style.backgroundColor = colors[seed >>> 30];
+      mark.style.height = (4 + ((seed >>> 20) & 15)) + 'px';
+      line.lastElementChild.append(mark);
+    }
+    page.append(line);
+  }
+  const distance = page.scrollHeight - page.clientHeight;
+  document.getElementById('dimensions').textContent = count + ' rows · 720 × ' + page.scrollHeight +
+    ' CSS px · ' + distance + ' CSS px travel · ' + devicePixelRatio + '×' +
+    (paced ? ' · 250 CSS px in 450 ms per wheel gesture' : '');
+
+  // Keep layout and text unchanged during the run. Sample at most once per
+  // browser frame after a scroll event. The timestamps are only a browser proxy.
+  let firstWheel = null;
+  let pending = null;
+  let previousY = 0;
+  const samples = [];
+  let motion = null;
+  let gesture = 0;
+  page.addEventListener('wheel', event => {
+    firstWheel ??= performance.now();
+    if (!paced || event.deltaY === 0) return;
+    event.preventDefault();
+    if (motion !== null) cancelAnimationFrame(motion);
+    gesture++;
+    const start = performance.now();
+    const from = page.scrollTop;
+    const to = Math.max(0, Math.min(distance, from + Math.sign(event.deltaY) * 250));
+    const animate = now => {
+      const fraction = Math.min(1, Math.max(0, (now - start) / 450));
+      page.scrollTop = from + fraction * (to - from);
+      motion = fraction < 1 ? requestAnimationFrame(animate) : null;
+    };
+    motion = requestAnimationFrame(animate);
+  }, { passive: !paced });
+  page.addEventListener('scroll', () => {
+    if (pending !== null) return;
+    pending = requestAnimationFrame(() => {
+      pending = null;
+      if (page.scrollTop === previousY) return;
+      previousY = page.scrollTop;
+      samples.push({ timeMs: performance.now(), positionPx: previousY, gesture });
+    });
+  }, { passive: true });
+
+  function reset() {
+    if (pending !== null) cancelAnimationFrame(pending);
+    if (motion !== null) cancelAnimationFrame(motion);
+    pending = null;
+    motion = null;
+    firstWheel = null;
+    samples.length = 0;
+    gesture = 0;
+    previousY = 0;
+    page.scrollTop = 0;
+    result.value = '';
+  }
+
+  function report() {
+    const times = samples.map(sample => sample.timeMs);
+    const gaps = times.slice(1)
+      .flatMap((time, i) => samples[i].gesture === samples[i + 1].gesture ? [time - times[i]] : [])
+      .sort((a, b) => a - b);
+    const ms = value => value == null ? '—' : value.toFixed(1) + ' ms';
+    const start = firstWheel !== null && firstWheel <= times[0] ? firstWheel : null;
+    result.value = [
+      'Travel ' + previousY + ' / ' + distance + ' CSS px',
+      'Samples ' + samples.length,
+      'First wheel to motion ' + ms(start === null ? null : times[0] - start),
+      'First to last motion ' + ms(times.length ? times.at(-1) - times[0] : null),
+      'Gap samples ' + gaps.length,
+      'Gap p50 ' + ms(gaps[Math.ceil(gaps.length * 0.5) - 1]),
+      'Gap p95 ' + ms(gaps[Math.ceil(gaps.length * 0.95) - 1]),
+      'Longest gap ' + ms(gaps.at(-1)),
+      'Gaps above 25 ms ' + gaps.filter(gap => gap > 25).length
+    ].join('\n');
+  }
+
+  window.scrollingCaptureSamples = () => ({
+    firstWheelMs: firstWheel,
+    scale: devicePixelRatio,
+    samples: samples.map(sample => ({ ...sample }))
+  });
+
+  window.addEventListener('keydown', event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+    if (event.code === 'KeyR') reset();
+    if (event.code === 'KeyM') report();
+  });
+  window.addEventListener('pageshow', reset);
+</script>
+</html>
