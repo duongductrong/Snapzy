@@ -306,6 +306,7 @@ final class MemoryCaptureOverlayController {
     let scaleFactor = screen.backingScaleFactor
 
     let excludedIDs = CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs()
+    let primaryHeight = NSScreen.screens.first?.frame.height ?? screenFrame.height
     teardown()
 
     if scrollingArmed {
@@ -315,21 +316,34 @@ final class MemoryCaptureOverlayController {
 
     Task.detached(priority: .userInitiated) {
       let cropped: CGImage? = {
-        guard let fullDisplay = WindowListDisplaySnapshot.captureDisplay(displayID, excluding: excludedIDs) else {
-          return nil
+        if let fullDisplay = WindowListDisplaySnapshot.captureDisplay(displayID, excluding: excludedIDs) {
+          let scaleX = CGFloat(fullDisplay.width) / max(screenFrame.width, 1)
+          let scaleY = CGFloat(fullDisplay.height) / max(screenFrame.height, 1)
+          let localX = globalRect.minX - screenFrame.minX
+          let localTopY = screenFrame.maxY - globalRect.maxY
+          let cropPixels = CGRect(
+            x: floor(localX * scaleX),
+            y: floor(localTopY * scaleY),
+            width: max(1, round(globalRect.width * scaleX)),
+            height: max(1, round(globalRect.height * scaleY))
+          ).intersection(CGRect(x: 0, y: 0, width: fullDisplay.width, height: fullDisplay.height))
+          if !cropPixels.isNull, cropPixels.width >= 2, cropPixels.height >= 2,
+             let slice = fullDisplay.cropping(to: cropPixels) {
+            return slice
+          }
         }
-        let scaleX = CGFloat(fullDisplay.width) / max(screenFrame.width, 1)
-        let scaleY = CGFloat(fullDisplay.height) / max(screenFrame.height, 1)
-        let localX = globalRect.minX - screenFrame.minX
-        let localTopY = screenFrame.maxY - globalRect.maxY
-        let cropPixels = CGRect(
-          x: floor(localX * scaleX),
-          y: floor(localTopY * scaleY),
-          width: max(1, round(globalRect.width * scaleX)),
-          height: max(1, round(globalRect.height * scaleY))
-        ).intersection(CGRect(x: 0, y: 0, width: fullDisplay.width, height: fullDisplay.height))
-        guard !cropPixels.isNull, cropPixels.width >= 2, cropPixels.height >= 2 else { return nil }
-        return fullDisplay.cropping(to: cropPixels)
+        // Fallback if display snapshot returns nil: grab the requested global CG rect directly.
+        let cgBounds = CGRect(
+          x: globalRect.minX,
+          y: primaryHeight - globalRect.maxY,
+          width: globalRect.width,
+          height: globalRect.height
+        )
+        return WindowListDisplaySnapshot.captureOnScreenWindows(
+          bounds: cgBounds,
+          imageOption: .bestResolution,
+          excluding: excludedIDs
+        )
       }()
 
       await MainActor.run {

@@ -111,6 +111,9 @@ final class ScreenMemoryCoordinator {
       return
     }
 
+    // Prime Vision OCR models during the user's drag, matching CaptureViewModel.
+    OCRWarmUpService.shared.prime()
+
     let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
     overlayController.start(initialMode: mode, armScrolling: false) { [weak self] outcome in
       self?.handleCaptureOutcome(outcome)
@@ -123,6 +126,8 @@ final class ScreenMemoryCoordinator {
     if overlayController.isOverlayActive {
       overlayController.cancel()
     }
+
+    OCRWarmUpService.shared.prime()
 
     let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
     overlayController.start(initialMode: mode, armScrolling: true) { [weak self] outcome in
@@ -305,12 +310,22 @@ final class ScreenMemoryCoordinator {
 
   private func runOCR(for cardID: UUID, image: CGImage) {
     ocrTasks[cardID]?.cancel()
+    let preferredLanguage = AppLanguageManager.shared.activeOCRLanguageIdentifier
     ocrTasks[cardID] = Task { @MainActor [weak self] in
       guard let self else { return }
       defer { self.ocrTasks[cardID] = nil }
 
+      let prepared = await OCRWorkQueue.run {
+        MemoryOCRPreprocessor.prepareForOCR(image)
+      }
+      guard !Task.isCancelled else { return }
+
       do {
-        let request = OCRRequest(image: image)
+        let request = OCRRequest(
+          image: prepared,
+          preferredLanguageIdentifier: preferredLanguage,
+          contentType: .interfaceText
+        )
         let result = try await OCRService.shared.recognize(request)
         guard !Task.isCancelled else { return }
 
@@ -320,17 +335,34 @@ final class ScreenMemoryCoordinator {
         }
       } catch is CancellationError {
         return
+      } catch OCRError.noTextFound {
+        self.finishEmptyOCRCard(cardID, toastMessage: L10n.ScreenMemory.ocrEmpty)
       } catch {
-        self.store.updateCard(cardID) { card in
-          let fallback = MemoryTextDocument(
-            blocks: [MemoryTextBlock(kind: .paragraph, text: "")],
-            isOCRLoading: false
-          )
-          card.payload = .text(fallback)
+        // Vision `.accurate` threw an engine error (e.g. CRImageReaderError / E5RT).
+        // For an editable scratchpad card, fall back to `.fast` recognition before giving up.
+        if let recovered = await MemoryOCRPreprocessor.fastFallbackRecognize(in: prepared),
+           !Task.isCancelled {
+          let parsed = MemoryTextDocument.parse(fromOCRText: recovered)
+          self.store.updateCard(cardID) { card in
+            card.payload = .text(parsed)
+          }
+          return
         }
-        AppToastManager.shared.show(message: L10n.ScreenMemory.ocrEmpty, style: .info)
+        guard !Task.isCancelled else { return }
+        self.finishEmptyOCRCard(cardID, toastMessage: error.localizedDescription)
       }
     }
+  }
+
+  private func finishEmptyOCRCard(_ cardID: UUID, toastMessage: String) {
+    store.updateCard(cardID) { card in
+      let fallback = MemoryTextDocument(
+        blocks: [MemoryTextBlock(kind: .paragraph, text: "")],
+        isOCRLoading: false
+      )
+      card.payload = .text(fallback)
+    }
+    AppToastManager.shared.show(message: toastMessage, style: .info)
   }
 
   // MARK: - Window Reconciliation (Driven Strictly by Emitted Snapshots)

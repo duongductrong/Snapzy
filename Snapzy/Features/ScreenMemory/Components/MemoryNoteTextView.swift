@@ -100,11 +100,11 @@ struct MemoryNativeNoteEditor: NSViewRepresentable {
         : NSColor.controlAccentColor.withAlphaComponent(0.26),
     ]
 
-    if styleChanged {
+    if styleChanged && !textView.hasMarkedText() {
       context.coordinator.restyleInPlace(with: style)
     }
 
-    if document != context.coordinator.lastSyncedDocument {
+    if document != context.coordinator.lastSyncedDocument && !textView.hasMarkedText() {
       context.coordinator.applyDocumentFromParent(document, style: style, force: false)
     } else if styleChanged || textView.needsInlineRecalcDisplay {
       textView.needsInlineRecalcDisplay = false
@@ -216,6 +216,11 @@ struct MemoryNativeNoteEditor: NSViewRepresentable {
 
     func textDidChange(_ notification: Notification) {
       guard !isApplyingFromParent, let textView else { return }
+      // Never rewrite attributes or sync mid-composition during Vietnamese Telex / CJK IME input.
+      if textView.hasMarkedText() {
+        textView.needsDisplay = true
+        return
+      }
       if textView.textStorage?.length == 0 {
         textView.trailingEmptyParagraphKind = .paragraph
       }
@@ -367,38 +372,41 @@ final class MemoryNoteTextView: NSTextView {
 
     let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
     let key = event.charactersIgnoringModifiers?.lowercased()
+    let code = Int(event.keyCode)
 
     if modifiers == .command {
-      switch key {
-      case "a":
+      if key == "a" || code == kVK_ANSI_A {
         selectAll(nil)
         return true
-      case "c":
+      }
+      if key == "c" || code == kVK_ANSI_C {
         copy(nil)
         return true
-      case "x":
+      }
+      if key == "x" || code == kVK_ANSI_X {
         cut(nil)
         return true
-      case "v":
+      }
+      if key == "v" || code == kVK_ANSI_V {
         paste(nil)
         return true
-      case "z":
+      }
+      if key == "z" || code == kVK_ANSI_Z {
         undoManager?.undo()
         return true
-      case "l":
+      }
+      if key == "l" || code == kVK_ANSI_L {
         toggleChecklistOnSelectedParagraphs()
         return true
-      default:
-        break
       }
     }
 
-    if modifiers == [.command, .shift], key == "z" {
+    if modifiers == [.command, .shift], (key == "z" || code == kVK_ANSI_Z) {
       undoManager?.redo()
       return true
     }
 
-    if modifiers == [.command, .shift, .option], key == "v" {
+    if modifiers == [.command, .shift, .option], (key == "v" || code == kVK_ANSI_V) {
       pasteAsPlainText(nil)
       return true
     }
@@ -649,7 +657,7 @@ final class MemoryNoteTextView: NSTextView {
   }
 
   func applyAutoFormatOnActiveParagraphIfNeeded() {
-    guard let storage = textStorage, let slice = activeParagraphSlice() else { return }
+    guard !hasMarkedText(), let storage = textStorage, let slice = activeParagraphSlice() else { return }
     guard let rewrite = MemoryNoteEditorCodec.detectAutoFormat(for: slice.text, currentKind: slice.kind) else {
       return
     }
@@ -894,10 +902,12 @@ final class MemoryNoteTextView: NSTextView {
          !isLocked,
          slice.kind != .divider,
          slice.contentRange.length > 0,
+         glyphCount > 0,
          let match = MemoryInlineCalculator.evaluateLine(slice.text) {
         let endGlyphIndex = layoutManager.glyphIndexForCharacter(
           at: slice.contentRange.location + slice.contentRange.length - 1
         )
+        guard endGlyphIndex < glyphCount else { continue }
         let lastCharRect = layoutManager.boundingRect(
           forGlyphRange: NSRange(location: endGlyphIndex, length: 1),
           in: textContainer

@@ -162,15 +162,10 @@ struct MemoryTextCardEditorView: View {
           .padding(.bottom, 6)
       }
 
-      if document.isOCRLoading {
-        MemoryOCRReadingSkeletonView(inkColor: primaryInk)
-          .padding(.top, topContentPadding)
-          .padding(.horizontal, 18)
-          .padding(.bottom, 16)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      } else if let translated = document.translatedPreview,
-                !translated.isEmpty,
-                showingTranslatedPreview {
+      if let translated = document.translatedPreview,
+         !translated.isEmpty,
+         showingTranslatedPreview,
+         !document.isOCRLoading {
         GeometryReader { outerGeo in
           ScrollView(.vertical, showsIndicators: false) {
             Text(translated)
@@ -198,17 +193,34 @@ struct MemoryTextCardEditorView: View {
           }
         }
       } else {
-        MemoryNativeNoteEditor(
-          document: document,
-          style: editorStyle,
-          isLocked: isLocked,
-          inlineCalculatorEnabled: inlineCalculatorEnabled,
-          topContentPadding: document.translatedPreview == nil ? topContentPadding : 8,
-          reduceMotion: reduceMotion,
-          onDocumentChange: onDocumentChange,
-          onScrollOverflowChanged: onScrollOverflowChanged
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Keep the native NSTextView mounted across OCR loading so text crossfades in
+        // smoothly without tearing down or rebuilding AppKit scroll/text views.
+        ZStack(alignment: .topLeading) {
+          MemoryNativeNoteEditor(
+            document: document,
+            style: editorStyle,
+            isLocked: isLocked || document.isOCRLoading,
+            inlineCalculatorEnabled: inlineCalculatorEnabled,
+            topContentPadding: document.translatedPreview == nil ? topContentPadding : 8,
+            reduceMotion: reduceMotion,
+            onDocumentChange: onDocumentChange,
+            onScrollOverflowChanged: onScrollOverflowChanged
+          )
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .opacity(document.isOCRLoading ? 0 : 1)
+          .allowsHitTesting(!document.isOCRLoading)
+
+          if document.isOCRLoading {
+            MemoryOCRReadingSkeletonView(inkColor: primaryInk)
+              .padding(.top, topContentPadding)
+              .padding(.horizontal, 18)
+              .padding(.bottom, 16)
+              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+              .transition(.opacity)
+              .allowsHitTesting(false)
+          }
+        }
+        .animation(reduceMotion ? .none : .easeOut(duration: 0.18), value: document.isOCRLoading)
       }
     }
   }
@@ -302,6 +314,7 @@ struct MemoryWavyDividerShape: Shape {
 
 private struct MemoryOCRReadingSkeletonView: View {
   let inkColor: Color
+  @State private var isPulsing = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -315,25 +328,11 @@ private struct MemoryOCRReadingSkeletonView: View {
       skeletonLine(widthFactor: 0.86, height: 10)
       skeletonLine(widthFactor: 0.58, height: 10)
     }
-    .overlay {
-      if !reduceMotion {
-        TimelineView(.animation) { context in
-          let cycle = TranslationCardMotion.sweepDuration + TranslationCardMotion.sweepRest
-          let elapsed = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: cycle)
-          let progress = min(max(elapsed / TranslationCardMotion.sweepDuration, 0), 1)
-          let bandX = -0.3 + progress * 1.6
-
-          LinearGradient(
-            stops: [
-              .init(color: .clear, location: max(0, bandX - 0.25)),
-              .init(color: Color.white.opacity(0.32), location: min(max(bandX, 0), 1)),
-              .init(color: .clear, location: min(1, bandX + 0.25)),
-            ],
-            startPoint: .leading,
-            endPoint: .trailing
-          )
-          .blendMode(.plusLighter)
-        }
+    .opacity(reduceMotion ? 1.0 : (isPulsing ? 0.52 : 1.0))
+    .onAppear {
+      guard !reduceMotion else { return }
+      withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) {
+        isPulsing = true
       }
     }
   }

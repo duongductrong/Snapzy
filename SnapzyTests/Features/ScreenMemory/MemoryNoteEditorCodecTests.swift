@@ -187,4 +187,61 @@ final class MemoryNoteEditorCodecTests: XCTestCase {
     XCTAssertEqual(reparsed.blocks[1].kind, .checklist(isChecked: false))
     XCTAssertEqual(reparsed.blocks[1].text, "Second line")
   }
+
+  func testOCRPreprocessorPadsTightCropsAndUpscalesTinyStrips() throws {
+    let tiny = try XCTUnwrap(TestImageFactory.solidColor(width: 200, height: 40))
+    let preparedTiny = MemoryOCRPreprocessor.prepareForOCR(tiny)
+    XCTAssertEqual(preparedTiny.width, 200 * 2 + 48)
+    XCTAssertEqual(preparedTiny.height, 40 * 2 + 48)
+
+    let singleLine = try XCTUnwrap(TestImageFactory.solidColor(width: 615, height: 74))
+    let preparedSingle = MemoryOCRPreprocessor.prepareForOCR(singleLine)
+    XCTAssertEqual(preparedSingle.width, 615 + 48)
+    XCTAssertEqual(preparedSingle.height, 74 + 48)
+
+    let large = try XCTUnwrap(TestImageFactory.solidColor(width: 800, height: 500))
+    let preparedLarge = MemoryOCRPreprocessor.prepareForOCR(large)
+    XCTAssertEqual(preparedLarge.width, 800)
+    XCTAssertEqual(preparedLarge.height, 500)
+  }
+
+  func testOCRFastFallbackRecognizesRenderedSingleLineText() async throws {
+    let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+    let w = 615
+    let h = 74
+    let ctx = try XCTUnwrap(
+      CGContext(
+        data: nil,
+        width: w,
+        height: h,
+        bitsPerComponent: 8,
+        bytesPerRow: 0,
+        space: cs,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      )
+    )
+    ctx.setFillColor(NSColor.white.cgColor)
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+    let attrs: [NSAttributedString.Key: Any] = [
+      .font: NSFont.systemFont(ofSize: 28, weight: .regular),
+      .foregroundColor: NSColor.black,
+    ]
+    ("Snapzy Screen Memory 2026" as NSString).draw(at: NSPoint(x: 16, y: 20), withAttributes: attrs)
+    NSGraphicsContext.restoreGraphicsState()
+    let rawImage = try XCTUnwrap(ctx.makeImage())
+
+    let prepared = MemoryOCRPreprocessor.prepareForOCR(rawImage)
+    let text = await MemoryOCRPreprocessor.fastFallbackRecognize(in: prepared)
+    let unwrapped = try XCTUnwrap(text)
+    XCTAssertTrue(unwrapped.localizedCaseInsensitiveContains("Snapzy"), "Got: \(unwrapped)")
+    XCTAssertTrue(unwrapped.contains("2026"), "Got: \(unwrapped)")
+  }
+
+  func testDeepLinkResolvesScreenMemorySettingsTab() throws {
+    let url = try XCTUnwrap(URL(string: "snapzy://settings/screen-memory"))
+    let action = SnapzyDeepLinkAction(url: url)
+    XCTAssertEqual(action, .openSettings(.screenMemory))
+  }
 }
