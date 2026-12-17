@@ -151,6 +151,12 @@
       "prefixes": [
         "command-line."
       ]
+    },
+    {
+      "file": "Features/ScreenMemory.xcstrings",
+      "prefixes": [
+        "screen-memory."
+      ]
     }
   ]
 }

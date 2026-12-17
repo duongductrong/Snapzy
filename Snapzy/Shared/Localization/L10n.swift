@@ -45,6 +45,7 @@ nonisolated enum L10n {
     ("ocr.", "Capture"),
     ("translate.", "Capture"),
     ("screen-capture.", "Capture"),
+    ("screen-memory.", "ScreenMemory"),
     ("scrolling-capture.", "Capture"),
     ("scrolling-capture-status.", "Capture"),
     ("gif.", "Recording"),
