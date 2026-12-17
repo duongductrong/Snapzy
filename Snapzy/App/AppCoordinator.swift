@@ -109,6 +109,7 @@ final class AppCoordinator {
       context: ["crashPrompt": (didCrash && DiagnosticLogger.shared.isEnabled) ? "true" : "false"]
     )
 
+    HistoryHangingManager.shared.start()
     CLIServer.shared.startIfEnabled()
     // Compile Vision's OCR models off the user's path (cold after every macOS update).
     OCRWarmUpService.shared.start()
@@ -128,6 +129,7 @@ final class AppCoordinator {
   }
 
   func applicationWillTerminate() {
+    HistoryHangingManager.shared.stop()
     AutomationRunLog.shared.flush()
     flushConfigurationSyncBeforeTermination()
     CLIServer.shared.shutdown()
