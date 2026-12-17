@@ -186,10 +186,6 @@ extension L10n {
       L10n.string("screen-memory.action-delete", defaultValue: "Delete Permanently", comment: "Action to permanently remove a note or capture")
     }
 
-    static var actionUndo: String {
-      L10n.string("screen-memory.action-undo", defaultValue: "Undo", comment: "Button inside Undo toast after shaking or closing a card")
-    }
-
     static var actionNewNote: String {
       L10n.string("screen-memory.action-new-note", defaultValue: "New Note", comment: "Toolbar button in Snapzy Notes to create a note")
     }
@@ -240,10 +236,6 @@ extension L10n {
 
     static var ocrEmpty: String {
       L10n.string("screen-memory.ocr-empty", defaultValue: "No text detected — tap to type", comment: "Fallback hint when OCR finds no text")
-    }
-
-    static var toastArchived: String {
-      L10n.string("screen-memory.toast-archived", defaultValue: "Moved to Snapzy Notes", comment: "Undo toast message when a card is dismissed")
     }
 
     static var toastCopied: String {

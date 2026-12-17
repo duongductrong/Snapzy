@@ -371,7 +371,7 @@ final class ScreenMemoryCoordinator {
   private func makeCardCallbacks() -> MemoryCardWindowCallbacks {
     MemoryCardWindowCallbacks(
       onArchive: { [weak self] cardID in
-        self?.archiveCardWithUndo(cardID)
+        self?.archiveCard(cardID)
       },
       onDeletePermanently: { [weak self] cardID in
         self?.ocrTasks[cardID]?.cancel()
@@ -393,25 +393,11 @@ final class ScreenMemoryCoordinator {
     )
   }
 
-  private func archiveCardWithUndo(_ cardID: UUID) {
-    let sourceScreen: NSScreen? = {
-      guard let frame = floatingControllers[cardID]?.windowFrame else { return NSScreen.main }
-      let center = CGPoint(x: frame.midX, y: frame.midY)
-      return NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? NSScreen.main
-    }()
-
+  private func archiveCard(_ cardID: UUID) {
     if let controller = floatingControllers.removeValue(forKey: cardID) {
       controller.close(animated: true)
     }
     _ = store.archiveCard(cardID)
-
-    MemoryUndoToastController.shared.show(
-      message: L10n.ScreenMemory.toastArchived,
-      on: sourceScreen,
-      onUndo: { [weak self] in
-        self?.undoLastDismissal()
-      }
-    )
   }
 
   private func extractTextCard(fromImageCardID imageCardID: UUID) {
@@ -486,7 +472,7 @@ final class ScreenMemoryCoordinator {
         MemorySound.popOut.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
       },
       onArchiveCard: { [weak self] cardID in
-        self?.archiveCardWithUndo(cardID)
+        self?.archiveCard(cardID)
       },
       onExtractText: { [weak self] cardID in
         self?.extractTextCard(fromImageCardID: cardID)

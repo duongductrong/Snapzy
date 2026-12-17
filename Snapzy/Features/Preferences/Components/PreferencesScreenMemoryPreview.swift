@@ -2,13 +2,15 @@
 //  PreferencesScreenMemoryPreview.swift
 //  Snapzy
 //
-//  Hyper-realistic live macOS desktop mockup for the Screen Memory Settings tab.
+//  Interactive macOS desktop mockup for the Screen Memory Settings tab.
 //  Renders inside Snapzy's `DisplayCornerFrame` over `CloudSkyBackdrop` and a
-//  cached Retina workspace window, reflecting live card palette, opacity,
-//  click-through lock hover-dim, inline math calculator, capture overlay, and
-//  curved left/right crescent mode pill preferences with zero idle CPU cost.
+//  cached light Safari window using bundled photography, reflecting live card
+//  palette, opacity, click-through lock hover-dim, inline math calculator,
+//  capture overlay, and curved left/right crescent mode pill preferences with
+//  zero idle CPU cost.
 //
 
+import ImageIO
 import SwiftUI
 
 enum ScreenMemoryPreviewScene: String, CaseIterable, Identifiable, Hashable {
@@ -48,8 +50,8 @@ struct ScreenMemorySettingsPreview: View {
 
   private static let canvas = CGSize(width: 600, height: 264)
   private static let menuBarHeight: CGFloat = 18
-  private static let workspaceRect = CGRect(x: 96, y: 34, width: 418, height: 248)
-  private static let selectionRect = CGRect(x: 186, y: 58, width: 224, height: 126)
+  private static let browserRect = CGRect(x: 92, y: 34, width: 422, height: 248)
+  private static let selectionRect = CGRect(x: 184, y: 66, width: 220, height: 124)
 
   var body: some View {
     DisplayCornerFrame {
@@ -101,9 +103,9 @@ struct ScreenMemorySettingsPreview: View {
     ZStack(alignment: .topLeading) {
       CloudSkyBackdrop()
 
-      MockWorkspaceWindowSnapshot(size: Self.workspaceRect.size)
-        .frame(width: Self.workspaceRect.width, height: Self.workspaceRect.height)
-        .offset(x: Self.workspaceRect.minX, y: Self.workspaceRect.minY)
+      MockBrowserWindowSnapshot(size: Self.browserRect.size)
+        .frame(width: Self.browserRect.width, height: Self.browserRect.height)
+        .offset(x: Self.browserRect.minX, y: Self.browserRect.minY)
 
       menuBar
 
@@ -148,11 +150,11 @@ struct ScreenMemorySettingsPreview: View {
       : defaultOpacity
 
     return ZStack(alignment: .topLeading) {
-      // Companion floating Image Memory Card (right side, layered slightly behind)
+      // Companion floating Image Memory Card (real cropped photograph snipped from the page)
       previewImageCard
-        .frame(width: 194, height: 132)
+        .frame(width: 188, height: 128)
         .opacity(defaultOpacity)
-        .offset(x: 344, y: 74)
+        .offset(x: 348, y: 76)
         .animation(reduceMotion ? .none : LiquidGlassTokens.hoverSpring, value: defaultOpacity)
 
       // Foreground floating Text Memory Card (left-center, live interactive)
@@ -163,7 +165,6 @@ struct ScreenMemorySettingsPreview: View {
         .animation(reduceMotion ? .none : LiquidGlassTokens.hoverSpring, value: cardOpacity)
         .animation(reduceMotion ? .none : LiquidGlassTokens.hoverSpring, value: defaultPalette)
 
-      // Simulated pointer hovering over locked card to preview click-through dim
       if previewLockHovered {
         previewArrowPointer
           .offset(x: 196, y: 140)
@@ -182,7 +183,6 @@ struct ScreenMemorySettingsPreview: View {
 
     return ZStack(alignment: .top) {
       VStack(alignment: .leading, spacing: 6) {
-        // Minimal floating hover chrome bar
         HStack(spacing: 6) {
           chromeBadge(symbol: "xmark", isGlass: isGlass, ink: primaryInk)
 
@@ -227,13 +227,13 @@ struct ScreenMemorySettingsPreview: View {
         }
         .padding(.bottom, 2)
 
-        Text("Release Checklist")
+        Text("Weekend Trip")
           .font(.system(size: 14, weight: .bold))
           .tracking(-0.25)
           .foregroundStyle(primaryInk)
 
-        previewChecklistItem("Archive arm64 build", checked: true, primaryInk: primaryInk, mutedInk: mutedInk)
-        previewChecklistItem("Verify Screen Memory", checked: false, primaryInk: primaryInk, mutedInk: mutedInk)
+        previewChecklistItem("Book cabin near South Lake", checked: true, primaryInk: primaryInk, mutedInk: mutedInk)
+        previewChecklistItem("Pack lens & tripod", checked: false, primaryInk: primaryInk, mutedInk: mutedInk)
 
         MemoryWavyDividerShape()
           .stroke(hairlineInk, style: StrokeStyle(lineWidth: 1.25, lineCap: .round, lineJoin: .round))
@@ -273,8 +273,8 @@ struct ScreenMemorySettingsPreview: View {
           shape.fill(
             LinearGradient(
               colors: [
-                Color(red: 0.16, green: 0.18, blue: 0.24).opacity(0.76),
-                Color(red: 0.09, green: 0.11, blue: 0.15).opacity(0.84),
+                Color(red: 0.14, green: 0.16, blue: 0.21).opacity(0.78),
+                Color(red: 0.08, green: 0.09, blue: 0.13).opacity(0.86),
               ],
               startPoint: .topLeading,
               endPoint: .bottomTrailing
@@ -319,7 +319,7 @@ struct ScreenMemorySettingsPreview: View {
       )
     )
     .compositingGroup()
-    .shadow(color: Color.black.opacity(0.36), radius: 14, x: 0, y: 8)
+    .shadow(color: Color.black.opacity(0.28), radius: 14, x: 0, y: 8)
   }
 
   private func chromeBadge(symbol: String, isGlass: Bool, ink: Color) -> some View {
@@ -360,59 +360,22 @@ struct ScreenMemorySettingsPreview: View {
   private var previewImageCard: some View {
     let shape = Radius.rect(Radius.card)
     return ZStack(alignment: .bottom) {
-      // Realistic captured telemetry chart UI crop
-      VStack(alignment: .leading, spacing: 6) {
-        HStack {
-          HStack(spacing: 4) {
-            Circle().fill(Color(red: 0.17, green: 0.82, blue: 0.56)).frame(width: 6, height: 6)
-            Text("Frame Pace")
-              .font(.system(size: 9, weight: .semibold))
-              .foregroundStyle(.white.opacity(0.88))
-          }
-          Spacer()
-          Text("120 Hz")
-            .font(.system(size: 9, weight: .bold, design: .rounded).monospacedDigit())
-            .foregroundStyle(Color(red: 0.42, green: 0.88, blue: 0.68))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule(style: .continuous).fill(Color(red: 0.17, green: 0.82, blue: 0.56).opacity(0.18)))
-        }
+      PreviewPhotoSurface()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-        Text("8.3 ms")
-          .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
-          .foregroundStyle(.white)
-
-        SparklineChartView()
-          .frame(height: 36)
-
-        Spacer(minLength: 0)
-      }
-      .padding(11)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .background(
-        LinearGradient(
-          colors: [
-            Color(red: 0.11, green: 0.13, blue: 0.19),
-            Color(red: 0.08, green: 0.09, blue: 0.14),
-          ],
-          startPoint: .topLeading,
-          endPoint: .bottomTrailing
-        )
-      )
-
-      // Bottom Liquid Glass hover bar pill matching MemoryImageCardView
+      // Subtle bottom Liquid Glass hover bar pill matching MemoryImageCardView
       HStack(spacing: 10) {
         ForEach(["doc.on.doc", "text.viewfinder", "pencil.tip", "note.text"], id: \.self) { symbol in
           Image(systemName: symbol)
             .font(.system(size: 8.5, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.90))
+            .foregroundStyle(.white.opacity(0.92))
         }
       }
       .padding(.horizontal, 11)
       .padding(.vertical, 5)
       .background(
         Capsule(style: .continuous)
-          .fill(Color.black.opacity(0.56))
+          .fill(Color.black.opacity(0.46))
           .overlay(
             Capsule(style: .continuous)
               .strokeBorder(LiquidGlassTokens.specularTopColor, lineWidth: 0.6)
@@ -424,7 +387,7 @@ struct ScreenMemorySettingsPreview: View {
     .overlay(
       shape.strokeBorder(
         LinearGradient(
-          colors: [LiquidGlassTokens.specularTopColor, LiquidGlassTokens.specularBottomColor],
+          colors: [Color.white.opacity(0.42), Color.black.opacity(0.14)],
           startPoint: .topLeading,
           endPoint: .bottomTrailing
         ),
@@ -432,7 +395,7 @@ struct ScreenMemorySettingsPreview: View {
       )
     )
     .compositingGroup()
-    .shadow(color: Color.black.opacity(0.36), radius: 14, x: 0, y: 8)
+    .shadow(color: Color.black.opacity(0.30), radius: 14, x: 0, y: 8)
   }
 
   // MARK: - Scene B: Snapzy Capture Overlay + Interactive Crescent Mode Pill
@@ -451,7 +414,6 @@ struct ScreenMemorySettingsPreview: View {
           .fill(Color.black.opacity(0.4), style: FillStyle(eoFill: true))
       }
 
-      // Exact AreaSelectionOverlayView 2pt white border (and darkened interior if backdrop dim is off)
       ZStack {
         if !showSelectionAreaOverlay {
           Rectangle()
@@ -464,7 +426,6 @@ struct ScreenMemorySettingsPreview: View {
       .frame(width: selection.width, height: selection.height)
       .offset(x: selection.minX, y: selection.minY)
 
-      // CoordinateBubbleStyle two-line size readout placed opposite the mode pill
       VStack(alignment: .leading, spacing: 0) {
         Text("\(Int(selection.width))")
         Text("\(Int(selection.height))")
@@ -477,11 +438,9 @@ struct ScreenMemorySettingsPreview: View {
         y: cursorPoint.y + 16
       )
 
-      // Native vector crosshair reticle at selection corner
       previewCrosshair
         .position(cursorPoint)
 
-      // Real interactive curved liquid-metaball crescent pill hugging the chosen side
       Button {
         let next: MemoryCaptureMode = previewCaptureMode == .image ? .text : .image
         setPreviewCaptureMode(next, animated: true)
@@ -499,7 +458,6 @@ struct ScreenMemorySettingsPreview: View {
       .position(x: pillCenterX, y: cursorPoint.y)
       .animation(reduceMotion ? .none : LiquidGlassTokens.hoverSpring, value: modePillSide)
 
-      // Snapzy bottom mode hint pill matching MemoryCaptureOverlayCanvasView
       let activeLabel = previewCaptureMode == .text ? L10n.ScreenMemory.modeText : L10n.ScreenMemory.modeImage
       Text("\(activeLabel)  ·  \(L10n.ScreenMemory.overlayHint)")
         .font(.system(size: 9, weight: .medium))
@@ -544,7 +502,7 @@ struct ScreenMemorySettingsPreview: View {
       .shadow(color: .black.opacity(0.55), radius: 2, x: 0, y: 1)
   }
 
-  // MARK: - Bottom Spec Scrim Line (Matching PreferencesCapturePreview)
+  // MARK: - Bottom Spec Scrim Line
 
   private var specValues: [String] {
     var parts: [String] = []
@@ -573,7 +531,7 @@ struct ScreenMemorySettingsPreview: View {
       .padding(.bottom, 9)
       .frame(width: Self.canvas.width, height: Self.canvas.height, alignment: .bottomLeading)
       .background(alignment: .bottom) {
-        LinearGradient(colors: [.clear, .black.opacity(0.38)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
           .frame(height: 36)
       }
       .opacity(scene == .floatingCards ? 1 : 0)
@@ -581,9 +539,66 @@ struct ScreenMemorySettingsPreview: View {
   }
 }
 
-// MARK: - Rasterized Mock macOS Workspace Window (Zero Per-Frame Cost)
+// MARK: - Bundled Reference Photograph (Decoded Once at Thumbnail Resolution)
 
-private struct MockWorkspaceWindowSnapshot: View {
+private struct PreviewPhotoSurface: View {
+  private static let thumbnail: CGImage? = {
+    let url = [
+      Bundle.main.url(forResource: "default-tahoe-light", withExtension: "jpg", subdirectory: "Wallpapers"),
+      Bundle.main.url(forResource: "default-tahoe-light", withExtension: "jpg", subdirectory: "Resources/Wallpapers"),
+      Bundle.main.url(forResource: "default-tahoe-light", withExtension: "jpg"),
+    ]
+    .compactMap { $0 }
+    .first
+
+    guard let url,
+          let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
+    else { return nil }
+
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceThumbnailMaxPixelSize: 560,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceShouldCacheImmediately: true,
+    ]
+    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+  }()
+
+  var body: some View {
+    Color(red: 0.78, green: 0.85, blue: 0.92)
+      .overlay {
+        if let image = Self.thumbnail {
+          GeometryReader { proxy in
+            let scale = max(
+              proxy.size.width / CGFloat(image.width),
+              proxy.size.height / CGFloat(image.height)
+            )
+            Image(decorative: image, scale: 1)
+              .resizable()
+              .interpolation(.high)
+              .frame(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
+              .frame(width: proxy.size.width, height: proxy.size.height)
+          }
+        } else {
+          LinearGradient(
+            colors: [
+              Color(red: 0.64, green: 0.80, blue: 0.94),
+              Color(red: 0.86, green: 0.91, blue: 0.95),
+              Color(red: 0.30, green: 0.45, blue: 0.60),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+          )
+        }
+      }
+      .clipped()
+      .allowsHitTesting(false)
+  }
+}
+
+// MARK: - Rasterized Light macOS Safari Window (Matching Snapzy Preview Language)
+
+private struct MockBrowserWindowSnapshot: View {
   let size: CGSize
 
   private static let bleed: CGFloat = 28
@@ -603,9 +618,9 @@ private struct MockWorkspaceWindowSnapshot: View {
   }
 
   private static func window(size: CGSize) -> some View {
-    MockWorkspaceWindow()
+    MockSafariWindow()
       .frame(width: size.width, height: size.height)
-      .shadow(color: .black.opacity(0.42), radius: 16, x: 0, y: 10)
+      .shadow(color: .black.opacity(0.32), radius: 14, x: 0, y: 8)
   }
 
   @MainActor
@@ -620,157 +635,116 @@ private struct MockWorkspaceWindowSnapshot: View {
   }
 }
 
-private struct MockWorkspaceWindow: View {
+private struct MockSafariWindow: View {
+  private static let ink = Color(white: 0.13)
+  private static let secondaryInk = Color(white: 0.48)
+
   var body: some View {
     let shape = Radius.rect(Radius.card)
-    HStack(spacing: 0) {
-      // Unfocused dark macOS sidebar
-      VStack(alignment: .leading, spacing: 5) {
+    VStack(spacing: 0) {
+      // Quiet macOS Safari toolbar
+      HStack(spacing: 8) {
         HStack(spacing: 5) {
-          Circle().fill(Color.white.opacity(0.22)).frame(width: 8, height: 8)
-          Circle().fill(Color.white.opacity(0.22)).frame(width: 8, height: 8)
-          Circle().fill(Color.white.opacity(0.22)).frame(width: 8, height: 8)
+          Circle().fill(Color(red: 1, green: 0.37, blue: 0.34)).frame(width: 8, height: 8)
+          Circle().fill(Color(red: 1, green: 0.74, blue: 0.18)).frame(width: 8, height: 8)
+          Circle().fill(Color(red: 0.16, green: 0.79, blue: 0.25)).frame(width: 8, height: 8)
         }
-        .padding(.bottom, 10)
 
-        sidebarEntry("ScreenMemory", symbol: "folder.fill", selected: false)
-        sidebarEntry("Coordinator.swift", symbol: "swift", selected: true)
-        sidebarEntry("ThrowPhysics.swift", symbol: "swift", selected: false)
-        sidebarEntry("NotesView.swift", symbol: "swift", selected: false)
-        sidebarEntry("Settings.xcstrings", symbol: "globe", selected: false)
-
-        Spacer(minLength: 0)
-      }
-      .padding(10)
-      .frame(width: 112)
-      .frame(maxHeight: .infinity, alignment: .top)
-      .background(Color(red: 0.11, green: 0.12, blue: 0.15))
-
-      Rectangle().fill(Color.black.opacity(0.45)).frame(width: 0.5)
-
-      // Dark code editor surface
-      VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 6) {
-          Text("Coordinator.swift")
-            .font(.system(size: 8.5, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.82))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Radius.rect(Radius.controlXS).fill(Color.white.opacity(0.08)))
-          Spacer()
-          Image(systemName: "play.fill")
-            .font(.system(size: 8))
-            .foregroundStyle(.white.opacity(0.42))
+          Image(systemName: "chevron.left")
+          Image(systemName: "chevron.right")
         }
-        .padding(.horizontal, 10)
-        .frame(height: 26)
-        .background(Color(red: 0.13, green: 0.14, blue: 0.18))
+        .font(.system(size: 8.5, weight: .semibold))
+        .foregroundStyle(Color.black.opacity(0.34))
 
-        Rectangle().fill(Color.black.opacity(0.45)).frame(height: 0.5)
+        Spacer(minLength: 4)
 
-        VStack(alignment: .leading, spacing: 6) {
-          codeLine(1, keyword: "func", rest: " startCapture(mode: CaptureMode) {")
-          codeLine(2, keyword: "  let", rest: " card = store.spawnFloatingCard()")
-          codeLine(3, keyword: "  let", rest: " target = physics.settleFrame(card)")
-          codeLine(4, keyword: "  displayLink", rest: ".drive(response: 0.28, damping: 0.78)")
-          codeLine(5, keyword: "  if", rest: " prefs.inlineCalculatorEnabled {")
-          codeLine(6, keyword: "    evaluate", rest: "(block.text, format: .compact)")
-          codeLine(7, keyword: "  }", rest: "")
-          codeLine(8, keyword: "}", rest: "")
+        HStack(spacing: 4) {
+          Image(systemName: "lock.fill")
+            .font(.system(size: 7))
+            .foregroundStyle(Color.black.opacity(0.42))
+          Text("visitlaketahoe.com/guide")
+            .font(.system(size: 8.5, weight: .medium))
+            .foregroundStyle(Color.black.opacity(0.68))
         }
-        .padding(12)
+        .padding(.horizontal, 16)
+        .frame(height: 18)
+        .background(
+          Radius.rect(Radius.controlXS)
+            .fill(Color.black.opacity(0.055))
+        )
 
-        Spacer(minLength: 0)
+        Spacer(minLength: 4)
+
+        Image(systemName: "square.and.arrow.up")
+          .font(.system(size: 9))
+          .foregroundStyle(Color.black.opacity(0.42))
       }
-      .background(Color(red: 0.09, green: 0.10, blue: 0.13))
+      .padding(.horizontal, 11)
+      .frame(height: 30)
+      .background(Color(white: 0.965))
+
+      Rectangle()
+        .fill(Color.black.opacity(0.08))
+        .frame(height: 0.5)
+
+      // Clean editorial travel article with real Tahoe hero photograph
+      HStack(alignment: .top, spacing: 14) {
+        VStack(alignment: .leading, spacing: 6) {
+          Text("SIERRA NEVADA")
+            .font(.system(size: 7, weight: .semibold))
+            .tracking(0.8)
+            .foregroundStyle(Self.secondaryInk)
+
+          Text("Emerald Bay Trail")
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(Self.ink)
+
+          Text("Morning light settles across the ridge before 8:00 AM. Follow the south loop past Vikingsholm for clear shoreline views.")
+            .font(.system(size: 9))
+            .lineSpacing(2.5)
+            .foregroundStyle(Color(white: 0.28))
+            .fixedSize(horizontal: false, vertical: true)
+
+          HStack(spacing: 12) {
+            metaColumn(label: "Distance", value: "4.8 km")
+            metaColumn(label: "Elevation", value: "145 m")
+            metaColumn(label: "Best time", value: "07:30")
+          }
+          .padding(.top, 4)
+
+          Spacer(minLength: 0)
+        }
+        .frame(width: 172, alignment: .leading)
+
+        PreviewPhotoSurface()
+          .frame(maxWidth: .infinity)
+          .frame(height: 136)
+          .clipShape(Radius.rect(Radius.tile))
+          .overlay(
+            Radius.rect(Radius.tile)
+              .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.5)
+          )
+      }
+      .padding(16)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(Color.white)
     }
     .clipShape(shape)
     .overlay(
-      shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75)
+      shape.strokeBorder(Color.black.opacity(0.12), lineWidth: 0.5)
     )
-    .environment(\.colorScheme, .dark)
+    .environment(\.colorScheme, .light)
   }
 
-  private func sidebarEntry(_ name: String, symbol: String, selected: Bool) -> some View {
-    HStack(spacing: 5) {
-      Image(systemName: symbol)
-        .font(.system(size: 8))
-        .foregroundStyle(selected ? Color(red: 0.48, green: 0.78, blue: 1.0) : Color.white.opacity(0.42))
-      Text(name)
-        .font(.system(size: 8.5, weight: selected ? .semibold : .regular))
-        .foregroundStyle(Color.white.opacity(selected ? 0.90 : 0.54))
-        .lineLimit(1)
-      Spacer(minLength: 0)
-    }
-    .padding(.horizontal, 6)
-    .frame(height: 17)
-    .background(
-      Radius.rect(Radius.ornament)
-        .fill(selected ? Color.white.opacity(0.10) : Color.clear)
-    )
-  }
-
-  private func codeLine(_ number: Int, keyword: String, rest: String) -> some View {
-    HStack(spacing: 8) {
-      Text("\(number)")
-        .font(.system(size: 8.5, design: .monospaced))
-        .foregroundStyle(.white.opacity(0.24))
-        .frame(width: 12, alignment: .trailing)
-      HStack(spacing: 0) {
-        Text(keyword)
-          .foregroundStyle(Color(red: 0.78, green: 0.56, blue: 0.98))
-        Text(rest)
-          .foregroundStyle(.white.opacity(0.76))
-      }
-      .font(.system(size: 8.5, design: .monospaced))
-      .lineLimit(1)
-    }
-  }
-}
-
-private struct SparklineChartView: View {
-  private let points: [CGFloat] = [0.62, 0.58, 0.64, 0.72, 0.69, 0.78, 0.75, 0.86, 0.82, 0.91]
-
-  var body: some View {
-    GeometryReader { geo in
-      let w = geo.size.width
-      let h = geo.size.height
-      let step = w / CGFloat(max(points.count - 1, 1))
-
-      let linePath = Path { path in
-        for (idx, value) in points.enumerated() {
-          let pt = CGPoint(x: CGFloat(idx) * step, y: h * (1 - value))
-          if idx == 0 {
-            path.move(to: pt)
-          } else {
-            let prev = CGPoint(x: CGFloat(idx - 1) * step, y: h * (1 - points[idx - 1]))
-            let midX = (prev.x + pt.x) * 0.5
-            path.addCurve(to: pt, control1: CGPoint(x: midX, y: prev.y), control2: CGPoint(x: midX, y: pt.y))
-          }
-        }
-      }
-
-      ZStack {
-        Path { fill in
-          fill.addPath(linePath)
-          fill.addLine(to: CGPoint(x: w, y: h))
-          fill.addLine(to: CGPoint(x: 0, y: h))
-          fill.closeSubpath()
-        }
-        .fill(
-          LinearGradient(
-            colors: [Color(red: 0.17, green: 0.82, blue: 0.56).opacity(0.32), .clear],
-            startPoint: .top,
-            endPoint: .bottom
-          )
-        )
-
-        linePath
-          .stroke(
-            Color(red: 0.30, green: 0.88, blue: 0.64),
-            style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)
-          )
-      }
+  private func metaColumn(label: String, value: String) -> some View {
+    VStack(alignment: .leading, spacing: 1.5) {
+      Text(label)
+        .font(.system(size: 7.5))
+        .foregroundStyle(Self.secondaryInk)
+      Text(value)
+        .font(.system(size: 9, weight: .semibold).monospacedDigit())
+        .foregroundStyle(Self.ink)
     }
   }
 }
@@ -798,7 +772,6 @@ private struct AnimatablePreviewModePill: View, Animatable {
   }
 
   var body: some View {
-    // Derive synthetic mid-flight velocity from the sine arch so the metaball stretches cleanly during transition.
     let archVelocity = sin(min(max(progress, 0), 1) * .pi) * (mode == .image ? 6.5 : -6.5)
     MemoryCursorModePillView(
       mode: mode,
