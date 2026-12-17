@@ -96,7 +96,7 @@ struct MemoryNativeNoteEditor: NSViewRepresentable {
     textView.insertionPointColor = style.primaryInk
     textView.selectedTextAttributes = [
       .backgroundColor: style.isDarkSurface
-        ? NSColor.selectedTextBackgroundColor.withAlphaComponent(0.65)
+        ? NSColor.controlAccentColor.withAlphaComponent(0.36)
         : NSColor.controlAccentColor.withAlphaComponent(0.26),
     ]
 
@@ -174,7 +174,7 @@ struct MemoryNativeNoteEditor: NSViewRepresentable {
       textView.insertionPointColor = style.primaryInk
       textView.selectedTextAttributes = [
         .backgroundColor: style.isDarkSurface
-          ? NSColor.selectedTextBackgroundColor.withAlphaComponent(0.65)
+          ? NSColor.controlAccentColor.withAlphaComponent(0.36)
           : NSColor.controlAccentColor.withAlphaComponent(0.26),
       ]
 

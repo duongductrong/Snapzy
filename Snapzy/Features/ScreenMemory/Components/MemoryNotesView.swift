@@ -89,7 +89,7 @@ struct MemoryNotesView: View {
 
       HStack(spacing: 0) {
         sidebarColumn
-          .frame(width: 260)
+          .frame(width: 272)
 
         Rectangle()
           .fill(LiquidGlassTokens.inkFaint.opacity(0.6))
@@ -99,6 +99,7 @@ struct MemoryNotesView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+    .ignoresSafeArea(.container, edges: .top)
     .frame(minWidth: 700, minHeight: 460)
     .onChange(of: viewModel.focusSearchTrigger) { _ in
       isSearchFocused = true
