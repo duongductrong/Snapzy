@@ -168,7 +168,7 @@ final class CaptureHistoryRetentionService {
 
     for path in paths {
       // Only delete if no other history record references this file
-      guard !store.hasRecord(forFilePath: path) else { continue }
+      guard store.canRemoveTempFile(atPath: path) else { continue }
       guard fm.fileExists(atPath: path) else { continue }
 
       do {
