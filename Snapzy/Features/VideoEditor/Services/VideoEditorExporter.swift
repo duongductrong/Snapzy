@@ -40,6 +40,7 @@ enum VideoEditorExporter {
   static func exportTrimmed(
     state: VideoEditorState,
     to outputURL: URL,
+    persistSession: (@MainActor () async throws -> Void)? = nil,
     progress: @escaping (Float) -> Void
   ) async throws {
     let state = try await prepareSnapshot(for: state)
@@ -58,35 +59,9 @@ enum VideoEditorExporter {
     defer { outputAccess.stop() }
     let scopedOutputURL = outputAccess.url.appendingPathComponent(outputURL.lastPathComponent)
 
-    // Guard against destroying an active source/clip file when outputURL matches a source media path:
-    // render to a sibling temporary file first, then atomically replace ONLY after export succeeds.
-    var protectedSourcePaths: Set<String> = [
-      state.sourceURL.standardizedFileURL.path,
-      state.primaryAudioSourceURL.standardizedFileURL.path,
-    ]
-    for clip in state.clips {
-      if let clipURL = clip.url {
-        protectedSourcePaths.insert(clipURL.standardizedFileURL.path)
-      }
-    }
-    for audio in state.addedAudioClips {
-      if let audioURL = audio.fileURL {
-        protectedSourcePaths.insert(audioURL.standardizedFileURL.path)
-      }
-    }
-    let needsTempStaging = protectedSourcePaths.contains(scopedOutputURL.standardizedFileURL.path)
-    let renderURL: URL = if needsTempStaging {
-      scopedOutputURL.deletingLastPathComponent().appendingPathComponent(
-        ".\(scopedOutputURL.deletingPathExtension().lastPathComponent).export-tmp-\(UUID().uuidString).\(scopedOutputURL.pathExtension)"
-      )
-    } else {
-      scopedOutputURL
-    }
-    defer {
-      if needsTempStaging {
-        try? FileManager.default.removeItem(at: renderURL)
-      }
-    }
+    let staged = StagedMediaExport(destination: scopedOutputURL)
+    defer { staged.discard() }
+    let renderURL = staged.renderURL
 
     // If visual effects, custom audio, speed scaling, or a multi-clip sequence are in
     // play, use composition-based export. Speed scaling requires the composition path
@@ -110,9 +85,7 @@ enum VideoEditorExporter {
       )
     }
 
-    if needsTempStaging {
-      _ = try FileManager.default.replaceItemAt(scopedOutputURL, withItemAt: renderURL)
-    }
+    try await staged.publish(persistSession: persistSession)
   }
 
   /// True when the export has to be re-rendered; a plain trim copies the source instead.
@@ -1011,86 +984,6 @@ enum VideoEditorExporter {
       "Video-only export completed",
       context: ["output": outputURL.lastPathComponent]
     )
-  }
-
-  /// Replace original file with trimmed version
-  static func replaceOriginal(state: VideoEditorState, progress: @escaping (Float) -> Void) async throws {
-    let tempURL = FileManager.default.temporaryDirectory
-      .appendingPathComponent(UUID().uuidString)
-      .appendingPathExtension(state.fileExtension)
-
-    print("📹 [ReplaceOriginal] Temp URL: \(tempURL)")
-    print("📹 [ReplaceOriginal] Source URL: \(state.sourceURL)")
-    print("📹 [ReplaceOriginal] Original URL (target): \(state.originalURL)")
-    DiagnosticLogger.shared.log(
-      .info,
-      .export,
-      "Replace original started",
-      context: ["file": state.originalURL.lastPathComponent]
-    )
-
-    try await exportTrimmed(state: state, to: tempURL, progress: progress)
-
-    // Verify temp file was created
-    guard FileManager.default.fileExists(atPath: tempURL.path) else {
-      print("❌ [ReplaceOriginal] Temp file not found after export!")
-      DiagnosticLogger.shared.log(.error, .export, "Temp file missing after export")
-      throw ExportError.exportFailed
-    }
-
-    // Get temp file size for verification
-    let tempAttributes = try? FileManager.default.attributesOfItem(atPath: tempURL.path)
-    let tempSize = tempAttributes?[.size] as? Int64 ?? 0
-    print("📹 [ReplaceOriginal] Temp file size: \(tempSize) bytes")
-
-    // Replace original with temp file - use originalURL for correct target
-    let targetDirectoryAccess = SandboxFileAccessManager.shared.beginAccessingURL(
-      state.originalURL.deletingLastPathComponent()
-    )
-    defer { targetDirectoryAccess.stop() }
-
-    let targetURL = targetDirectoryAccess.url.appendingPathComponent(state.originalURL.lastPathComponent)
-
-    // Use replaceItemAt for atomic replacement (safer)
-    let backupURL = targetURL.deletingLastPathComponent()
-      .appendingPathComponent(".\(targetURL.lastPathComponent).backup")
-
-    do {
-      // Remove any existing backup
-      try? FileManager.default.removeItem(at: backupURL)
-
-      // Move original to backup
-      try FileManager.default.moveItem(at: targetURL, to: backupURL)
-      print("📹 [ReplaceOriginal] Moved original to backup")
-      DiagnosticLogger.shared.log(.debug, .export, "Original video moved to backup before replacement")
-
-      // Move temp to original location
-      try FileManager.default.moveItem(at: tempURL, to: targetURL)
-      print("📹 [ReplaceOriginal] Moved temp to original location")
-      DiagnosticLogger.shared.log(.debug, .export, "Trimmed video moved to original location")
-
-      try? RecordingMetadataStore.delete(for: targetURL)
-
-      // Remove backup
-      try? FileManager.default.removeItem(at: backupURL)
-      print("📹 [ReplaceOriginal] Cleanup complete")
-
-    } catch {
-      print("❌ [ReplaceOriginal] Error during replacement: \(error)")
-      DiagnosticLogger.shared.logError(.export, error, "File replacement failed")
-      // Try to restore from backup if something went wrong
-      if FileManager.default.fileExists(atPath: backupURL.path) {
-        try? FileManager.default.moveItem(at: backupURL, to: targetURL)
-      }
-      throw error
-    }
-
-    // Verify final file
-    let finalAttributes = try? FileManager.default.attributesOfItem(atPath: targetURL.path)
-    let finalSize = finalAttributes?[.size] as? Int64 ?? 0
-    print("📹 [ReplaceOriginal] Final file size: \(finalSize) bytes")
-    print("✅ [ReplaceOriginal] Replacement complete!")
-    DiagnosticLogger.shared.log(.info, .export, "Replace original completed", context: ["size": "\(finalSize) bytes"])
   }
 
   /// Save trimmed video as a copy
