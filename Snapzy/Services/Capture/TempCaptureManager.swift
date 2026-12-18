@@ -304,7 +304,7 @@ final class TempCaptureManager {
 
     let historyEnabled = defaults.snapzyHistoryEnabled
     let historyStore = CaptureHistoryStore.shared
-    let canCheckHistoryRecords = historyStore.isDatabaseAvailable
+    guard historyStore.isDatabaseAvailable else { return }
     var count = 0
     var skipped = 0
     var preservedForRetention = 0
@@ -319,13 +319,8 @@ final class TempCaptureManager {
       }
 
       // Skip files referenced by active history records
-      if canCheckHistoryRecords, historyStore.hasRecord(forFilePath: fileURL.path) {
+      if !historyStore.canRemoveTempFile(atPath: fileURL.path) {
         skipped += 1
-        continue
-      }
-
-      if historyEnabled, !canCheckHistoryRecords {
-        preservedForRetention += 1
         continue
       }
 

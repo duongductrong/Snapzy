@@ -13,6 +13,12 @@ import XCTest
 @MainActor
 final class CaptureHistoryRetentionServiceTests: XCTestCase {
 
+  func testTempFileRemovalRequiresAConfirmedMiss() {
+    XCTAssertFalse(CaptureHistoryStore.confirmedUnreferenced(nil))
+    XCTAssertFalse(CaptureHistoryStore.confirmedUnreferenced(true))
+    XCTAssertTrue(CaptureHistoryStore.confirmedUnreferenced(false))
+  }
+
   private var service: CaptureHistoryRetentionService!
   private var defaults: UserDefaults!
   private var defaultsSuiteName: String!

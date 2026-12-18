@@ -455,7 +455,20 @@ final class CaptureHistoryStore: ObservableObject {
 
   /// Check whether an active history record exists for a given file path
   func hasRecord(forFilePath filePath: String) -> Bool {
-    guard let dbPool = requireDatabase(for: "check capture history record existence") else { return false }
+    recordExists(forFilePath: filePath) == true
+  }
+
+  /// A failed read must never grant permission to remove the only copy.
+  func canRemoveTempFile(atPath path: String) -> Bool {
+    Self.confirmedUnreferenced(recordExists(forFilePath: path))
+  }
+
+  nonisolated static func confirmedUnreferenced(_ exists: Bool?) -> Bool {
+    exists == false
+  }
+
+  private func recordExists(forFilePath filePath: String) -> Bool? {
+    guard let dbPool = requireDatabase(for: "check capture history record existence") else { return nil }
 
     do {
       let count = try dbPool.read { db in
@@ -472,7 +485,7 @@ final class CaptureHistoryStore: ObservableObject {
         "Capture history record existence check failed",
         context: ["fileName": (filePath as NSString).lastPathComponent]
       )
-      return false
+      return nil
     }
   }
 
