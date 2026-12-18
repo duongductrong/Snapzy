@@ -68,10 +68,14 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
     timeout: TimeInterval,
     continuation: CheckedContinuation<CGImage, Error>
   ) {
-    arm(continuation: continuation, timeout: timeout)
+    guard arm(continuation: continuation, timeout: timeout) else { return }
 
     let stream = SCStream(filter: contentFilter, configuration: configuration, delegate: self)
     lock.lock()
+    guard !finished else {
+      lock.unlock()
+      return
+    }
     self.stream = stream
     lock.unlock()
 
@@ -87,30 +91,42 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
     }
 
     Task { [weak self] in
+      guard let self, !self.hasFinished else { return }
       do {
         try await stream.startCapture()
+        if self.hasFinished { try? await stream.stopCapture() }
       } catch {
-        self?.finish(.failure(error))
+        self.finish(.failure(error))
       }
     }
+  }
+
+  private nonisolated var hasFinished: Bool {
+    lock.withLock { finished }
   }
 
   /// Installs the continuation and arms the timeout. Nonisolated (lock-guarded) so
   /// tests can drive the session's state machine without a real `SCStream` (which
   /// requires Screen Recording permission).
-  nonisolated func arm(continuation: CheckedContinuation<CGImage, Error>, timeout: TimeInterval) {
+  @discardableResult
+  nonisolated func arm(continuation: CheckedContinuation<CGImage, Error>, timeout: TimeInterval) -> Bool {
     lock.lock()
+    // An already-cancelled task runs its cancellation handler before begin().
+    guard !finished else {
+      lock.unlock()
+      continuation.resume(throwing: CaptureError.cancelled)
+      return false
+    }
     self.continuation = continuation
-    lock.unlock()
 
     let timeoutTask = Task { [weak self] in
       try? await Task.sleep(nanoseconds: UInt64(max(timeout, 0) * 1_000_000_000))
       guard !Task.isCancelled else { return }
       self?.finish(.failure(CaptureError.captureFailed(L10n.ScreenCapture.captureTimedOut)))
     }
-    lock.lock()
     self.timeoutTask = timeoutTask
     lock.unlock()
+    return true
   }
 
   /// Terminates the wait, if still pending, without delivering a frame.
