@@ -5,6 +5,7 @@
 //  Model for persisted cloud upload history entries
 //
 
+import CryptoKit
 import Foundation
 import GRDB
 
@@ -22,6 +23,12 @@ struct CloudUploadRecord: Identifiable, Codable, Equatable, FetchableRecord, Per
   let contentType: String?
   /// Web page that deletes the upload (imgbb). Nil for providers deleted through their API.
   var deleteURL: URL? = nil
+  /// Legacy rows do not identify a bucket and cannot authorize a remote deletion.
+  var destinationID: String? = nil
+
+  func belongs(to config: CloudConfiguration) -> Bool {
+    providerType == config.providerType && destinationID == config.uploadDestinationID
+  }
 
   /// Human-readable file size
   var formattedFileSize: String {
@@ -62,5 +69,15 @@ struct CloudUploadRecord: Identifiable, Codable, Equatable, FetchableRecord, Per
       .appendingPathComponent("thumbnails", isDirectory: true)
       .appendingPathComponent("\(id.uuidString).jpg")
     return FileManager.default.fileExists(atPath: thumbURL.path) ? thumbURL : nil
+  }
+}
+
+extension CloudConfiguration {
+  /// Public links can use the same CDN across buckets. Bind deletes to the storage
+  /// destination captured at upload time, independently of link style or expiration.
+  var uploadDestinationID: String {
+    let fields = [providerType.rawValue, bucket, region, endpoint ?? ""]
+    let data = Data(fields.map { "\($0.utf8.count):\($0)" }.joined().utf8)
+    return Data(SHA256.hash(data: data)).base64EncodedString()
   }
 }

@@ -761,7 +761,8 @@ final class CloudManager: ObservableObject {
         providerType: provider.providerType,
         expireTime: config.expireTime,
         contentType: contentType,
-        deleteURL: result.deleteURL
+        deleteURL: result.deleteURL,
+        destinationID: config.uploadDestinationID
       )
       CloudUploadHistoryStore.shared.add(record)
 
@@ -808,6 +809,12 @@ final class CloudManager: ObservableObject {
 
   // MARK: - Delete
 
+  private struct UnknownUploadDestination: LocalizedError {
+    var errorDescription: String? {
+      String(localized: "The original upload destination could not be verified. Check your cloud settings or delete the file directly with the provider.")
+    }
+  }
+
   /// Delete a single object from cloud storage and remove local record.
   func deleteFromCloud(record: CloudUploadRecord) async throws {
     if !record.providerType.supportsRemoteDelete {
@@ -818,6 +825,10 @@ final class CloudManager: ObservableObject {
     guard let provider = createProvider() else {
       DiagnosticLogger.shared.log(.warning, .cloud, "Cloud delete requested while provider is not configured")
       throw CloudError.notConfigured
+    }
+
+    guard let config = loadConfiguration(), record.belongs(to: config) else {
+      throw UnknownUploadDestination()
     }
 
     DiagnosticLogger.shared.log(
@@ -871,9 +882,18 @@ final class CloudManager: ObservableObject {
       )
       return
     }
+    let history = CloudUploadHistoryStore.shared
+    let matches = history.records.filter { $0.key == key }
+    guard let config = loadConfiguration(), !matches.isEmpty,
+          matches.allSatisfy({ $0.belongs(to: config) }) else {
+      throw UnknownUploadDestination()
+    }
     do {
       try await provider.delete(key: key)
-      CloudUploadHistoryStore.shared.removeByKey(key)
+      for match in matches {
+        history.remove(id: match.id)
+        cleanupThumbnail(recordId: match.id)
+      }
       logger.info("Deleted old cloud object: \(key)")
       DiagnosticLogger.shared.log(.info, .cloud, "Cloud delete-by-key completed")
     } catch {
@@ -882,55 +902,42 @@ final class CloudManager: ObservableObject {
     }
   }
 
-  /// Delete all objects from cloud storage and clear local records.
-  /// Continues on individual failures to delete as many as possible.
+  /// Pin the provider for the whole operation, even if preferences change mid-flight.
   func deleteAllFromCloud(records: [CloudUploadRecord]) async throws {
-    guard let provider = createProvider() else {
-      DiagnosticLogger.shared.log(.warning, .cloud, "Bulk cloud delete requested while provider is not configured")
+    guard let provider = createProvider(), let config = loadConfiguration() else {
       throw CloudError.notConfigured
     }
+    try await Self.deleteUploads(records, from: config, delete: { key in
+      try await provider.delete(key: key)
+    }, didDelete: { id in
+      CloudUploadHistoryStore.shared.remove(id: id)
+      cleanupThumbnail(recordId: id)
+    })
+  }
 
-    DiagnosticLogger.shared.log(
-      .info,
-      .cloud,
-      "Bulk cloud delete started",
-      context: ["recordCount": "\(records.count)"]
-    )
+  static func deleteUploads(
+    _ records: [CloudUploadRecord],
+    from config: CloudConfiguration,
+    delete: (String) async throws -> Void,
+    didDelete: (UUID) -> Void
+  ) async throws {
     var lastError: Error?
-    var failedCount = 0
     for record in records {
-      // imgbb and custom uploaders have no delete API; opening one delete page per record
-      // would flood the browser.
+      try Task.checkCancellation()
+      // Keep web-only uploads and their delete links. Clear History is separate.
       guard record.providerType.supportsRemoteDelete else { continue }
+      guard record.belongs(to: config) else {
+        lastError = UnknownUploadDestination()
+        continue
+      }
       do {
-        try await provider.delete(key: record.key)
+        try await delete(record.key)
+        didDelete(record.id)
       } catch {
-        logger.error("Failed to delete \(record.key): \(error.localizedDescription)")
-        failedCount += 1
-        DiagnosticLogger.shared.logError(
-          .cloud,
-          error,
-          "Cloud item delete failed during bulk delete",
-          context: ["provider": record.providerType.rawValue, "fileName": record.fileName]
-        )
         lastError = error
       }
     }
-    for record in records {
-      cleanupThumbnail(recordId: record.id)
-    }
-    CloudUploadHistoryStore.shared.removeAll()
-    logger.info("Bulk delete completed: \(records.count) records")
-    DiagnosticLogger.shared.log(
-      failedCount == 0 ? .info : .warning,
-      .cloud,
-      "Bulk cloud delete completed",
-      context: ["recordCount": "\(records.count)", "failedCount": "\(failedCount)"]
-    )
-
-    if let lastError = lastError {
-      throw lastError
-    }
+    if let lastError { throw lastError }
   }
 
   /// imgbb and custom uploaders can only delete through the web page returned at upload.
