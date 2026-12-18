@@ -563,7 +563,10 @@ enum RecordingAudioCompatibilityExporter {
     writer.finishWriting {
       finishSemaphore.signal()
     }
-    finishSemaphore.wait()
+    guard finishSemaphore.wait(timeout: .now() + 60) == .success else {
+      writer.cancelWriting()
+      throw ExportError.writerFailed("Timed out finalizing audio mix")
+    }
 
     guard writer.status == .completed else {
       throw ExportError.writerFailed(writer.error?.localizedDescription ?? "unknown")
@@ -585,53 +588,79 @@ enum RecordingAudioCompatibilityExporter {
     writer: AVAssetWriter,
     outputsAndInputs: [(String, AVAssetReaderOutput, AVAssetWriterInput)]
   ) throws {
-    let group = DispatchGroup()
-    let errorLock = NSLock()
-    var firstError: Error?
-
-    func recordError(_ error: Error) {
-      errorLock.withLock {
-        if firstError == nil {
-          firstError = error
-          reader.cancelReading()
-          writer.cancelWriting()
-        }
-      }
-    }
-
+    let progress = MixProgress(inputCount: outputsAndInputs.count)
     for (label, output, input) in outputsAndInputs {
-      group.enter()
       let queue = DispatchQueue(label: "com.trongduong.snapzy.recording.audio-compatibility.\(label)")
-      var didFinish = false
-
-      func finishInput() {
-        if !didFinish {
-          didFinish = true
-          input.markAsFinished()
-          group.leave()
-        }
-      }
-
+      var finished = false
       input.requestMediaDataWhenReady(on: queue) {
-        while input.isReadyForMoreMediaData {
-          if let sampleBuffer = output.copyNextSampleBuffer() {
-            if !input.append(sampleBuffer) {
-              recordError(ExportError.appendFailed(label))
-              finishInput()
-              return
-            }
-          } else {
-            finishInput()
+        while !finished, input.isReadyForMoreMediaData, !progress.hasFailed {
+          guard let sample = output.copyNextSampleBuffer() else {
+            finished = true
+            input.markAsFinished()
+            progress.finishedInput()
             return
           }
+          guard input.append(sample) else {
+            finished = true
+            progress.fail(ExportError.appendFailed(label))
+            return
+          }
+          progress.advanced()
         }
       }
     }
+    do {
+      try progress.waitForCompletion()
+    } catch {
+      // Cancelling a writer can stop delivery of every other readiness callback.
+      reader.cancelReading()
+      writer.cancelWriting()
+      throw error
+    }
+  }
 
-    group.wait()
+  /// The deadline measures time without progress, not total recording length.
+  nonisolated final class MixProgress: @unchecked Sendable {
+    private let condition = NSCondition()
+    private var remaining: Int
+    private var lastProgress = Date()
+    private var failure: Error?
 
-    if let firstError {
-      throw firstError
+    init(inputCount: Int) { remaining = inputCount }
+
+    var hasFailed: Bool { condition.withLock { failure != nil } }
+
+    func advanced() {
+      condition.withLock { lastProgress = Date() }
+    }
+
+    func fail(_ error: Error) {
+      condition.withLock {
+        if failure == nil { failure = error }
+        condition.signal()
+      }
+    }
+
+    func finishedInput() {
+      condition.withLock {
+        remaining -= 1
+        lastProgress = Date()
+        condition.signal()
+      }
+    }
+
+    func waitForCompletion(stallTimeout: TimeInterval = 60) throws {
+      condition.lock()
+      defer { condition.unlock() }
+      while remaining > 0, failure == nil {
+        let deadline = lastProgress.addingTimeInterval(stallTimeout)
+        if deadline <= Date() {
+          failure = CocoaError(.fileReadUnknown)
+          break
+        }
+        _ = condition.wait(until: deadline)
+      }
+      if let failure { throw failure }
     }
   }
 }
@@ -1298,12 +1327,20 @@ final class ScreenRecordingManager: NSObject, ObservableObject {
 
     session.finishInputs()
 
-    await session.finishWriting()
+    let completed = await session.finishWriting()
 
     let videoWriteStats = session.videoWriteStats()
 
     let mouseSamples = mouseTracker?.stop() ?? []
     let cursorCapture = stopCursorCapture()
+    guard completed, let file = outputURL,
+          let videoTracks = try? await AVURLAsset(url: file).loadTracks(withMediaType: .video),
+          !videoTracks.isEmpty else {
+      DiagnosticLogger.shared.log(.error, .recording, "Recording did not finish with a readable video track")
+      shouldPreserveProcessingOutputOnCleanup = true
+      cleanup()
+      return nil
+    }
     let cameraSource = await finishStudioCamera(writerURL: outputURL)
     let writerURL = outputURL
     await logRecordingFrameDiagnostics(outputURL: writerURL, stats: videoWriteStats)
