@@ -13,6 +13,9 @@ final class AnnotationSessionStore {
   static let shared = AnnotationSessionStore()
 
   private let fileManager: FileManager
+  // Cleanup can run on the main actor during a background save. Only serialize
+  // the final swap with cleanup, never the image writes themselves.
+  private nonisolated let packageLock = NSLock()
   private nonisolated let rootDirectory: URL
 
   init(
@@ -183,8 +186,21 @@ final class AnnotationSessionStore {
       includingPropertiesForKeys: [.isDirectoryKey]
     ) else { return }
 
+    guard packageLock.try() else { return }
+    defer { packageLock.unlock() }
     let activePaths = Set(paths.map(Self.normalizedPath(forPath:)))
     for directory in contents {
+      let name = directory.lastPathComponent
+      if name.hasPrefix(".") {
+        // A staging directory has no manifest until all assets have landed.
+        let parts = name.split(separator: ".")
+        if parts.count == 2, parts[0].count == 64, UUID(uuidString: String(parts[1])) != nil,
+           let modified = try? directory.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+           modified.timeIntervalSinceNow < -86_400 {
+          try? fileManager.removeItem(at: directory)
+        }
+        continue
+      }
       let manifestURL = directory.appendingPathComponent("manifest.json")
       guard let manifest = readManifest(at: manifestURL) else {
         try? fileManager.removeItem(at: directory)
@@ -296,10 +312,13 @@ final class AnnotationSessionStore {
         try data.write(to: assetsDirectory.appendingPathComponent(fileName), options: .atomic)
       }
       try writeManifest(manifest, to: tempDirectory.appendingPathComponent("manifest.json"))
-      if FileManager.default.fileExists(atPath: directory.path) {
-        try FileManager.default.removeItem(at: directory)
+      try packageLock.withLock {
+        if FileManager.default.fileExists(atPath: directory.path) {
+          _ = try FileManager.default.replaceItemAt(directory, withItemAt: tempDirectory)
+        } else {
+          try FileManager.default.moveItem(at: tempDirectory, to: directory)
+        }
       }
-      try FileManager.default.moveItem(at: tempDirectory, to: directory)
     } catch {
       try? FileManager.default.removeItem(at: tempDirectory)
       throw error
