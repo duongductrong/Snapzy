@@ -7,6 +7,7 @@
 //  CLI keeps the caller's own sandbox and folder permissions in charge.
 //
 
+import Darwin
 import Foundation
 import SnapzyCLIProtocol
 
@@ -129,12 +130,13 @@ public struct OutputWriter {
       target = url
     }
 
+    if sameFile(source, target) { return target.path }
     let staged = "The recording is still at \(stagedPath)"
     if !force, fileManager.fileExists(atPath: target.path) {
       throw CLIError(.invalidArguments, "\(target.path) already exists", hint: "\(Self.forceHint). \(staged)")
     }
     do {
-      try place(source, at: target)
+      try place(source, at: target, force: force)
     } catch {
       throw CLIError(.internal, "Could not write \(target.path): \(error.localizedDescription)", hint: staged)
     }
@@ -146,7 +148,9 @@ public struct OutputWriter {
   /// sandboxed with read-only access to Snapzy's staging folder, and the app
   /// sweeps leftovers after 24 hours.
   private func move(_ result: CLICaptureResult, targets: [URL], force: Bool) throws -> CLICaptureResult {
-    if !force, let existing = targets.first(where: { fileManager.fileExists(atPath: $0.path) }) {
+    if !force, let existing = targets.enumerated().first(where: { index, url in
+      fileManager.fileExists(atPath: url.path) && !sameFile(URL(fileURLWithPath: result.files[index].path), url)
+    })?.element {
       throw CLIError(
         .invalidArguments,
         "\(existing.path) already exists",
@@ -157,13 +161,18 @@ public struct OutputWriter {
     var written = result
     for (index, target) in targets.enumerated() {
       let source = URL(fileURLWithPath: result.files[index].path)
+      if sameFile(source, target) {
+        written.files[index].path = target.path
+        continue
+      }
       do {
-        try place(source, at: target)
+        try place(source, at: target, force: force)
       } catch {
         throw CLIError(
           .internal,
           "Could not write \(target.path): \(error.localizedDescription)",
-          hint: Self.stagedFilesHint(result, prefix: nil)
+          hint: index == 0 ? Self.stagedFilesHint(result, prefix: nil)
+            : "Capture locations: " + written.files.map(\.path).joined(separator: ", ")
         )
       }
       try? fileManager.removeItem(at: source)
@@ -172,16 +181,30 @@ public struct OutputWriter {
     return written
   }
 
+  private func sameFile(_ source: URL, _ target: URL) -> Bool {
+    if source.standardizedFileURL == target.standardizedFileURL { return true }
+    guard let first = try? source.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier,
+          let second = try? target.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier else {
+      return false
+    }
+    return first.isEqual(second)
+  }
+
   /// Copies next to the target first, then swaps it in, so a failed copy
   /// never leaves `--force` with the old file deleted and no new one.
-  private func place(_ source: URL, at target: URL) throws {
+  private func place(_ source: URL, at target: URL, force: Bool) throws {
     let directory = target.deletingLastPathComponent()
     try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
 
     let temporary = directory.appendingPathComponent(".\(target.lastPathComponent).snapzy-\(UUID().uuidString)")
-    try fileManager.copyItem(at: source, to: temporary)
     do {
-      if fileManager.fileExists(atPath: target.path) {
+      try fileManager.copyItem(at: source, to: temporary)
+      if !force {
+        // A second process can create the destination while we copy a large recording.
+        guard renamex_np(temporary.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
+          throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+      } else if fileManager.fileExists(atPath: target.path) {
         _ = try fileManager.replaceItemAt(target, withItemAt: temporary)
       } else {
         try fileManager.moveItem(at: temporary, to: target)
