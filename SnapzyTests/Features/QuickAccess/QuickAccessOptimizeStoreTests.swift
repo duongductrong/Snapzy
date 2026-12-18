@@ -33,6 +33,18 @@ final class QuickAccessOptimizeStoreTests: XCTestCase {
     let image = try XCTUnwrap(makeImage(width: 900, height: 600))
     let pngData = try XCTUnwrap(QuickAccessImageOptimizer.encode(image, fileExtension: "png", scale: 2))
     try pngData.write(to: pngURL)
+    ScreenshotMarker.mark(at: pngURL)
+    let marker = try XCTUnwrap(ScreenshotMarker.read(at: pngURL))
+    let tagName = "com.apple.metadata:_kMDItemUserTags"
+    let tag = try PropertyListSerialization.data(fromPropertyList: ["Red\n6"], format: .binary, options: 0)
+    XCTAssertEqual(tag.withUnsafeBytes { setxattr(pngURL.path, tagName, $0.baseAddress, $0.count, 0, 0) }, 0)
+    func tagData(at url: URL) -> Data? {
+      let size = getxattr(url.path, tagName, nil, 0, 0, 0)
+      guard size > 0 else { return nil }
+      var data = Data(count: size)
+      _ = data.withUnsafeMutableBytes { getxattr(url.path, tagName, $0.baseAddress, size, 0, 0) }
+      return data
+    }
 
     let manager = QuickAccessManager.shared
     let added = await manager.addScreenshot(url: pngURL)
@@ -47,6 +59,8 @@ final class QuickAccessOptimizeStoreTests: XCTestCase {
     let webpURL = directory.appendingPathComponent("capture.webp")
     XCTAssertEqual(manager.items.first { $0.id == item.id }?.url, webpURL)
     XCTAssertTrue(FileManager.default.fileExists(atPath: webpURL.path))
+    XCTAssertEqual(ScreenshotMarker.read(at: webpURL), marker)
+    XCTAssertEqual(tagData(at: webpURL), tag, "Finder tags follow the optimized file")
     XCTAssertFalse(FileManager.default.fileExists(atPath: pngURL.path))
     XCTAssertNil(store.currentFraction(for: item.id))
 
@@ -60,6 +74,8 @@ final class QuickAccessOptimizeStoreTests: XCTestCase {
 
     XCTAssertEqual(manager.items.first { $0.id == item.id }?.url, pngURL)
     XCTAssertEqual(try Data(contentsOf: pngURL), pngData)
+    XCTAssertEqual(ScreenshotMarker.read(at: pngURL), marker)
+    XCTAssertEqual(tagData(at: pngURL), tag)
     XCTAssertFalse(FileManager.default.fileExists(atPath: webpURL.path))
     XCTAssertEqual(store.currentFraction(for: item.id), 1)
   }

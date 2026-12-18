@@ -99,6 +99,27 @@ final class AnnotateExportSaveTests: XCTestCase {
 
   // MARK: - saveToOriginal (writes to state.sourceURL)
 
+  func testSavingEditsPreservesOnlyExistingScreenshotMarkers() async throws {
+    let state = makeAnnotateState()
+    let url = tempDir.appendingPathComponent("source.png")
+    let image = try makeImage(width: 80, height: 60)
+    state.loadImage(image, url: url)
+    try XCTUnwrap(AnnotateExporter.imageData(from: image, for: "png")).write(to: url)
+
+    XCTAssertTrue(AnnotateExporter.saveToOriginal(state: state))
+    XCTAssertNil(ScreenshotMarker.read(at: url))
+
+    ScreenshotMarker.mark(at: url)
+    let marker = try XCTUnwrap(ScreenshotMarker.read(at: url))
+    XCTAssertTrue(AnnotateExporter.saveToOriginal(state: state))
+    XCTAssertEqual(ScreenshotMarker.read(at: url), marker)
+    XCTAssertTrue(AnnotateExporter.saveToFile(image: image, state: state))
+    XCTAssertEqual(ScreenshotMarker.read(at: url), marker)
+    let saved = await AnnotateExporter.saveToFileOffMain(image: image, sourceURL: url)
+    XCTAssertTrue(saved)
+    XCTAssertEqual(ScreenshotMarker.read(at: url), marker)
+  }
+
   func testSaveToOriginalWritesReadableFileAndReturnsTrue() throws {
     let state = makeAnnotateState()
     let url = tempDir.appendingPathComponent("capture.png")

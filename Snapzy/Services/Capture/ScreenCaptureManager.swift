@@ -1483,16 +1483,24 @@ final class ScreenCaptureManager: ObservableObject {
         return .failure(.saveFailed(L10n.ScreenCapture.failedToCreateImageFromFrame))
       }
 
+      // Encode under a hidden name, mark it, then rename it into place: Finder and
+      // folder watchers only ever see a complete, already-marked screenshot.
+      let temporaryURL = ScreenshotMarker.temporaryURL(for: fileURL)
+      var published = false
+      defer {
+        if !published { try? FileManager.default.removeItem(at: temporaryURL) }
+      }
+
       if isWebP {
         // WebP: use WebPEncoder (cwebp CLI) since ImageIO doesn't support WebP encoding
-        guard WebPEncoderService.write(image, to: fileURL) else {
+        guard WebPEncoderService.write(image, to: temporaryURL) else {
           return .failure(.saveFailed(L10n.ScreenCapture.webpEncodingFailed))
         }
       } else {
         // PNG/JPEG/HEIC/AVIF: use CGImageDestination
         guard
           let destination = CGImageDestinationCreateWithURL(
-            fileURL as CFURL,
+            temporaryURL as CFURL,
             utType,
             1,
             nil
@@ -1509,12 +1517,29 @@ final class ScreenCaptureManager: ObservableObject {
       }
 
       // Verify file is fully written
-      let verified = await Self.verifyFileWritten(at: fileURL)
-      if verified {
-        return .success(fileURL)
-      } else {
+      guard await Self.verifyFileWritten(at: temporaryURL) else {
         return .failure(.saveFailed(L10n.ScreenCapture.fileWriteVerificationFailed(fileURL.lastPathComponent)))
       }
+      ScreenshotMarker.mark(at: temporaryURL)
+
+      // Never overwrite: if another file took the name meanwhile, pick the next free one.
+      var finalURL = fileURL
+      for _ in 0..<8 {
+        do {
+          try ScreenshotMarker.moveIntoPlace(temporaryURL, at: finalURL, overwriting: false)
+          published = true
+          return .success(finalURL)
+        } catch POSIXError.EEXIST {
+          finalURL = CaptureOutputNaming.makeUniqueFileURL(
+            in: scopedDirectory,
+            baseName: baseName,
+            fileExtension: fileExtension
+          )
+        } catch {
+          return .failure(.saveFailed(L10n.ScreenCapture.failedToWriteImageToDisk))
+        }
+      }
+      return .failure(.saveFailed(L10n.ScreenCapture.failedToWriteImageToDisk))
     }.value
 
     switch writeResult {
@@ -1993,7 +2018,8 @@ final class ScreenCaptureManager: ObservableObject {
   func makeAreaStreamConfiguration(
     from context: PreparedAreaCaptureContext,
     maximumFrameRate: Int = 30,
-    showsCursor: Bool = false
+    showsCursor: Bool = false,
+    queueDepth: Int? = nil
   ) -> SCStreamConfiguration {
     let configuration = SCStreamConfiguration()
     configuration.width = context.outputWidth
@@ -2001,7 +2027,7 @@ final class ScreenCaptureManager: ObservableObject {
     configuration.pixelFormat = kCVPixelFormatType_32BGRA
     configuration.showsCursor = showsCursor
     configuration.sourceRect = context.sourceRect
-    configuration.queueDepth = maximumFrameRate >= 60 ? 3 : 2
+    configuration.queueDepth = queueDepth ?? (maximumFrameRate >= 60 ? 3 : 2)
     configuration.minimumFrameInterval = CMTime(
       value: 1,
       timescale: CMTimeScale(max(1, maximumFrameRate))

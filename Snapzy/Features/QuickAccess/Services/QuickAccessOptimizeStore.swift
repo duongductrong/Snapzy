@@ -271,7 +271,8 @@ final class QuickAccessOptimizeStore {
       currentURL: currentURL
     )
     try SandboxFileAccessManager.shared.withScopedAccess(to: targetURL.deletingLastPathComponent()) {
-      try data.write(to: targetURL, options: .atomic)
+      // The optimized file replaces `currentURL` (even under a new extension): keep its tags and marker.
+      try ScreenshotMarker.writeImage(data, to: targetURL, preservingMarkerFrom: currentURL, replacing: currentURL)
       if targetURL != currentURL {
         try? fileManager.removeItem(at: currentURL)
       }

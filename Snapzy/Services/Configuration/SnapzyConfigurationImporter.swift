@@ -297,8 +297,158 @@ enum SnapzyConfigurationImporter {
     collectBool(&reader, "capture", "object_cutout", "auto_crop", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.backgroundCutoutAutoCropEnabled)
     }
-    collectAfterCapture(&reader, type: .screenshot, mutations: &mutations)
-    collectAfterCapture(&reader, type: .recording, mutations: &mutations)
+    collectAllInOne(&reader, defaults: defaults, mutations: &mutations)
+    collectAfterCapture(&reader, type: .screenshot, defaults: defaults, mutations: &mutations)
+    collectAfterCapture(&reader, type: .recording, defaults: defaults, mutations: &mutations)
+  }
+
+  private static func collectAllInOne(
+    _ reader: inout SnapzyConfigurationReader,
+    defaults: UserDefaults,
+    mutations: inout [() -> Void]
+  ) {
+    var hasAnyValue = false
+    let displayStyleRaw = reader.string("capture", "all_in_one", "display_style")
+    var parsedDisplayStyle: AllInOneDisplayStyle?
+    if let displayStyleRaw {
+      guard let style = AllInOneDisplayStyle(rawValue: displayStyleRaw) else {
+        reader.error("capture.all_in_one.display_style is invalid")
+        return
+      }
+      parsedDisplayStyle = style
+      hasAnyValue = true
+    }
+
+    let entryModeRaw = reader.string("capture", "all_in_one", "entry_mode")
+    var parsedEntryMode: AllInOneEntryMode?
+    if let entryModeRaw {
+      guard let mode = AllInOneEntryMode(rawValue: entryModeRaw) else {
+        reader.error("capture.all_in_one.entry_mode is invalid")
+        return
+      }
+      parsedEntryMode = mode
+      hasAnyValue = true
+    }
+
+    let recordBehaviorRaw = reader.string("capture", "all_in_one", "record_behavior")
+    var parsedRecordBehavior: AllInOneRecordBehavior?
+    if let recordBehaviorRaw {
+      guard let behavior = AllInOneRecordBehavior(rawValue: recordBehaviorRaw) else {
+        reader.error("capture.all_in_one.record_behavior is invalid")
+        return
+      }
+      parsedRecordBehavior = behavior
+      hasAnyValue = true
+    }
+
+    let doubleClickRaw = reader.string("capture", "all_in_one", "double_click_action")
+    var parsedDoubleClick: AllInOneDoubleClickAction?
+    if let doubleClickRaw {
+      guard let action = AllInOneDoubleClickAction(rawValue: doubleClickRaw) else {
+        reader.error("capture.all_in_one.double_click_action is invalid")
+        return
+      }
+      parsedDoubleClick = action
+      hasAnyValue = true
+    }
+
+    let returnActionRaw = reader.string("capture", "all_in_one", "primary_return_action")
+    var hasReturnAction = false
+    var parsedReturnAction: AllInOneActionKind?
+    if let returnActionRaw {
+      hasReturnAction = true
+      hasAnyValue = true
+      if !returnActionRaw.isEmpty {
+        guard let action = AllInOneActionKind(rawValue: returnActionRaw) else {
+          reader.error("capture.all_in_one.primary_return_action is invalid")
+          return
+        }
+        parsedReturnAction = action
+      }
+    }
+
+    let dimensionUnitRaw = reader.string("capture", "all_in_one", "dimension_unit")
+    var parsedDimensionUnit: AllInOneDimensionUnit?
+    if let dimensionUnitRaw {
+      guard let unit = AllInOneDimensionUnit(rawValue: dimensionUnitRaw) else {
+        reader.error("capture.all_in_one.dimension_unit is invalid")
+        return
+      }
+      parsedDimensionUnit = unit
+      hasAnyValue = true
+    }
+
+    let showsScope = reader.bool("capture", "all_in_one", "shows_target_scope_switcher")
+    let showsPill = reader.bool("capture", "all_in_one", "shows_precision_pill")
+    let showsOverflow = reader.bool("capture", "all_in_one", "shows_overflow_menu")
+    let rememberLast = reader.bool("capture", "all_in_one", "remember_last_area")
+    let orderRaw = reader.stringArray("capture", "all_in_one", "actions_order")
+    let visibleRaw = reader.stringArray("capture", "all_in_one", "visible_actions")
+
+    var acceleratorOverrides: [AllInOneActionKind: String?] = [:]
+    for kind in AllInOneActionKind.allCases {
+      if let keyStr = reader.string("capture", "all_in_one", "accelerators", kind.rawValue) {
+        acceleratorOverrides[kind] = AllInOneActionEntry.normalizedAccelerator(keyStr)
+        hasAnyValue = true
+      }
+    }
+
+    if showsScope != nil || showsPill != nil || showsOverflow != nil
+        || rememberLast != nil || orderRaw != nil || visibleRaw != nil {
+      hasAnyValue = true
+    }
+
+    guard hasAnyValue else { return }
+
+    mutations.append {
+      var config: AllInOneConfiguration = {
+        if defaults == UserDefaults.standard {
+          return AllInOneConfigurationStore.shared.configuration
+        }
+        if let data = defaults.data(forKey: PreferencesKeys.allInOneConfiguration),
+           let decoded = try? JSONDecoder().decode(AllInOneConfiguration.self, from: data) {
+          return decoded.normalized()
+        }
+        return .default
+      }()
+
+      if let parsedDisplayStyle { config.displayStyle = parsedDisplayStyle }
+      if let parsedEntryMode { config.entryMode = parsedEntryMode }
+      if let parsedRecordBehavior { config.recordBehavior = parsedRecordBehavior }
+      if let parsedDoubleClick { config.doubleClickAction = parsedDoubleClick }
+      if hasReturnAction { config.primaryReturnAction = parsedReturnAction }
+      if let parsedDimensionUnit { config.dimensionUnit = parsedDimensionUnit }
+      if let showsScope { config.showsTargetScopeSwitcher = showsScope }
+      if let showsPill { config.showsPrecisionPill = showsPill }
+      if let showsOverflow { config.showsOverflowMenu = showsOverflow }
+      if let rememberLast { config.rememberLastArea = rememberLast }
+
+      let existingByKind = Dictionary(uniqueKeysWithValues: config.entries.map { ($0.kind, $0) })
+      let visibleSet = visibleRaw.map { Set($0.compactMap(AllInOneActionKind.init(rawValue:))) }
+      let orderedKinds: [AllInOneActionKind] = orderRaw?.compactMap(AllInOneActionKind.init(rawValue:))
+        ?? config.entries.map(\.kind)
+
+      var rebuilt: [AllInOneActionEntry] = []
+      var seen = Set<AllInOneActionKind>()
+      for kind in orderedKinds + AllInOneActionKind.allCases where seen.insert(kind).inserted {
+        var entry = existingByKind[kind] ?? AllInOneActionEntry(kind: kind)
+        if let visibleSet {
+          entry.isVisible = visibleSet.contains(kind)
+        }
+        if let override = acceleratorOverrides[kind] {
+          entry.accelerator = override
+        }
+        rebuilt.append(entry)
+      }
+      config.entries = rebuilt
+      config = config.normalized()
+
+      if defaults == UserDefaults.standard {
+        AllInOneConfigurationStore.shared.applyConfiguration(config)
+      } else if let data = try? JSONEncoder().encode(config) {
+        defaults.set(data, forKey: PreferencesKeys.allInOneConfiguration)
+      }
+    }
   }
 
   private static func collectRecording(
@@ -320,6 +470,12 @@ enum SnapzyConfigurationImporter {
     }
     collectEnumString(&reader, "recording", "output_mode", allowed: RecordingOutputMode.allCases.map(\.rawValue), mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.recordingOutputMode)
+    }
+    collectEnumString(
+      &reader, "recording", "toolbar_display_style",
+      allowed: RecordingToolbarDisplayStyle.allCases.map(\.rawValue), mutations: &mutations
+    ) {
+      defaults.set($0, forKey: PreferencesKeys.recordingToolbarDisplayStyle)
     }
     collectBool(&reader, "recording", "capture_system_audio", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.recordingCaptureAudio)
@@ -714,6 +870,7 @@ enum SnapzyConfigurationImporter {
   private static func collectAfterCapture(
     _ reader: inout SnapzyConfigurationReader,
     type: CaptureType,
+    defaults: UserDefaults,
     mutations: inout [() -> Void]
   ) {
     let mapping: [(String, AfterCaptureAction)] = [
@@ -727,6 +884,22 @@ enum SnapzyConfigurationImporter {
       collectBool(&reader, "capture", "after", type.rawValue, key, mutations: &mutations) {
         PreferencesManager.shared.setAction(action, for: type, enabled: $0)
       }
+    }
+
+    // After `save`: when both are true, Ask wins and turns Save off.
+    // Peek without `reader.bool`: the reads above / below already report non-boolean values.
+    let section = ["capture", "after", type.rawValue]
+    if reader.document.value(at: section + ["ask_save_as"])?.boolValue == true,
+       reader.document.value(at: section + ["save"])?.boolValue == true {
+      reader.warning(
+        "capture.after.\(type.rawValue).save and ask_save_as can't both be true; ask_save_as wins and save is turned off"
+      )
+    }
+    // AutomationStore tracks the standard defaults only; tests importing into
+    // isolated defaults must not rewrite the user's after-capture settings.
+    collectBool(&reader, "capture", "after", type.rawValue, "ask_save_as", mutations: &mutations) {
+      guard defaults == UserDefaults.standard else { return }
+      AutomationStore.shared.setAskSaveLocation($0, for: type)
     }
   }
 

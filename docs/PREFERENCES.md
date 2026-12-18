@@ -1,6 +1,6 @@
 # Preferences
 
-Reference for the Settings window: tab structure, every section, and how preferences are stored. Verified against `Snapzy/Features/Preferences/` at HEAD (`v2.4.0-beta.1`).
+Reference for the Settings window: tab structure, every section, and how preferences are stored. Verified against `Snapzy/Features/Preferences/` at HEAD (`v2.3.2`).
 
 ## Root
 
@@ -56,7 +56,7 @@ Segmented into four panes (`CaptureSettingsPane`): General / Screenshot / Record
   - Overlay: Show Selection Area Overlay (`screenshot.showSelectionAreaOverlay`) — in live passthrough sessions the dim appears from capture start when this is on (already-visible hover UI stays alive but looks dimmed until the drag cutout).
   - Magnifier: Show Magnifier by Default (`screenshot.showMagnifierByDefault`), Reverse Magnifier Zoom Direction (`screenshot.reverseMagnifierZoomDirection`), Show Color Picker Panel (`screenshot.showMagnifierColorPanel`, default on; independent of Show Magnifier by Default, so it also applies to a magnifier opened with ⌘+scroll), Magnifier Size (`screenshot.magnifierSize`: `small` / `medium` / `large`, default `medium`).
   - Output Naming: screenshot/recording file-name templates (`screenshot.fileNameTemplate`, `recording.fileNameTemplate`) with token list + live preview + reset.
-  - After Capture: action matrix (see below) + Auto-Crop Subject (`backgroundCutout.autoCropEnabled`).
+  - After Capture: action matrix + **Ask Where to Save** row (see below) + Auto-Crop Subject (`backgroundCutout.autoCropEnabled`).
 - **Screenshot pane**:
   - Format: Show Cursor (`screenshot.showCursor`), Freeze Area (`screenshot.freezeArea`), Hover Passthrough (`screenshot.livePassthrough`, requires Accessibility), Image Format (`screenshot.format`, `ImageFormatOption`: PNG / JPEG / WebP / HEIC / AVIF; WebP shows a warning, JPEG a cutout note; a format this Mac cannot encode, usually AVIF on older macOS, is listed as "not supported on this Mac" and disabled, and a stored unsupported value shows a note that captures save as PNG), Clipboard Content (`clipboard.imageContent`, `ClipboardImageContentOption`: Image and file (default) / Image only).
   - Preset: default annotate canvas preset (`PreferencesScreenshotDefaultPresetPicker`).
@@ -163,16 +163,19 @@ Sidebar tab between Permissions and Advanced (deep link `snapzy://settings/comma
 
 ```mermaid
 flowchart LR
-    A["Capture completes"] --> B{"PreferencesManager.isActionEnabled<br/>(action, type)"}
+    A["Capture completes"] --> B{"Default after-capture automation<br/>(per CaptureType)"}
+    B --> E["save → export location"]
+    B --> G["askSaveLocation → temp + Save panel"]
     B --> C["showQuickAccess → Quick Access card"]
     B --> D["copyFile → clipboard"]
-    B --> E["save → export location"]
     B --> F["openAnnotate → editor (screenshot only)"]
 ```
 
 - `AfterCaptureAction` (4 cases) × `CaptureType` (2: screenshot, recording) — defined in `PreferencesManager.swift`.
 - Defaults: `showQuickAccess`, `copyFile`, `save` = on for both types; `openAnnotate` = off (opt-in, screenshot-only).
-- Stored as JSON `[String: [String: Bool]]` under UserDefaults key `afterCaptureActions`; load failures fall back to seeded defaults.
+- Stored as the two default after-capture automations (`AutomationStore`, `automations.systemDefaults`) and mirrored as JSON `[String: [String: Bool]]` under UserDefaults key `afterCaptureActions`; load failures fall back to seeded defaults.
+- **Ask Where to Save** (`PreferencesAfterCaptureAskSaveLocationRow.swift`, icon `folder.badge.questionmark`, default off for both types): rendered directly below **Save** in `PreferencesAfterCaptureMatrixView.swift` and indexed in `PreferencesSearchIndex` (`save as`, `folder`, `name`, `rename`, `location`). Backed by `AutomationStore.shared.isAskSaveLocationEnabled(for:)` / `setAskSaveLocation(_:for:)` (`AutomationCaptureSpec.askSaveLocation`), not a new `AfterCaptureAction` case. Stays editable when a capture type has a custom default pipeline (same as Save).
+- **Save vs Ask confirmation** (`PreferencesAfterCaptureSaveConflict.swift`): Save and Ask Where to Save are mutually exclusive per capture type. Turning one on while the other is on shows a confirmation alert ("Turn Off Save for Screenshot/Recording?" or "Turn Off Ask Where to Save for Screenshot/Recording?"); confirming switches the other off, cancelling leaves both unchanged. Turning either off shows no alert and never turns the other on.
 - Edited via `PreferencesAfterCaptureMatrixView.swift` (Capture → General pane).
 - **Removed at `dd4ccd5`**: the `uploadToCloud` after-capture auto-upload case no longer exists. Manual cloud uploads remain (Quick Access, Annotate ⌘U, Video Editor, History) — see [CLOUD.md](CLOUD.md).
 

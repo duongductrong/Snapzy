@@ -2,7 +2,7 @@
 
 Global keyboard shortcuts, in-overlay capture shortcuts, Annotate editor shortcuts, conflict detection, the cheat-sheet overlay, and the `snapzy://` deep-link route table.
 
-Verified against `Snapzy/Services/Shortcuts/`, `Snapzy/Features/Shortcuts/`, `Snapzy/Features/Annotate/Services/AnnotateShortcutManager.swift`, `Snapzy/App/SnapzyDeepLinkHandler.swift`, `Snapzy/Services/Capture/CaptureOverlayShortcutSettings.swift` at HEAD (`v2.4.0-beta.1`).
+Verified against `Snapzy/Services/Shortcuts/`, `Snapzy/Features/Shortcuts/`, `Snapzy/Features/Annotate/Services/AnnotateShortcutManager.swift`, `Snapzy/App/SnapzyDeepLinkHandler.swift`, `Snapzy/Services/Capture/CaptureOverlayShortcutSettings.swift` at HEAD (`v2.3.2`).
 
 ## Global shortcut mechanism
 
@@ -34,10 +34,11 @@ flowchart TD
 
 ## Global shortcut table
 
-All 24 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortcutManager.swift`):
+All 25 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortcutManager.swift`):
 
 | Kind | Action | Default |
 | --- | --- | --- |
+| `allInOne` | All-in-One Capture | `⌥⇧A` |
 | `fullscreen` | Capture Fullscreen | ⌘⇧3 |
 | `area` | Capture Area | ⌘⇧4 |
 | `repeatArea`| Repeat Area Screenshot| ⌃⌘⇧4|
@@ -62,6 +63,8 @@ All 24 `GlobalShortcutKind`s with shipping defaults (verified in `KeyboardShortc
 | `delayedFullscreen` | Delayed Fullscreen (countdown, then fullscreen screenshot) | **unbound** |
 | `pickColor` | Pick Color (live loupe, click copies the pixel's hex; pressing again cancels) | **unbound** |
 | `measureScreen` | Measure Screen (frozen screen ruler; pressing again cancels) | `⌥⇧M` |
+
+In Smart Element capture, hover over an element and scroll up to select a larger containing element. Scroll down to return to a smaller element. The highlight transitions smoothly between selections. Moving to a different element resets the selection.
 
 - The eight unbound-by-default kinds are seeded into the cleared set on first launch (`seedDefaultClearedShortcutsOnFirstLaunchIfNeeded`) so they never shadow existing user config. `pauseResumeRecordingShortcut` keeps the recommended ⌘⇧Space as its backing value, but resolves to `nil` via `shortcut(for:)` until the user binds it.
 - Editing UI: Settings → Shortcuts (see [PREFERENCES.md](PREFERENCES.md)).
@@ -184,6 +187,7 @@ Dispatch: AppleEvent `kAEGetURL` → `AppDelegate` (queued pre-launch) → `AppC
 
 | Route | Action |
 | --- | --- |
+| `snapzy://capture/all-in-one` | All-in-One Capture (aliases `capture/allinone`, `capture/aio`, `all-in-one`, `allinone`) |
 | `snapzy://capture/fullscreen` | Capture fullscreen |
 | `snapzy://capture/area` | Capture area |
 | `snapzy://capture/repeat-area`| Repeat last area capture|

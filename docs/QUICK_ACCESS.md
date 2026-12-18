@@ -29,7 +29,7 @@ Default slots (`QuickAccessActionSlot.defaultAssignments`): centerTop copy, cent
 | Action | Behavior |
 | --- | --- |
 | `copy` | Runs the `copyFile` automation step (or copies the cloud link as text when the card has one) through `QuickAccessActionPerformer`, then dismisses; temp file kept on disk for paste-time reads (orphans cleaned next launch) |
-| `saveOrOpen` | Temp: `TempCaptureManager.saveToExportLocation` move + history path update + annotation/video-editor sidecar move, then reveal in Finder unless Open in Finder After Saving is off (`quickAccess.openInFinderAfterSave`). Saved: reveal in Finder |
+| `saveOrOpen` | Temp: `TempCaptureManager.saveToExportLocation` (via `moveTempCapture`) move + history path update + annotation/video-editor sidecar move, then reveal in Finder unless Open in Finder After Saving is off (`quickAccess.openInFinderAfterSave`). Saved: reveal in Finder |
 | `dismiss` | Card removed; temp file deleted unless a history record exists or the general pasteboard still references the file (#234 paste-integrity guard) |
 | `delete` | Removes history record + annotation sidecar, deletes temp or trashes saved file, deletes recording metadata for videos |
 | `edit` | Opens Annotate (screenshots) or Video Editor (video/GIF); pauses countdown. Video Editor restores its persisted cut/zoom/speed recipe when available. Editor Save commits to the current file and leaves a temporary card available for this card's later Save action |
@@ -111,6 +111,7 @@ flowchart TD
 ```
 
 - See [POST_CAPTURE.md](POST_CAPTURE.md) for the routing matrix, [RECORDING.md](RECORDING.md) for the GIF swap, [HISTORY.md](HISTORY.md) for restore.
+- **Ask Where to Save**: for normal captures, `PostCaptureActionHandler` prompts and moves the temp file before the default automation runs, so the Quick Access card is created directly for the saved URL (cancelling or a move failure keeps the temp file and shows the card's Save button). For flows that already created a card before `handleVideoCapture(url:skipQuickAccess: true)` runs (GIF conversion, studio recordings), `RecordingCoordinator` holds the card's non-idle processing state until post-capture routing completes (so auto-dismiss and card actions cannot race with the Save panel), and a confirmed move calls `QuickAccessManager.replaceItemURL(_:with:)` (delegating to `updateItemURL(id:newURL:)`) so the existing card points at the moved file without adding a second card.
 - Clipboard copy runs before Quick Access work so pasteboard updates stay immediate. Exception: the re-copy after an EDITED save runs off-main (decode/encode in background, serialized) and lands ~100-300ms after the window closes — keeps the card reappear stall-free.
 - Save/copy/drag of a pinned screenshot pushes the new render into the open pin window as soon as the background render completes (~50-100ms after save-and-close). The instant 200px anti-flash thumbnail is card-only and is never sent to the pin window (pin sizing derives from the full-res image).
 

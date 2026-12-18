@@ -449,6 +449,50 @@ final class CaptureOutputNamingTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: expectedURL.path))
   }
 
+  @MainActor
+  func testSaveProcessedImage_withCustomFileName_marksFileAsScreenCapture() async throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 2, height: 2))
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      image,
+      to: tempDirectory,
+      fileName: "Project Notes",
+      format: .png,
+      emitCompletion: false
+    )
+    guard case .success(let url) = result else {
+      return XCTFail("Expected screenshot save to succeed, got \(result)")
+    }
+
+    let data = try XCTUnwrap(ScreenshotMarker.read(at: url), "Missing marker on \(url.lastPathComponent)")
+    let value = try PropertyListSerialization.propertyList(from: data, format: nil)
+    XCTAssertEqual(CFGetTypeID(value as AnyObject), CFBooleanGetTypeID())
+    XCTAssertEqual(value as? Bool, true)
+    let leftovers = try FileManager.default.contentsOfDirectory(atPath: tempDirectory.path).filter { $0.hasPrefix(".snapzy-") }
+    XCTAssertEqual(leftovers, [], "The hidden temporary file must be renamed into place")
+  }
+
+  @MainActor
+  func testSaveProcessedImage_whenNameIsTaken_neverOverwrites() async throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 2, height: 2))
+    let existing = tempDirectory.appendingPathComponent("Taken.png")
+    try Data("keep".utf8).write(to: existing)
+
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      image,
+      to: tempDirectory,
+      fileName: "Taken",
+      format: .png,
+      emitCompletion: false
+    )
+    guard case .success(let url) = result else {
+      return XCTFail("Expected screenshot save to succeed, got \(result)")
+    }
+
+    XCTAssertNotEqual(url.standardizedFileURL, existing.standardizedFileURL)
+    XCTAssertEqual(try Data(contentsOf: existing), Data("keep".utf8))
+    XCTAssertNotNil(ScreenshotMarker.read(at: url))
+  }
+
   // MARK: - resolvedTemplate
 
   func testResolvedTemplate_withSavedValue_returnsSavedValue() {

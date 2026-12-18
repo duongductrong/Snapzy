@@ -112,8 +112,42 @@ enum SnapzyConfigurationExporter {
     writer.section("capture.object_cutout")
     writer.value("auto_crop", defaults.boolValue(PreferencesKeys.backgroundCutoutAutoCropEnabled, default: true))
 
+    writeAllInOne(&writer, defaults: defaults)
+
     writeAfterCapture(&writer, type: .screenshot)
     writeAfterCapture(&writer, type: .recording)
+  }
+
+  private static func writeAllInOne(_ writer: inout SimpleTOMLWriter, defaults: UserDefaults) {
+    let configuration: AllInOneConfiguration = {
+      if defaults == UserDefaults.standard {
+        return AllInOneConfigurationStore.shared.configuration
+      }
+      if let data = defaults.data(forKey: PreferencesKeys.allInOneConfiguration),
+         let decoded = try? JSONDecoder().decode(AllInOneConfiguration.self, from: data) {
+        return decoded.normalized()
+      }
+      return .default
+    }()
+
+    writer.section("capture.all_in_one")
+    writer.value("display_style", configuration.displayStyle.rawValue)
+    writer.value("entry_mode", configuration.entryMode.rawValue)
+    writer.value("record_behavior", configuration.recordBehavior.rawValue)
+    writer.value("double_click_action", configuration.doubleClickAction.rawValue)
+    writer.value("primary_return_action", configuration.primaryReturnAction?.rawValue ?? "")
+    writer.value("shows_target_scope_switcher", configuration.showsTargetScopeSwitcher)
+    writer.value("shows_precision_pill", configuration.showsPrecisionPill)
+    writer.value("shows_overflow_menu", configuration.showsOverflowMenu)
+    writer.value("remember_last_area", configuration.rememberLastArea)
+    writer.value("dimension_unit", configuration.dimensionUnit.rawValue)
+    writer.stringArray("actions_order", configuration.entries.map(\.kind.rawValue))
+    writer.stringArray("visible_actions", configuration.visibleEntries.map(\.kind.rawValue))
+
+    writer.section("capture.all_in_one.accelerators")
+    for entry in configuration.entries {
+      writer.value(entry.kind.rawValue, entry.accelerator ?? "")
+    }
   }
 
   private static func writeRecording(_ writer: inout SimpleTOMLWriter, defaults: UserDefaults) {
@@ -123,6 +157,7 @@ enum SnapzyConfigurationExporter {
     writer.value("max_resolution", RecordingToolbarPreferences.selectedMaxResolution(defaults: defaults).rawValue)
     writer.value("fps", defaults.integerValue(PreferencesKeys.recordingFPS, default: 30))
     writer.value("output_mode", RecordingToolbarPreferences.outputMode(defaults: defaults).rawValue)
+    writer.value("toolbar_display_style", RecordingToolbarPreferences.toolbarDisplayStyle(defaults: defaults).rawValue)
     writer.value("capture_system_audio", RecordingToolbarPreferences.captureAudio(defaults: defaults))
     writer.value("capture_microphone", RecordingToolbarPreferences.captureMicrophone(defaults: defaults))
     writer.value("microphone_device_id", RecordingToolbarPreferences.microphoneDeviceID(defaults: defaults))
@@ -296,6 +331,7 @@ enum SnapzyConfigurationExporter {
     writer.value("quick_access", manager.isActionEnabled(.showQuickAccess, for: type))
     writer.value("copy_file", manager.isActionEnabled(.copyFile, for: type))
     writer.value("open_annotate", manager.isActionEnabled(.openAnnotate, for: type))
+    writer.value("ask_save_as", AutomationStore.shared.isAskSaveLocationEnabled(for: type))
   }
 
   /// Deterministic JSON of the stored custom OCR endpoints for TOML export.

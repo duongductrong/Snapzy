@@ -4,6 +4,129 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.11] - 2026-12-17
+
+### Bug Fixes
+- prevent crash on multi-channel audio metering and skip audio in GIF mode (#919) (62ee5559)
+
+### Chore
+- perf: optimize scrolling capture smoothness, stitching latency, and auto scroll (#923) (76251e0e)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.10] - 2026-12-15
+
+### Features
+- add Ask Where to Save option to After Capture (#916) (e5613280)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.9] - 2026-12-15
+
+### Chore
+- perf: Smooth area selection after captures and during drags (#914) (786cfe97)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.8] - 2026-12-15
+
+### Bug Fixes
+- keep screenshot marker and file attributes across every rewrite (#912) (c2922db6)
+- keep compact History keyboard scrolling in sync (#911) (2951e5d4)
+- mark saved screenshots for Finder Desktop Stacks (#892) (3d396b45)
+
+### Chore
+- perf: avoid main-thread stalls after each capture (#862) (d7d196aa)
+
+### Contributors
+- @duongductrong
+- @franklintra
+- @mvanhorn
+
+## [2.4.0-beta.7] - 2026-12-15
+
+### Bug Fixes
+- Eliminate live area drag and resize hitches in All-in-One and Recording (#909) (f4ac1ad0)
+- Stop the idle config.toml sync loop that slowed the whole app (#867) (#904) (93b9f02a)
+
+### Chore
+- ci: Set GH_REPO so the stable release auto-dispatch can run (#907) (48374614)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.6] - 2026-12-14
+
+### Bug Fixes
+- Stop All-in-One drags from re-rendering the whole HUD (#901) (df593905)
+
+### Chore
+- perf: Draw the recording region overlay with layers (#902) (969881ef)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.5] - 2026-12-14
+
+### Features
+- Added All-in-One display styles to the recording toolbar (#898) (95d790bd)
+
+### Bug Fixes
+- Match All-in-One HUD darkness to the recording toolbar (#897) (efa26cf5)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.4] - 2026-12-14
+
+### Features
+- Added All-in-One capture mode (#894) (4445e8c7)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.3] - 2026-12-13
+
+### Features
+- scroll through Smart Element targets with animated highlights (#871) (10eeb2f8)
+
+### Bug Fixes
+- isolate passthrough pixel buffers in ZoomVideoCompositorClass (2e0d1fb8)
+- improve Traditional Chinese localization (#866) (bb776ee4)
+- harden changelog deduplication across rebase, merge, and backports (#881) (2d64ba88)
+
+### Chore
+- docs: document trunk-based release model and stable maintenance branches (#889) (285a62f8)
+- ci: switch to trunk-based release workflow with stable maintenance branches (#886) (e2f91781)
+
+### Contributors
+- @Cople
+- @duongductrong
+- @jay900604
+
+## [2.4.0-beta.2] - 2026-12-13
+
+### Features
+- add video editor AI tools and opt-in OFL font downloads (#819) (a582e860)
+- add self-contained .snapzy video editor project format (#818) (d9473cb3)
+- add video editor multi-track audio, transitions, snapping, shuttle, and text overlays (#814) (a625f261)
+
+### Bug Fixes
+- harden video editor font manifest, redirects, and catalog verifier (7274a264)
+- Eliminate v2.3 annotate editor drag and auto-expand lag (#867) (#869) (63ac7e5a)
+
+### Chore
+- ci: parallelize arm64 and x86_64 release and CI builds (#878) (83a224b5)
+- ci: add build timing summary, skip duplicate release CI, and harden publish (#875) (#876) (160a15d4)
+- ci: add deterministic SemVer build numbers and auto-backport to beta (cd7b9944)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
 ## [2.4.0-beta.1] - 2026-12-13
 
 ### Features
@@ -16,6 +139,56 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Chore
 - docs: sync contributor and release guides from master (d4db260e)
+- docs: explain branch selection for contributions and stable and beta releases (dee09238)
+- ci: raise macOS release build timeouts (80e7fa4c)
+
+### Contributors
+- @duongductrong
+- @github-actions[bot]
+
+## [2.3.4] - 2026-12-16
+
+### Bug Fixes
+- prevent crash on multi-channel audio metering and skip audio in GIF mode (#919) (#920) (a3e5571e)
+
+### Chore
+- ci: Set GH_REPO so the stable release auto-dispatch can run (#907) (#908) (7f8b5880)
+
+### Contributors
+- @duongductrong
+
+## [2.3.3] - 2026-12-15
+
+### Bug Fixes
+- Stop the idle config.toml sync loop that slowed the whole app (#867) (#904) (#905) (0b59ea83)
+
+### Chore
+- ci: switch to trunk-based release workflow with stable maintenance branches (#886) (#887) (6b0504ab)
+
+### Contributors
+- @duongductrong
+
+## [2.3.2] - 2026-12-13
+
+### Bug Fixes
+- improve Traditional Chinese localization (#866) (bb776ee4)
+- harden changelog deduplication across rebase, merge, and backports (#881) (2d64ba88)
+
+### Chore
+- ci: parallelize arm64 and x86_64 release and CI builds (#878) (#880) (feb88763)
+- ci: add build timing summary, skip duplicate release CI, and harden publish (#875) (8141e6be)
+
+### Contributors
+- @duongductrong
+- @jay900604
+
+## [2.3.1] - 2026-12-13
+
+### Bug Fixes
+- Eliminate v2.3 annotate editor drag and auto-expand lag (#867) (#869) (63ac7e5a)
+
+### Chore
+- ci: add deterministic SemVer build numbers and auto-backport to beta (cd23737e)
 - docs: explain branch selection for contributions and stable and beta releases (dee09238)
 - ci: raise macOS release build timeouts (80e7fa4c)
 

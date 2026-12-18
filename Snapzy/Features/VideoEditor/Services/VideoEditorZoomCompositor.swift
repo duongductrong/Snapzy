@@ -413,7 +413,27 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   }
 
   func cancelAllPendingVideoCompositionRequests() {
-    // No pending requests to cancel
+    // Drain in-flight work on the serial queue so every queued request finishes
+    // before CoreMedia tears down the render context.
+    queue.sync {}
+  }
+
+  /// Renders a passthrough source frame into an exclusively owned output buffer from
+  /// `renderContext` so downstream CoreMedia/VideoToolbox output conformance never
+  /// shares or races on the upstream decoder's `CVPixelBuffer` attachments.
+  private func finishPassthrough(
+    _ sourceBuffer: CVPixelBuffer,
+    for request: AVAsynchronousVideoCompositionRequest
+  ) {
+    if let outputBuffer = renderContext?.newPixelBuffer(),
+       CVPixelBufferGetWidth(outputBuffer) == CVPixelBufferGetWidth(sourceBuffer),
+       CVPixelBufferGetHeight(outputBuffer) == CVPixelBufferGetHeight(sourceBuffer) {
+      let sourceImage = CIImage(cvPixelBuffer: sourceBuffer)
+      ciContext.render(sourceImage, to: outputBuffer)
+      request.finish(withComposedVideoFrame: outputBuffer)
+      return
+    }
+    request.finish(withComposedVideoFrame: sourceBuffer)
   }
 
   // MARK: - Frame Processing
@@ -465,7 +485,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       if let firstTrackID = availableTrackIDs.first(where: { !auxiliaryIDs.contains($0) }),
          let fallbackBuffer = request.sourceFrame(byTrackID: firstTrackID) {
         print("🔄 [Compositor] Frame \(frameCount): Using fallback trackID \(firstTrackID)")
-        request.finish(withComposedVideoFrame: fallbackBuffer)
+        finishPassthrough(fallbackBuffer, for: request)
         return
       }
 
@@ -547,7 +567,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
        !instruction.hasStudioLayers,
        !hasActiveTextAtTime,
        activeTransition == nil {
-      request.finish(withComposedVideoFrame: sourceBuffer)
+      finishPassthrough(sourceBuffer, for: request)
       return
     }
 
@@ -572,7 +592,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
           context: ["frame": "\(frameCount)"]
         )
       }
-      request.finish(withComposedVideoFrame: sourceBuffer)
+      finishPassthrough(sourceBuffer, for: request)
       return
     }
 

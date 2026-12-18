@@ -164,6 +164,7 @@ enum ShortcutOverlayContentBuilder {
         isEnabled: manager.isShortcutEnabled(for: .area),
         display: areaConfig.map { .keycaps($0.displayParts) } ?? .text(L10n.Common.none)
       ),
+      globalItem(kind: .allInOne, icon: "viewfinder", manager: manager),
       globalItem(kind: .repeatArea, icon: "arrow.clockwise", manager: manager),
       globalItem(kind: .delayedCapture, icon: "timer", manager: manager),
       globalItem(kind: .delayedFullscreen, icon: "display", manager: manager),

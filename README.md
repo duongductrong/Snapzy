@@ -70,7 +70,7 @@ brew install --cask snapzy
 Or install a specific version:
 
 ~~~bash
-curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/v2.3.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/v2.3.4/install.sh | bash
 ~~~
 
 You can also [download a release](https://github.com/duongductrong/Snapzy/releases). Move Snapzy.app to /Applications, launch it, and grant Screen Recording permission when prompted. Relaunch if macOS asks. Microphone and Camera permissions are needed only for those recording inputs. Snapzy is signed and notarized by Apple.
@@ -99,6 +99,7 @@ curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/master/reset-p
   - Capture the full screen, a selected area, an app window, or a Smart Element. Capture already-open third-party menu-bar popovers; stitch scrolling content into one image with a live preview.
   - Extract text with built-in Apple Vision OCR or a configured OpenAI-compatible endpoint. Pick a pixel with the live loupe and copy it as HEX, RGB, HSL, HSB, CMYK, OKLCH, or SwiftUI; cut out a subject with optional safe auto-crop.
   - Measure gaps and sizes on screen with the Screen Ruler: hover between edges, drag a box that snaps to content, pin measurements, copy them, or save a screenshot with them drawn on.
+  - Choose whether screenshots and recordings auto-save to your export folder, stay temporary in Quick Access, or open a Save dialog (**Ask Where to Save**) to pick a name and folder for each capture.
 - **Record**
   - Record the screen or an app as video with optional system audio and microphone input, or save a recording as a GIF.
   - Add a camera overlay, including iPhone Continuity Camera, mouse-click and keystroke highlights, or live annotations.
@@ -120,6 +121,7 @@ curl -fsSL https://raw.githubusercontent.com/duongductrong/Snapzy/master/reset-p
 
 | Action                                                   | Shortcut |
 | -------------------------------------------------------- | -------- |
+| All-in-One capture (frame first, then pick action)       | `⌥⇧A`    |
 | Fullscreen screenshot                                    | `⇧⌘3`    |
 | Area screenshot                                          | `⇧⌘4`    |
 | ↳ Toggle manual/app window mode (`Application Capture`) | `A`      |
@@ -182,6 +184,7 @@ Snapzy registers the `snapzy://` URL scheme so launchers and automation tools (s
 
 | Action                 | URL                                |
 | ---------------------- | ---------------------------------- |
+| All-in-One capture     | `snapzy://capture/all-in-one`      |
 | Fullscreen screenshot  | `snapzy://capture/fullscreen`      |
 | Area screenshot        | `snapzy://capture/area`            |
 | Repeat area screenshot | `snapzy://capture/repeat-area`     |

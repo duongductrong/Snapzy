@@ -57,7 +57,7 @@ final class AnnotateExporter {
 
     do {
       try SandboxFileAccessManager.shared.withScopedAccess(to: url.deletingLastPathComponent()) {
-        try data.write(to: url, options: .atomic)
+        try ScreenshotMarker.writeImage(data, to: url, preservingMarkerFrom: state.sourceURL)
       }
       CaptureHistoryStore.shared.markFileChanged(at: url)
       SoundManager.play("Pop")
@@ -80,7 +80,7 @@ final class AnnotateExporter {
 
     do {
       try SandboxFileAccessManager.shared.withScopedAccess(to: sourceURL.deletingLastPathComponent()) {
-        try data.write(to: sourceURL, options: .atomic)
+        try ScreenshotMarker.writeImage(data, to: sourceURL, preservingMarkerFrom: sourceURL)
       }
       CaptureHistoryStore.shared.markFileChanged(at: sourceURL)
       return true
@@ -101,7 +101,7 @@ final class AnnotateExporter {
     do {
       try await MainActor.run {
         try SandboxFileAccessManager.shared.withScopedAccess(to: sourceURL.deletingLastPathComponent()) {
-          try data.write(to: sourceURL, options: .atomic)
+          try ScreenshotMarker.writeImage(data, to: sourceURL, preservingMarkerFrom: sourceURL)
         }
         CaptureHistoryStore.shared.markFileChanged(at: sourceURL)
       }

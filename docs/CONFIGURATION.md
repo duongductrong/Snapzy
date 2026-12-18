@@ -49,7 +49,7 @@ The TOML file covers portable app preferences:
 - Menu bar customization: icon style, item order, hidden items, and the macOS 27 "Show icons in menus" opt-in (`[menu_bar] show_item_icons`, default `false`; ignored on earlier macOS versions, which always show menu icons). The custom icon PNG file itself is not portable — `icon_style = "custom"` falls back to `default` on a Mac without a locally imported custom icon.
 - Updates: automatic check/download and the Sparkle update channel (`stable` or `beta`).
 - Capture settings: naming templates, screenshot format (`[capture.screenshot] format`: `"png"`, `"jpeg"`, `"webp"`, `"heic"`, or `"avif"`; importing `"avif"` on a macOS without an AVIF encoder keeps the value but warns, and captures save as PNG there), clipboard content for copied images (`[capture.screenshot] clipboard_content`: `"image_and_file"` (default) or `"image_only"`, which drops the file reference for Citrix/RDP/terminal paste targets), cursor/app inclusion, freeze area, Delayed Capture countdown (`[capture.screenshot] delayed_capture_seconds`: `3`, `5`, or `10`, default `3`; shared by delayed area and delayed fullscreen), show selection area overlay, magnifier preferences (`[capture.screenshot] reverse_magnifier_zoom_direction`, `show_magnifier_by_default`, `show_magnifier_color_panel`, `magnifier_size`: `"small"`, `"medium"`, or `"large"`, default `"medium"`), window shadow in Application Capture (`[capture.screenshot] include_window_shadow`, default `true`), scrolling hints, OCR notification (`[capture.ocr] success_notification`, default `true`), OCR provider selection (`[capture.ocr] selected_model`: `"builtin"` or `"custom:<uuid>"`), and custom OCR endpoint metadata (`[capture.ocr] custom_models`: JSON array, API keys excluded), object cutout auto-crop.
-- After-capture actions for screenshot and recording: `save`, `quick_access`, `copy_file`, and `open_annotate` under `[capture.after.screenshot]` / `[capture.after.recording]`. Cloud upload is not part of this matrix — it is manual-only from Quick Access, Annotate, Video Editor, and History surfaces.
+- After-capture actions for screenshot and recording: `save`, `ask_save_as`, `quick_access`, `copy_file`, and `open_annotate` under `[capture.after.screenshot]` / `[capture.after.recording]`. `save` and `ask_save_as` are mutually exclusive per capture type: if an imported file sets both to `true`, `ask_save_as` wins, `save` is turned off, and import reports a warning (import still proceeds). Cloud upload is not part of this matrix — it is manual-only from Quick Access, Annotate, Video Editor, and History surfaces.
 - Recording settings: format, quality, FPS, audio, microphone device id, cursor, click highlights, keystroke overlay, live annotation shortcuts, video editor zoom transition duration.
 - Quick Access: visibility, position, countdown behavior, gesture toggles, trackpad swipe mode, pinned image zoom mode (`pin_zoom_mode`: `fixedViewport` by default or `windowFollowsImage`), swipe left/right actions, hide card when window open, animation style, open in Finder after saving (`[quick_access] open_in_finder_after_save`, default `true`), action order, enabled actions, card slots, hover-activated card action shortcuts.
 - History: retention, maximum count, floating panel layout and filter.
@@ -194,7 +194,7 @@ kind = "notify"
   file key can turn it on, and the per-automation "let other apps run its
   script steps" opt-in is never imported.
 - M6 step kinds: `redact` (`categories` = `emails`, `phoneNumbers`, `urls`, `paymentCards`, `credentials`, `faces`, `people`; `style` = `pixelate` | `blur` | `solid`) and `ai_annotate` ("AI Describe": `prompt`, `provider` = `settings` | `endpoint:<uuid>` | `cli:<kind>`). An imported `ai_annotate` step is flagged for review like webhook steps.
-- Default after-capture pipelines: `[capture.after.*]` keys stay the format for the simple matrix. A **custom** default pipeline is additionally exported as `[automations.<id>]` with `preset = "system-default-screenshot"` or `"system-default-recording"` and its steps; import writes it back into the default automation (not counted in the 20-automation cap). An imported custom default that needs review runs only its simple form until reviewed.
+- Default after-capture pipelines: `[capture.after.*]` keys stay the format for the simple matrix (including `ask_save_as`, which wins over `save` with a warning when both are `true`). A **custom** default pipeline is additionally exported as `[automations.<id>]` with `preset = "system-default-screenshot"` or `"system-default-recording"`, its steps, and `ask_save_location = true` when Ask Where to Save is on (omitted when off; deleting that line while `save_to_export` is present turns Ask off despite `data`); import writes it back into the default automation (not counted in the 20-automation cap). An imported custom default that needs review runs only its simple form until reviewed.
 - Files from Snapzy before milestone 3 used `steps = ["copy_image",
   "upload_copy_link:markdown", …]`; that form is still imported
   (`upload_copy_link` becomes `upload` + `copy_link`).
@@ -265,12 +265,14 @@ save = true
 quick_access = true
 copy_file = false
 open_annotate = false
+ask_save_as = false
 
 [recording]
 format = "mov"
 quality = "high"
 max_resolution = "auto"
 fps = 30
+toolbar_display_style = "iconAndLabel"  # iconAndLabel | iconOnly | compactPill | iconAndKeycap
 capture_system_audio = false
 capture_microphone = false
 show_cursor = true
@@ -497,6 +499,14 @@ log section.
   instead of exporting, so the main-thread TOML export never lands mid-drag
   during rapid repeated captures; the postponed sync runs once the flow settles
   (and `flushPendingSync` still covers app termination).
+- Each sync records the app's persistent defaults (minus its own
+  `configuration.lastAppliedSignature` bookkeeping key). A debounced
+  defaults-change sync is skipped before exporting when no stored default
+  changed since then, so the signature write a sync makes can never re-trigger
+  it (issue #867: an export that differed run to run made it sync every ~2s
+  while idle).
+- The export must be deterministic: embedded automation JSON is written with
+  sorted keys, because unsorted `JSONEncoder` key order changes between runs.
 - Only the latest managed config operation may update Snapzy's
   `configuration.lastAppliedSignature`, which prevents an older background sync
   from marking stale contents after a newer Import/Restore/manual sync.

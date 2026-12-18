@@ -53,6 +53,14 @@ final class RecordingCoordinator: ObservableObject {
 
   private var cameraOverlayWindow: RecordingCameraOverlayWindow?
   private var studioCameraWriter: RecordingCameraWriter?
+  /// Prevents macOS App Nap / background QoS throttling while the pre-record overlay is interactive.
+  private var preRecordActivity: NSObjectProtocol?
+  private var isLiveDragging = false
+  private var isLiveResizing = false
+  /// Caps live drag geometry at one apply per display frame (reused from All-in-One).
+  private lazy var liveUpdateCoalescer = AllInOneLiveRegionUpdateCoalescer { [weak self] rect in
+    self?.applyLiveOverlayUpdate(rect)
+  }
 
   private struct ToolbarConfiguration {
     let format: VideoFormat
@@ -204,6 +212,8 @@ final class RecordingCoordinator: ObservableObject {
     for rect: CGRect,
     captureMode: RecordingCaptureMode = .area,
     windowTarget: WindowCaptureTarget? = nil,
+    initialOutputMode: RecordingOutputMode? = nil,
+    autoStartRecording: Bool = false,
     routing: PostCaptureRouting = .standard,
     onSessionEnded: (@MainActor () -> Void)? = nil
   ) {
@@ -222,9 +232,15 @@ final class RecordingCoordinator: ObservableObject {
       windowTarget: windowTarget,
       configuration: nil
     )
+    if let initialOutputMode {
+      toolbarWindow?.outputMode = initialOutputMode
+    }
     // An automation decides whether it receives a video or a GIF.
     if let spec = AutomationRunner.shared.pendingAutomation(for: routing)?.captureSpec {
       toolbarWindow?.outputMode = spec.recordingOutput == .gif ? .gif : .video
+    }
+    if autoStartRecording {
+      startRecording()
     }
   }
 
@@ -408,7 +424,22 @@ final class RecordingCoordinator: ObservableObject {
     toolbarWindow = toolbar
 
     showRegionOverlay(for: rect, interactionEnabled: captureMode != .application)
+    beginPreRecordActivityIfNeeded()
     setupEscapeMonitors()
+  }
+
+  private func beginPreRecordActivityIfNeeded() {
+    guard preRecordActivity == nil else { return }
+    preRecordActivity = ProcessInfo.processInfo.beginActivity(
+      options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
+      reason: "Recording area interactive framing"
+    )
+  }
+
+  private func endPreRecordActivity() {
+    guard let preRecordActivity else { return }
+    ProcessInfo.processInfo.endActivity(preRecordActivity)
+    self.preRecordActivity = nil
   }
 
   private func configureToolbarCallbacks(_ toolbar: RecordingToolbarWindow) {
@@ -487,6 +518,9 @@ final class RecordingCoordinator: ObservableObject {
     windowTarget: WindowCaptureTarget?,
     syncToolbarMode: Bool = true
   ) {
+    liveUpdateCoalescer.discardPending()
+    isLiveDragging = false
+    isLiveResizing = false
     selectedRect = rect
     selectedWindowTarget = windowTarget
     if RecordingDisplaySelectionLogic.shouldSaveLastArea(for: captureMode) {
@@ -495,6 +529,7 @@ final class RecordingCoordinator: ObservableObject {
 
     let interactionEnabled = captureMode != .application
     for overlay in regionOverlayWindows {
+      overlay.updateLiveSizeLabel(nil)
       overlay.updateHighlightRect(rect)
       overlay.setInteractionEnabledIfNeeded(interactionEnabled)
     }
@@ -504,29 +539,50 @@ final class RecordingCoordinator: ObservableObject {
         toolbarWindow?.captureMode = captureMode
       }
       toolbarWindow?.updateAnchorRect(rect)
+      toolbarWindow?.endLiveDrag()
     }
   }
 
-  /// Lightweight path for drag/resize events — updates overlay visuals and
-  /// toolbar position without the expensive work (UserDefaults persistence,
-  /// @Published setters, cursor rect invalidation).
-  /// Toolbar repositioning is cheap here because fixes 5+6 removed
-  /// orderFrontRegardless() and cached fittingSize.
-  private func updateOverlayHighlightsOnly(_ rect: CGRect) {
+  private func beginLiveDragIfNeeded(isResize: Bool) {
+    if isResize {
+      isLiveResizing = true
+    }
+    guard !isLiveDragging else { return }
+    isLiveDragging = true
+    toolbarWindow?.beginLiveDrag(
+      hideToolbar: RecordingToolbarPreferences.hideAreaToolbarWhileDragging()
+    )
+  }
+
+  /// Coalesced per-frame path for drag/resize events — updates overlay layers and moves the
+  /// toolbar via GPU `layer.transform` (or skips while hidden when the hide-on-drag option is on).
+  private func applyLiveOverlayUpdate(_ rect: CGRect) {
+    AllInOnePerfProbe.record("live.apply")
     selectedRect = rect
+    let sizeText = isLiveResizing ? "\(Int(rect.width.rounded())) × \(Int(rect.height.rounded()))" : nil
     for overlay in regionOverlayWindows {
-      overlay.updateHighlightRect(rect)
+      overlay.updateHighlightRect(rect, liveSizeLabel: sizeText)
     }
     toolbarWindow?.updateAnchorRect(rect)
   }
 
-  /// Finalize a drag/resize: persist the rect and reposition the toolbar.
+  /// Finalize a drag/resize: flush pending coalesced rect, persist, and commit/restore toolbar.
   private func finalizeDragOrResize() {
+    liveUpdateCoalescer.flush()
+    let wasDragging = isLiveDragging
+    isLiveDragging = false
+    isLiveResizing = false
+    for overlay in regionOverlayWindows {
+      overlay.updateLiveSizeLabel(nil)
+    }
     guard let rect = selectedRect else { return }
     if RecordingDisplaySelectionLogic.shouldSaveLastArea(for: toolbarWindow?.captureMode ?? .area) {
       saveLastAreaRect(rect)
     }
     toolbarWindow?.updateAnchorRect(rect)
+    if wasDragging {
+      toolbarWindow?.endLiveDrag()
+    }
   }
 
   private func handleSelectionResult(
@@ -609,6 +665,10 @@ final class RecordingCoordinator: ObservableObject {
   }
 
   private func closePreRecordUI() {
+    endPreRecordActivity()
+    liveUpdateCoalescer.invalidate()
+    isLiveDragging = false
+    isLiveResizing = false
     for overlay in regionOverlayWindows {
       overlay.close()
     }
@@ -743,8 +803,8 @@ final class RecordingCoordinator: ObservableObject {
     let savedFormat = window.selectedFormat
     let savedQuality = window.selectedQuality
     let maxResolution = window.selectedMaxResolution
-    let savedCaptureAudio = window.captureAudio
-    let savedCaptureMicrophone = window.captureMicrophone
+    let savedCaptureAudio = window.state.isSystemAudioCaptureActive
+    let savedCaptureMicrophone = window.state.isMicrophoneCaptureActive
     let savedMicrophoneDeviceID = window.microphoneDeviceID
     let savedCaptureCamera = window.captureCamera
     let savedCameraDeviceID = window.cameraDeviceID
@@ -870,9 +930,14 @@ final class RecordingCoordinator: ObservableObject {
 
   /// Switches the region overlays from selection chrome to the recording look.
   private func applyRecordingOverlayAppearance() {
+    endPreRecordActivity()
+    liveUpdateCoalescer.invalidate()
+    isLiveDragging = false
+    isLiveResizing = false
     let dimNonSelectedArea = RecordingToolbarPreferences.dimNonSelectedArea()
     let showAreaBorder = RecordingToolbarPreferences.showAreaBorder()
     for overlay in regionOverlayWindows {
+      overlay.updateLiveSizeLabel(nil)
       overlay.hideBorder()
       overlay.setInteractionEnabled(false)
       overlay.setDimEnabled(dimNonSelectedArea)
@@ -903,11 +968,11 @@ final class RecordingCoordinator: ObservableObject {
     let quality = VideoQuality(rawValue: qualityString) ?? .high
     let maxResolution = window.selectedMaxResolution
 
-    let captureSystemAudio = window.captureAudio
+    let captureSystemAudio = window.state.isSystemAudioCaptureActive
     let showCursor = window.state.showCursor
 
-    // Get microphone setting from toolbar
-    let captureMicrophone = window.captureMicrophone
+    // Get microphone setting from toolbar (disabled for GIF output which has no audio)
+    let captureMicrophone = window.state.isMicrophoneCaptureActive
     let microphoneDeviceID = window.microphoneDeviceID
     let captureCamera = window.captureCamera
     let cameraDeviceID = window.cameraDeviceID
@@ -1070,7 +1135,7 @@ final class RecordingCoordinator: ObservableObject {
     let qualityString = UserDefaults.standard.string(forKey: PreferencesKeys.recordingQuality) ?? "high"
     let quality = VideoQuality(rawValue: qualityString) ?? .high
     let maxResolution = window.selectedMaxResolution
-    let captureSystemAudio = window.captureAudio
+    let captureSystemAudio = window.state.isSystemAudioCaptureActive
     let showCursor = window.state.showCursor
     let captureCamera = window.captureCamera
     let cameraDeviceID = window.cameraDeviceID
@@ -1244,17 +1309,25 @@ final class RecordingCoordinator: ObservableObject {
       case .flattened:
         let thumbnail = await ThumbnailGenerator.generate(from: videoURL).thumbnail
         quickAccess.updateItemURL(id: itemId, newURL: videoURL, newThumbnail: thumbnail)
-        quickAccess.updateProcessingState(id: itemId, state: .idle)
       case .keptOriginal:
         quickAccess.updateProcessingState(id: itemId, state: .failed)
+      }
+    }
+    // Deliver the file either way; a failed flatten keeps the cursor-less recording.
+    // Keep the card non-idle until post-capture routing (including any Ask Where to
+    // Save panel) finishes so auto-dismiss cannot delete the temp file mid-prompt.
+    await PostCaptureActionHandler.shared.handleVideoCapture(url: videoURL, skipQuickAccess: true)
+    if let itemId {
+      switch outcome {
+      case .flattened:
+        quickAccess.updateProcessingState(id: itemId, state: .idle)
+      case .keptOriginal:
         Task {
           try? await Task.sleep(nanoseconds: 2_000_000_000)
           quickAccess.updateProcessingState(id: itemId, state: .idle)
         }
       }
     }
-    // Deliver the file either way; a failed flatten keeps the cursor-less recording.
-    await PostCaptureActionHandler.shared.handleVideoCapture(url: videoURL, skipQuickAccess: true)
   }
 
   /// Studio recording applies to video output with a visible cursor only.
@@ -1306,12 +1379,16 @@ final class RecordingCoordinator: ObservableObject {
 
         // Update the QuickAccess item with GIF URL
         quickAccess.updateItemURL(id: itemId, newURL: gifURL, newThumbnail: thumbnail)
-        quickAccess.updateProcessingState(id: itemId, state: .idle)
       }
 
-      // Run remaining post-capture actions (clipboard copy, etc.) on the final GIF
+      // Run remaining post-capture actions (Ask Where to Save, clipboard copy, etc.) on the final GIF.
+      // Keep the card processing until routing returns so auto-dismiss cannot delete the temp GIF mid-prompt.
       // skipQuickAccess: item is already in QuickAccess from addVideo() above
       await PostCaptureActionHandler.shared.handleVideoCapture(url: gifURL, skipQuickAccess: true)
+
+      if let itemId {
+        quickAccess.updateProcessingState(id: itemId, state: .idle)
+      }
 
       // Delete the original video file
       SandboxFileAccessManager.shared.withScopedAccess(to: videoURL.deletingLastPathComponent()) {
@@ -1781,9 +1858,9 @@ extension RecordingCoordinator: RecordingRegionOverlayDelegate {
     restartSelection(for: .area)
   }
 
-  func overlay(_: RecordingRegionOverlayWindow, didMoveRegionTo rect: CGRect) {
-    // Lightweight path: update overlay visuals only, skip persistence + toolbar reposition
-    updateOverlayHighlightsOnly(rect)
+  func overlay(_ overlay: RecordingRegionOverlayWindow, didMoveRegionTo rect: CGRect) {
+    beginLiveDragIfNeeded(isResize: false)
+    liveUpdateCoalescer.submit(rect, from: overlay.contentView)
   }
 
   func overlayDidFinishMoving(_: RecordingRegionOverlayWindow) {
@@ -1792,13 +1869,14 @@ extension RecordingCoordinator: RecordingRegionOverlayDelegate {
   }
 
   func overlay(_: RecordingRegionOverlayWindow, didReselectWithRect rect: CGRect) {
+    liveUpdateCoalescer.flush()
     // Full update for reselection — not a continuous drag, so full sync is fine
     updateSelectedRect(rect)
   }
 
-  func overlay(_: RecordingRegionOverlayWindow, didResizeRegionTo rect: CGRect) {
-    // Lightweight path: update overlay visuals only, skip persistence + toolbar reposition
-    updateOverlayHighlightsOnly(rect)
+  func overlay(_ overlay: RecordingRegionOverlayWindow, didResizeRegionTo rect: CGRect) {
+    beginLiveDragIfNeeded(isResize: true)
+    liveUpdateCoalescer.submit(rect, from: overlay.contentView)
   }
 
   func overlayDidFinishResizing(_: RecordingRegionOverlayWindow) {
@@ -1806,3 +1884,18 @@ extension RecordingCoordinator: RecordingRegionOverlayDelegate {
     finalizeDragOrResize()
   }
 }
+
+#if DEBUG || SNAPZY_DRAG_PERF_BENCH
+extension RecordingCoordinator {
+  /// Opens the pre-record toolbar and region overlays directly for drag benchmarks.
+  func perfHarnessEnterPreRecord(rect: CGRect) {
+    guard !isActive else { return }
+    showToolbar(for: rect, captureMode: .area)
+    for overlay in regionOverlayWindows {
+      overlay.setInteractionEnabled(false)
+    }
+  }
+
+  var perfHarnessPrimaryOverlay: RecordingRegionOverlayWindow? { regionOverlayWindows.first }
+}
+#endif

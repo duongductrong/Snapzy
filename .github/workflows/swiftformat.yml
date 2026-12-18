@@ -2,9 +2,9 @@ name: SwiftFormat Validation
 
 on:
   push:
-    branches: [ master, beta ]
+    branches: [ master, 'stable/*' ]
   pull_request:
-    branches: [ master, beta ]
+    branches: [ master, 'stable/*' ]
 
 concurrency:
   group: swiftformat-${{ github.ref }}

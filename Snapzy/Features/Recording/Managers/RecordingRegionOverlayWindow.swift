@@ -53,6 +53,11 @@ protocol RecordingRegionOverlayDelegate: AnyObject {
   func overlay(_ overlay: RecordingRegionOverlayWindow, didReselectWithRect rect: CGRect)
   func overlay(_ overlay: RecordingRegionOverlayWindow, didResizeRegionTo rect: CGRect)
   func overlayDidFinishResizing(_ overlay: RecordingRegionOverlayWindow)
+  func overlayDidDoubleClickInsideSelection(_ overlay: RecordingRegionOverlayWindow)
+}
+
+extension RecordingRegionOverlayDelegate {
+  func overlayDidDoubleClickInsideSelection(_ overlay: RecordingRegionOverlayWindow) {}
 }
 
 // MARK: - RecordingRegionOverlayWindow
@@ -112,20 +117,35 @@ final class RecordingRegionOverlayWindow: NSPanel {
     self.minSize = frameRect.size
     self.maxSize = frameRect.size
     super.setFrame(frameRect, display: displayFlag)
+    // The highlight is in screen coordinates, so a moved window shifts it in the view.
+    overlayView.refreshOverlay()
   }
 
-  func updateHighlightRect(_ rect: CGRect) {
+  func updateHighlightRect(_ rect: CGRect, liveSizeLabel: String? = nil) {
+    overlayView.setLiveSizeLabelWithoutRefresh(liveSizeLabel)
+    guard overlayView.needsDecorations else {
+      overlayView.highlightRect = rect
+      overlayView.refreshOverlay()
+      return
+    }
     let oldLocalRect = overlayView.localHighlightRect()
     overlayView.highlightRect = rect
     let newLocalRect = overlayView.localHighlightRect()
 
-    // Dirty-rect invalidation: only redraw the union of old + new positions
-    // with padding for resize handles and border width, instead of the entire
-    // full-screen view (which can be 15M+ pixels on 4K/5K).
-    let handlePadding: CGFloat = 25 // cornerHandleLength + margin
-    let dirtyRect = oldLocalRect.insetBy(dx: -handlePadding, dy: -handlePadding)
-      .union(newLocalRect.insetBy(dx: -handlePadding, dy: -handlePadding))
-    overlayView.setNeedsDisplay(dirtyRect)
+    // Dim, hole, border and handles are solid layers: moving them only changes frames.
+    // Drawn decorations (guidance, new-selection size label) redraw just the union of the
+    // old and new positions, padded for the size label that sits outside the rect.
+    let decorationPadding: CGFloat = 40
+    let dirtyRect = oldLocalRect.insetBy(dx: -decorationPadding, dy: -decorationPadding)
+      .union(newLocalRect.insetBy(dx: -decorationPadding, dy: -decorationPadding))
+    overlayView.refreshOverlay(decorationDirtyRect: dirtyRect)
+  }
+
+  /// Shows or hides the compact live W × H layer badge (used during active resize drags while
+  /// the floating toolbar is tucked out of the way).
+  func updateLiveSizeLabel(_ text: String?) {
+    guard overlayView.liveSizeLabel != text else { return }
+    overlayView.liveSizeLabel = text
   }
 
   func updateGuidance(_ guidance: RecordingRegionOverlayGuidance?) {
@@ -135,13 +155,11 @@ final class RecordingRegionOverlayWindow: NSPanel {
   /// Hide the selection border and resize handles when recording starts.
   func hideBorder() {
     overlayView.showBorder = false
-    overlayView.needsDisplay = true
   }
 
   /// Show the border (for pre-record phase)
   func showBorder() {
     overlayView.showBorder = true
-    overlayView.needsDisplay = true
   }
 
   /// Show or hide the thin frame drawn just outside the region while recording.
@@ -150,7 +168,6 @@ final class RecordingRegionOverlayWindow: NSPanel {
   func setRecordingFrameEnabled(_ enabled: Bool) {
     guard overlayView.showRecordingFrame != enabled else { return }
     overlayView.showRecordingFrame = enabled
-    overlayView.needsDisplay = true
   }
 
   var isRecordingFrameEnabled: Bool { overlayView.showRecordingFrame }
@@ -161,8 +178,24 @@ final class RecordingRegionOverlayWindow: NSPanel {
   func setDimEnabled(_ enabled: Bool) {
     guard overlayView.showDim != enabled else { return }
     overlayView.showDim = enabled
-    // Full-view invalidate (not dirty-rect) so any previously drawn dim is fully cleared.
-    overlayView.needsDisplay = true
+  }
+
+  func setMinimumSelectionSize(_ size: CGFloat) {
+    overlayView.minimumSelectionSize = max(8, size)
+  }
+
+  func setLockedAspectRatio(_ ratio: CGFloat?) {
+    overlayView.lockedAspectRatio = ratio
+  }
+
+  func setAllowsShiftAspectLock(_ enabled: Bool) {
+    overlayView.allowsShiftAspectLock = enabled
+  }
+
+  func setMoveAndResizeHandlesVisible(_ visible: Bool) {
+    guard overlayView.showMoveAndResizeHandles != visible else { return }
+    overlayView.showMoveAndResizeHandles = visible
+    overlayView.refreshCursor()
   }
 
   /// Enable or disable mouse interaction (disabled during recording)
@@ -193,24 +226,62 @@ final class RecordingRegionOverlayWindow: NSPanel {
   // Non-activating: prevent stealing focus from other apps
   override var canBecomeKey: Bool { false }
   override var canBecomeMain: Bool { false }
+
+  #if DEBUG || SNAPZY_DRAG_PERF_BENCH
+  /// Drives a move drag step through the real `RecordingRegionOverlayView` drag path
+  /// (including screen clamping & delegate forwarding) for perf benchmarks.
+  func perfHarnessBeginMoveDrag() {
+    overlayView.perfHarnessBeginMoveDrag()
+  }
+
+  func perfHarnessStepMoveDrag(toScreenOrigin origin: CGPoint) {
+    overlayView.perfHarnessStepMoveDrag(toScreenOrigin: origin)
+  }
+
+  func perfHarnessEndMoveDrag() {
+    overlayView.perfHarnessEndMoveDrag()
+  }
+  #endif
 }
 
 // MARK: - RecordingRegionOverlayView
 
-/// View that draws the dimmed overlay with highlighted recording region
+/// View that shows the dimmed overlay with highlighted recording region.
+/// Dim, hole, border and handles are `chromeView` layers; the rarer drawn
+/// content (guidance, new-selection size label, recording frame) lives in `decorationView`.
 final class RecordingRegionOverlayView: NSView {
 
   var highlightRect: CGRect
-  var showBorder: Bool = true
-  var showDim: Bool = true
+  var showBorder: Bool = true { didSet { refreshOverlayIfChanged(oldValue != showBorder) } }
+  var showDim: Bool = true { didSet { refreshOverlayIfChanged(oldValue != showDim) } }
   /// Thin frame marking the region during recording (independent of `showDim`).
-  var showRecordingFrame: Bool = false
+  var showRecordingFrame: Bool = false {
+    didSet { refreshOverlayIfChanged(oldValue != showRecordingFrame) }
+  }
   var isInteractionEnabled: Bool = false
   var guidance: RecordingRegionOverlayGuidance? {
     didSet {
-      needsDisplay = true
+      refreshOverlay()
     }
   }
+  private var _liveSizeLabel: String?
+  var liveSizeLabel: String? {
+    get { _liveSizeLabel }
+    set {
+      guard _liveSizeLabel != newValue else { return }
+      _liveSizeLabel = newValue
+      refreshOverlay()
+    }
+  }
+  func setLiveSizeLabelWithoutRefresh(_ text: String?) {
+    _liveSizeLabel = text
+  }
+  var needsDecorations: Bool {
+    isNewSelecting || hasVisibleHighlightDecorations
+  }
+
+  let chromeView: RecordingRegionOverlayChromeView
+  private let decorationView: RecordingRegionOverlayDecorationView
   weak var overlayWindow: RecordingRegionOverlayWindow?
 
   // Drag state
@@ -225,6 +296,7 @@ final class RecordingRegionOverlayView: NSView {
 
   // New selection state (for immediate reselection on click outside)
   private var isNewSelecting = false
+  private var didEmitNewSelectionUpdate = false
   private var newSelectionStart: CGPoint = .zero
   private var newSelectionEnd: CGPoint = .zero
 
@@ -233,23 +305,45 @@ final class RecordingRegionOverlayView: NSView {
   // mouse events stop once the pointer exits this window's frame.
   private var crossDisplayLocalMonitor: Any?
   private var crossDisplayGlobalMonitor: Any?
+  /// Cached unified desktop frame for the active drag/resize gesture so we avoid querying
+  /// `NSScreen.screens` on every mouseDragged event (120–240+ Hz).
+  private var cachedDragDesktopFrame: CGRect = .null
+
+  private enum CursorKind: Equatable {
+    case arrow
+    case crosshair
+    case openHand
+    case closedHand
+    case resize(RecordingResizeHandle)
+  }
+  private var lastCursorKind: CursorKind?
 
   // Constants
-  private let dimColor = NSColor.black.withAlphaComponent(0.4)
-  private let borderColor = NSColor.white
-  private let borderWidth: CGFloat = 1.5
   private let handleHitSize: CGFloat = 10.0
-  private let cornerHandleLength: CGFloat = 20.0
-  private let edgeHandleLength: CGFloat = 24.0
-  private let handleThickness: CGFloat = 3.0
-  private let minimumSelectionSize: CGFloat = 50.0
+  var minimumSelectionSize: CGFloat = 50.0
+  var lockedAspectRatio: CGFloat? = nil
+  var allowsShiftAspectLock: Bool = false
+  var showMoveAndResizeHandles: Bool = true {
+    didSet { refreshOverlayIfChanged(oldValue != showMoveAndResizeHandles) }
+  }
   private let recordingFrameColor = NSColor.systemRed.withAlphaComponent(0.9)
   private let recordingFrameWidth: CGFloat = 2.0
 
   init(frame: CGRect, highlightRect: CGRect) {
     self.highlightRect = highlightRect
+    let subviewFrame = CGRect(origin: .zero, size: frame.size)
+    self.chromeView = RecordingRegionOverlayChromeView(frame: subviewFrame)
+    self.decorationView = RecordingRegionOverlayDecorationView(frame: subviewFrame)
     super.init(frame: frame)
+    wantsLayer = true
+    layerContentsRedrawPolicy = .never
+    addSubview(chromeView)
+    addSubview(decorationView)
+    decorationView.drawHandler = { [unowned self] dirtyRect in
+      self.drawDecorations(dirtyRect)
+    }
     setupTrackingArea()
+    refreshOverlay()
   }
 
   required init?(coder: NSCoder) {
@@ -276,22 +370,25 @@ final class RecordingRegionOverlayView: NSView {
 
   override func cursorUpdate(with event: NSEvent) {
     guard isInteractionEnabled else {
-      NSCursor.arrow.set()
+      applyCursor(.arrow)
       return
     }
+    guard !isDragging, !isResizing, !isNewSelecting else { return }
     updateCursorFor(point: convert(event.locationInWindow, from: nil))
   }
 
   override func mouseEntered(with event: NSEvent) {
     guard isInteractionEnabled else {
-      NSCursor.arrow.set()
+      applyCursor(.arrow)
       return
     }
+    guard !isDragging, !isResizing, !isNewSelecting else { return }
     updateCursorFor(point: convert(event.locationInWindow, from: nil))
   }
 
   override func mouseExited(with event: NSEvent) {
-    NSCursor.arrow.set()
+    guard !isDragging, !isResizing, !isNewSelecting else { return }
+    applyCursor(.arrow)
   }
 
   override func resetCursorRects() {
@@ -300,9 +397,10 @@ final class RecordingRegionOverlayView: NSView {
 
   func refreshCursor() {
     window?.invalidateCursorRects(for: self)
+    lastCursorKind = nil
 
     guard isInteractionEnabled, let window else {
-      NSCursor.arrow.set()
+      applyCursor(.arrow)
       return
     }
 
@@ -342,6 +440,7 @@ final class RecordingRegionOverlayView: NSView {
   // MARK: - Resize Handle Detection
 
   private func handleAt(point: CGPoint) -> RecordingResizeHandle? {
+    guard showMoveAndResizeHandles else { return nil }
     let rect = localHighlightRect()
     let hs = handleHitSize
 
@@ -376,14 +475,21 @@ final class RecordingRegionOverlayView: NSView {
     return nil
   }
 
+  private static let nwseResizeCursor = NSCursor(
+    image: diagonalResizeCursorImage(nwse: true),
+    hotSpot: NSPoint(x: 8, y: 8)
+  )
+  private static let neswResizeCursor = NSCursor(
+    image: diagonalResizeCursorImage(nwse: false),
+    hotSpot: NSPoint(x: 8, y: 8)
+  )
+
   private func cursorFor(handle: RecordingResizeHandle) -> NSCursor {
     switch handle {
     case .topLeft, .bottomRight:
-      // NW-SE diagonal resize (↖↘)
-      return NSCursor(image: diagonalResizeCursorImage(nwse: true), hotSpot: NSPoint(x: 8, y: 8))
+      return Self.nwseResizeCursor
     case .topRight, .bottomLeft:
-      // NE-SW diagonal resize (↗↙)
-      return NSCursor(image: diagonalResizeCursorImage(nwse: false), hotSpot: NSPoint(x: 8, y: 8))
+      return Self.neswResizeCursor
     case .top, .bottom:
       return NSCursor.resizeUpDown
     case .left, .right:
@@ -391,8 +497,25 @@ final class RecordingRegionOverlayView: NSView {
     }
   }
 
+  private func applyCursor(_ kind: CursorKind, force: Bool = false) {
+    guard force || lastCursorKind != kind else { return }
+    lastCursorKind = kind
+    switch kind {
+    case .arrow:
+      NSCursor.arrow.set()
+    case .crosshair:
+      NSCursor.crosshair.set()
+    case .openHand:
+      NSCursor.openHand.set()
+    case .closedHand:
+      NSCursor.closedHand.set()
+    case .resize(let handle):
+      cursorFor(handle: handle).set()
+    }
+  }
+
   /// Generate diagonal resize cursor image (matches Annotate crop cursors)
-  private func diagonalResizeCursorImage(nwse: Bool) -> NSImage {
+  private static func diagonalResizeCursorImage(nwse: Bool) -> NSImage {
     let size = NSSize(width: 16, height: 16)
     let image = NSImage(size: size)
     image.lockFocus()
@@ -448,53 +571,26 @@ final class RecordingRegionOverlayView: NSView {
   }
 
   private func calculateResizedRect(handle: RecordingResizeHandle, delta: CGPoint) -> CGRect {
-    var rect = resizeStartRect
-    let minSize = minimumSelectionSize
-
-    switch handle {
-    case .topLeft:
-      rect.origin.x += delta.x
-      rect.size.width -= delta.x
-      rect.size.height += delta.y
-    case .top:
-      rect.size.height += delta.y
-    case .topRight:
-      rect.size.width += delta.x
-      rect.size.height += delta.y
-    case .left:
-      rect.origin.x += delta.x
-      rect.size.width -= delta.x
-    case .right:
-      rect.size.width += delta.x
-    case .bottomLeft:
-      rect.origin.x += delta.x
-      rect.origin.y += delta.y
-      rect.size.width -= delta.x
-      rect.size.height -= delta.y
-    case .bottom:
-      rect.origin.y += delta.y
-      rect.size.height -= delta.y
-    case .bottomRight:
-      rect.origin.y += delta.y
-      rect.size.width += delta.x
-      rect.size.height -= delta.y
-    }
-
-    // Enforce minimum size with origin adjustment
-    if rect.width < minSize {
-      if handle == .left || handle == .topLeft || handle == .bottomLeft {
-        rect.origin.x = resizeStartRect.maxX - minSize
+    let effectiveAspectRatio: CGFloat? = {
+      if let lockedAspectRatio, lockedAspectRatio > 0 {
+        return lockedAspectRatio
       }
-      rect.size.width = minSize
-    }
-    if rect.height < minSize {
-      if handle == .bottom || handle == .bottomLeft || handle == .bottomRight {
-        rect.origin.y = resizeStartRect.maxY - minSize
+      if allowsShiftAspectLock,
+         NSEvent.modifierFlags.contains(.shift),
+         resizeStartRect.height > 0 {
+        return resizeStartRect.width / resizeStartRect.height
       }
-      rect.size.height = minSize
-    }
+      return nil
+    }()
 
-    return rect
+    return AllInOneRectMath.resizedRect(
+      from: resizeStartRect,
+      handle: handle,
+      delta: delta,
+      minSize: minimumSelectionSize,
+      aspectRatio: effectiveAspectRatio,
+      desktopFrame: activeDragDesktopFrame
+    )
   }
 
   // MARK: - Unified Desktop Frame
@@ -504,6 +600,10 @@ final class RecordingRegionOverlayView: NSView {
   /// between displays but not drift outside the physical display area.
   private static var unifiedDesktopFrame: CGRect {
     NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }
+  }
+
+  private var activeDragDesktopFrame: CGRect {
+    cachedDragDesktopFrame.isNull ? Self.unifiedDesktopFrame : cachedDragDesktopFrame
   }
 
   // MARK: - Cross-Display Event Monitors
@@ -524,13 +624,15 @@ final class RecordingRegionOverlayView: NSView {
       switch event.type {
       case .leftMouseDragged:
         self.handleCrossDisplayDrag(screenPoint: screenPoint)
+        // Consume drag events so the per-view handler doesn't double-process.
+        return nil
       case .leftMouseUp:
         self.handleCrossDisplayMouseUp(screenPoint: screenPoint)
+        // Let mouseUp reach AppKit (our view override is a no-op) so window tracking closes cleanly.
+        return event
       default:
-        break
+        return event
       }
-      // Consume the event so the per-view handler doesn't double-process.
-      return nil
     }
 
     crossDisplayGlobalMonitor = NSEvent.addGlobalMonitorForEvents(
@@ -568,7 +670,7 @@ final class RecordingRegionOverlayView: NSView {
 
   /// Clamp `rect` so it stays fully within the unified desktop frame.
   private func clampRectToDesktop(_ rect: CGRect) -> CGRect {
-    let desktop = Self.unifiedDesktopFrame
+    let desktop = activeDragDesktopFrame
     var origin = rect.origin
     origin.x = max(desktop.minX, min(origin.x, desktop.maxX - rect.width))
     origin.y = max(desktop.minY, min(origin.y, desktop.maxY - rect.height))
@@ -601,7 +703,7 @@ final class RecordingRegionOverlayView: NSView {
       // Resize: compute delta in screen coordinates relative to the start point.
       let screenStartPoint = convertToScreenCoords(resizeStartPoint)
       let delta = CGPoint(x: screenPoint.x - screenStartPoint.x, y: screenPoint.y - screenStartPoint.y)
-      let newRect = clampResizedRectToDesktop(calculateResizedRect(handle: handle, delta: delta))
+      let newRect = calculateResizedRect(handle: handle, delta: delta)
       overlayWindow.interactionDelegate?.overlay(overlayWindow, didResizeRegionTo: newRect)
       return
     }
@@ -612,6 +714,7 @@ final class RecordingRegionOverlayView: NSView {
       // Trigger redraw on all overlay windows via the delegate's highlight update.
       let rect = calculateNewSelectionScreenRect()
       if rect.width > 0, rect.height > 0 {
+        didEmitNewSelectionUpdate = true
         overlayWindow.interactionDelegate?.overlay(overlayWindow, didResizeRegionTo: rect)
       }
       return
@@ -639,6 +742,7 @@ final class RecordingRegionOverlayView: NSView {
     if isResizing {
       isResizing = false
       activeHandle = nil
+      cachedDragDesktopFrame = .null
       removeCrossDisplayMonitor()
       overlayWindow.interactionDelegate?.overlayDidFinishResizing(overlayWindow)
       let localPoint = convertFromScreenCoords(screenPoint)
@@ -647,20 +751,26 @@ final class RecordingRegionOverlayView: NSView {
     }
 
     if isNewSelecting {
+      let emittedUpdate = didEmitNewSelectionUpdate
       isNewSelecting = false
+      didEmitNewSelectionUpdate = false
+      cachedDragDesktopFrame = .null
       removeCrossDisplayMonitor()
       let rect = calculateNewSelectionScreenRect()
       if rect.width > 5, rect.height > 5 {
         overlayWindow.interactionDelegate?.overlay(overlayWindow, didReselectWithRect: rect)
+      } else if emittedUpdate {
+        overlayWindow.interactionDelegate?.overlayDidFinishResizing(overlayWindow)
       }
-      needsDisplay = true
+      refreshOverlay()
       return
     }
 
     if isDragging {
       isDragging = false
+      cachedDragDesktopFrame = .null
       removeCrossDisplayMonitor()
-      NSCursor.openHand.set()
+      applyCursor(.openHand, force: true)
       overlayWindow.interactionDelegate?.overlayDidFinishMoving(overlayWindow)
     }
   }
@@ -679,30 +789,39 @@ final class RecordingRegionOverlayView: NSView {
       activeHandle = handle
       resizeStartRect = highlightRect
       resizeStartPoint = point
-      cursorFor(handle: handle).set()
+      cachedDragDesktopFrame = Self.unifiedDesktopFrame
+      applyCursor(.resize(handle), force: true)
       installCrossDisplayMonitorIfNeeded()
       return
     }
 
     if localRect.contains(point) {
+      if event.clickCount == 2, let overlayWindow {
+        overlayWindow.interactionDelegate?.overlayDidDoubleClickInsideSelection(overlayWindow)
+        return
+      }
+      guard showMoveAndResizeHandles else { return }
       // Start dragging existing selection — store offset in screen coordinates
       // so the drag tracks correctly across display boundaries.
       isDragging = true
+      cachedDragDesktopFrame = Self.unifiedDesktopFrame
       let screenPoint = NSEvent.mouseLocation
       dragOffset = CGPoint(
         x: screenPoint.x - highlightRect.origin.x,
         y: screenPoint.y - highlightRect.origin.y
       )
-      NSCursor.closedHand.set()
+      applyCursor(.closedHand, force: true)
       installCrossDisplayMonitorIfNeeded()
     } else {
       // Click outside - start new selection. Track in screen coordinates
       // so the gesture can span multiple displays.
       isNewSelecting = true
+      didEmitNewSelectionUpdate = false
+      cachedDragDesktopFrame = Self.unifiedDesktopFrame
       let screenPoint = NSEvent.mouseLocation
       newSelectionStart = screenPoint
       newSelectionEnd = screenPoint
-      NSCursor.crosshair.set()
+      applyCursor(.crosshair, force: true)
       installCrossDisplayMonitorIfNeeded()
     }
   }
@@ -745,75 +864,101 @@ final class RecordingRegionOverlayView: NSView {
   private func updateCursorFor(point: CGPoint) {
     // Check for resize handle first
     if let handle = handleAt(point: point) {
-      cursorFor(handle: handle).set()
+      applyCursor(.resize(handle))
       return
     }
 
     let localRect = localHighlightRect()
     if localRect.contains(point) {
-      NSCursor.openHand.set()
+      applyCursor(showMoveAndResizeHandles ? .openHand : .arrow)
     } else {
-      NSCursor.crosshair.set()
+      applyCursor(.crosshair)
     }
   }
 
-  // MARK: - Drawing
+  // MARK: - Layers & Drawing
 
-  override func draw(_ dirtyRect: NSRect) {
-    super.draw(dirtyRect)
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    refreshOverlay()
+  }
 
-    // Draw dim overlay — only the dirty region (skipped when dimming is disabled)
-    if showDim {
-      dimColor.setFill()
-      dirtyRect.fill()
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    refreshOverlay()
+  }
+
+  private func refreshOverlayIfChanged(_ changed: Bool) {
+    if changed { refreshOverlay() }
+  }
+
+  /// Pushes the current state into the chrome layers and shows the decoration view only
+  /// while it has something to draw. `decorationDirtyRect` limits a redraw of an
+  /// already-visible decoration view; otherwise it redraws in full.
+  func refreshOverlay(decorationDirtyRect: CGRect? = nil) {
+    chromeView.apply(currentChromeState())
+
+    let needsDecorations = isNewSelecting || hasVisibleHighlightDecorations
+    let wasHidden = decorationView.isHidden
+    decorationView.isHidden = !needsDecorations
+    guard needsDecorations else { return }
+    if wasHidden || decorationDirtyRect == nil {
+      decorationView.needsDisplay = true
+    } else if let decorationDirtyRect {
+      decorationView.setNeedsDisplay(decorationDirtyRect)
+    }
+  }
+
+  private var hasVisibleHighlightDecorations: Bool {
+    guidance != nil || (showRecordingFrame && !showBorder)
+  }
+
+  private func currentChromeState() -> RecordingRegionOverlayChromeState {
+    var state = RecordingRegionOverlayChromeState(
+      showsDim: showDim, holeRect: nil, borderRect: nil, showsHandles: false
+    )
+
+    // An in-progress new selection replaces the highlight: hole + plain border.
+    if isNewSelecting {
+      let screenRect = calculateNewSelectionScreenRect()
+      guard screenRect.width > 0, screenRect.height > 0 else { return state }
+      let localRect = CGRect(origin: convertFromScreenCoords(screenRect.origin), size: screenRect.size)
+        .intersection(bounds)
+      guard !localRect.isEmpty else { return state }
+      state.holeRect = localRect
+      state.borderRect = localRect
+      return state
     }
 
-    // If actively making new selection, draw that instead
+    guard window != nil else { return state }
+    let localRect = localHighlightRect()
+    // Only show the highlight if the rect intersects this screen.
+    guard localRect.intersects(bounds) else { return state }
+    let clampedRect = localRect.intersection(bounds)
+
+    if showDim { state.holeRect = clampedRect }
+    if showBorder {
+      state.borderRect = clampedRect
+      state.showsHandles = showMoveAndResizeHandles
+    }
+    state.sizeBadgeText = liveSizeLabel
+    return state
+  }
+
+  /// Draws the decoration view's content. Dim, hole, border and handles are layers.
+  private func drawDecorations(_ dirtyRect: NSRect) {
+    // If actively making new selection, draw its size label instead
     if isNewSelecting {
-      drawNewSelection()
+      drawNewSelectionLabel()
       return
     }
 
-    // Convert screen coords to view coords
-    guard let window = window else { return }
-    let windowFrame = window.frame
-    let localRect = CGRect(
-      x: highlightRect.origin.x - windowFrame.origin.x,
-      y: highlightRect.origin.y - windowFrame.origin.y,
-      width: highlightRect.width,
-      height: highlightRect.height
-    )
+    guard window != nil else { return }
+    let localRect = localHighlightRect()
 
-    // Only draw highlight if rect intersects this screen
+    // Only draw highlight decorations if rect intersects this screen
     guard localRect.intersects(bounds) else { return }
-
-    // Clamp to bounds
     let clampedRect = localRect.intersection(bounds)
-
-    // Clear the highlight area (only meaningful when a dim fill was drawn)
-    if showDim {
-      let clearRect = clampedRect.intersection(dirtyRect)
-      if !clearRect.isNull {
-        NSColor.clear.setFill()
-        clearRect.fill(using: .copy)
-      }
-    }
-
-    // Draw border around highlight (only in pre-record phase)
-    if showBorder {
-      // Only draw border and handles if they intersect the dirty rect
-      let handlePadding: CGFloat = 25
-      let borderArea = clampedRect.insetBy(dx: -handlePadding, dy: -handlePadding)
-      if borderArea.intersects(dirtyRect) {
-        let borderPath = NSBezierPath(rect: clampedRect)
-        borderPath.lineWidth = borderWidth
-        borderColor.setStroke()
-        borderPath.stroke()
-
-        // Draw resize handles
-        drawRecordingResizeHandles(for: clampedRect)
-      }
-    }
 
     if showRecordingFrame && !showBorder {
       drawRecordingFrame(around: localRect, dirtyRect: dirtyRect)
@@ -946,142 +1091,8 @@ final class RecordingRegionOverlayView: NSView {
     }
   }
 
-  private func drawRecordingResizeHandles(for rect: CGRect) {
-    // Draw L-shaped corner handles (CleanShot X style)
-    drawCornerHandle(at: CGPoint(x: rect.minX, y: rect.maxY), corner: .topLeft)
-    drawCornerHandle(at: CGPoint(x: rect.maxX, y: rect.maxY), corner: .topRight)
-    drawCornerHandle(at: CGPoint(x: rect.minX, y: rect.minY), corner: .bottomLeft)
-    drawCornerHandle(at: CGPoint(x: rect.maxX, y: rect.minY), corner: .bottomRight)
-
-    // Draw edge handles (subtle lines)
-    drawEdgeHandle(at: CGPoint(x: rect.midX, y: rect.maxY), edge: .top)
-    drawEdgeHandle(at: CGPoint(x: rect.midX, y: rect.minY), edge: .bottom)
-    drawEdgeHandle(at: CGPoint(x: rect.minX, y: rect.midY), edge: .left)
-    drawEdgeHandle(at: CGPoint(x: rect.maxX, y: rect.midY), edge: .right)
-  }
-
-  private func drawCornerHandle(at point: CGPoint, corner: RecordingResizeHandle) {
-    let length = cornerHandleLength
-    let thickness = handleThickness
-    let halfThickness = thickness / 2
-
-    // Calculate offsets to center handles on the outline
-    // Horizontal bar: centered vertically on the horizontal edge
-    // Vertical bar: centered horizontally on the vertical edge
-    let hRect: CGRect
-    let vRect: CGRect
-
-    switch corner {
-    case .topLeft:
-      // Horizontal bar extends right from corner, centered on top edge
-      hRect = CGRect(
-        x: point.x - halfThickness,
-        y: point.y - halfThickness,
-        width: length,
-        height: thickness
-      )
-      // Vertical bar extends down from corner, centered on left edge
-      vRect = CGRect(
-        x: point.x - halfThickness,
-        y: point.y - length + halfThickness,
-        width: thickness,
-        height: length
-      )
-    case .topRight:
-      // Horizontal bar extends left from corner, centered on top edge
-      hRect = CGRect(
-        x: point.x - length + halfThickness,
-        y: point.y - halfThickness,
-        width: length,
-        height: thickness
-      )
-      // Vertical bar extends down from corner, centered on right edge
-      vRect = CGRect(
-        x: point.x - halfThickness,
-        y: point.y - length + halfThickness,
-        width: thickness,
-        height: length
-      )
-    case .bottomLeft:
-      // Horizontal bar extends right from corner, centered on bottom edge
-      hRect = CGRect(
-        x: point.x - halfThickness,
-        y: point.y - halfThickness,
-        width: length,
-        height: thickness
-      )
-      // Vertical bar extends up from corner, centered on left edge
-      vRect = CGRect(
-        x: point.x - halfThickness,
-        y: point.y - halfThickness,
-        width: thickness,
-        height: length
-      )
-    case .bottomRight:
-      // Horizontal bar extends left from corner, centered on bottom edge
-      hRect = CGRect(
-        x: point.x - length + halfThickness,
-        y: point.y - halfThickness,
-        width: length,
-        height: thickness
-      )
-      // Vertical bar extends up from corner, centered on right edge
-      vRect = CGRect(
-        x: point.x - halfThickness,
-        y: point.y - halfThickness,
-        width: thickness,
-        height: length
-      )
-    default:
-      return
-    }
-
-    drawHandleBar(hRect)
-    drawHandleBar(vRect)
-  }
-
-  private func drawEdgeHandle(at point: CGPoint, edge: RecordingResizeHandle) {
-    let length = edgeHandleLength
-    let thickness = handleThickness
-    let halfLength = length / 2
-    let halfThickness = thickness / 2
-
-    let handleRect: CGRect
-    switch edge {
-    case .top, .bottom:
-      handleRect = CGRect(
-        x: point.x - halfLength,
-        y: point.y - halfThickness,
-        width: length,
-        height: thickness
-      )
-    case .left, .right:
-      handleRect = CGRect(
-        x: point.x - halfThickness,
-        y: point.y - halfLength,
-        width: thickness,
-        height: length
-      )
-    default:
-      return
-    }
-    drawHandleBar(handleRect)
-  }
-
-  private func drawHandleBar(_ rect: CGRect) {
-    // Draw shadow
-    let shadowPath = NSBezierPath(rect: rect.offsetBy(dx: 0, dy: -1))
-    NSColor.black.withAlphaComponent(0.5).setFill()
-    shadowPath.fill()
-
-    // Draw white bar
-    let path = NSBezierPath(rect: rect)
-    NSColor.white.setFill()
-    path.fill()
-  }
-
-  private func drawNewSelection() {
-    // New selection is now tracked in screen coordinates. Convert to local
+  private func drawNewSelectionLabel() {
+    // New selection is tracked in screen coordinates. Convert to local
     // for rendering, then clip to this view's bounds.
     let screenRect = calculateNewSelectionScreenRect()
     guard screenRect.width > 0, screenRect.height > 0 else { return }
@@ -1090,16 +1101,6 @@ final class RecordingRegionOverlayView: NSView {
     let localRect = CGRect(origin: localOrigin, size: screenRect.size)
       .intersection(bounds)
     guard !localRect.isEmpty else { return }
-
-    // Clear the selection area
-    NSColor.clear.setFill()
-    localRect.fill(using: .copy)
-
-    // Draw border
-    let borderPath = NSBezierPath(rect: localRect)
-    borderPath.lineWidth = borderWidth
-    borderColor.setStroke()
-    borderPath.stroke()
 
     // Draw size indicator (show full screen-space dimensions, not clipped)
     let sizeText = "\(Int(screenRect.width)) x \(Int(screenRect.height))"
@@ -1121,4 +1122,24 @@ final class RecordingRegionOverlayView: NSView {
     NSBezierPath(roundedRect: textRect, xRadius: 4, yRadius: 4).fill()
     sizeText.draw(at: CGPoint(x: textRect.minX + 4, y: textRect.minY + 2), withAttributes: attributes)
   }
+
+  #if DEBUG || SNAPZY_DRAG_PERF_BENCH
+  func perfHarnessBeginMoveDrag() {
+    isDragging = true
+    dragOffset = .zero
+    cachedDragDesktopFrame = Self.unifiedDesktopFrame
+  }
+
+  func perfHarnessStepMoveDrag(toScreenOrigin origin: CGPoint) {
+    handleCrossDisplayDrag(screenPoint: origin)
+  }
+
+  func perfHarnessEndMoveDrag() {
+    isDragging = false
+    cachedDragDesktopFrame = .null
+    if let overlayWindow {
+      overlayWindow.interactionDelegate?.overlayDidFinishMoving(overlayWindow)
+    }
+  }
+  #endif
 }
