@@ -224,7 +224,7 @@ enum RecordingMetadataStore {
   static func load(for videoURL: URL) -> RecordingMetadata? {
     do {
       let unifiedLocation = try requiredStoreLocation()
-      var unifiedIndex = loadIndex(from: unifiedLocation)
+      var unifiedIndex = try loadIndex(from: unifiedLocation)
 
       if let metadata = try loadStoredMetadata(
         for: videoURL,
@@ -243,7 +243,7 @@ enum RecordingMetadataStore {
       }
 
       for (layout, location) in try allStoreLocationsForRead() where layout == .legacy {
-        var index = loadIndex(from: location)
+        var index = try loadIndex(from: location)
         guard let metadata = try loadStoredMetadata(for: videoURL, location: location, index: &index)
         else {
           continue
@@ -263,7 +263,7 @@ enum RecordingMetadataStore {
 
   static func save(_ metadata: RecordingMetadata, for videoURL: URL) throws {
     let location = try requiredStoreLocation()
-    var index = loadIndex(from: location)
+    var index = try loadIndex(from: location)
 
     let existingEntry = resolveEntry(for: videoURL, index: index)?.entry
     let entry = try makeEntry(id: existingEntry?.id ?? UUID(), for: videoURL)
@@ -278,8 +278,8 @@ enum RecordingMetadataStore {
     upsert(entry: entry, into: &index)
     try saveIndex(index, to: location)
     if let legacyLocation = try storeLocation(layout: .legacy, createIfNeeded: false),
-       legacyLocation.entriesURL != location.entriesURL {
-      var legacyIndex = loadIndex(from: legacyLocation)
+       legacyLocation.entriesURL != location.entriesURL,
+       var legacyIndex = try? loadIndex(from: legacyLocation) {
       try? deleteStoredMetadata(for: videoURL, location: legacyLocation, index: &legacyIndex)
     }
     try deleteLegacySidecarIfPresent(for: videoURL)
@@ -315,15 +315,15 @@ enum RecordingMetadataStore {
 
   static func moveAssociation(from oldURL: URL, to newURL: URL) throws {
     let unifiedLocation = try requiredStoreLocation()
-    var unifiedIndex = loadIndex(from: unifiedLocation)
+    var unifiedIndex = try loadIndex(from: unifiedLocation)
 
     if let resolved = resolveEntry(for: oldURL, index: unifiedIndex) {
       let entry = try makeEntry(id: resolved.entry.id, for: newURL)
       unifiedIndex.entries[resolved.index] = entry
       try saveIndex(unifiedIndex, to: unifiedLocation)
       if let legacyLocation = try storeLocation(layout: .legacy, createIfNeeded: false),
-         legacyLocation.entriesURL != unifiedLocation.entriesURL {
-        var legacyIndex = loadIndex(from: legacyLocation)
+         legacyLocation.entriesURL != unifiedLocation.entriesURL,
+         var legacyIndex = try? loadIndex(from: legacyLocation) {
         try? deleteStoredMetadata(for: oldURL, location: legacyLocation, index: &legacyIndex)
       }
       try deleteLegacySidecarIfPresent(for: oldURL)
@@ -333,7 +333,7 @@ enum RecordingMetadataStore {
 
     if let legacyLocation = try storeLocation(layout: .legacy, createIfNeeded: false),
        legacyLocation.entriesURL != unifiedLocation.entriesURL {
-      var legacyIndex = loadIndex(from: legacyLocation)
+      var legacyIndex = try loadIndex(from: legacyLocation)
       if let metadata = try loadStoredMetadata(for: oldURL, location: legacyLocation, index: &legacyIndex) {
         try save(metadata, for: newURL)
         try? deleteStoredMetadata(for: oldURL, location: legacyLocation, index: &legacyIndex)
@@ -351,7 +351,7 @@ enum RecordingMetadataStore {
 
   static func delete(for videoURL: URL) throws {
     for location in try allStoreLocationsForMaintenance() {
-      var index = loadIndex(from: location)
+      var index = try loadIndex(from: location)
       try deleteStoredMetadata(for: videoURL, location: location, index: &index)
     }
 
@@ -360,7 +360,7 @@ enum RecordingMetadataStore {
 
   static func performOrphanCleanup(now: Date = Date()) throws {
     for location in try allStoreLocationsForMaintenance() {
-      var index = loadIndex(from: location)
+      var index = try loadIndex(from: location)
       var keptEntries: [MetadataIndexEntry] = []
       var metadataURLsToDelete: [URL] = []
 
@@ -497,25 +497,32 @@ enum RecordingMetadataStore {
     return data
   }
 
-  private static func loadIndex(from location: StoreLocation) -> MetadataIndex {
-    guard FileManager.default.fileExists(atPath: location.indexURL.path),
-          let data = try? readBoundedMetadataData(from: location.indexURL, maxBytes: maxIndexFileBytes)
-    else {
-      return MetadataIndex()
-    }
+  private static func loadIndex(from location: StoreLocation) throws -> MetadataIndex {
+    try readIndex(at: location.indexURL)
+  }
 
+  // Only a genuinely missing index is a new store. Decoding and I/O errors
+  // must propagate to writers so a later save cannot replace the catalog.
+  private static func readIndex(at url: URL) throws -> MetadataIndex {
     do {
+      let data = try readBoundedMetadataData(from: url, maxBytes: maxIndexFileBytes)
       return try JSONDecoder().decode(MetadataIndex.self, from: data)
-    } catch {
-      recordingMetadataLogger.error("Failed to decode metadata index at \(location.indexURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+    } catch CocoaError.fileReadNoSuchFile {
+      return MetadataIndex()
+    } catch CocoaError.fileNoSuchFile {
       return MetadataIndex()
     }
+  }
+
+  static func validateIndex(at url: URL) throws {
+    _ = try readIndex(at: url)
   }
 
   private static func saveIndex(_ index: MetadataIndex, to location: StoreLocation) throws {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     let data = try encoder.encode(index)
+    guard data.count <= maxIndexFileBytes else { throw CocoaError(.fileWriteOutOfSpace) }
     try data.write(to: location.indexURL, options: .atomic)
   }
 
