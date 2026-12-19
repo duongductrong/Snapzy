@@ -8367,6 +8367,21 @@ nonisolated enum L10n {
   }
 
   enum ScrollingCapture {
+    static let discardConfirmTitle = string(
+      "scrolling-capture.discard-confirm-title",
+      defaultValue: "Discard capture?",
+      comment: "Question shown in the scrolling capture HUD before throwing away the stitched capture"
+    )
+    static let discardConfirmButton = string(
+      "scrolling-capture.discard-confirm-button",
+      defaultValue: "Discard",
+      comment: "Scrolling capture HUD button that throws away the stitched capture"
+    )
+    static let keepCapturing = string(
+      "scrolling-capture.keep-capturing",
+      defaultValue: "Keep Capturing",
+      comment: "Scrolling capture HUD button that dismisses the discard question and continues"
+    )
     static let autoScroll = string(
       "scrolling-capture.auto-scroll",
       defaultValue: "Auto Scroll",
@@ -10766,11 +10781,6 @@ nonisolated enum L10n {
       "scrolling-capture-status.finalizing-height-limit-reached",
       defaultValue: "Height limit reached. Snapzy is saving the current stitched result.",
       comment: "Status shown while finalizing after the scrolling capture reaches the height limit"
-    )
-    static let readyHintToast = string(
-      "scrolling-capture-status.ready-hint-toast",
-      defaultValue: "Select only the moving content, press Start Capture, then keep scrolling in one direction at a steady pace.",
-      comment: "Toast shown when a scrolling capture session first appears"
     )
   }
 

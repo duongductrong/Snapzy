@@ -70,16 +70,16 @@ extension View {
 
 // MARK: - HUD Button
 
-/// Capsule button concentric with the HUD's glass capsule. The primary action uses a flat accent
-/// fill and the others a vibrant hover plate, so glass is never stacked on glass.
+/// Capsule button concentric with the HUD's glass capsule. Primary and destructive actions use a
+/// flat fill and the others a vibrant hover plate, so glass is never stacked on glass.
 struct ScrollingCaptureHUDButtonStyle: ButtonStyle {
-  var isPrimary: Bool = false
+  var fill: Color? = nil
   var isActive: Bool = false
 
   func makeBody(configuration: Configuration) -> some View {
     ScrollingCaptureHUDButtonLabel(
       configuration: configuration,
-      isPrimary: isPrimary,
+      fill: fill,
       isActive: isActive
     )
   }
@@ -87,7 +87,7 @@ struct ScrollingCaptureHUDButtonStyle: ButtonStyle {
 
 private struct ScrollingCaptureHUDButtonLabel: View {
   let configuration: ButtonStyleConfiguration
-  let isPrimary: Bool
+  let fill: Color?
   let isActive: Bool
 
   @Environment(\.isEnabled) private var isEnabled
@@ -97,20 +97,20 @@ private struct ScrollingCaptureHUDButtonLabel: View {
 
   var body: some View {
     configuration.label
-      .font(.system(size: 13, weight: isPrimary ? .semibold : .medium))
-      .foregroundStyle(isPrimary ? LiquidGlassTokens.inkOnAccent : Color.primary)
+      .font(.system(size: 13, weight: fill == nil ? .medium : .semibold))
+      .foregroundStyle(LiquidGlassTokens.ink(onTint: fill, otherwise: .primary))
       .padding(.horizontal, 14)
       .frame(height: ToolbarConstants.iconButtonSize)
       .background {
-        if isPrimary {
+        if let fill {
           ToolbarConstants.textButtonShape
-            .fill(Color.accentColor)
+            .fill(fill)
             .brightness(showsHover ? 0.06 : 0)
         }
       }
       .recordingToolbarHoverPlate(
         shape: ToolbarConstants.textButtonShape,
-        isVisible: showsHover && !isPrimary,
+        isVisible: showsHover && fill == nil,
         isActive: isActive
       )
       .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)

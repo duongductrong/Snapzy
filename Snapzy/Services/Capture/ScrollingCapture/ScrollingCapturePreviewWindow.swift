@@ -162,6 +162,7 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     // border around the rounded chrome, so depth comes from the glass itself.
     hasShadow = false
     hidesOnDeactivate = false
+    isReleasedWhenClosed = false
     ignoresMouseEvents = true
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
     appearance = ThemeManager.shared.nsAppearance
@@ -192,6 +193,9 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     sizeObservation?.cancel()
     sizeObservation = nil
     super.close()
+    // Panels that were on screen have been seen to outlive `close()`. Drop the content so the
+    // model and its preview images go regardless; deferred because the HUD closes from its own button.
+    DispatchQueue.main.async { self.contentView = nil }
   }
 
   func updateAnchorRect(_ rect: CGRect) {

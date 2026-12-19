@@ -28,7 +28,9 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     onStart: @escaping () -> Void,
     onDone: @escaping () -> Void,
     onCancel: @escaping () -> Void,
-    onToggleAutoScroll: @escaping () -> Void
+    onToggleAutoScroll: @escaping () -> Void,
+    onKeepCapturing: @escaping () -> Void = {},
+    onDiscard: @escaping () -> Void = {}
   ) {
     self.anchorRect = anchorRect
     self.model = model
@@ -49,6 +51,7 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     // border around the rounded chrome, so depth comes from the glass itself.
     hasShadow = false
     hidesOnDeactivate = false
+    isReleasedWhenClosed = false
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
     appearance = ThemeManager.shared.nsAppearance
     contentView = NSHostingView(rootView: ScrollingCaptureHUDView(
@@ -56,13 +59,17 @@ final class ScrollingCaptureHUDWindow: NSPanel {
       onStart: onStart,
       onDone: onDone,
       onCancel: onCancel,
-      onToggleAutoScroll: onToggleAutoScroll
+      onToggleAutoScroll: onToggleAutoScroll,
+      onKeepCapturing: onKeepCapturing,
+      onDiscard: onDiscard
     ))
 
-    // HUD button widths stay fixed while capturing; only phase changes alter HUD layout.
+    // HUD button widths stay fixed while capturing; only phase changes and the discard
+    // confirmation alter HUD layout.
     phaseObservation = model.$phase
       .map { $0 == .ready }
-      .removeDuplicates()
+      .combineLatest(model.$isConfirmingDiscard)
+      .removeDuplicates { $0 == $1 }
       .dropFirst()
       .sink { [weak self] _ in
         DispatchQueue.main.async {
@@ -85,6 +92,9 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     phaseObservation?.cancel()
     phaseObservation = nil
     super.close()
+    // Panels that were on screen have been seen to outlive `close()`. Drop the content so the
+    // model and its preview images go regardless; deferred because the HUD closes from its own button.
+    DispatchQueue.main.async { self.contentView = nil }
   }
 
   func updateAnchorRect(_ rect: CGRect) {

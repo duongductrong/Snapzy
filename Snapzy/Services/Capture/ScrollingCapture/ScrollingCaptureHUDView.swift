@@ -15,13 +15,45 @@ struct ScrollingCaptureHUDView: View {
   let onDone: () -> Void
   let onCancel: () -> Void
   let onToggleAutoScroll: () -> Void
+  let onKeepCapturing: () -> Void
+  let onDiscard: () -> Void
 
   var body: some View {
-    actionButtons
+    content
       .padding(ToolbarConstants.verticalPadding)
       .fixedSize()
       .scrollingCaptureChrome(shape: Capsule(style: .continuous))
       .animation(LiquidGlassTokens.settleSpring, value: model.phase)
+      .animation(LiquidGlassTokens.settleSpring, value: model.isConfirmingDiscard)
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    if model.isConfirmingDiscard {
+      discardConfirmation
+    } else {
+      actionButtons
+    }
+  }
+
+  // MARK: - Discard Confirmation
+
+  /// Asked inside the HUD rather than in an alert: an alert would activate Snapzy, taking focus
+  /// from the app being captured. The question sits where Cancel was, so a double-click on Cancel
+  /// cannot land on Discard.
+  private var discardConfirmation: some View {
+    HStack(spacing: ToolbarConstants.itemSpacing) {
+      Text(L10n.ScrollingCapture.discardConfirmTitle)
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 14)
+
+      Button(L10n.ScrollingCapture.keepCapturing, action: onKeepCapturing)
+        .buttonStyle(ScrollingCaptureHUDButtonStyle())
+
+      Button(L10n.ScrollingCapture.discardConfirmButton, role: .destructive, action: onDiscard)
+        .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .red))
+    }
   }
 
   // MARK: - Actions
@@ -35,7 +67,7 @@ struct ScrollingCaptureHUDView: View {
           .buttonStyle(ScrollingCaptureHUDButtonStyle())
 
         Button(L10n.ScrollingCapture.startCapture, action: onStart)
-          .buttonStyle(ScrollingCaptureHUDButtonStyle(isPrimary: true))
+          .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .accentColor))
           .disabled(!model.canStartCapture)
       }
 
@@ -68,7 +100,7 @@ struct ScrollingCaptureHUDView: View {
         .disabled(!model.canToggleAutoScroll)
 
         Button(L10n.Common.done, action: onDone)
-          .buttonStyle(ScrollingCaptureHUDButtonStyle(isPrimary: true))
+          .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .accentColor))
           .disabled(!model.canFinishCapture)
       }
     }

@@ -84,8 +84,7 @@ final class ScrollingCaptureCoordinator {
   private var prefetchedContentTask: ShareableContentPrefetchTask?
   private var scrollMonitor: Any?
   private var localScrollMonitor: Any?
-  private var localSessionKeyMonitor: Any?
-  private var globalSessionKeyMonitor: Any?
+  private let escapeHandler = ScrollingCaptureEscapeHandler()
   private var pendingRefreshTask: Task<Void, Never>?
   private var manualDeadlineTask: Task<Void, Never>?
   private var manualDeadlineToken = 0
@@ -198,24 +197,21 @@ final class ScrollingCaptureCoordinator {
       model: model,
       onStart: { [weak self] in self?.startCapture() },
       onDone: { [weak self] in self?.finish() },
-      onCancel: { [weak self] in self?.cancel() },
-      onToggleAutoScroll: { [weak self] in self?.toggleAutoScrolling() }
+      onCancel: { [weak self] in self?.requestCancel() },
+      onToggleAutoScroll: { [weak self] in self?.toggleAutoScrolling() },
+      onKeepCapturing: { [weak self] in self?.sessionModel?.setConfirmingDiscard(false) },
+      onDiscard: { [weak self] in self?.discardCapture() }
     )
     previewWindow = ScrollingCapturePreviewWindow(anchorRect: rect, model: model)
 
     hudWindow?.orderFrontRegardless()
     previewWindow?.orderFrontRegardless()
-    installSessionKeyMonitorsIfNeeded()
+    escapeHandler.start(
+      ownership: { [weak self] in self?.escapeOwnership ?? .none },
+      onEscape: { [weak self] in self?.handleSessionEscapeKey() }
+    )
     prewarmCaptureContext(for: rect)
     updatePreviewTruthState()
-
-    if ScrollingCaptureConfiguration.showHints {
-      AppToastManager.shared.show(
-        message: L10n.ScrollingCaptureStatus.readyHintToast,
-        style: .info,
-        position: .topCenter
-      )
-    }
 
     DiagnosticLogger.shared.log(
       .info,
@@ -267,7 +263,7 @@ final class ScrollingCaptureCoordinator {
     commitScheduler?.cancel()
     commitScheduler = nil
     stopLivePreviewIfNeeded()
-    removeSessionKeyMonitors()
+    escapeHandler.stop()
     sessionModelObservation?.cancel()
     sessionModelObservation = nil
 
@@ -284,8 +280,9 @@ final class ScrollingCaptureCoordinator {
       overlay.close()
     }
     regionOverlayWindows.removeAll()
-    hudWindow?.orderOut(nil)
-    previewWindow?.orderOut(nil)
+    // `close`, not `orderOut`: closing releases the panels' content and the stitched preview.
+    hudWindow?.close()
+    previewWindow?.close()
     hudWindow = nil
     previewWindow = nil
     sessionModel = nil
@@ -3063,6 +3060,7 @@ final class ScrollingCaptureCoordinator {
     truthSettleTask?.cancel()
     truthSettleTask = nil
     cancelManualDeadline()
+    sessionModel.setConfirmingDiscard(false)
     sessionModel.setPhase(.finalizing)
     sessionModel.runtimeState = .finalizing
     sessionModel.setStatus(
@@ -3077,50 +3075,66 @@ final class ScrollingCaptureCoordinator {
     updatePreviewTruthState()
   }
 
-  private func installSessionKeyMonitorsIfNeeded() {
-    guard localSessionKeyMonitor == nil else { return }
+  // MARK: - Cancel Requests
 
-    localSessionKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      guard event.keyCode == 53 else { return event }
-      guard let self else { return event }
-      return self.handleSessionEscapeKey() ? nil : event
-    }
-
-    globalSessionKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      guard event.keyCode == 53 else { return }
-      DispatchQueue.main.async {
-        _ = self?.handleSessionEscapeKey()
-      }
-    }
+  /// Session panels never become key and Snapzy's other windows are hidden when a session starts,
+  /// so a key Snapzy window is one the user opened since, and it keeps its own Escape.
+  private static var isEscapeClaimedByOverlay: Bool {
+    if AreaSelectionController.shared.isPresenting { return true }
+    // Non-key overlays opened on top of this session that close with Escape themselves.
+    if ShortcutOverlayManager.shared.isVisible { return true }
+    if RecordingCoordinator.shared.isActive, !ScreenRecordingManager.shared.isActive { return true }
+    guard let keyWindow = NSApp.keyWindow, keyWindow.isVisible else { return false }
+    return !(keyWindow is AreaSelectionWindow)
   }
 
-  private func removeSessionKeyMonitors() {
-    if let localSessionKeyMonitor {
-      NSEvent.removeMonitor(localSessionKeyMonitor)
-      self.localSessionKeyMonitor = nil
-    }
-
-    if let globalSessionKeyMonitor {
-      NSEvent.removeMonitor(globalSessionKeyMonitor)
-      self.globalSessionKeyMonitor = nil
-    }
+  /// Escape is taken from the frontmost app only while capturing, where it could leave full
+  /// screen or close a dialog in the page being stitched. Otherwise the app keeps its key.
+  private var escapeOwnership: ScrollingCaptureEscapeOwnership {
+    guard let sessionModel, !Self.isEscapeClaimedByOverlay else { return .none }
+    return sessionModel.phase == .capturing ? .consume : .observe
   }
 
-  @discardableResult
-  private func handleSessionEscapeKey() -> Bool {
-    guard let sessionModel else { return false }
-
+  private func handleSessionEscapeKey() {
+    guard let sessionModel else { return }
     switch sessionModel.phase {
     case .ready:
       sessionMetrics.recordPreStartEscapeCancel()
-      cancel()
-      return true
     case .finalizing, .saving:
       sessionMetrics.recordFinalizingBlockedInput()
-      return true
     case .capturing:
-      return false
+      break
     }
+    requestCancel()
+  }
+
+  /// Entry point for Escape and the HUD's Cancel button. `cancel()` itself never asks.
+  private func requestCancel() {
+    guard let sessionModel else { return }
+    switch ScrollingCaptureCancelAction.resolve(
+      phase: sessionModel.phase,
+      acceptedFrameCount: sessionModel.acceptedFrameCount,
+      isAutoScrolling: sessionModel.isAutoScrolling,
+      isConfirmingDiscard: sessionModel.isConfirmingDiscard
+    ) {
+    case .cancel:
+      cancel()
+    case .confirm:
+      // Otherwise Auto Scroll could reach the end and save while the question is still open.
+      if sessionModel.isAutoScrolling, !sessionModel.isAutoScrollStopping {
+        stopAutoScrolling(reason: .userToggle)
+      }
+      sessionModel.setConfirmingDiscard(true)
+    case .keepCapturing:
+      sessionModel.setConfirmingDiscard(false)
+    case .ignore:
+      break
+    }
+  }
+
+  private func discardCapture() {
+    guard let sessionModel, sessionModel.phase == .capturing, sessionModel.isConfirmingDiscard else { return }
+    cancel()
   }
 
   private func recordCommittedObservation(for outcome: ScrollingCaptureStitchOutcome) {
