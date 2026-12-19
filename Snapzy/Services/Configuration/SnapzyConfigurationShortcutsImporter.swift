@@ -469,6 +469,8 @@ private extension KeyboardShortcutManager {
       setMeasureScreenShortcut(config)
     case .allInOne:
       setAllInOneShortcut(config)
+    case .screenMemory:
+      setScreenMemoryShortcut(config)
     }
   }
 }

@@ -137,7 +137,7 @@ final class MenuBarCustomizationStoreTests: XCTestCase {
       captureOrder,
       [.captureArea, .captureAreaAnnotate, .allInOne, .captureApplication, .captureFullscreen,
        .captureActiveWindow, .scrollingCapture, .captureOCR, .captureTranslate, .captureSmartElement,
-       .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .automations]
+       .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .screenMemory, .automations]
     )
     XCTAssertTrue(store.isHidden(.captureArea))
   }

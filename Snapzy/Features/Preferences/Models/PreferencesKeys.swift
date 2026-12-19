@@ -56,6 +56,7 @@ enum PreferencesKeys {
   static let fullscreenShortcut = "fullscreenShortcut"
   static let areaShortcut = "areaShortcut"
   static let allInOneShortcut = "allInOneShortcut"
+  static let screenMemoryShortcut = "screenMemoryShortcut"
   static let allInOneConfiguration = "allInOne.configuration"
   static let areaApplicationCaptureShortcut = "shortcuts.area.applicationCapture"
   static let recordingApplicationCaptureShortcut = "shortcuts.recording.applicationCapture"
@@ -168,6 +169,12 @@ enum PreferencesKeys {
   static let quickAccessOpenInFinderAfterSave = "quickAccess.openInFinderAfterSave"
   static let quickAccessOptimizePresets = "quickAccess.optimize.presets.v1"
   static let quickAccessOptimizeLastCustom = "quickAccess.optimize.lastCustom.v1"
+
+  // Screen Memory
+  nonisolated static let screenMemoryDefaultCaptureMode = "screenMemory.defaultCaptureMode"
+  nonisolated static let screenMemoryModePillSide = "screenMemory.modePillSide"
+  nonisolated static let screenMemoryDefaultPalette = "screenMemory.defaultPalette"
+  nonisolated static let screenMemoryDefaultOpacity = "screenMemory.defaultOpacity"
 
   // Recording
   static let recordingFormat = "recording.format"
