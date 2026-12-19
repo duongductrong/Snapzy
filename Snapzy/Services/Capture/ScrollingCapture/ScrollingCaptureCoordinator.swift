@@ -84,7 +84,7 @@ final class ScrollingCaptureCoordinator {
   private var prefetchedContentTask: ShareableContentPrefetchTask?
   private var scrollMonitor: Any?
   private var localScrollMonitor: Any?
-  private let escapeHandler = ScrollingCaptureEscapeHandler()
+  private let keyHandler = ScrollingCaptureKeyHandler()
   private var pendingRefreshTask: Task<Void, Never>?
   private var manualDeadlineTask: Task<Void, Never>?
   private var manualDeadlineToken = 0
@@ -206,9 +206,9 @@ final class ScrollingCaptureCoordinator {
 
     hudWindow?.orderFrontRegardless()
     previewWindow?.orderFrontRegardless()
-    escapeHandler.start(
-      ownership: { [weak self] in self?.escapeOwnership ?? .none },
-      onEscape: { [weak self] in self?.handleSessionEscapeKey() }
+    keyHandler.start(
+      ownership: { [weak self] key in self?.ownership(of: key) ?? .none },
+      onKey: { [weak self] key in self?.handleSessionKey(key) }
     )
     prewarmCaptureContext(for: rect)
     updatePreviewTruthState()
@@ -263,7 +263,7 @@ final class ScrollingCaptureCoordinator {
     commitScheduler?.cancel()
     commitScheduler = nil
     stopLivePreviewIfNeeded()
-    escapeHandler.stop()
+    keyHandler.stop()
     sessionModelObservation?.cancel()
     sessionModelObservation = nil
 
@@ -322,8 +322,7 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func startCapture() {
-    guard let sessionModel else { return }
-    guard sessionModel.phase == .ready else { return }
+    guard let sessionModel, sessionModel.canStartCapture else { return }
 
     let generation = sessionGeneration
     ScrollingCaptureSignpost.event("Start", session: generation)
@@ -3075,13 +3074,13 @@ final class ScrollingCaptureCoordinator {
     updatePreviewTruthState()
   }
 
-  // MARK: - Cancel Requests
+  // MARK: - Session Keys
 
   /// Session panels never become key and Snapzy's other windows are hidden when a session starts,
-  /// so a key Snapzy window is one the user opened since, and it keeps its own Escape.
-  private static var isEscapeClaimedByOverlay: Bool {
+  /// so a key Snapzy window is one the user opened since, and it keeps its own keys.
+  private static var areKeysClaimedByOverlay: Bool {
     if AreaSelectionController.shared.isPresenting { return true }
-    // Non-key overlays opened on top of this session that close with Escape themselves.
+    // Non-key overlays opened on top of this session that handle keys themselves.
     if ShortcutOverlayManager.shared.isVisible { return true }
     if RecordingCoordinator.shared.isActive, !ScreenRecordingManager.shared.isActive { return true }
     guard let keyWindow = NSApp.keyWindow, keyWindow.isVisible else { return false }
@@ -3090,9 +3089,27 @@ final class ScrollingCaptureCoordinator {
 
   /// Escape is taken from the frontmost app only while capturing, where it could leave full
   /// screen or close a dialog in the page being stitched. Otherwise the app keeps its key.
-  private var escapeOwnership: ScrollingCaptureEscapeOwnership {
-    guard let sessionModel, !Self.isEscapeClaimedByOverlay else { return .none }
-    return sessionModel.phase == .capturing ? .consume : .observe
+  /// Return is taken only while Start is enabled, so it never also submits a form underneath.
+  private func ownership(of key: ScrollingCaptureSessionKey) -> ScrollingCaptureKeyOwnership {
+    guard let sessionModel, !Self.areKeysClaimedByOverlay else { return .none }
+    switch key {
+    case .escape:
+      return sessionModel.phase == .capturing ? .consume : .observe
+    case .start:
+      return sessionModel.canStartCapture ? .consume : .none
+    }
+  }
+
+  private func handleSessionKey(_ key: ScrollingCaptureSessionKey) {
+    switch key {
+    case .escape:
+      handleSessionEscapeKey()
+    case .start:
+      // Unlike a click on Start, Return can arrive while the region is being dragged, before the
+      // capture context has been prepared for where it ends up.
+      guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
+      startCapture()
+    }
   }
 
   private func handleSessionEscapeKey() {
@@ -3107,6 +3124,8 @@ final class ScrollingCaptureCoordinator {
     }
     requestCancel()
   }
+
+  // MARK: - Cancel Requests
 
   /// Entry point for Escape and the HUD's Cancel button. `cancel()` itself never asks.
   private func requestCancel() {

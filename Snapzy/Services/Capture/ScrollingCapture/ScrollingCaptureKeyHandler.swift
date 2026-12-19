@@ -1,8 +1,8 @@
 //
-//  ScrollingCaptureEscapeHandler.swift
+//  ScrollingCaptureKeyHandler.swift
 //  Snapzy
 //
-//  Owns Escape for the lifetime of one scrolling capture session.
+//  Owns Escape and Return for the lifetime of one scrolling capture session.
 //
 
 import AppKit
@@ -38,8 +38,24 @@ enum ScrollingCaptureCancelAction: Equatable {
   }
 }
 
-/// Who gets a plain Escape press while a session is up.
-enum ScrollingCaptureEscapeOwnership {
+/// The keys a session reacts to. Return only ever means Start; it does nothing once capturing.
+enum ScrollingCaptureSessionKey: Equatable {
+  case escape
+  case start
+
+  /// Chords such as ⌘⌥Esc (Force Quit) or ⌘↩ are not ours.
+  init?(_ event: NSEvent) {
+    switch Int(event.keyCode) {
+    case kVK_Escape: self = .escape
+    case kVK_Return, kVK_ANSI_KeypadEnter: self = .start
+    default: return nil
+    }
+    guard event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return nil }
+  }
+}
+
+/// Who gets a plain press of a session key while a session is up.
+enum ScrollingCaptureKeyOwnership {
   /// Something on top of the session handles it.
   case none
   /// The session acts on it and the frontmost app still receives it.
@@ -48,11 +64,11 @@ enum ScrollingCaptureEscapeOwnership {
   case consume
 }
 
-/// The session's panels never become key, so Escape goes to the app being captured. A key tap
-/// sees it first; `NSEvent` monitors take over only while the tap is not running, so one press is
+/// The session's panels never become key, so its keys go to the app being captured. One key tap
+/// sees them first; `NSEvent` monitors take over only while the tap is not running, so one press is
 /// never handled twice (the second delivery would dismiss the question the first one opened).
 @MainActor
-final class ScrollingCaptureEscapeHandler {
+final class ScrollingCaptureKeyHandler {
   /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
   nonisolated deinit {}
 
@@ -61,9 +77,9 @@ final class ScrollingCaptureEscapeHandler {
   private let schedule: (@escaping @MainActor () -> Void) -> Void
   private var localMonitor: Any?
   private var globalMonitor: Any?
-  private var ownership: (() -> ScrollingCaptureEscapeOwnership)?
-  private var onEscape: (() -> Void)?
-  /// Bumped by `start` and `stop` so a deferred Escape never reaches a later session.
+  private var ownership: ((ScrollingCaptureSessionKey) -> ScrollingCaptureKeyOwnership)?
+  private var onKey: ((ScrollingCaptureSessionKey) -> Void)?
+  /// Bumped by `start` and `stop` so a deferred press never reaches a later session.
   private var generation = 0
 
   private(set) var isRunning = false
@@ -79,12 +95,12 @@ final class ScrollingCaptureEscapeHandler {
   }
 
   func start(
-    ownership: @escaping () -> ScrollingCaptureEscapeOwnership,
-    onEscape: @escaping () -> Void
+    ownership: @escaping (ScrollingCaptureSessionKey) -> ScrollingCaptureKeyOwnership,
+    onKey: @escaping (ScrollingCaptureSessionKey) -> Void
   ) {
     stop()
     self.ownership = ownership
-    self.onEscape = onEscape
+    self.onKey = onKey
     isRunning = true
 
     localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -103,7 +119,7 @@ final class ScrollingCaptureEscapeHandler {
     generation += 1
     isRunning = false
     ownership = nil
-    onEscape = nil
+    onKey = nil
     if let localMonitor {
       NSEvent.removeMonitor(localMonitor)
       self.localMonitor = nil
@@ -116,7 +132,7 @@ final class ScrollingCaptureEscapeHandler {
     keyTap.stop()
   }
 
-  /// `isRunning` drops when the system disables the tap, which hands Escape to the monitors.
+  /// `isRunning` drops when the system disables the tap, which hands the keys to the monitors.
   func handleFromMonitor(_ event: NSEvent) -> Bool {
     guard !keyTap.isRunning else { return false }
     return handle(event)
@@ -124,24 +140,20 @@ final class ScrollingCaptureEscapeHandler {
 
   /// Returns whether the frontmost app must not receive the key.
   private func handle(_ event: NSEvent) -> Bool {
-    guard isRunning, Self.isPlainEscape(event), let ownership = ownership?(), ownership != .none else {
+    guard isRunning, let key = ScrollingCaptureSessionKey(event),
+          let ownership = ownership?(key), ownership != .none else {
       return false
     }
     let consumes = ownership == .consume
-    // Holding the key must not open the confirmation and then dismiss it.
+    // Holding Escape must not open the confirmation and then dismiss it, and a Return still held
+    // from confirming the area must not start the capture.
     guard !event.isARepeat else { return consumes }
 
     let generation = generation
     schedule { [weak self] in
       guard let self, self.generation == generation else { return }
-      self.onEscape?()
+      self.onKey?(key)
     }
     return consumes
-  }
-
-  /// Chords such as ⌘⌥Esc (Force Quit) are not ours.
-  private static func isPlainEscape(_ event: NSEvent) -> Bool {
-    event.keyCode == UInt16(kVK_Escape)
-      && event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
   }
 }
