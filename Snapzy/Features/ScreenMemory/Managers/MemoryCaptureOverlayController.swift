@@ -422,6 +422,7 @@ private final class MemoryCaptureOverlayPanel: NSPanel {
     backgroundColor = .clear
     isOpaque = false
     hasShadow = false
+    appearance = NSAppearance(named: .darkAqua)
     hidesOnDeactivate = false
     ignoresMouseEvents = false
     acceptsMouseMovedEvents = true
