@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
 import XCTest
@@ -583,5 +584,94 @@ final class AllInOneTests: XCTestCase {
     window.refreshLayout(animated: false)
     window.updateAnchorRect(anchorRect)
     window.close()
+  }
+
+  @MainActor
+  func testFramingTapObservesEscapeWithoutSwallowingAndCancelsSession() throws {
+    final class FakeTapBackend {
+      nonisolated deinit {}
+      var invalidateCount = 0
+      var dependencies: RecordingShortcutKeyTap.Dependencies {
+        RecordingShortcutKeyTap.Dependencies(
+          isAccessibilityTrusted: { true },
+          createTap: { _, _ in NSObject() },
+          createRunLoopSource: { _ in
+            var context = CFRunLoopSourceContext()
+            return CFRunLoopSourceCreate(nil, 0, &context)
+          },
+          setTapEnabled: { _, _ in },
+          invalidateTap: { [self] _ in invalidateCount += 1 }
+        )
+      }
+    }
+
+    let suiteName = "com.snapzy.tests.allInOne.escape.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
+
+    let backend = FakeTapBackend()
+    let tap = RecordingShortcutKeyTap(dependencies: backend.dependencies)
+    let controller = AllInOneCaptureController(
+      configurationStore: AllInOneConfigurationStore(defaults: defaults),
+      shortcutKeyTap: tap
+    )
+    var deferred: [@MainActor () -> Void] = []
+    controller.framingTapActionScheduler = { deferred.append($0) }
+
+    let rect = CGRect(x: 100, y: 100, width: 640, height: 480)
+    controller.perfHarnessEnterFraming(rect: rect)
+    XCTAssertTrue(controller.isActive)
+    XCTAssertTrue(tap.isRunning)
+
+    let escape = try XCTUnwrap(
+      NSEvent.keyEvent(
+        with: .keyDown,
+        location: .zero,
+        modifierFlags: [],
+        timestamp: 0,
+        windowNumber: 0,
+        context: nil,
+        characters: "\u{1B}",
+        charactersIgnoringModifiers: "\u{1B}",
+        isARepeat: false,
+        keyCode: UInt16(kVK_Escape)
+      )
+    )
+    let repeatEscape = try XCTUnwrap(
+      NSEvent.keyEvent(
+        with: .keyDown,
+        location: .zero,
+        modifierFlags: [],
+        timestamp: 0,
+        windowNumber: 0,
+        context: nil,
+        characters: "\u{1B}",
+        charactersIgnoringModifiers: "\u{1B}",
+        isARepeat: true,
+        keyCode: UInt16(kVK_Escape)
+      )
+    )
+
+    // Passively observed: not swallowed from the frontmost app, yet cancels asynchronously.
+    XCTAssertEqual(tap.shouldConsume?(escape), false)
+    XCTAssertEqual(deferred.count, 1)
+    XCTAssertEqual(tap.shouldConsume?(repeatEscape), false)
+    XCTAssertEqual(deferred.count, 1)
+
+    let cancelAction = deferred.removeFirst()
+    cancelAction()
+
+    XCTAssertFalse(controller.isActive)
+    XCTAssertFalse(tap.isRunning)
+    XCTAssertEqual(backend.invalidateCount, 1)
+
+    // A stale deferred Escape from session 1 must not cancel a newly opened session 2.
+    controller.perfHarnessEnterFraming(rect: rect)
+    cancelAction()
+    XCTAssertTrue(controller.isActive)
+    XCTAssertTrue(tap.isRunning)
+
+    controller.cancel()
+    XCTAssertFalse(controller.isActive)
   }
 }
