@@ -29,11 +29,7 @@ final class MemoryCardWindowController {
   private let panel: MemoryCardPanel
   private let viewModel: MemoryCardViewModel
   private let onClose: (UUID) -> Void
-  private var trackingArea: NSTrackingArea?
   private var translationTask: Task<Void, Never>?
-  private var isDragging = false
-  private var dragStartMouse = NSPoint.zero
-  private var dragStartOrigin = NSPoint.zero
 
   private let headerHeight: CGFloat = 36
 
@@ -81,20 +77,17 @@ final class MemoryCardWindowController {
     host.onHoverChanged = { [weak self] hovered in
       self?.viewModel.isHovered = hovered
     }
-    host.onHeaderMouseDown = { [weak self] event in
-      self?.beginDrag(with: event)
-    }
-    host.onHeaderMouseDragged = { [weak self] event in
-      self?.continueDrag(with: event)
-    }
-    host.onHeaderMouseUp = { [weak self] in
-      self?.endDrag()
-    }
 
     panel.contentView = host
     panel.alphaValue = CGFloat(card.opacity)
     panel.onFrameChanged = { [weak self] frame in
-      self?.viewModel.card.frame = frame
+      guard let self else { return }
+      viewModel.card.frame = frame
+      let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
+      let center = NSPoint(x: frame.midX, y: frame.midY)
+      if let match = displays.first(where: { $0.frame.contains(center) }) {
+        viewModel.card.displayID = match.displayID
+      }
     }
     panel.minSize = NSSize(width: MemoryCard.minSize.width, height: MemoryCard.minSize.height)
     CaptureChromeWindowRegistry.configureAppWindow(panel)
@@ -140,34 +133,6 @@ final class MemoryCardWindowController {
     CaptureChromeWindowRegistry.shared.unregister(panel)
     panel.orderOut(nil)
     panel.close()
-  }
-
-  // MARK: - Header Dragging
-
-  private func beginDrag(with _: NSEvent) {
-    isDragging = true
-    dragStartMouse = NSEvent.mouseLocation
-    dragStartOrigin = panel.frame.origin
-  }
-
-  private func continueDrag(with _: NSEvent) {
-    guard isDragging else { return }
-    let current = NSEvent.mouseLocation
-    let origin = NSPoint(
-      x: dragStartOrigin.x + (current.x - dragStartMouse.x),
-      y: dragStartOrigin.y + (current.y - dragStartMouse.y)
-    )
-    panel.setFrameOrigin(origin)
-    viewModel.card.frame = panel.frame
-  }
-
-  private func endDrag() {
-    isDragging = false
-    let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
-    let center = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
-    if let match = displays.first(where: { $0.frame.contains(center) }) {
-      viewModel.card.displayID = match.displayID
-    }
   }
 
   // MARK: - Actions
@@ -271,12 +236,19 @@ private final class MemoryCardPanel: NSPanel {
     isOpaque = false
     hasShadow = true
     hidesOnDeactivate = false
+    isMovable = true
     isMovableByWindowBackground = false
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
     NotificationCenter.default.addObserver(
       self,
-      selector: #selector(handleResize),
+      selector: #selector(handleFrameChanged),
       name: NSWindow.didResizeNotification,
+      object: self
+    )
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(handleFrameChanged),
+      name: NSWindow.didMoveNotification,
       object: self
     )
   }
@@ -293,7 +265,7 @@ private final class MemoryCardPanel: NSPanel {
     false
   }
 
-  @objc private func handleResize() {
+  @objc private func handleFrameChanged() {
     onFrameChanged?(frame)
   }
 }
@@ -302,12 +274,13 @@ private final class MemoryCardPanel: NSPanel {
 private final class MemoryCardHostingView<Content: View>: NSHostingView<Content> {
   var headerHeight: CGFloat = 36
   var onHoverChanged: ((Bool) -> Void)?
-  var onHeaderMouseDown: ((NSEvent) -> Void)?
-  var onHeaderMouseDragged: ((NSEvent) -> Void)?
-  var onHeaderMouseUp: (() -> Void)?
 
   private var trackingArea: NSTrackingArea?
-  private var trackingHeaderDrag = false
+  // Match MemoryCardChromeBarView button layout (8pt inset + 24pt buttons + 6pt spacing).
+  private let leadingButtonsWidth: CGFloat = 68
+  private let trailingButtonsWidth: CGFloat = 98
+  private let sideRimWidth: CGFloat = 10
+  private let resizeCornerSize: CGFloat = 14
 
   override func updateTrackingAreas() {
     super.updateTrackingAreas()
@@ -334,40 +307,34 @@ private final class MemoryCardHostingView<Content: View>: NSHostingView<Content>
     onHoverChanged?(false)
   }
 
+  /// Evaluates drag zones in unflipped window coordinates (NSHostingView is flipped on macOS).
+  private func isInWindowDragZone(_ windowPoint: NSPoint) -> Bool {
+    let size = bounds.size
+    if windowPoint.x >= size.width - resizeCornerSize, windowPoint.y <= resizeCornerSize {
+      return false
+    }
+    let inHeader = windowPoint.y >= size.height - headerHeight
+    if inHeader {
+      return windowPoint.x > leadingButtonsWidth && windowPoint.x < size.width - trailingButtonsWidth
+    }
+    return windowPoint.x <= sideRimWidth
+      || windowPoint.x >= size.width - sideRimWidth
+      || windowPoint.y <= sideRimWidth
+  }
+
   override func hitTest(_ point: NSPoint) -> NSView? {
-    let local = convert(point, from: superview)
-    let hit = super.hitTest(point)
-    // Allow dragging from the blank header bar without blocking buttons or the editor.
-    if local.y >= bounds.height - headerHeight, hit === self || hit == nil {
+    let windowPoint = superview?.convert(point, to: nil) ?? point
+    if bounds.contains(convert(point, from: superview)), isInWindowDragZone(windowPoint) {
       return self
     }
-    return hit
+    return super.hitTest(point)
   }
 
   override func mouseDown(with event: NSEvent) {
-    let local = convert(event.locationInWindow, from: nil)
-    if local.y >= bounds.height - headerHeight {
-      trackingHeaderDrag = true
-      onHeaderMouseDown?(event)
+    if isInWindowDragZone(event.locationInWindow) {
+      window?.performDrag(with: event)
       return
     }
     super.mouseDown(with: event)
-  }
-
-  override func mouseDragged(with event: NSEvent) {
-    if trackingHeaderDrag {
-      onHeaderMouseDragged?(event)
-      return
-    }
-    super.mouseDragged(with: event)
-  }
-
-  override func mouseUp(with event: NSEvent) {
-    if trackingHeaderDrag {
-      trackingHeaderDrag = false
-      onHeaderMouseUp?()
-      return
-    }
-    super.mouseUp(with: event)
   }
 }
