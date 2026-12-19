@@ -91,6 +91,10 @@ final class QuickAccessPinWindowManager {
 
 @MainActor
 private final class QuickAccessPinWindowController {
+  /// Avoid the isolated-deinit back-deployment runtime on macOS 13–15 (#668).
+  /// Window closure and capture-file release already run on the main actor.
+  nonisolated deinit {}
+
   /// Both directions of the flight share one key, so a pin re-shown while its first flight is still
   /// running replaces the animation instead of stacking on it.
   private static let flightMotionKey = "quickAccess.pin.flight"

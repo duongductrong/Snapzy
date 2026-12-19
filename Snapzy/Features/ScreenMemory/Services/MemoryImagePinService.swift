@@ -4,13 +4,15 @@ import AppKit
 /// to a Quick Access pin and (when enabled) History. No default automation is run.
 @MainActor
 final class MemoryImagePinService {
-  typealias Save = (CGImage, URL, CGFloat) async -> CaptureResult
-  typealias Pin = (URL, @escaping () -> Void) async -> Bool
+  // Explicit actor isolation avoids macOS 15-only metadata for optional
+  // nonsending async callbacks in optimized builds (see #725).
+  typealias Save = @MainActor (CGImage, URL, CGFloat) async -> CaptureResult
+  typealias Pin = @MainActor (URL, @escaping () -> Void) async -> Bool
 
   private let lifetime: CaptureFileLifetime
   private let directory: () -> URL
   private let save: Save
-  private let addHistory: (URL) async -> Void
+  private let addHistory: @MainActor (URL) async -> Void
   private let pin: Pin
   private let reclaim: (URL) -> Void
   private let recordOrigin: (URL, CGRect) -> Void
@@ -20,7 +22,7 @@ final class MemoryImagePinService {
     lifetime: CaptureFileLifetime? = nil,
     directory: (() -> URL)? = nil,
     save: Save? = nil,
-    addHistory: ((URL) async -> Void)? = nil,
+    addHistory: (@MainActor (URL) async -> Void)? = nil,
     pin: Pin? = nil,
     reclaim: ((URL) -> Void)? = nil,
     recordOrigin: ((URL, CGRect) -> Void)? = nil,

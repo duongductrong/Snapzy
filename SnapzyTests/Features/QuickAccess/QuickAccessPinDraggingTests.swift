@@ -438,6 +438,9 @@ private final class PinDragDrawingImage: NSImage {
 
 @MainActor
 private final class PinDragInput {
+  /// Explicit and nonisolated: see #668 (macOS 13–15 isolated-deinit abort).
+  nonisolated deinit {}
+
   var location: NSPoint
   var isPressed = true
 
@@ -448,6 +451,10 @@ private final class PinDragInput {
 
 @MainActor
 private final class PinDragFixture {
+  /// Tests close the window explicitly; teardown only releases stored references.
+  /// Avoid the isolated-deinit back-deployment runtime on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   let state: QuickAccessPinWindowState
   let window: QuickAccessPinWindow
   let input: PinDragInput

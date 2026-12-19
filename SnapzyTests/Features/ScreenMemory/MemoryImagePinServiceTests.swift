@@ -170,6 +170,9 @@ final class MemoryImagePinServiceTests: XCTestCase {
 
   @MainActor
   private final class Harness {
+    /// Explicit and nonisolated: see #668 (macOS 13–15 isolated-deinit abort).
+    nonisolated deinit {}
+
     let lifetime = CaptureFileLifetime()
     let directory = URL(fileURLWithPath: "/SnapzyTests/MemoryImagePin", isDirectory: true)
     let output = URL(fileURLWithPath: "/SnapzyTests/MemoryImagePin/fixture.png")
