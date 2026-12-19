@@ -21,37 +21,17 @@ extension PreferencesSearchEntry {
   private static var screenMemory: [PreferencesSearchEntry] {
     let capture = L10n.ScreenMemory.settingsSectionCapture
     let cards = L10n.ScreenMemory.settingsSectionCards
-    let gestures = L10n.ScreenMemory.settingsSectionGestures
-    let notes = L10n.ScreenMemory.settingsSectionNotes
     return [
       .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsDefaultModeTitle,
             detail: L10n.ScreenMemory.settingsDefaultModeDescription, keywords: ["memory", "image", "text", "ocr"]),
       .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsPillSideTitle,
             detail: L10n.ScreenMemory.settingsPillSideDescription, keywords: ["pill", "crosshair", "left", "right"]),
-      .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsPlaySoundsTitle,
-            detail: L10n.ScreenMemory.settingsPlaySoundsDescription, keywords: ["sound", "haptic", "audio"]),
       .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsShortcutTitle,
             detail: L10n.ScreenMemory.settingsShortcutDescription, keywords: ["hotkey", "keyboard"]),
       .init(.screenMemory, section: cards, title: L10n.ScreenMemory.settingsDefaultPaletteTitle,
             detail: L10n.ScreenMemory.settingsDefaultPaletteDescription, keywords: ["color", "theme", "glass", "mint", "paper"]),
       .init(.screenMemory, section: cards, title: L10n.ScreenMemory.settingsDefaultOpacityTitle,
             detail: L10n.ScreenMemory.settingsDefaultOpacityDescription, keywords: ["transparency", "alpha", "floating"]),
-      .init(.screenMemory, section: cards, title: L10n.ScreenMemory.settingsLockHoverOpacityTitle,
-            detail: L10n.ScreenMemory.settingsLockHoverOpacityDescription, keywords: ["click-through", "lock", "dim"]),
-      .init(.screenMemory, section: gestures, title: L10n.ScreenMemory.settingsThrowTitle,
-            detail: L10n.ScreenMemory.settingsThrowDescription, keywords: ["trackpad", "swipe", "flick", "glide"]),
-      .init(.screenMemory, section: gestures, title: L10n.ScreenMemory.settingsShakeTitle,
-            detail: L10n.ScreenMemory.settingsShakeDescription, keywords: ["shake", "dismiss", "archive"]),
-      .init(.screenMemory, section: gestures, title: L10n.ScreenMemory.settingsPinchTitle,
-            detail: L10n.ScreenMemory.settingsPinchDescription, keywords: ["zoom", "scale", "resize"]),
-      .init(.screenMemory, section: gestures, title: L10n.ScreenMemory.settingsCalcTitle,
-            detail: L10n.ScreenMemory.settingsCalcDescription, keywords: ["math", "calculator", "percentage", "equals"]),
-      .init(.screenMemory, section: notes, title: L10n.ScreenMemory.settingsMaxImagesTitle,
-            detail: L10n.ScreenMemory.settingsMaxImagesDescription, keywords: ["retention", "limit", "storage", "notes"]),
-      .init(.screenMemory, section: notes, title: L10n.ScreenMemory.settingsOpenNotesTitle,
-            keywords: ["notes", "library", "archive"]),
-      .init(.screenMemory, section: notes, title: L10n.ScreenMemory.settingsClearImagesTitle,
-            detail: L10n.ScreenMemory.settingsClearImagesDescription, keywords: ["cleanup", "delete", "storage"]),
     ]
   }
 

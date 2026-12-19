@@ -166,8 +166,6 @@ final class MemoryCaptureOverlayController {
 
     state.mode = state.mode == .image ? .text : .image
     morphTarget = state.mode == .text ? 0.0 : 1.0
-    MemorySound.modeSwitch.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-    MemorySound.hapticAlignment()
 
     startMorphSpring()
     for view in overlayViews.values {
@@ -177,7 +175,6 @@ final class MemoryCaptureOverlayController {
 
   private func toggleScrollingArmed() {
     state.isScrollingArmed.toggle()
-    MemorySound.modeSwitch.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     for view in overlayViews.values {
       view.refreshModeHint()
     }
@@ -348,7 +345,6 @@ final class MemoryCaptureOverlayController {
 
       await MainActor.run {
         if let cropped {
-          MemorySound.capturePop.play(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
           handler?(.captured(
             mode: mode,
             rect: globalRect,

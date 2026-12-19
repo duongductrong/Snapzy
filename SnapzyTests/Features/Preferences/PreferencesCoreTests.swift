@@ -153,8 +153,6 @@ final class PreferencesCoreTests: XCTestCase {
     XCTAssertEqual(ScreenMemoryPreferences.modePillSide(userDefaults: defaults), .left)
     XCTAssertEqual(ScreenMemoryPreferences.defaultPalette(userDefaults: defaults), .mint)
     XCTAssertEqual(ScreenMemoryPreferences.defaultOpacity(userDefaults: defaults), 1.0, accuracy: 0.001)
-    XCTAssertEqual(ScreenMemoryPreferences.lockHoverDimOpacity(userDefaults: defaults), 0.20, accuracy: 0.001)
-    XCTAssertEqual(ScreenMemoryPreferences.maxLibraryImages(userDefaults: defaults), 40)
 
     defaults.set(ScreenMemoryDefaultCaptureMode.image.rawValue, forKey: PreferencesKeys.screenMemoryDefaultCaptureMode)
     XCTAssertEqual(
@@ -170,12 +168,6 @@ final class PreferencesCoreTests: XCTestCase {
 
     defaults.set(0.05, forKey: PreferencesKeys.screenMemoryDefaultOpacity)
     XCTAssertEqual(ScreenMemoryPreferences.defaultOpacity(userDefaults: defaults), MemoryCard.minOpacity, accuracy: 0.001)
-
-    defaults.set(0.95, forKey: PreferencesKeys.screenMemoryLockHoverDimOpacity)
-    XCTAssertEqual(ScreenMemoryPreferences.lockHoverDimOpacity(userDefaults: defaults), 0.50, accuracy: 0.001)
-
-    defaults.set(2, forKey: PreferencesKeys.screenMemoryMaxLibraryImages)
-    XCTAssertEqual(ScreenMemoryPreferences.maxLibraryImages(userDefaults: defaults), 10)
 
     defaults.set("invalid", forKey: PreferencesKeys.screenMemoryDefaultPalette)
     XCTAssertEqual(ScreenMemoryPreferences.defaultPalette(userDefaults: defaults), .mint)

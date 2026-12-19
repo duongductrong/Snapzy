@@ -980,7 +980,7 @@ final class AppStatusBarController: ObservableObject {
     return item
   }
 
-  /// "Screen Memory" submenu: capture floating card, scrolling card, blank note, Snapzy Notes, and visibility toggle.
+  /// "Screen Memory" submenu: capture OCR text card or Quick Access pin, scrolling capture, and visibility toggle.
   private func makeScreenMemoryMenuItem(
     viewModel: ScreenCaptureViewModel,
     shortcutManager: KeyboardShortcutManager
@@ -1013,28 +1013,6 @@ final class AppStatusBarController: ObservableObject {
     scrollingItem.isEnabled = viewModel.hasPermission && !ScrollingCaptureCoordinator.shared.isActive
     submenu.addItem(scrollingItem)
 
-    submenu.addItem(NSMenuItem.separator())
-
-    let newNoteItem = NSMenuItem(
-      title: L10n.ScreenMemory.menuNewNote,
-      action: #selector(screenMemoryNewNoteAction),
-      keyEquivalent: ""
-    )
-    newNoteItem.target = self
-    newNoteItem.image = MenuBarItemImage.symbol("square.and.pencil")
-    newNoteItem.isEnabled = true
-    submenu.addItem(newNoteItem)
-
-    let notesItem = NSMenuItem(
-      title: L10n.ScreenMemory.menuOpenNotes,
-      action: #selector(screenMemoryOpenNotesAction),
-      keyEquivalent: ""
-    )
-    notesItem.target = self
-    notesItem.image = MenuBarItemImage.symbol("note.text")
-    notesItem.isEnabled = true
-    submenu.addItem(notesItem)
-
     if ScreenMemoryCoordinator.shared.hasActiveCards {
       submenu.addItem(NSMenuItem.separator())
       let isHidden = ScreenMemoryCoordinator.shared.areCardsHidden
@@ -1065,16 +1043,6 @@ final class AppStatusBarController: ObservableObject {
     DispatchQueue.main.async {
       ScreenMemoryCoordinator.shared.startScrollingCapture()
     }
-  }
-
-  @objc private func screenMemoryNewNoteAction() {
-    logMenuAction("screenMemoryNewNote")
-    ScreenMemoryCoordinator.shared.createBlankNoteCard(floatImmediately: true)
-  }
-
-  @objc private func screenMemoryOpenNotesAction() {
-    logMenuAction("screenMemoryOpenNotes")
-    ScreenMemoryCoordinator.shared.openNotesWindow()
   }
 
   @objc private func screenMemoryToggleVisibilityAction() {

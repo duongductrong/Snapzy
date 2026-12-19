@@ -2,8 +2,8 @@
 //  PreferencesScreenMemorySettingsView.swift
 //  Snapzy
 //
-//  Dedicated Screen Memory settings tab following Snapzy's grouped Form
-//  design system with an interactive desktop mockup preview.
+//  Minimal Screen Memory settings tab: capture mode, pill side, shortcut,
+//  default card palette, and default opacity.
 //
 
 import SwiftUI
@@ -13,29 +13,13 @@ struct ScreenMemorySettingsView: View {
   private var defaultCaptureModeRaw = ScreenMemoryDefaultCaptureMode.rememberLast.rawValue
   @AppStorage(PreferencesKeys.screenMemoryModePillSide)
   private var modePillSideRaw = ScreenMemoryModePillSide.left.rawValue
-  @AppStorage(PreferencesKeys.screenMemoryPlaySounds)
-  private var playSounds = true
   @AppStorage(PreferencesKeys.screenMemoryDefaultPalette)
   private var defaultPaletteRaw = MemoryCardPalette.mint.rawValue
   @AppStorage(PreferencesKeys.screenMemoryDefaultOpacity)
   private var defaultOpacity = ScreenMemoryPreferences.defaultOpacityValue
-  @AppStorage(PreferencesKeys.screenMemoryLockHoverDimOpacity)
-  private var lockHoverDimOpacity = ScreenMemoryPreferences.defaultLockHoverDimOpacityValue
-  @AppStorage(PreferencesKeys.screenMemoryTwoFingerThrowEnabled)
-  private var twoFingerThrowEnabled = true
-  @AppStorage(PreferencesKeys.screenMemoryShakeToDismissEnabled)
-  private var shakeToDismissEnabled = true
-  @AppStorage(PreferencesKeys.screenMemoryPinchToResizeEnabled)
-  private var pinchToResizeEnabled = true
-  @AppStorage(PreferencesKeys.screenMemoryInlineCalculatorEnabled)
-  private var inlineCalculatorEnabled = true
-  @AppStorage(PreferencesKeys.screenMemoryMaxLibraryImages)
-  private var maxLibraryImages = ScreenMemoryPreferences.defaultMaxLibraryImagesValue
 
-  @ObservedObject private var store = ScreenMemoryStore.shared
   @ObservedObject private var navigationState = PreferencesNavigationState.shared
-  @State private var previewScene: ScreenMemoryPreviewScene = .floatingCards
-  @State private var previewLockHovered = false
+  @State private var previewScene: ScreenMemoryPreviewScene = .floatingCard
 
   private var defaultCaptureMode: ScreenMemoryDefaultCaptureMode {
     ScreenMemoryDefaultCaptureMode(rawValue: defaultCaptureModeRaw) ?? .rememberLast
@@ -55,8 +39,6 @@ struct ScreenMemorySettingsView: View {
 
   var body: some View {
     Form {
-      // MARK: - Interactive Desktop Mockup
-
       Section {
         VStack(spacing: 12) {
           ScreenMemorySettingsPreview(
@@ -64,16 +46,7 @@ struct ScreenMemorySettingsView: View {
             defaultCaptureMode: defaultCaptureMode,
             modePillSide: modePillSide,
             defaultPalette: defaultPalette,
-            defaultOpacity: defaultOpacity,
-            lockHoverDimOpacity: lockHoverDimOpacity,
-            twoFingerThrowEnabled: twoFingerThrowEnabled,
-            shakeToDismissEnabled: shakeToDismissEnabled,
-            pinchToResizeEnabled: pinchToResizeEnabled,
-            inlineCalculatorEnabled: inlineCalculatorEnabled,
-            previewLockHovered: $previewLockHovered,
-            onSelectPalette: { palette in
-              defaultPaletteRaw = palette.rawValue
-            }
+            defaultOpacity: defaultOpacity
           )
 
           HStack {
@@ -85,14 +58,12 @@ struct ScreenMemorySettingsView: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
-            .frame(maxWidth: 320)
+            .frame(maxWidth: 280)
             Spacer()
           }
         }
         .padding(.vertical, 4)
       }
-
-      // MARK: - Capture
 
       Section(L10n.ScreenMemory.settingsSectionCapture) {
         SettingRow(
@@ -136,14 +107,6 @@ struct ScreenMemorySettingsView: View {
         }
 
         SettingRow(
-          title: L10n.ScreenMemory.settingsPlaySoundsTitle,
-          description: L10n.ScreenMemory.settingsPlaySoundsDescription
-        ) {
-          Toggle("", isOn: $playSounds)
-            .labelsHidden()
-        }
-
-        SettingRow(
           title: L10n.ScreenMemory.settingsShortcutTitle,
           description: L10n.ScreenMemory.settingsShortcutDescription
         ) {
@@ -169,8 +132,6 @@ struct ScreenMemorySettingsView: View {
         }
       }
 
-      // MARK: - Floating Cards
-
       Section(L10n.ScreenMemory.settingsSectionCards) {
         SettingRow(
           title: L10n.ScreenMemory.settingsDefaultPaletteTitle,
@@ -189,8 +150,8 @@ struct ScreenMemorySettingsView: View {
         ) {
           HStack(spacing: 8) {
             Slider(
-              value: $defaultOpacity.stepped(by: 0.05, in: MemoryCard.minOpacity...MemoryCard.maxOpacity),
-              in: MemoryCard.minOpacity...MemoryCard.maxOpacity
+              value: $defaultOpacity.stepped(by: 0.05, in: MemoryCard.minOpacity ... MemoryCard.maxOpacity),
+              in: MemoryCard.minOpacity ... MemoryCard.maxOpacity
             )
             .frame(width: 120)
             Text("\(Int(round(defaultOpacity * 100)))%")
@@ -200,123 +161,7 @@ struct ScreenMemorySettingsView: View {
           }
         }
         .onChange(of: defaultOpacity) { _ in
-          previewScene = .floatingCards
-          previewLockHovered = false
-        }
-
-        SettingRow(
-          title: L10n.ScreenMemory.settingsLockHoverOpacityTitle,
-          description: L10n.ScreenMemory.settingsLockHoverOpacityDescription
-        ) {
-          HStack(spacing: 8) {
-            Slider(
-              value: $lockHoverDimOpacity.stepped(
-                by: 0.05,
-                in: ScreenMemoryPreferences.minLockHoverDimOpacity...ScreenMemoryPreferences.maxLockHoverDimOpacity
-              ),
-              in: ScreenMemoryPreferences.minLockHoverDimOpacity...ScreenMemoryPreferences.maxLockHoverDimOpacity
-            )
-            .frame(width: 120)
-            Text("\(Int(round(lockHoverDimOpacity * 100)))%")
-              .frame(width: 40, alignment: .trailing)
-              .monospacedDigit()
-              .foregroundColor(.secondary)
-          }
-        }
-        .onChange(of: lockHoverDimOpacity) { _ in
-          previewScene = .floatingCards
-          previewLockHovered = true
-        }
-      }
-
-      // MARK: - Gestures & Editor
-
-      Section(L10n.ScreenMemory.settingsSectionGestures) {
-        SettingRow(
-          title: L10n.ScreenMemory.settingsThrowTitle,
-          description: L10n.ScreenMemory.settingsThrowDescription
-        ) {
-          Toggle("", isOn: $twoFingerThrowEnabled)
-            .labelsHidden()
-        }
-
-        SettingRow(
-          title: L10n.ScreenMemory.settingsShakeTitle,
-          description: L10n.ScreenMemory.settingsShakeDescription
-        ) {
-          Toggle("", isOn: $shakeToDismissEnabled)
-            .labelsHidden()
-        }
-
-        SettingRow(
-          title: L10n.ScreenMemory.settingsPinchTitle,
-          description: L10n.ScreenMemory.settingsPinchDescription
-        ) {
-          Toggle("", isOn: $pinchToResizeEnabled)
-            .labelsHidden()
-        }
-
-        SettingRow(
-          title: L10n.ScreenMemory.settingsCalcTitle,
-          description: L10n.ScreenMemory.settingsCalcDescription
-        ) {
-          Toggle("", isOn: $inlineCalculatorEnabled)
-            .labelsHidden()
-        }
-        .onChange(of: inlineCalculatorEnabled) { _ in
-          previewScene = .floatingCards
-          previewLockHovered = false
-        }
-      }
-
-      // MARK: - Snapzy Notes & Storage
-
-      Section(L10n.ScreenMemory.settingsSectionNotes) {
-        SettingRow(
-          title: L10n.ScreenMemory.settingsMaxImagesTitle,
-          description: L10n.ScreenMemory.settingsMaxImagesDescription
-        ) {
-          Picker("", selection: $maxLibraryImages) {
-            ForEach(ScreenMemoryPreferences.maxLibraryImageOptions, id: \.self) { count in
-              Text(L10n.ScreenMemory.settingsMaxImagesCount(count)).tag(count)
-            }
-          }
-          .labelsHidden()
-          .pickerStyle(.menu)
-          .fixedSize()
-          .frame(width: 150, alignment: .trailing)
-        }
-        .onChange(of: maxLibraryImages) { _ in
-          store.applyLibraryImageCap()
-        }
-
-        SettingRow(
-          title: L10n.ScreenMemory.settingsOpenNotesTitle,
-          description: L10n.ScreenMemory.settingsOpenNotesSummary(
-            store.textNoteCount,
-            store.unpinnedArchivedImageCount
-          ),
-          descriptionStyle: .subtitle
-        ) {
-          Button(L10n.ScreenMemory.settingsOpenNotesButton) {
-            ScreenMemoryCoordinator.shared.openNotesWindow()
-          }
-        }
-
-        SettingRow(
-          title: L10n.ScreenMemory.settingsClearImagesTitle,
-          description: L10n.ScreenMemory.settingsClearImagesDescription
-        ) {
-          let archivedCount = store.unpinnedArchivedImageCount
-          Button(
-            archivedCount > 0
-              ? L10n.ScreenMemory.settingsClearImagesButton(archivedCount)
-              : L10n.ScreenMemory.settingsClearImagesEmpty,
-            role: archivedCount > 0 ? .destructive : nil
-          ) {
-            _ = store.clearArchivedUnpinnedImages()
-          }
-          .disabled(archivedCount == 0)
+          previewScene = .floatingCard
         }
       }
     }
@@ -327,8 +172,7 @@ struct ScreenMemorySettingsView: View {
     let isSelected = defaultPalette == palette
     return Button {
       defaultPaletteRaw = palette.rawValue
-      previewScene = .floatingCards
-      previewLockHovered = false
+      previewScene = .floatingCard
     } label: {
       ZStack {
         if palette == .glass {

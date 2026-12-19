@@ -2,130 +2,112 @@
 //  MemoryCardChromeView.swift
 //  Snapzy
 //
-//  Minimal hover chrome for floating Screen Memory cards: palette dot popover,
-//  close-to-Notes button, overflow menu with opacity slider, and circular Lock toggle.
-//  Follows LiquidGlassTokens and Radius rules: Circle overlay chrome, .contentShape,
-//  isVisible glass toggles (zero conditional insert/remove or animated opacity on glass).
+//  Minimal hover chrome for floating OCR text cards: close, palette swatch,
+//  drag handle, copy, translate, and opacity popover.
 //
 
 import SwiftUI
 
 struct MemoryCardChromeBarView: View {
-  let card: MemoryCard
+  let palette: MemoryCardPalette
+  let opacity: Double
   let isHovered: Bool
   let isTranslating: Bool
   let onClose: () -> Void
   let onSelectPalette: (MemoryCardPalette) -> Void
   let onChangeOpacity: (Double) -> Void
-  let onToggleLock: () -> Void
-  let onOpenInNotes: () -> Void
-  let onCopyPrimary: () -> Void
-  let onCopyMarkdown: (() -> Void)?
-  let onTranslate: (() -> Void)?
-  let onAddChecklist: (() -> Void)?
-  let onAddDivider: (() -> Void)?
-  let onShare: () -> Void
-  let onDeletePermanently: () -> Void
+  let onCopy: () -> Void
+  let onTranslate: () -> Void
 
   @State private var showPalettePopover = false
-  @State private var showMorePopover = false
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var showOpacityPopover = false
 
-  private var unlockedChromeVisible: Bool {
-    !card.isLocked && (isHovered || showPalettePopover || showMorePopover)
-  }
-
-  private var lockButtonVisible: Bool {
-    card.isLocked || isHovered || showPalettePopover || showMorePopover
+  private var chromeVisible: Bool {
+    isHovered || showPalettePopover || showOpacityPopover
   }
 
   var body: some View {
     HStack(spacing: 6) {
-      // Top-leading: Close to Notes + Color palette dot (kept mounted; glass visibility via isVisible)
-      MemoryCardOverlayCircleButton(
+      MemoryCardCircleButton(
         systemName: "xmark",
         tooltip: L10n.ScreenMemory.actionClose,
-        isVisible: unlockedChromeVisible,
+        isVisible: chromeVisible,
         action: onClose
       )
 
-      if card.payload.isText {
-        Button {
-          showPalettePopover.toggle()
-        } label: {
-          ZStack {
-            Circle()
-              .fill(card.palette.swatchColor)
-              .frame(width: 12, height: 12)
-              .overlay(
-                Circle()
-                  .strokeBorder(Color.white.opacity(0.75), lineWidth: 1)
-              )
-              .opacity(unlockedChromeVisible ? 1 : 0)
-          }
-          .frame(width: 24, height: 24)
-          .liquidGlassSurface(
-            shape: Circle(),
-            isVisible: unlockedChromeVisible,
-            substrate: LiquidGlassTokens.controlSubstrateHover,
-            tint: 0.08,
-            isInteractive: true,
-            nativeGlassTint: Color.black.opacity(0.42)
-          )
-          .contentShape(Circle())
+      Button {
+        showPalettePopover.toggle()
+      } label: {
+        ZStack {
+          Circle()
+            .fill(palette.swatchColor)
+            .frame(width: 12, height: 12)
+            .overlay(
+              Circle()
+                .strokeBorder(Color.white.opacity(0.75), lineWidth: 1)
+            )
+            .opacity(chromeVisible ? 1 : 0)
         }
-        .buttonStyle(.plain)
-        .allowsHitTesting(unlockedChromeVisible)
-        .scaleEffect(unlockedChromeVisible ? 1.0 : 0.86)
-        .help(L10n.ScreenMemory.actionPalette)
-        .accessibilityLabel(L10n.ScreenMemory.actionPalette)
-        .popover(isPresented: $showPalettePopover, arrowEdge: .bottom) {
-          MemoryPalettePopoverView(
-            selected: card.palette,
-            onSelect: { palette in
-              onSelectPalette(palette)
-              showPalettePopover = false
-            }
-          )
-        }
-      }
-
-      Spacer(minLength: 4)
-
-      if card.payload.isText && !card.isLocked {
-        Capsule(style: .continuous)
-          .fill(
-            card.palette.isSolidSurface
-              ? Color.black.opacity(isHovered ? 0.24 : 0.12)
-              : Color.white.opacity(isHovered ? 0.30 : 0.14)
-          )
-          .frame(width: 28, height: 3.5)
-          .allowsHitTesting(false)
-      }
-
-      Spacer(minLength: 4)
-
-      // Top-trailing: Translate shortcut (Text cards), Overflow menu, Circular Lock toggle
-      if let onTranslate, card.payload.isText {
-        MemoryCardOverlayCircleButton(
-          systemName: isTranslating ? "ellipsis" : "translate",
-          tooltip: L10n.ScreenMemory.actionTranslate,
-          isVisible: unlockedChromeVisible || (isTranslating && !card.isLocked),
-          action: onTranslate
+        .frame(width: 24, height: 24)
+        .liquidGlassSurface(
+          shape: Circle(),
+          isVisible: chromeVisible,
+          substrate: LiquidGlassTokens.controlSubstrateHover,
+          tint: 0.08,
+          isInteractive: true,
+          nativeGlassTint: Color.black.opacity(0.42)
         )
+        .contentShape(Circle())
       }
+      .buttonStyle(.plain)
+      .allowsHitTesting(chromeVisible)
+      .scaleEffect(chromeVisible ? 1.0 : 0.86)
+      .help(L10n.ScreenMemory.actionPalette)
+      .accessibilityLabel(L10n.ScreenMemory.actionPalette)
+      .popover(isPresented: $showPalettePopover, arrowEdge: .bottom) {
+        MemoryPalettePopoverView(selected: palette) { next in
+          onSelectPalette(next)
+          showPalettePopover = false
+        }
+      }
+
+      Spacer(minLength: 4)
+
+      Capsule(style: .continuous)
+        .fill(
+          palette.isSolidSurface
+            ? Color.black.opacity(isHovered ? 0.24 : 0.12)
+            : Color.white.opacity(isHovered ? 0.30 : 0.14)
+        )
+        .frame(width: 28, height: 3.5)
+        .allowsHitTesting(false)
+
+      Spacer(minLength: 4)
+
+      MemoryCardCircleButton(
+        systemName: isTranslating ? "ellipsis" : "translate",
+        tooltip: L10n.ScreenMemory.actionTranslate,
+        isVisible: chromeVisible || isTranslating,
+        action: onTranslate
+      )
+
+      MemoryCardCircleButton(
+        systemName: "doc.on.doc",
+        tooltip: L10n.ScreenMemory.actionCopyText,
+        isVisible: chromeVisible,
+        action: onCopy
+      )
 
       Button {
-        showMorePopover.toggle()
+        showOpacityPopover.toggle()
       } label: {
-        Image(systemName: "ellipsis")
-          .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(LiquidGlassTokens.inkOverlay)
-          .opacity(unlockedChromeVisible ? 1 : 0)
+        Image(systemName: "circle.lefthalf.filled")
+          .font(.system(size: 10.5, weight: .semibold))
+          .foregroundStyle(.white.opacity(chromeVisible ? 0.94 : 0))
           .frame(width: 24, height: 24)
           .liquidGlassSurface(
             shape: Circle(),
-            isVisible: unlockedChromeVisible,
+            isVisible: chromeVisible,
             substrate: LiquidGlassTokens.controlSubstrateHover,
             tint: 0.08,
             isInteractive: true,
@@ -134,110 +116,66 @@ struct MemoryCardChromeBarView: View {
           .contentShape(Circle())
       }
       .buttonStyle(.plain)
-      .allowsHitTesting(unlockedChromeVisible)
-      .scaleEffect(unlockedChromeVisible ? 1.0 : 0.86)
+      .allowsHitTesting(chromeVisible)
+      .scaleEffect(chromeVisible ? 1.0 : 0.86)
       .help(L10n.ScreenMemory.actionOpacity)
       .accessibilityLabel(L10n.ScreenMemory.actionOpacity)
-      .popover(isPresented: $showMorePopover, arrowEdge: .bottom) {
-        MemoryCardMorePopoverView(
-          card: card,
-          onChangeOpacity: onChangeOpacity,
-          onCopyPrimary: {
-            showMorePopover = false
-            onCopyPrimary()
-          },
-          onCopyMarkdown: onCopyMarkdown.map { cb in
-            {
-              showMorePopover = false
-              cb()
-            }
-          },
-          onAddChecklist: onAddChecklist.map { cb in
-            {
-              showMorePopover = false
-              cb()
-            }
-          },
-          onAddDivider: onAddDivider.map { cb in
-            {
-              showMorePopover = false
-              cb()
-            }
-          },
-          onOpenInNotes: {
-            showMorePopover = false
-            onOpenInNotes()
-          },
-          onShare: {
-            showMorePopover = false
-            onShare()
-          },
-          onDeletePermanently: {
-            showMorePopover = false
-            onDeletePermanently()
+      .popover(isPresented: $showOpacityPopover, arrowEdge: .bottom) {
+        VStack(alignment: .leading, spacing: 8) {
+          HStack {
+            Text(L10n.ScreenMemory.actionOpacity)
+              .font(.system(size: 12, weight: .medium))
+            Spacer()
+            Text("\(Int(round(opacity * 100)))%")
+              .font(.system(size: 11))
+              .monospacedDigit()
+              .foregroundStyle(.secondary)
           }
-        )
+          Slider(
+            value: Binding(get: { opacity }, set: { onChangeOpacity($0) }),
+            in: MemoryCard.minOpacity ... MemoryCard.maxOpacity
+          )
+          .frame(width: 170)
+        }
+        .padding(12)
       }
-
-      MemoryCardOverlayCircleButton(
-        systemName: card.isLocked ? "lock.fill" : "lock.open",
-        tooltip: card.isLocked ? L10n.ScreenMemory.actionUnlock : L10n.ScreenMemory.actionLock,
-        isVisible: lockButtonVisible,
-        isEmphasized: card.isLocked,
-        action: onToggleLock
-      )
     }
-    .padding(.horizontal, 10)
-    .padding(.top, 8)
-    .padding(.bottom, 4)
-    .animation(reduceMotion ? .easeOut(duration: 0.12) : LiquidGlassTokens.hoverSpring, value: unlockedChromeVisible)
-    .animation(reduceMotion ? .easeOut(duration: 0.12) : LiquidGlassTokens.hoverSpring, value: lockButtonVisible)
+    .padding(.horizontal, 8)
+    .animation(LiquidGlassTokens.hoverSpring, value: chromeVisible)
   }
 }
 
-struct MemoryCardOverlayCircleButton: View {
+private struct MemoryCardCircleButton: View {
   let systemName: String
   let tooltip: String
   let isVisible: Bool
-  var isEmphasized: Bool = false
   let action: () -> Void
-
-  @State private var isButtonHovered = false
 
   var body: some View {
     Button(action: action) {
       Image(systemName: systemName)
         .font(.system(size: 10.5, weight: .semibold))
-        .foregroundStyle(isEmphasized ? LiquidGlassTokens.inkOnAccent : LiquidGlassTokens.inkOverlay)
-        .opacity(isVisible ? 1 : 0)
+        .foregroundStyle(.white.opacity(isVisible ? 0.94 : 0))
         .frame(width: 24, height: 24)
         .liquidGlassSurface(
           shape: Circle(),
           isVisible: isVisible,
-          substrate: isButtonHovered
-            ? LiquidGlassTokens.controlSubstratePressed
-            : LiquidGlassTokens.controlSubstrateHover,
-          tint: isButtonHovered ? 0.14 : 0.08,
+          substrate: LiquidGlassTokens.controlSubstrateHover,
+          tint: 0.08,
           isInteractive: true,
-          glassTint: isEmphasized ? Color.accentColor : nil,
-          nativeGlassTint: isEmphasized
-            ? Color.accentColor
-            : Color.black.opacity(isButtonHovered ? 0.56 : 0.44)
+          nativeGlassTint: Color.black.opacity(0.42)
         )
         .contentShape(Circle())
     }
     .buttonStyle(.plain)
     .allowsHitTesting(isVisible)
     .scaleEffect(isVisible ? 1.0 : 0.86)
-    .onHover { hovering in
-      isButtonHovered = hovering
-    }
     .help(tooltip)
     .accessibilityLabel(tooltip)
   }
 }
 
-struct MemoryPalettePopoverView: View {
+private struct MemoryPalettePopoverView: View {
   let selected: MemoryCardPalette
   let onSelect: (MemoryCardPalette) -> Void
 
@@ -253,26 +191,33 @@ struct MemoryPalettePopoverView: View {
               Circle()
                 .fill(
                   LinearGradient(
-                    colors: [Color.white.opacity(0.65), Color.gray.opacity(0.35)],
+                    colors: [Color(white: 0.72), Color(white: 0.36)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                   )
                 )
             } else {
-              Circle()
-                .fill(palette.swatchColor)
+              Circle().fill(palette.swatchColor)
             }
 
+            Circle()
+              .strokeBorder(
+                Color.primary.opacity(palette == .paper ? 0.24 : 0.14),
+                lineWidth: 0.75
+              )
+
             if isSelected {
-              Circle()
-                .strokeBorder(Color.accentColor, lineWidth: 2)
-                .padding(-3)
-            } else {
-              Circle()
-                .strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.75)
+              Image(systemName: "checkmark")
+                .font(.system(size: 8.5, weight: .bold))
+                .foregroundStyle(palette == .glass ? Color.white : Color.black.opacity(0.82))
             }
           }
-          .frame(width: 20, height: 20)
+          .frame(width: 22, height: 22)
+          .padding(2)
+          .overlay(
+            Circle()
+              .strokeBorder(isSelected ? Color.accentColor : Color.clear, lineWidth: 1.75)
+          )
           .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -280,141 +225,6 @@ struct MemoryPalettePopoverView: View {
         .accessibilityLabel(L10n.ScreenMemory.paletteName(palette))
       }
     }
-    .padding(12)
-  }
-}
-
-private struct MemoryCardMorePopoverView: View {
-  let card: MemoryCard
-  let onChangeOpacity: (Double) -> Void
-  let onCopyPrimary: () -> Void
-  let onCopyMarkdown: (() -> Void)?
-  let onAddChecklist: (() -> Void)?
-  let onAddDivider: (() -> Void)?
-  let onOpenInNotes: () -> Void
-  let onShare: () -> Void
-  let onDeletePermanently: () -> Void
-
-  @State private var opacityDraft: Double = 1.0
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      // Opacity slider (25% - 100%)
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          Text(L10n.ScreenMemory.actionOpacity)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
-          Spacer()
-          Text("\(Int(round(opacityDraft * 100)))%")
-            .font(.system(size: 11, weight: .medium).monospacedDigit())
-            .foregroundStyle(.secondary)
-        }
-        Slider(
-          value: $opacityDraft,
-          in: MemoryCard.minOpacity...MemoryCard.maxOpacity
-        )
-        .controlSize(.small)
-        .onChange(of: opacityDraft) { value in
-          onChangeOpacity(value)
-        }
-      }
-      .padding(.horizontal, 6)
-      .padding(.vertical, 4)
-
-      Divider()
-
-      MemoryPopoverActionRow(
-        icon: "doc.on.doc",
-        title: card.payload.isText ? L10n.ScreenMemory.actionCopyText : L10n.ScreenMemory.actionCopyImage,
-        action: onCopyPrimary
-      )
-
-      if let onCopyMarkdown {
-        MemoryPopoverActionRow(
-          icon: "text.badge.checkmark",
-          title: L10n.ScreenMemory.actionCopyMarkdown,
-          action: onCopyMarkdown
-        )
-      }
-
-      if let onAddChecklist {
-        MemoryPopoverActionRow(
-          icon: "checklist",
-          title: L10n.ScreenMemory.actionAddChecklist,
-          action: onAddChecklist
-        )
-      }
-
-      if let onAddDivider {
-        MemoryPopoverActionRow(
-          icon: "waveform.path",
-          title: L10n.ScreenMemory.actionAddDivider,
-          action: onAddDivider
-        )
-      }
-
-      Divider()
-
-      MemoryPopoverActionRow(
-        icon: "note.text",
-        title: L10n.ScreenMemory.actionOpenInNotes,
-        action: onOpenInNotes
-      )
-
-      MemoryPopoverActionRow(
-        icon: "square.and.arrow.up",
-        title: L10n.ScreenMemory.actionShare,
-        action: onShare
-      )
-
-      Divider()
-
-      MemoryPopoverActionRow(
-        icon: "trash",
-        title: L10n.ScreenMemory.actionDelete,
-        isDestructive: true,
-        action: onDeletePermanently
-      )
-    }
-    .padding(8)
-    .frame(width: 214)
-    .onAppear {
-      opacityDraft = card.opacity
-    }
-  }
-}
-
-private struct MemoryPopoverActionRow: View {
-  let icon: String
-  let title: String
-  var isDestructive: Bool = false
-  let action: () -> Void
-
-  @State private var isHovered = false
-
-  var body: some View {
-    Button(action: action) {
-      HStack(spacing: 8) {
-        Image(systemName: icon)
-          .font(.system(size: 12, weight: .medium))
-          .frame(width: 16)
-        Text(title)
-          .font(.system(size: 12.5, weight: .regular))
-        Spacer()
-      }
-      .foregroundStyle(isDestructive ? Color.red : Color.primary)
-      .padding(.horizontal, 8)
-      .padding(.vertical, 5)
-      .background(
-        Radius.controlRect(forHeight: 26)
-          .fill(isHovered ? Color.primary.opacity(0.08) : .clear)
-      )
-      .contentShape(Radius.controlRect(forHeight: 26))
-    }
-    .buttonStyle(.plain)
-    .onHover { hovering in
-      isHovered = hovering
-    }
+    .padding(10)
   }
 }
