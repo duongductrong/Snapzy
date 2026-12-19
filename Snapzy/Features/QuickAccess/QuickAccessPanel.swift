@@ -13,6 +13,7 @@ import Foundation
 final class QuickAccessPanel: NSPanel {
   private var visibleItemCount = 0
   private var overlayScale: CGFloat = 1
+  private var horizontalRunway: CGFloat = 0
   private var localMouseMonitor: Any?
   private var globalMouseMonitor: Any?
   private var isMouseInteractionActive = false
@@ -60,9 +61,14 @@ final class QuickAccessPanel: NSPanel {
     installMouseMonitors()
   }
 
-  func updatePassthroughRegion(itemCount: Int, scale: CGFloat) {
+  func updatePassthroughRegion(
+    itemCount: Int,
+    scale: CGFloat,
+    horizontalRunway: CGFloat = 0
+  ) {
     visibleItemCount = max(0, itemCount)
     overlayScale = max(0.1, scale)
+    self.horizontalRunway = max(0, horizontalRunway)
     refreshMousePassthrough()
   }
 
@@ -74,10 +80,11 @@ final class QuickAccessPanel: NSPanel {
       scale: overlayScale,
       panelHeight: frame.height
     )
+    let interactiveWidth = max(0, frame.width - horizontalRunway * 2)
     let interactiveRect = NSRect(
-      x: frame.minX,
+      x: frame.minX + horizontalRunway,
       y: frame.minY,
-      width: frame.width,
+      width: interactiveWidth,
       height: activeHeight
     )
     return interactiveRect.contains(screenPoint)
@@ -106,7 +113,15 @@ final class QuickAccessPanel: NSPanel {
       scale: overlayScale,
       panelHeight: frame.height
     )
-    return screenPoint.y >= cardsTop
+    if screenPoint.y >= cardsTop {
+      return true
+    }
+
+    guard horizontalRunway > 0 else { return false }
+
+    let cardColumnMinX = frame.minX + horizontalRunway
+    let cardColumnMaxX = frame.maxX - horizontalRunway
+    return screenPoint.x < cardColumnMinX || screenPoint.x > cardColumnMaxX
   }
 
   static func interactiveContentHeight(itemCount: Int, scale: CGFloat, panelHeight: CGFloat) -> CGFloat {
@@ -254,6 +269,10 @@ final class QuickAccessPanel: NSPanel {
 
     // Global events always went to another app.
     refreshMousePassthrough(missedMove: event.type == .mouseMoved)
+  }
+
+  override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+    frameRect
   }
 
   override var canBecomeKey: Bool { false }
