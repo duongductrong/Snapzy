@@ -625,6 +625,84 @@
         }
       }
     },
+    "screen-memory.editor-placeholder": {
+      "comment": "Placeholder shown inside an empty Text Memory Card",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen… [] für Checklisten oder 2 + 2 = testen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start typing… Try [] for checklists or 2 + 2 ="
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza a escribir… Prueba [] para listas o 2 + 2 ="
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez… Essayez [] pour une tâche ou 2 + 2 ="
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחל להקליד… נסה [] לרשימה או 2 + 2 ="
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を開始… [] でチェックリスト、2 + 2 = で計算"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력 시작… [] 로 체크리스트 또는 2 + 2 = 계산"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comece a digitar… Tente [] para listas ou 2 + 2 ="
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начните ввод… Попробуйте [] для списка или 2 + 2 ="
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu nhập… Thử [] để tạo checklist hoặc 2 + 2 ="
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始输入… 输入 [] 创建清单，或输入 2 + 2 = 计算"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始輸入… 輸入 [] 建立清單，或輸入 2 + 2 = 計算"
+          }
+        }
+      }
+    },
     "screen-memory.menu-capture": {
       "comment": "Menu bar action: start Screen Memory capture",
       "extractionState": "manual",
@@ -1327,6 +1405,162 @@
         }
       }
     },
+    "screen-memory.overlay-hint": {
+      "comment": "Bottom keycap hint in Screen Memory capture overlay",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / Scrollen: Modus  ·  S: Scrollen  ·  Esc: Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / Scroll: Mode  ·  S: Scrolling  ·  Esc: Cancel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / Rueda: Modo  ·  S: Desplazamiento  ·  Esc: Cancelar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / Molette : Mode  ·  S : Défilement  ·  Échap : Annuler"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / גלילה: מצב  ·  S: גלילה  ·  Esc: ביטול"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / スクロール: モード  ·  S: スクロール  ·  Esc: キャンセル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / 스크롤: 모드  ·  S: 스크롤  ·  Esc: 취소"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / Rolar: Modo  ·  S: Rolagem  ·  Esc: Cancelar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / Прокрутка: Режим  ·  S: Прокрутка  ·  Esc: Отмена"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / Cuộn: Chế độ  ·  S: Chụp cuộn  ·  Esc: Hủy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / 滚轮：切换模式  ·  S：滚动捕获  ·  Esc：取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab / 滾輪：切換模式  ·  S：捲動擷取  ·  Esc：取消"
+          }
+        }
+      }
+    },
+    "screen-memory.overlay-hint-scrolling": {
+      "comment": "Bottom keycap hint in Screen Memory capture overlay when scrolling capture is armed",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich ziehen für Scroll-Speicherkarte  ·  S: Normal  ·  Esc: Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag a region to start Scrolling Memory Card  ·  S: Normal  ·  Esc: Cancel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra una región para captura con desplazamiento  ·  S: Normal  ·  Esc: Cancelar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez pour démarrer la capture défilante  ·  S : Normal  ·  Échap : Annuler"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גרור אזור ללכידת גלילה  ·  S: רגיל  ·  Esc: ביטול"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "領域をドラッグしてスクロールキャプチャ開始  ·  S: 通常  ·  Esc: キャンセル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영역을 드래그해 스크롤 카드 시작  ·  S: 일반  ·  Esc: 취소"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste uma região para captura com rolagem  ·  S: Normal  ·  Esc: Cancelar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выделите область для прокрутки  ·  S: Обычный  ·  Esc: Отмена"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo chọn vùng để chụp cuộn thẻ ghi nhớ  ·  S: Thường  ·  Esc: Hủy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动选区开始滚动捕获  ·  S：普通模式  ·  Esc：取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖曳選區開始捲動擷取  ·  S：一般模式  ·  Esc：取消"
+          }
+        }
+      }
+    },
     "screen-memory.palette-amber": {
       "comment": "Card surface palette name: Amber yellow",
       "extractionState": "manual",
@@ -1795,6 +2029,161 @@
         }
       }
     },
+    "screen-memory.permission-required": {
+      "comment": "Toast warning when Screen Recording permission is missing",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Screen Memory ist die Berechtigung für Bildschirmaufnahmen erforderlich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Recording permission is required for Screen Memory."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se requiere permiso de grabación de pantalla para Screen Memory."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’autorisation d’enregistrement d’écran est requise pour Screen Memory."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נדרשת הרשאת הקלטת מסך עבור Screen Memory."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Memory には画面収録の権限が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Memory를 사용하려면 화면 기록 권한이 필요합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permissão de gravação de tela é necessária para o Screen Memory."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для Screen Memory требуется разрешение на запись экрана."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần cấp quyền Ghi màn hình để sử dụng Screen Memory."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用屏幕记忆需要屏幕录制权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用螢幕記憶需要螢幕錄製權限。"
+          }
+        }
+      }
+    },
+    "screen-memory.settings-default-mode-desc": {
+      "comment": "Setting description: default Screen Memory capture mode",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle, ob Screen Memory im zuletzt verwendeten Modus oder immer im Bild- bzw. Textmodus startet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose whether Screen Memory opens in your last used mode or always starts in Image or Text mode."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige si Screen Memory abre en el último modo usado o siempre inicia en modo Imagen o Texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez d'ouvrir Screen Memory dans le dernier mode utilisé ou toujours en mode Image ou Texte."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחר אם Screen Memory ייפתח במצב האחרון או תמיד במצב תמונה או טקסט."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回使用したモードで開くか、常に画像またはテキストモードで開始するかを選択します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막으로 사용한 모드로 열지, 항상 이미지 또는 텍스트 모드로 시작할지 선택합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha se o Screen Memory abre no último modo usado ou sempre começa em Imagem ou Texto."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите, открывать ли последний использованный режим или всегда начинать с изображения или текста."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn mở lại chế độ dùng gần nhất hay luôn bắt đầu ở chế độ Ảnh hoặc Văn bản."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择以最近使用的模式打开，或始终以图片或文本模式开始。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇以上次使用的模式開啟，或始終以圖片或文字模式開始。"
+          }
+        }
+      }
+    },
     "screen-memory.settings-default-mode-remember": {
       "comment": "Picker option: remember last capture mode",
       "localizations": {
@@ -1949,6 +2338,83 @@
         }
       }
     },
+    "screen-memory.settings-default-opacity-desc": {
+      "comment": "Setting description: default opacity for newly created cards",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfangs-Transparenz für neu erstellte schwebende Bild- und Textkarten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Initial transparency applied to newly created floating Image and Text Cards."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparencia inicial aplicada a las nuevas tarjetas flotantes de imagen y texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparence initiale appliquée aux nouvelles cartes flottantes image et texte."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שקיפות התחלתית לכרטיסי תמונה וטקסט צפים חדשים."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しく作成されるフローティング画像・テキストカードの初期不透明度です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로 생성되는 플로팅 이미지 및 텍스트 카드의 초기 투명도입니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparência inicial aplicada a novos cartões flutuantes de imagem e texto."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начальная прозрачность новых плавающих карточек с изображениями и текстом."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ trong suốt ban đầu áp dụng cho thẻ Ảnh và Văn bản nổi mới tạo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用于新建悬浮图片与文本卡片的初始不透明度。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用於新建懸浮圖片與文字卡片的初始不透明度。"
+          }
+        }
+      }
+    },
     "screen-memory.settings-default-opacity-title": {
       "comment": "Setting title: default opacity for newly created cards",
       "localizations": {
@@ -2026,6 +2492,83 @@
         }
       }
     },
+    "screen-memory.settings-default-palette-desc": {
+      "comment": "Setting description: default Text Memory Card palette",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberflächenstil für neu aufgenommene Textkarten und leere Notizen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surface style applied to newly captured Text Cards and blank notes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estilo de superficie aplicado a nuevas tarjetas de texto y notas en blanco."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style de surface appliqué aux nouvelles cartes texte et notes vierges."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגנון משטח עבור כרטיסי טקסט חדשים ופתקים ריקים."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しくキャプチャしたテキストカードや空のメモに適用される外観です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로 캡처한 텍스트 카드 및 빈 메모에 적용되는 표면 스타일입니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estilo de superfície aplicado a novos cartões de texto e notas em branco."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стиль поверхности для новых текстовых карточек и пустых заметок."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểu bề mặt áp dụng cho thẻ Văn bản mới chụp và ghi chú trống."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用于新建文本卡片和空白笔记的表面风格。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用於新建文字卡片與空白筆記的表面風格。"
+          }
+        }
+      }
+    },
     "screen-memory.settings-default-palette-title": {
       "comment": "Setting title: default Text Memory Card palette",
       "localizations": {
@@ -2099,6 +2642,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "預設筆記顏色"
+          }
+        }
+      }
+    },
+    "screen-memory.settings-pill-side-desc": {
+      "comment": "Setting description: capture crosshair mode pill side",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle, an welcher Seite des Fadenkreuzes die gebogene Bild-/Text-Pille anliegt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose which side of the capture crosshair the curved Image/Text mode pill hugs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige a qué lado de la mira se acopla la píldora curva de Imagen/Texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez de quel côté du réticule la pilule incurvée Image/Texte se place."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחר לאיזה צד של הכוונת תיצמד קפסולת מצב תמונה/טקסט."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クロスヘアの左右どちら側に画像/テキスト切替ピルを配置するか選びます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡처 십자선의 어느 쪽에 이미지/텍스트 모드 알약을 붙일지 선택합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha de qual lado da mira a pílula curva de Imagem/Texto fica posicionada."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите, с какой стороны от перекрестия располагается переключатель Изображение/Текст."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn bên trái hoặc bên phải tâm ngắm nơi thanh chuyển đổi Ảnh/Văn bản ôm theo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择弧形图片/文本切换胶囊贴合在十字准星的哪一侧。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇弧形圖片/文字切換膠囊貼合在十字準星的哪一側。"
           }
         }
       }
@@ -2719,6 +3339,83 @@
         }
       }
     },
+    "screen-memory.settings-shortcut-desc": {
+      "comment": "Setting description: Screen Memory global shortcut",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Globaler Kurzbefehl zum Öffnen des Screen-Memory-Aufnahme-Overlays."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global hotkey to launch the Screen Memory capture overlay."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajo global para abrir la superposición de captura de Screen Memory."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourci global pour ouvrir la superposition de capture Screen Memory."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קיצור גלובלי לפתיחת שכבת הלכידה של Screen Memory."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Memory のキャプチャオーバーレイを開くグローバルショートカットです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Memory 캡처 오버레이를 여는 전역 단축키입니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atalho global para abrir a sobreposição de captura do Screen Memory."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глобальное сочетание клавиш для запуска оверлея захвата Screen Memory."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phím tắt toàn cục để mở lớp phủ chụp Screen Memory."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动 Screen Memory 截取浮层的全局快捷键。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動 Screen Memory 擷取覆蓋層的全域快速鍵。"
+          }
+        }
+      }
+    },
     "screen-memory.settings-shortcut-title": {
       "comment": "Setting title: Screen Memory global shortcut",
       "localizations": {
@@ -2792,6 +3489,84 @@
           "stringUnit": {
             "state": "translated",
             "value": "擷取快速鍵"
+          }
+        }
+      }
+    },
+    "screen-memory.shortcut-description": {
+      "comment": "Shortcuts settings row description for Screen Memory",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwebende Bild- oder bearbeitbare Textkarten erfassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture floating Image or editable Text Memory Cards"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captura tarjetas flotantes de imagen o texto editable"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capturer des cartes flottantes d’image ou de texte modifiable"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לכידת כרטיסי תמונה צפים או כרטיסי טקסט לעריכה"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フローティング画像または編集可能なテキストカードをキャプチャ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플로팅 이미지 또는 편집 가능한 텍스트 메모리 카드 캡처"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capturar cartões flutuantes de imagem ou texto editável"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Захват плавающих карточек изображений или редактируемого текста"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chụp thẻ Ảnh nổi hoặc thẻ Văn bản chỉnh sửa trực tiếp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捕获悬浮图片卡片或可编辑文本卡片"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取懸浮圖片卡片或可編輯文字卡片"
           }
         }
       }
@@ -3026,6 +3801,84 @@
           "stringUnit": {
             "state": "translated",
             "value": "已拷貝至剪貼簿"
+          }
+        }
+      }
+    },
+    "screen-memory.toast-translate-unavailable": {
+      "comment": "Toast warning when no translation engine is available",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzen erfordert macOS 15 oder eine konfigurierte KI-Engine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation requires macOS 15 or a configured AI engine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traducción requiere macOS 15 o un motor de IA configurado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduction nécessite macOS 15 ou un moteur IA configuré."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגום דורש macOS 15 או מנוע AI מוגדר."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻訳には macOS 15 以降または設定済みの AI エンジンが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역에는 macOS 15 이상 또는 구성된 AI 엔진이 필요합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tradução requer macOS 15 ou um mecanismo de IA configurado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для перевода требуется macOS 15 или настроенный ИИ-движок."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dịch thuật cần macOS 15 trở lên hoặc AI engine đã cấu hình."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译需要 macOS 15 或已配置的 AI 引擎。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯需要 macOS 15 或已設定的 AI 引擎。"
           }
         }
       }
