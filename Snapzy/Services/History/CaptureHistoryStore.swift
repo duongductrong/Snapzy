@@ -455,7 +455,12 @@ final class CaptureHistoryStore: ObservableObject {
 
   /// Check whether an active history record exists for a given file path
   func hasRecord(forFilePath filePath: String) -> Bool {
-    guard let dbPool = requireDatabase(for: "check capture history record existence") else { return false }
+    referencesFile(atPath: filePath) ?? false
+  }
+
+  /// Cleanup callers must distinguish a missing record from a failed lookup.
+  func referencesFile(atPath filePath: String) -> Bool? {
+    guard let dbPool = requireDatabase(for: "check capture history record existence") else { return nil }
 
     do {
       let count = try dbPool.read { db in
@@ -472,7 +477,7 @@ final class CaptureHistoryStore: ObservableObject {
         "Capture history record existence check failed",
         context: ["fileName": (filePath as NSString).lastPathComponent]
       )
-      return false
+      return nil
     }
   }
 

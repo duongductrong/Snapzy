@@ -357,6 +357,7 @@ enum SnapzyConfigurationDefaultDocument {
     case .pickColor: return nil
     case .measureScreen: return .defaultMeasureScreen
     case .allInOne: return .defaultAllInOne
+    case .screenMemory: return .defaultScreenMemory
     }
   }
 

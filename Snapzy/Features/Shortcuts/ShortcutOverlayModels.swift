@@ -177,6 +177,7 @@ enum ShortcutOverlayContentBuilder {
     items.append(globalItem(kind: .ocr, icon: "text.viewfinder", manager: manager))
     items.append(globalItem(kind: .translate, icon: "translate", manager: manager))
     items.append(globalItem(kind: .smartElement, icon: "dot.viewfinder", manager: manager))
+    items.append(globalItem(kind: .screenMemory, icon: "rectangle.stack", manager: manager))
     return items
   }
 

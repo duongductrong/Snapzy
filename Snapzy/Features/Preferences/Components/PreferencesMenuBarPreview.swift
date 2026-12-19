@@ -291,6 +291,7 @@ struct MenuBarSettingsPreview: View {
     case .captureObjectCutout: return .objectCutout
     case .captureDelayed: return .delayedCapture
     case .captureDelayedFullscreen: return .delayedFullscreen
+    case .screenMemory: return .screenMemory
     case .recordScreen: return .recording
     case .openAnnotate: return .annotate
     case .pickColor: return .pickColor

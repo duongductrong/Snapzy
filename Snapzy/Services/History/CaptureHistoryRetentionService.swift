@@ -167,8 +167,9 @@ final class CaptureHistoryRetentionService {
     let fm = FileManager.default
 
     for path in paths {
+      guard !CaptureFileLifetime.shared.isProtected(URL(fileURLWithPath: path)) else { continue }
       // Only delete if no other history record references this file
-      guard !store.hasRecord(forFilePath: path) else { continue }
+      guard store.referencesFile(atPath: path) == false else { continue }
       guard fm.fileExists(atPath: path) else { continue }
 
       do {

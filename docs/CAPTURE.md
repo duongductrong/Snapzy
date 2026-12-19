@@ -44,6 +44,7 @@ flowchart TD
 | Area + inline annotate | `⇧⌘7` | `InlineAreaAnnotateCoordinator` (see [`ANNOTATE.md`](ANNOTATE.md)) | Annotated image file |
 | Scrolling | `⇧⌘6` | `ScrollingCaptureCoordinator` (see [`SCROLLING_CAPTURE.md`](SCROLLING_CAPTURE.md)) | Stitched long image |
 | OCR text | `⇧⌘2` | `OCRService` + `QRCodeService` | Clipboard text only (no file) |
+| Screen Memory | `⌥⇧S` / Capture → Screen Memory | `ScreenMemoryCoordinator` + `MemoryCaptureOverlayController` | Editable floating OCR text card or Quick Access image pin; images can enter History |
 | Snip to Translate | `⌥⇧2` / `snapzy://capture/translate` | Same OCR flow → `TranslationCardManager` (see [Snip to Translate](#snip-to-translate)) | Floating translation card, after a click when recognition was slow (no file, clipboard untouched) |
 | Object cutout | `⇧⌘1` (macOS 14+) | `ForegroundCutoutService` | Transparent PNG |
 | Smart element | `⌥⇧4` | `SmartElementCaptureController` + AX services | Cropped image file |
@@ -187,6 +188,12 @@ Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party 
 - Every OCR action reports exactly one result to the user, controlled by `ocrSuccessNotificationEnabled` (persisted key `ocr.successNotificationEnabled`, **default on**). With it on, `OCRResultNotifier` posts a native macOS notification through `SystemNotificationService` (`UserNotifications`): `Text has been copied` + a single-line preview of the recognized text (`OCRNotificationContent.preview`, 200 grapheme clusters max, whitespace collapsed, `…` suffix), `No Text Detected`, or `OCR Failed` (with the try-again / reopen hint as its body for an engine failure). A copied result puts the full untruncated text on the clipboard. A held late result posts no notification: the pending prompt is its report.
 - Notifications carry no sound (`content.sound = nil`) because Snapzy already plays `QuickAccessSound.complete` / `.failed`; identifiers are fresh UUIDs so consecutive captures never coalesce, and the `UNUserNotificationCenterDelegate` returns `[.banner, .list]` so the banner shows even when Snapzy is frontmost.
 - Onboarding asks for notification permission up front via an optional row on the permissions step, so most users are already authorized before their first OCR. Otherwise authorization is requested lazily on the first OCR notification and at most once per launch. Explicit user actions (the onboarding row, the "Allow" button in Preferences → Capture → OCR) bypass that once-per-launch gate. When the preference is off, authorization is denied, or delivery throws, `OCRResultNotifier` falls back to the previous in-app `AppToastManager` toast — OCR itself never depends on notifications being available.
+
+### Screen Memory
+
+Press `⌥⇧S` and select a region in Text or Image mode. Text mode opens an editable floating OCR card with copy, translate, resize and close actions. Drag the handle or blank middle of the header to move it, including when another app is active; dragging in the editor selects text. Text cards stay in memory: closing a card discards its text.
+
+Image mode saves a managed PNG through the background screenshot writer and opens an existing [Quick Access pin window](QUICK_ACCESS.md#pin-windows). Images enter History only when the global History setting is enabled. This direct pin flow does not run the default after-capture automation. Starting a scrolling Memory capture checks for an existing scrolling session again at handoff, preserving any unfinished capture.
 
 ### Snip to Translate
 

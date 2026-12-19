@@ -143,6 +143,11 @@ final class CaptureStorageManager {
       throw CacheCleanupError.operationInProgress
     }
 
+    guard let protectedURLs = CaptureFileLifetime.shared.beginCacheCleanup() else {
+      throw CacheCleanupError.operationInProgress
+    }
+    defer { CaptureFileLifetime.shared.endCacheCleanup() }
+
     guard let dirURL = capturesDirectoryURL,
       fileManager.fileExists(atPath: dirURL.path)
     else {
@@ -166,6 +171,9 @@ final class CaptureStorageManager {
       }
 
       for fileURL in contents {
+        // New managed writes/pins are excluded for the duration of this sweep,
+        // so this snapshot stays conservative even while the main actor awaits.
+        if CaptureFileLifetime.protects(fileURL, references: protectedURLs) { continue }
         do {
           try fm.removeItem(at: fileURL)
           deletedPaths.append(fileURL.path)

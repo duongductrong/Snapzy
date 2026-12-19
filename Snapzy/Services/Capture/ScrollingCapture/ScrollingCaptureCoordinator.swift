@@ -121,6 +121,7 @@ final class ScrollingCaptureCoordinator {
   private var lastLivePreviewPublishedAt: TimeInterval?
   private var lastCommittedObservationAt: TimeInterval?
   private var onSessionEnded: (@MainActor () -> Void)?
+  private var onImageReady: (@MainActor (CGImage, CGFloat) -> Void)?
   /// `.automation` when an automation started this session; its run gets the stitched image.
   private var routing: PostCaptureRouting = .standard
   private var isFinishRequested = false
@@ -135,6 +136,7 @@ final class ScrollingCaptureCoordinator {
     format: ImageFormat,
     prefetchedContentTask: ShareableContentPrefetchTask?,
     routing: PostCaptureRouting = .standard,
+    onImageReady: (@MainActor (CGImage, CGFloat) -> Void)? = nil,
     onSessionEnded: (@MainActor () -> Void)? = nil
   ) {
     cancel()
@@ -157,6 +159,7 @@ final class ScrollingCaptureCoordinator {
     previewPipeline.invalidate(newGeneration: sessionGeneration)
 
     self.onSessionEnded = onSessionEnded
+    self.onImageReady = onImageReady
     self.routing = routing
     let model = ScrollingCaptureSessionModel(selectedRect: rect, sessionID: sessionGeneration)
     self.sessionModel = model
@@ -318,6 +321,7 @@ final class ScrollingCaptureCoordinator {
 
     let sessionEndHandler = onSessionEnded
     onSessionEnded = nil
+    onImageReady = nil
     sessionEndHandler?()
   }
 
@@ -1488,6 +1492,16 @@ final class ScrollingCaptureCoordinator {
       )
       sessionModel.setPreviewCaption(L10n.ScrollingCapture.captionSavingStitchedResult)
       updatePreviewTruthState()
+
+      if let onImageReady = self.onImageReady {
+        let image = finalResult.image
+        let scale = captureScaleFactor
+        self.onImageReady = nil
+        flushSessionMetricsIfNeeded(reason: "handed-off")
+        cancel()
+        onImageReady(image, scale)
+        return
+      }
 
       let routing = self.routing
       let saveTrace = ScrollingCaptureSignpost.begin(

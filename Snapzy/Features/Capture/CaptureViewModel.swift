@@ -386,6 +386,25 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
   // MARK: - KeyboardShortcutDelegate
 
+  /// Menu and keyboard entry points share cancellation and admission policy.
+  func startScreenMemoryCapture(scrolling: Bool = false) {
+    if ScreenRulerController.shared.isActive {
+      ScreenRulerController.shared.cancel()
+    }
+    if AllInOneCaptureController.shared.isActive {
+      AllInOneCaptureController.shared.cancel()
+    }
+    let isBusy: () -> Bool = { [weak self] in
+      guard let self else { return true }
+      return isAreaSelectionActive || isCapturing
+    }
+    if scrolling {
+      ScreenMemoryCoordinator.shared.startScrollingCapture(isOtherCaptureBusy: isBusy)
+    } else {
+      ScreenMemoryCoordinator.shared.startCapture(isOtherCaptureBusy: isBusy)
+    }
+  }
+
   func shortcutTriggered(_ action: ShortcutAction) {
     // The ruler's opaque frozen overlay would sit on top of any other capture or recording.
     if action != .measureScreen, ScreenRulerController.shared.isActive {
@@ -393,6 +412,9 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
     if action != .allInOne, AllInOneCaptureController.shared.isActive {
       AllInOneCaptureController.shared.cancel()
+    }
+    if action != .screenMemory, ScreenMemoryCoordinator.shared.isCaptureOverlayActive {
+      ScreenMemoryCoordinator.shared.cancelActiveCapture()
     }
     switch action {
     case .captureFullscreen:
@@ -419,6 +441,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       captureTranslate()
     case .allInOne:
       startAllInOneCapture()
+    case .screenMemory:
+      startScreenMemoryCapture()
     case .captureSmartElement:
       SmartElementCaptureController.shared.startCapture()
     case .captureObjectCutout:
