@@ -148,6 +148,27 @@ final class AnnotationSessionStoreTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarDirectory(for: inactiveURL).path))
   }
 
+  func testCleanupSkipsPendingAssetsAndReclaimsAbandonedWrites() throws {
+    let hash = String(repeating: "a", count: 64)
+    let pending = sessionsDirectory.appendingPathComponent(".\(hash).\(UUID().uuidString)")
+    let fm = FileManager.default
+    try fm.createDirectory(at: pending.appendingPathComponent("assets"), withIntermediateDirectories: true)
+    store.cleanup(keepingScreenshotFilePaths: [])
+    XCTAssertTrue(fm.fileExists(atPath: pending.path))
+    try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -172_800)], ofItemAtPath: pending.path)
+    store.cleanup(keepingScreenshotFilePaths: [])
+    XCTAssertFalse(fm.fileExists(atPath: pending.path))
+  }
+
+  func testReplacingExistingSessionLeavesAReadablePackage() throws {
+    let source = try writeSourceImage(named: "replace.png")
+    for _ in 0 ..< 2 {
+      let session = try makeSessionData()
+      XCTAssertTrue(store.persist(session, for: source))
+      XCTAssertNotNil(store.load(for: source))
+    }
+  }
+
   // MARK: - Helpers
 
   private func writeSourceImage(named fileName: String) throws -> URL {
