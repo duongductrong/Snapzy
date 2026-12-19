@@ -158,7 +158,9 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     isOpaque = false
     backgroundColor = .clear
     CaptureChromeWindowRegistry.configure(self, role: .captureOverlay)
-    hasShadow = true
+    // WindowServer outlines a transparent panel's shadow with a dark rim that reads as a black
+    // border around the rounded chrome, so depth comes from the glass itself.
+    hasShadow = false
     hidesOnDeactivate = false
     ignoresMouseEvents = true
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
@@ -213,14 +215,17 @@ final class ScrollingCapturePreviewWindow: NSPanel {
 
     lastAppliedSize = targetSize
     lastAppliedAnchorRect = anchorRect
-    let targetFrame = resolvedFrame(near: anchorRect, size: targetSize)
+    // Place the visible glass, then grow the window by its transparent margin.
+    let inset = ScrollingCaptureChromeMetrics.windowInset
+    let targetFrame = resolvedFrame(near: anchorRect, size: targetSize).insetBy(dx: -inset, dy: -inset)
     guard frame != targetFrame else { return }
     setFrame(targetFrame, display: false)
   }
 
   private func resolvedFrame(near rect: CGRect, size: CGSize) -> CGRect {
     guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(rect) }) ?? NSScreen.main else {
-      return CGRect(origin: frame.origin, size: size)
+      let inset = ScrollingCaptureChromeMetrics.windowInset
+      return CGRect(x: frame.minX + inset, y: frame.minY + inset, width: size.width, height: size.height)
     }
 
     let visible = screen.visibleFrame

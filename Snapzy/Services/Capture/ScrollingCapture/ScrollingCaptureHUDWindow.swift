@@ -45,7 +45,9 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     isOpaque = false
     backgroundColor = .clear
     CaptureChromeWindowRegistry.configure(self, role: .captureOverlay)
-    hasShadow = true
+    // WindowServer outlines a transparent panel's shadow with a dark rim that reads as a black
+    // border around the rounded chrome, so depth comes from the glass itself.
+    hasShadow = false
     hidesOnDeactivate = false
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
     appearance = ThemeManager.shared.nsAppearance
@@ -106,12 +108,18 @@ final class ScrollingCaptureHUDWindow: NSPanel {
       )
       defer { ScrollingCaptureSignpost.end(interval) }
       contentView.layoutSubtreeIfNeeded()
-      size = Self.resolvedContentSize(for: contentView.fittingSize)
+      let inset = ScrollingCaptureChromeMetrics.windowInset
+      let fitting = contentView.fittingSize
+      size = Self.resolvedContentSize(
+        for: CGSize(width: fitting.width - inset * 2, height: fitting.height - inset * 2)
+      )
       cachedSize = size
       lastMeasuredPhase = currentPhase
     }
 
-    let targetFrame = resolvedFrame(near: anchorRect, size: size)
+    // Place the visible glass, then grow the window by its transparent margin.
+    let inset = ScrollingCaptureChromeMetrics.windowInset
+    let targetFrame = resolvedFrame(near: anchorRect, size: size).insetBy(dx: -inset, dy: -inset)
     guard frame != targetFrame else { return }
     setFrame(targetFrame, display: false)
   }
@@ -125,7 +133,8 @@ final class ScrollingCaptureHUDWindow: NSPanel {
 
   private func resolvedFrame(near rect: CGRect, size: CGSize) -> CGRect {
     guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(rect) }) ?? NSScreen.main else {
-      return CGRect(origin: frame.origin, size: size)
+      let inset = ScrollingCaptureChromeMetrics.windowInset
+      return CGRect(x: frame.minX + inset, y: frame.minY + inset, width: size.width, height: size.height)
     }
 
     let visible = screen.visibleFrame
