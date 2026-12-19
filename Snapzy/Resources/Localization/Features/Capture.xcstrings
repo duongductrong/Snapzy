@@ -209,7 +209,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每次擷取後選擇名稱和資料夾"
+            "value": "每次擷取後選擇名稱和檔案夾"
           }
         }
       }
@@ -280,7 +280,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製檔案"
+            "value": "拷貝檔案"
           }
         }
       }
@@ -351,7 +351,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自動複製到剪貼板"
+            "value": "自動拷貝到剪貼簿"
           }
         }
       }
@@ -422,7 +422,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為 %lld 張截圖選擇資料夾。"
+            "value": "為 %lld 張截圖選擇檔案夾。"
           }
         }
       }
@@ -635,7 +635,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擷取後開啟標註編輯器"
+            "value": "擷取後打開標註編輯器"
           }
         }
       }
@@ -706,7 +706,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存"
+            "value": "儲存"
           }
         }
       }
@@ -777,7 +777,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法儲存到所選資料夾。擷取內容已保留在暫存空間中。"
+            "value": "無法儲存到所選檔案夾。擷取內容已保留在暫存空間中。"
           }
         }
       }
@@ -848,7 +848,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存到導出位置"
+            "value": "儲存到匯出位置"
           }
         }
       }
@@ -919,7 +919,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為此錄製選擇名稱和資料夾。"
+            "value": "為此錄製選擇名稱和檔案夾。"
           }
         }
       }
@@ -990,7 +990,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為此截圖選擇名稱和資料夾。"
+            "value": "為此截圖選擇名稱和檔案夾。"
           }
         }
       }
@@ -1061,7 +1061,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "通過快速操作顯示疊加"
+            "value": "透過快速操作顯示疊加"
           }
         }
       }
@@ -1203,7 +1203,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要關閉%@的「保存」嗎？"
+            "value": "要關閉%@的「儲存」嗎？"
           }
         }
       }
@@ -1345,7 +1345,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「保存」和「詢問儲存位置」不能同時開啟。Snapzy 將在每次擷取後詢問名稱和資料夾，而不是保存到導出位置。"
+            "value": "「儲存」和「詢問儲存位置」不能同時開啟。Snapzy 將在每次擷取後詢問名稱和檔案夾，而不是儲存到匯出位置。"
           }
         }
       }
@@ -1416,7 +1416,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟「保存」"
+            "value": "開啟「儲存」"
           }
         }
       }
@@ -1487,7 +1487,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「保存」和「詢問儲存位置」不能同時開啟。Snapzy 將直接把每次擷取保存到導出位置，不再詢問。"
+            "value": "「儲存」與「詢問儲存位置」無法同時啟用。啟用「儲存」後，Snapzy 會將每次擷取的內容直接儲存至指定的匯出位置，不再詢問儲存位置。"
           }
         }
       }
@@ -1837,7 +1837,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製圖片"
+            "value": "拷貝影像"
           }
         }
       }
@@ -1907,7 +1907,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製"
+            "value": "拷貝"
           }
         }
       }
@@ -3167,7 +3167,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無操作"
+            "value": "沒有操作"
           }
         }
       }
@@ -14541,7 +14541,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "隱藏桌面圖標"
+            "value": "隱藏桌面圖像"
           }
         }
       }
@@ -21873,7 +21873,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "應用程序窗口"
+            "value": "應用程式視窗"
           }
         }
       }
