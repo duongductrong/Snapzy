@@ -46,7 +46,10 @@ struct ScreenMemorySettingsView: View {
             defaultCaptureMode: defaultCaptureMode,
             modePillSide: modePillSide,
             defaultPalette: defaultPalette,
-            defaultOpacity: defaultOpacity
+            defaultOpacity: defaultOpacity,
+            onSelectPalette: { palette in
+              defaultPaletteRaw = palette.rawValue
+            }
           )
 
           HStack {
