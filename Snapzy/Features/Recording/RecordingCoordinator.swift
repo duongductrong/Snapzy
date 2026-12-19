@@ -257,15 +257,19 @@ final class RecordingCoordinator: ObservableObject {
     }
 
     globalEscapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      guard self?.isPreRecordKeyEvent(event) == true else { return }
-      DispatchQueue.main.async {
-        _ = self?.handlePreRecordKeyEvent(event)
+      guard let self, self.isPreRecordKeyEvent(event) else { return }
+      let generation = self.recordingGeneration
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.recordingGeneration == generation else { return }
+        _ = self.handlePreRecordKeyEvent(event)
       }
     }
 
     // The toolbar never becomes key while another app is frontmost, so local
     // monitors are not called and the global monitor above cannot suppress the
-    // keystroke. Let the tap consume the toggle key so it is not typed into that app.
+    // keystroke (and can silently stop delivering events after sleep/wake or long
+    // uptime). Let the tap consume the toggle key and passively observe Escape
+    // without swallowing it so Escape still cancels if the global monitor dies.
     shortcutKeyTap.shouldConsume = { [weak self] event in
       self?.consumePreRecordKeyFromTap(event) ?? false
     }
@@ -322,20 +326,38 @@ final class RecordingCoordinator: ObservableObject {
   /// action restarts selection and calls `removeEscapeMonitors()`, which stops the very
   /// tap that is delivering this event.
   ///
-  /// The tap consumes only the application toggle. Escape is deliberately left alone: it
-  /// types nothing into the app beneath (so it is not the leak this tap fixes), and
-  /// swallowing it would silently break Esc in the frontmost app (leave fullscreen, close a
-  /// sheet) for the whole pre-record phase. The monitors still receive Escape and cancel
-  /// the session exactly as before.
+  /// The tap consumes only the application toggle. Escape is observed passively and left
+  /// unconsumed (`false`): it types nothing into the app beneath, and swallowing it would
+  /// break Esc in the frontmost app (leave fullscreen, close a sheet), while observing it
+  /// here ensures Escape still cancels even when AppKit's global monitor stops firing after
+  /// sleep/wake or extended uptime.
   private func consumePreRecordKeyFromTap(_ event: NSEvent) -> Bool {
-    guard event.keyCode != Self.escapeKeyCode, shouldConsumePreRecordKeyEvent(event) else {
+    guard shouldConsumePreRecordKeyEvent(event) else {
       return false
     }
     let isRepeat = event.isARepeat
+    if event.keyCode == Self.escapeKeyCode {
+      if !isRepeat {
+        let generation = recordingGeneration
+        preRecordActionScheduler { [weak self] in
+          self?.performPreRecordEscape(generation: generation)
+        }
+      }
+      return false
+    }
     preRecordActionScheduler { [weak self] in
       self?.performPreRecordToggle(isRepeat: isRepeat)
     }
     return true
+  }
+
+  /// Deferred Escape counterpart of `consumePreRecordKeyFromTap`. Guarded by
+  /// `recordingGeneration` so a duplicate delivery from the local/global monitor (or a
+  /// session that already cancelled/started) is a no-op.
+  private func performPreRecordEscape(generation: UUID) {
+    guard isActive, recordingGeneration == generation else { return }
+    guard toolbarWindow != nil, !isCaptureAreaOverlayPresenting else { return }
+    handleEscapeKey()
   }
 
   /// Deferred counterpart of `consumePreRecordKeyFromTap`. State may have moved on since

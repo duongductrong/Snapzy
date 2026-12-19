@@ -156,7 +156,7 @@ final class RecordingPreRecordShortcutTests: XCTestCase {
     }
   }
 
-  func testTapLeavesEscapeForTheAppBeneathWhileMonitorsStillHandleIt() async throws {
+  func testTapObservesEscapeWithoutSwallowingAndCancelsSession() async throws {
     let backend = FakeTapBackend()
     let tap = RecordingShortcutKeyTap(dependencies: backend.dependencies)
     let coordinator = RecordingCoordinator(shortcutKeyTap: tap)
@@ -169,12 +169,59 @@ final class RecordingPreRecordShortcutTests: XCTestCase {
     )
 
     let escape = try makeKeyEvent(kVK_Escape, characters: "\u{1B}")
+    let repeatEscape = try makeKeyEvent(kVK_Escape, characters: "\u{1B}", isARepeat: true)
 
     // The tap must not swallow Escape: it types nothing, and the app beneath keeps it.
+    // Observing it passively still schedules a deferred cancel so Escape works even when
+    // AppKit's global monitor stops delivering events after sleep/wake or long uptime.
     XCTAssertEqual(tap.shouldConsume?(escape), false)
-    XCTAssertTrue(deferred.isEmpty)
+    XCTAssertEqual(deferred.count, 1)
+    XCTAssertEqual(tap.shouldConsume?(repeatEscape), false)
+    XCTAssertEqual(deferred.count, 1, "auto-repeat Escape must not schedule another cancel")
     // The session itself still treats Escape as handled (monitor path).
     XCTAssertTrue(coordinator.testShouldConsumePreRecordKeyEvent(escape))
+
+    await withCheckedContinuation { continuation in
+      sessionEnded = continuation
+      deferred.removeFirst()()
+    }
+
+    XCTAssertFalse(coordinator.isActive)
+    XCTAssertFalse(tap.isRunning)
+    XCTAssertEqual(backend.invalidateCount, 1)
+  }
+
+  func testStaleTapEscapeDoesNotCancelSubsequentRecordingSession() async throws {
+    let backend = FakeTapBackend()
+    let tap = RecordingShortcutKeyTap(dependencies: backend.dependencies)
+    let coordinator = RecordingCoordinator(shortcutKeyTap: tap)
+    var deferred: [@MainActor () -> Void] = []
+    coordinator.preRecordActionScheduler = { deferred.append($0) }
+    var sessionEnded: CheckedContinuation<Void, Never>?
+    coordinator.showToolbar(
+      for: CGRect(x: 100, y: 100, width: 640, height: 480),
+      onSessionEnded: { sessionEnded?.resume() }
+    )
+
+    let escape = try makeKeyEvent(kVK_Escape, characters: "\u{1B}")
+    XCTAssertEqual(tap.shouldConsume?(escape), false)
+    XCTAssertEqual(deferred.count, 1)
+    let staleEscapeAction = deferred.removeFirst()
+
+    // Session 1 ends via another path (e.g. local/global monitor) before the deferred tap work runs.
+    await withCheckedContinuation { continuation in
+      sessionEnded = continuation
+      coordinator.cancel()
+    }
+
+    // Session 2 opens; firing the stale deferred action from session 1 must be a no-op.
+    coordinator.showToolbar(
+      for: CGRect(x: 100, y: 100, width: 640, height: 480),
+      onSessionEnded: { sessionEnded?.resume() }
+    )
+    staleEscapeAction()
+    XCTAssertTrue(coordinator.isActive)
+    XCTAssertTrue(tap.isRunning)
 
     await withCheckedContinuation { continuation in
       sessionEnded = continuation
@@ -182,7 +229,7 @@ final class RecordingPreRecordShortcutTests: XCTestCase {
     }
   }
 
-  private func makeKeyEvent(_ keyCode: Int, characters: String) throws -> NSEvent {
+  private func makeKeyEvent(_ keyCode: Int, characters: String, isARepeat: Bool = false) throws -> NSEvent {
     try XCTUnwrap(
       NSEvent.keyEvent(
         with: .keyDown,
@@ -193,7 +240,7 @@ final class RecordingPreRecordShortcutTests: XCTestCase {
         context: nil,
         characters: characters,
         charactersIgnoringModifiers: characters,
-        isARepeat: false,
+        isARepeat: isARepeat,
         keyCode: UInt16(keyCode)
       )
     )
