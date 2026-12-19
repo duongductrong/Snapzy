@@ -2,10 +2,7 @@
 //  MemoryCursorModePillView.swift
 //  Snapzy
 //
-//  Curved crescent Image/Text mode pill hugging the LEFT flank of Snapzy's
-//  native vector capture crosshair. Driven directly by a 120Hz CADisplayLink
-//  spring (`morphProgress` + `morphVelocity`) for interruptible mercury-smooth
-//  liquid-metaball transitions aligned with Snapzy's Liquid Glass tokens.
+//  The mode selection follows the same bowed track as the capture pill.
 //
 
 import SwiftUI
@@ -29,7 +26,9 @@ struct MemoryCursorModePillView: View {
   var body: some View {
     let t = min(max(morphProgress, 0), 1)
     let crescent = CurvedCrescentPillShape(hugsRightCrosshair: isLeftSide)
-    let glyphShiftX: CGFloat = isLeftSide ? 1.5 : -1.5
+    let glyphShiftX: CGFloat = isLeftSide ? 0.5 : -0.5
+    let accent = blendedAccentColor(t: t)
+    let stretch = reduceMotion ? 0 : min(abs(morphVelocity) / 7.5, 1) * sin(t * .pi)
 
     ZStack {
       // Frosted dark Liquid Glass crescent shell matching Snapzy's capture chrome.
@@ -49,29 +48,27 @@ struct MemoryCursorModePillView: View {
             .strokeBorder(
               isScrollingArmed
                 ? LinearGradient(
-                    colors: [Self.scrollRingColor.opacity(0.92), Self.scrollRingColor.opacity(0.55)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                  )
+                  colors: [Self.scrollRingColor.opacity(0.92), Self.scrollRingColor.opacity(0.55)],
+                  startPoint: .topLeading,
+                  endPoint: .bottomTrailing
+                )
                 : LinearGradient(
-                    colors: [LiquidGlassTokens.specularTopColor, LiquidGlassTokens.specularBottomColor],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                  ),
+                  colors: [LiquidGlassTokens.specularTopColor, LiquidGlassTokens.specularBottomColor],
+                  startPoint: .topLeading,
+                  endPoint: .bottomTrailing
+                ),
               lineWidth: isScrollingArmed ? 1.35 : LiquidGlassTokens.specularLineWidth + 0.35
             )
         )
-        .shadow(color: blendedAccentColor(t: t).opacity(0.28), radius: 8, x: 0, y: 2)
+        .shadow(color: (isScrollingArmed ? Self.scrollRingColor : accent).opacity(0.28), radius: 8, x: 0, y: 2)
         .shadow(color: Color.black.opacity(0.36), radius: 5, x: 0, y: 2)
 
-      // 120Hz velocity-driven liquid-metaball orb flowing along the curved arc.
-      LiquidMetaballThumbCanvas(
-        progress: t,
-        velocity: morphVelocity,
-        hugsRightCrosshair: isLeftSide,
-        reduceMotion: reduceMotion
-      )
-      .clipShape(crescent)
+      CurvedCrescentPillShape(hugsRightCrosshair: isLeftSide, selection: t, stretch: stretch)
+        .inset(by: 2.5)
+        .fill(LinearGradient(
+          colors: [accent, accent.opacity(0.88)],
+          startPoint: .topLeading, endPoint: .bottomTrailing
+        ))
 
       // Continuously interpolated glyphs (zero binary jump on mode switch).
       VStack(spacing: 0) {
@@ -99,7 +96,6 @@ struct MemoryCursorModePillView: View {
   }
 
   private func blendedAccentColor(t: CGFloat) -> Color {
-    if isScrollingArmed { return Self.scrollRingColor }
     let r = Self.textRGB.r + (Self.imageRGB.r - Self.textRGB.r) * Double(t)
     let g = Self.textRGB.g + (Self.imageRGB.g - Self.textRGB.g) * Double(t)
     let b = Self.textRGB.b + (Self.imageRGB.b - Self.textRGB.b) * Double(t)
@@ -111,6 +107,9 @@ struct MemoryCursorModePillView: View {
 /// the inner right edge is concave to cradle the crosshair and the outer left edge bows outward.
 private struct CurvedCrescentPillShape: InsettableShape {
   let hugsRightCrosshair: Bool
+  // nil draws the complete shell. The selection travels from Text (0) to Image (1).
+  var selection: CGFloat?
+  var stretch: CGFloat = 0
   var insetAmount: CGFloat = 0
 
   func inset(by amount: CGFloat) -> Self {
@@ -120,192 +119,75 @@ private struct CurvedCrescentPillShape: InsettableShape {
   }
 
   func path(in rect: CGRect) -> Path {
-    let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
-    let w = max(r.width, 4)
-    let h = max(r.height, 8)
-    let capRadius = min(w * 0.48, h * 0.25)
-    let bow: CGFloat = 3.2
+    let cap = min(rect.width * 0.48, rect.height * 0.25)
+    let halfWidth = cap - insetAmount
+    let span = rect.height / 2 - cap
+    guard halfWidth > 0, span > 0 else { return Path() }
+
+    // Both outlines sample one quadratic centerline so their gap stays even
+    // on either side of the crosshair, including during a direction change.
+    let side: CGFloat = hugsRightCrosshair ? 1 : -1
+    let bow = side * 2.46
+    func centerX(_ y: CGFloat) -> CGFloat {
+      let u = (y - rect.midY) / span
+      return rect.midX - side * 1.02 + bow * u * u
+    }
+
+    var top = rect.minY + insetAmount
+    var bottom = rect.maxY - insetAmount
+    var upperRadius = halfWidth
+    var lowerRadius = halfWidth
+    if let t = selection {
+      let travel = rect.height / 2 - insetAmount + 1
+      top += travel * t - Spacing.xs * stretch
+      bottom -= travel * (1 - t) - Spacing.xs * stretch
+      // Round the outside end to match the shell. The end facing the other
+      // option has softer, flatter corners so it reads as a selected segment.
+      let difference = max(0, halfWidth - Radius.controlXS)
+      upperRadius -= difference * t
+      lowerRadius -= difference * (1 - t)
+    }
+
+    let y0 = top + upperRadius
+    let y1 = bottom - lowerRadius
+    let x0 = centerX(y0)
+    let x1 = centerX(y1)
+    let midY = (y0 + y1) / 2
+    let controlX = 2 * centerX(midY) - (x0 + x1) / 2
 
     var path = Path()
-    if hugsRightCrosshair {
-      // Pill sits on the LEFT of the crosshair: outer left convex, inner right concave.
-      let topCenter = CGPoint(x: r.midX + bow * 0.45, y: r.minY + capRadius)
-      let bottomCenter = CGPoint(x: r.midX + bow * 0.45, y: r.maxY - capRadius)
-
-      path.move(to: CGPoint(x: topCenter.x - capRadius, y: topCenter.y))
-      path.addArc(
-        center: topCenter,
-        radius: capRadius,
-        startAngle: .degrees(180),
-        endAngle: .degrees(0),
-        clockwise: false
+    /// Follow the side tangent into each cap to avoid a kink where the curve ends.
+    func addCap(x: CGFloat, y: CGFloat, radius: CGFloat, direction: CGFloat) {
+      let edge = y - direction * radius
+      let handle = radius * 0.55228475
+      let slope = 2 * bow * (y - rect.midY) / (span * span)
+      let tangentX = x - direction * handle * slope
+      let tangentY = y - direction * handle
+      let flat = halfWidth - radius
+      path.addCurve(
+        to: CGPoint(x: x - direction * flat, y: edge),
+        control1: CGPoint(x: tangentX - direction * halfWidth, y: tangentY),
+        control2: CGPoint(x: x - direction * (flat + handle), y: edge)
       )
-      // Inner right concave curve cradling the crosshair
-      path.addQuadCurve(
-        to: CGPoint(x: bottomCenter.x + capRadius, y: bottomCenter.y),
-        control: CGPoint(x: r.maxX - bow * 1.15, y: r.midY)
+      path.addLine(to: CGPoint(x: x + direction * flat, y: edge))
+      path.addCurve(
+        to: CGPoint(x: x + direction * halfWidth, y: y),
+        control1: CGPoint(x: x + direction * (flat + handle), y: edge),
+        control2: CGPoint(x: tangentX + direction * halfWidth, y: tangentY)
       )
-      path.addArc(
-        center: bottomCenter,
-        radius: capRadius,
-        startAngle: .degrees(0),
-        endAngle: .degrees(180),
-        clockwise: false
-      )
-      // Outer left convex curve
-      path.addQuadCurve(
-        to: CGPoint(x: topCenter.x - capRadius, y: topCenter.y),
-        control: CGPoint(x: r.minX - bow, y: r.midY)
-      )
-      path.closeSubpath()
-    } else {
-      // Mirrored fallback near the display's far-left edge.
-      let topCenter = CGPoint(x: r.midX - bow * 0.45, y: r.minY + capRadius)
-      let bottomCenter = CGPoint(x: r.midX - bow * 0.45, y: r.maxY - capRadius)
-
-      path.move(to: CGPoint(x: topCenter.x - capRadius, y: topCenter.y))
-      path.addArc(
-        center: topCenter,
-        radius: capRadius,
-        startAngle: .degrees(180),
-        endAngle: .degrees(0),
-        clockwise: false
-      )
-      path.addQuadCurve(
-        to: CGPoint(x: bottomCenter.x + capRadius, y: bottomCenter.y),
-        control: CGPoint(x: r.maxX + bow, y: r.midY)
-      )
-      path.addArc(
-        center: bottomCenter,
-        radius: capRadius,
-        startAngle: .degrees(0),
-        endAngle: .degrees(180),
-        clockwise: false
-      )
-      path.addQuadCurve(
-        to: CGPoint(x: topCenter.x - capRadius, y: topCenter.y),
-        control: CGPoint(x: r.minX + bow * 1.15, y: r.midY)
-      )
-      path.closeSubpath()
     }
+    path.move(to: CGPoint(x: x0 - halfWidth, y: y0))
+    addCap(x: x0, y: y0, radius: upperRadius, direction: 1)
+    path.addQuadCurve(
+      to: CGPoint(x: x1 + halfWidth, y: y1),
+      control: CGPoint(x: controlX + halfWidth, y: midY)
+    )
+    addCap(x: x1, y: y1, radius: lowerRadius, direction: -1)
+    path.addQuadCurve(
+      to: CGPoint(x: x0 - halfWidth, y: y0),
+      control: CGPoint(x: controlX - halfWidth, y: midY)
+    )
+    path.closeSubpath()
     return path
-  }
-}
-
-/// Velocity-coupled 120Hz liquid-metaball orb rendered in SwiftUI Canvas.
-private struct LiquidMetaballThumbCanvas: View {
-  let progress: CGFloat
-  let velocity: CGFloat
-  let hugsRightCrosshair: Bool
-  let reduceMotion: Bool
-
-  var body: some View {
-    Canvas { context, size in
-      let t = min(max(progress, 0), 1)
-      let topY: CGFloat = 16.5
-      let bottomY: CGFloat = size.height - 16.5
-      let arcSign: CGFloat = hugsRightCrosshair ? -1.0 : 1.0
-      let baseX = size.width * 0.5 + (hugsRightCrosshair ? 1.0 : -1.0)
-
-      // Smooth perceptual color ramp: electric azure (t=0, Text) <-> amber-orange (t=1, Image).
-      let r = 0.08 + (0.99 - 0.08) * t
-      let g = 0.56 + (0.52 - 0.56) * t
-      let b = 1.00 + (0.09 - 1.00) * t
-      let fillColor = Color(red: r, green: g, blue: b)
-
-      func arcPoint(at u: CGFloat) -> CGPoint {
-        let clamped = min(max(u, 0), 1)
-        let y = topY + (bottomY - topY) * clamped
-        let bow = sin(clamped * .pi) * 2.2 * arcSign
-        return CGPoint(x: baseX + bow, y: y)
-      }
-
-      let activeCenter = arcPoint(at: t)
-      let mainRadius: CGFloat = 10.6
-
-      if reduceMotion {
-        let circle = Path(ellipseIn: CGRect(
-          x: activeCenter.x - mainRadius,
-          y: activeCenter.y - mainRadius,
-          width: mainRadius * 2,
-          height: mainRadius * 2
-        ))
-        context.fill(circle, with: .color(fillColor))
-        return
-      }
-
-      // Couple droplet elongation to real spring velocity + midpoint arc factor.
-      let speedNorm = min(abs(velocity) / 7.5, 1.0)
-      let midStretch = sin(t * .pi)
-      let stretch = max(midStretch * 0.85, speedNorm)
-
-      let trailDirection: CGFloat = velocity >= 0 ? -1.0 : 1.0
-      let trailDelta = min(0.28, 0.24 * stretch)
-      let trailT = min(max(t + trailDirection * trailDelta, 0), 1)
-      let trailCenter = arcPoint(at: trailT)
-      let trailRadius = mainRadius * (0.44 + 0.36 * stretch)
-
-      var blob = Path()
-      blob.addEllipse(in: CGRect(
-        x: activeCenter.x - mainRadius,
-        y: activeCenter.y - mainRadius,
-        width: mainRadius * 2,
-        height: mainRadius * 2
-      ))
-
-      let separation = hypot(activeCenter.x - trailCenter.x, activeCenter.y - trailCenter.y)
-      if separation > 1.2 {
-        blob.addEllipse(in: CGRect(
-          x: trailCenter.x - trailRadius,
-          y: trailCenter.y - trailRadius,
-          width: trailRadius * 2,
-          height: trailRadius * 2
-        ))
-
-        // Smooth tangential metaball liquid waist connecting leading and trailing droplets.
-        let upper = activeCenter.y < trailCenter.y ? activeCenter : trailCenter
-        let lower = activeCenter.y < trailCenter.y ? trailCenter : activeCenter
-        let upperR = activeCenter.y < trailCenter.y ? mainRadius : trailRadius
-        let lowerR = activeCenter.y < trailCenter.y ? trailRadius : mainRadius
-        let waistY = (upper.y + lower.y) * 0.5
-        let waistX = (upper.x + lower.x) * 0.5
-        let waistHalf = max(3.6, min(upperR, lowerR) * (0.72 - 0.20 * stretch))
-
-        var bridge = Path()
-        bridge.move(to: CGPoint(x: upper.x - upperR * 0.88, y: upper.y))
-        bridge.addQuadCurve(
-          to: CGPoint(x: lower.x - lowerR * 0.88, y: lower.y),
-          control: CGPoint(x: waistX - waistHalf, y: waistY)
-        )
-        bridge.addLine(to: CGPoint(x: lower.x + lowerR * 0.88, y: lower.y))
-        bridge.addQuadCurve(
-          to: CGPoint(x: upper.x + upperR * 0.88, y: upper.y),
-          control: CGPoint(x: waistX + waistHalf, y: waistY)
-        )
-        bridge.closeSubpath()
-        blob.addPath(bridge)
-      }
-
-      context.fill(
-        blob,
-        with: .linearGradient(
-          Gradient(colors: [fillColor.opacity(0.98), fillColor.opacity(0.84)]),
-          startPoint: CGPoint(x: activeCenter.x - mainRadius, y: activeCenter.y - mainRadius),
-          endPoint: CGPoint(x: activeCenter.x + mainRadius, y: activeCenter.y + mainRadius)
-        )
-      )
-
-      // Subtle inner top specular glint on the active liquid droplet.
-      let glintRect = CGRect(
-        x: activeCenter.x - mainRadius * 0.50,
-        y: activeCenter.y - mainRadius * 0.72,
-        width: mainRadius * 1.00,
-        height: mainRadius * 0.52
-      )
-      context.fill(
-        Path(ellipseIn: glintRect),
-        with: .color(Color.white.opacity(0.28))
-      )
-    }
   }
 }
