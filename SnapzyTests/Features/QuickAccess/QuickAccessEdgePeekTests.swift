@@ -8,8 +8,9 @@
 
 import AppKit
 import Carbon.HIToolbox
-import XCTest
 @testable import Snapzy
+import SwiftUI
+import XCTest
 
 @MainActor
 final class QuickAccessEdgePeekTests: XCTestCase {
@@ -181,7 +182,8 @@ final class QuickAccessEdgePeekTests: XCTestCase {
 
   func testLayout_emptyColumn() {
     XCTAssertTrue(
-      QuickAccessEdgePeekLayout.stripFrames(count: 0, position: .bottomRight, visibleFrame: visibleFrame, scale: 1).isEmpty
+      QuickAccessEdgePeekLayout.stripFrames(count: 0, position: .bottomRight, visibleFrame: visibleFrame, scale: 1)
+        .isEmpty
     )
   }
 
@@ -370,10 +372,19 @@ final class QuickAccessEdgePeekTests: XCTestCase {
 
   func testVerticalHelpers_fingerDirectionIgnoresScrollDirectionSetting() {
     // Natural scrolling (inverted from device): fingers down report positive deltas.
-    XCTAssertEqual(QuickAccessVerticalSwipeHelpers.fingerDeltaY(scrollingDeltaY: 5, isDirectionInvertedFromDevice: true), 5)
+    XCTAssertEqual(
+      QuickAccessVerticalSwipeHelpers.fingerDeltaY(scrollingDeltaY: 5, isDirectionInvertedFromDevice: true),
+      5
+    )
     // Classic scrolling: fingers down report negative deltas.
-    XCTAssertEqual(QuickAccessVerticalSwipeHelpers.fingerDeltaY(scrollingDeltaY: -5, isDirectionInvertedFromDevice: false), 5)
-    XCTAssertEqual(QuickAccessVerticalSwipeHelpers.fingerDeltaY(scrollingDeltaY: .infinity, isDirectionInvertedFromDevice: true), 0)
+    XCTAssertEqual(
+      QuickAccessVerticalSwipeHelpers.fingerDeltaY(scrollingDeltaY: -5, isDirectionInvertedFromDevice: false),
+      5
+    )
+    XCTAssertEqual(
+      QuickAccessVerticalSwipeHelpers.fingerDeltaY(scrollingDeltaY: .infinity, isDirectionInvertedFromDevice: true),
+      0
+    )
   }
 
   func testVerticalTracker_accumulatesDistanceAndReleaseVelocity() {
@@ -444,8 +455,14 @@ final class QuickAccessEdgePeekTests: XCTestCase {
     ))
 
     // Fingers moving left, with natural and with classic scrolling.
-    let leftNatural = QuickAccessVerticalSwipeHelpers.fingerDeltaX(scrollingDeltaX: -6, isDirectionInvertedFromDevice: true)
-    let leftClassic = QuickAccessVerticalSwipeHelpers.fingerDeltaX(scrollingDeltaX: 6, isDirectionInvertedFromDevice: false)
+    let leftNatural = QuickAccessVerticalSwipeHelpers.fingerDeltaX(
+      scrollingDeltaX: -6,
+      isDirectionInvertedFromDevice: true
+    )
+    let leftClassic = QuickAccessVerticalSwipeHelpers.fingerDeltaX(
+      scrollingDeltaX: 6,
+      isDirectionInvertedFromDevice: false
+    )
     XCTAssertEqual(leftNatural, -6)
     XCTAssertEqual(leftClassic, -6)
 
@@ -457,6 +474,502 @@ final class QuickAccessEdgePeekTests: XCTestCase {
     // Inward travel maps to negative tracker distance, which restores.
     let inward = QuickAccessVerticalSwipeHelpers.inwardDelta(fingerDeltaX: -70, isLeftSide: false)
     XCTAssertTrue(QuickAccessCollapseSwipePolicy.shouldRestore(distance: -inward, velocity: 0))
-    XCTAssertFalse(QuickAccessCollapseSwipePolicy.shouldRestore(distance: inward, velocity: 0), "outward never restores")
+    XCTAssertFalse(
+      QuickAccessCollapseSwipePolicy.shouldRestore(distance: inward, velocity: 0),
+      "outward never restores"
+    )
+  }
+
+  // MARK: - Independent Parked Capacity & Non-Destructive Swap
+
+  func testCapacityPolicy_parkedCardsDoNotConsumeActiveStackSlots() {
+    let parked = (0 ..< 12).map { _ in makeItem(collapsed: true) }
+    let active = (0 ..< 4).map { _ in makeItem(collapsed: false) }
+    let combined = active + parked
+
+    // With 4 active + 12 parked cards (16 total), inserting a 5th active capture evicts nothing.
+    XCTAssertNil(
+      QuickAccessStackCapacityPolicy.activeItemIDToEvictBeforeInsert(
+        in: combined,
+        maxVisibleItems: 5
+      )
+    )
+
+    // With 5 active + 12 parked cards, inserting a new capture evicts only the oldest active card.
+    let fifthActive = makeItem(collapsed: false)
+    let fullActive = active + [fifthActive] + parked
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.activeItemIDToEvictBeforeInsert(
+        in: fullActive,
+        maxVisibleItems: 5
+      ),
+      fifthActive.id
+    )
+  }
+
+  func testCapacityPolicy_allowsUpToSixteenParkedCardsAndSwapsOnFullRestore() {
+    let candidate = makeItem(collapsed: false)
+    let fifteenParked = (0 ..< 15).map { _ in makeItem(collapsed: true) }
+
+    // Parking the 16th card evicts nothing.
+    XCTAssertNil(
+      QuickAccessStackCapacityPolicy.collapsedItemIDToEvictBeforeCollapse(
+        in: [candidate] + fifteenParked,
+        collapsingID: candidate.id,
+        maxCollapsedItems: 16
+      )
+    )
+
+    // Parking a 17th card evicts only the oldest parked card.
+    let oldestParked = makeItem(collapsed: true)
+    let sixteenParked = fifteenParked + [oldestParked]
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.collapsedItemIDToEvictBeforeCollapse(
+        in: [candidate] + sixteenParked,
+        collapsingID: candidate.id,
+        maxCollapsedItems: 16
+      ),
+      oldestParked.id
+    )
+
+    // Restoring a parked card when 5 active cards are present auto-tucks the oldest active card.
+    let activeFive = (0 ..< 5).map { _ in makeItem(collapsed: false) }
+    let restoring = fifteenParked[0]
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.activeItemIDToAutoCollapseOnRestore(
+        in: activeFive + fifteenParked,
+        restoringID: restoring.id,
+        maxVisibleItems: 5
+      ),
+      activeFive.last?.id
+    )
+  }
+
+  // MARK: - 120Hz Flick Velocity, Haptic Hysteresis & Deck UX
+
+  func testVerticalTracker_preservesFlickVelocityAcrossShortLiftZeroDelta() {
+    var tracker = QuickAccessVerticalSwipeTracker()
+    tracker.begin(timestamp: 1.0)
+    _ = tracker.add(fingerDelta: 24, timestamp: 1.02)
+    XCTAssertEqual(tracker.velocity, 1200, accuracy: 0.01)
+
+    // Trailing 6ms zero-delta lift packet must not wipe out the flick velocity.
+    _ = tracker.add(fingerDelta: 0, timestamp: 1.026)
+    XCTAssertEqual(tracker.velocity, 1200, accuracy: 0.01)
+
+    // Genuine 80ms pause resets velocity to 0.
+    _ = tracker.add(fingerDelta: 0, timestamp: 1.12)
+    XCTAssertEqual(tracker.velocity, 0, accuracy: 0.01)
+  }
+
+  func testCollapseHapticGate_armsOnceWithHysteresis() {
+    var gate = QuickAccessCollapseHapticGate()
+
+    XCTAssertFalse(gate.update(travelTowardCommit: 30))
+    XCTAssertFalse(gate.update(travelTowardCommit: 59))
+    XCTAssertTrue(gate.update(travelTowardCommit: 60))
+    XCTAssertFalse(gate.update(travelTowardCommit: 75))
+    XCTAssertFalse(gate.update(travelTowardCommit: 50), "above 46pt rearm threshold")
+    XCTAssertFalse(gate.update(travelTowardCommit: 64))
+
+    XCTAssertFalse(gate.update(travelTowardCommit: 44), "drops below 46pt to disarm")
+    XCTAssertTrue(gate.update(travelTowardCommit: 62), "re-fires cleanly")
+  }
+
+  func testInteractiveCollapseCurves_provideUpwardResistanceAndSmoothOverTravel() {
+    // Upward pull yields subtle negative lift instead of dead clamp.
+    XCTAssertLessThan(QuickAccessCollapseSwipePolicy.interactiveCardDrop(distance: -30), 0)
+    XCTAssertGreaterThan(QuickAccessCollapseSwipePolicy.interactiveCardDrop(distance: -30), -5)
+
+    // Over-travel past 120pt continues breathing smoothly instead of hitting a flat wall.
+    let atNominal = QuickAccessCollapseSwipePolicy.interactiveCardDrop(distance: 120)
+    let pastNominal = QuickAccessCollapseSwipePolicy.interactiveCardDrop(distance: 200)
+    XCTAssertEqual(atNominal, QuickAccessCollapseSwipePolicy.maxDrop, accuracy: 0.001)
+    XCTAssertGreaterThan(pastNominal, atNominal)
+    XCTAssertLessThan(pastNominal, QuickAccessCollapseSwipePolicy.maxDrop + 12)
+  }
+
+  func testEdgeShelfLayout_triggerTabAndSidebarGrowToFitAndClampInsideScreen() throws {
+    let strips = QuickAccessEdgePeekLayout.stripFrames(
+      count: 2,
+      position: .bottomRight,
+      visibleFrame: visibleFrame,
+      scale: 1
+    )
+    let triggerFrame = QuickAccessEdgePeekLayout.triggerTabWindowFrame(
+      stripFrames: strips,
+      position: .bottomRight,
+      visibleFrame: visibleFrame
+    )
+
+    XCTAssertEqual(triggerFrame.maxX, visibleFrame.maxX)
+    XCTAssertGreaterThan(triggerFrame.minY, strips[0].maxY - QuickAccessEdgePeekLayout.shadowInset)
+
+    // Sidebar grows to fit short content and clamps cleanly for large decks.
+    let compactSidebar = QuickAccessEdgePeekLayout.sidebarPanelFrame(
+      itemCount: 1,
+      position: .bottomRight,
+      visibleFrame: visibleFrame
+    )
+    let tallSidebar = QuickAccessEdgePeekLayout.sidebarPanelFrame(
+      itemCount: 14,
+      position: .bottomRight,
+      visibleFrame: visibleFrame
+    )
+
+    XCTAssertLessThan(compactSidebar.height, tallSidebar.height)
+    XCTAssertLessThanOrEqual(
+      tallSidebar.height,
+      visibleFrame.height - QuickAccessEdgePeekLayout.sidebarVerticalMargin * 2
+    )
+    XCTAssertEqual(
+      compactSidebar.maxX,
+      visibleFrame.maxX - QuickAccessEdgePeekLayout.sidebarEdgeInset
+    )
+
+    let offscreen = QuickAccessEdgePeekLayout.sidebarOffscreenFrame(
+      for: compactSidebar,
+      position: .bottomRight,
+      visibleFrame: visibleFrame
+    )
+    XCTAssertGreaterThan(offscreen.minX, visibleFrame.maxX)
+
+    // Even with 16 parked cards at 1.5x scale on a short screen, reserving trigger
+    // space keeps every strip strictly clear of the Sidebar trigger button.
+    let crowdedFrame = CGRect(x: 0, y: 40, width: 1440, height: 680)
+    for position in QuickAccessPosition.allCases {
+      let crowdedStrips = QuickAccessEdgePeekLayout.stripFrames(
+        count: 16,
+        position: position,
+        visibleFrame: crowdedFrame,
+        scale: 1.5,
+        reservingTriggerSpace: true
+      )
+      let crowdedTriggerWindow = QuickAccessEdgePeekLayout.triggerTabWindowFrame(
+        stripFrames: crowdedStrips,
+        position: position,
+        visibleFrame: crowdedFrame
+      )
+      let triggerButtonMinY = crowdedTriggerWindow.minY + QuickAccessEdgePeekLayout.shadowInset
+      let triggerButtonMaxY = crowdedTriggerWindow.maxY - QuickAccessEdgePeekLayout.shadowInset
+
+      if position == .bottomLeft || position == .bottomRight {
+        let topStripMaxY = try XCTUnwrap(crowdedStrips.first?.maxY)
+        XCTAssertLessThanOrEqual(
+          topStripMaxY + QuickAccessEdgePeekLayout.triggerTabGap - 0.5,
+          triggerButtonMinY,
+          "Top strip overlapped trigger tab for \(position)"
+        )
+      } else {
+        let bottomStripMinY = try XCTUnwrap(crowdedStrips.last?.minY)
+        XCTAssertGreaterThanOrEqual(
+          bottomStripMinY - QuickAccessEdgePeekLayout.triggerTabGap + 0.5,
+          triggerButtonMaxY,
+          "Bottom strip overlapped trigger tab for \(position)"
+        )
+      }
+    }
+
+    // Live 120Hz pull-out smoothly expands renderedVisibleWidth from resting toward hover width.
+    let model = QuickAccessEdgePeekModel(item: makeItem(collapsed: true), isLeftSide: false, scale: 1)
+    model.phase = .resting
+    model.restoreSwipeProgress = 0.5
+    let expectedMid = (QuickAccessEdgePeekLayout.restingVisibleWidth + QuickAccessEdgePeekLayout.hoverVisibleWidth) / 2
+    XCTAssertEqual(model.renderedVisibleWidth, expectedMid, accuracy: 0.001)
+  }
+
+  func testEdgeShelfModel_progressiveDisclosureFiltersScreenshotsAndVideos() {
+    let screenshot = makeItem(collapsed: true)
+    let video = QuickAccessItem(
+      id: UUID(),
+      url: URL(fileURLWithPath: "/tmp/peek-video.mov"),
+      thumbnail: NSImage(size: CGSize(width: 32, height: 20)),
+      capturedAt: Date(),
+      itemType: .video,
+      duration: 14.2,
+      isCollapsed: true
+    )
+
+    let imagesOnly = QuickAccessEdgeShelfModel(
+      items: [screenshot],
+      isLeftSide: false,
+      dragDropEnabled: true
+    )
+    XCTAssertFalse(imagesOnly.hasMixedMedia)
+    XCTAssertEqual(imagesOnly.filteredItems.count, 1)
+
+    let mixed = QuickAccessEdgeShelfModel(
+      items: [screenshot, video],
+      isLeftSide: true,
+      dragDropEnabled: true
+    )
+    XCTAssertTrue(mixed.hasMixedMedia)
+    XCTAssertEqual(mixed.filteredItems.map(\.id), [screenshot.id, video.id])
+
+    mixed.filter = .screenshots
+    XCTAssertEqual(mixed.filteredItems.map(\.id), [screenshot.id])
+
+    mixed.filter = .videos
+    XCTAssertEqual(mixed.filteredItems.map(\.id), [video.id])
+  }
+
+  func testController_expandsAndCollapsesSidebarCleanly() throws {
+    let screen = try XCTUnwrap(NSScreen.main ?? NSScreen.screens.first, "No screen available")
+    let controller = QuickAccessEdgePeekController()
+    defer { controller.closeAll() }
+
+    let first = makeItem(collapsed: true)
+    let second = QuickAccessItem(
+      id: UUID(),
+      url: URL(fileURLWithPath: "/tmp/peek-vid.mov"),
+      thumbnail: NSImage(size: CGSize(width: 32, height: 20)),
+      capturedAt: Date(),
+      itemType: .video,
+      duration: 8.0,
+      isCollapsed: true
+    )
+
+    controller.sync(items: [first, second], position: .bottomRight, scale: 1, screen: screen)
+    XCTAssertFalse(controller.isSidebarExpanded)
+    XCTAssertNil(controller.sidebarWindow)
+
+    controller.expandSidebar()
+    XCTAssertTrue(controller.isSidebarExpanded)
+    let sidebarWindow = try XCTUnwrap(controller.sidebarWindow)
+    XCTAssertFalse(
+      sidebarWindow.canBecomeKey,
+      "Non-key Edge Blade window guarantees macOS never draws a blue keyboard focus ring"
+    )
+    let dummyButton = NSButton(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
+    sidebarWindow.contentView?.addSubview(dummyButton)
+    XCTAssertFalse(
+      sidebarWindow.makeFirstResponder(dummyButton),
+      "Edge Blade window must never focus subview controls with a blue macOS focus ring"
+    )
+    dummyButton.removeFromSuperview()
+
+    // Draining all collapsed items automatically closes the sidebar.
+    controller.sync(items: [], position: .bottomRight, scale: 1, screen: screen)
+    XCTAssertFalse(controller.isSidebarExpanded)
+  }
+
+  func testController_collapseSidebarImmediatelyOrdersOutDrawerSynchronouslyForCapture() throws {
+    let screen = try XCTUnwrap(NSScreen.main ?? NSScreen.screens.first, "No screen available")
+    let controller = QuickAccessEdgePeekController()
+    defer { controller.closeAll() }
+
+    let first = makeItem(collapsed: true)
+    let second = makeItem(collapsed: true)
+    controller.sync(items: [first, second], position: .bottomRight, scale: 1, screen: screen)
+
+    controller.expandSidebar()
+    let sidebarWindow = try XCTUnwrap(controller.sidebarWindow)
+    XCTAssertTrue(controller.isSidebarExpanded)
+    XCTAssertTrue(sidebarWindow.isVisible)
+
+    // Starting any capture must hide the drawer in 0ms without waiting for the 340ms spring.
+    controller.collapseSidebarImmediately()
+    XCTAssertFalse(controller.isSidebarExpanded)
+    XCTAssertNil(controller.sidebarWindow)
+    XCTAssertFalse(sidebarWindow.isVisible)
+    XCTAssertEqual(controller.collapsedIDs, [first.id, second.id])
+  }
+
+  // MARK: - Logical Corner-Head Stacking & Bezel-Molded Edge Blade
+
+  func testEdgeStripOrdering_docksNewestCollapsedAtCornerHeadAndPushesOlderUpward() {
+    var first = makeItem(collapsed: true)
+    first.collapsedSequence = 1
+    var second = makeItem(collapsed: true)
+    second.collapsedSequence = 2
+    var third = makeItem(collapsed: true)
+    third.collapsedSequence = 3
+
+    // QuickAccessManager stores newest-captured first, regardless of collapse order.
+    let managerOrder = [third, first, second]
+
+    // Bottom corner: index 0 is top-most, index count-1 is bottom-most corner anchor.
+    // Newest collapsed (`third`, seq 3) must land at the bottom head slot (`last`),
+    // pushing `first` (seq 1) and `second` (seq 2) upward.
+    let bottomOrdered = QuickAccessStackCapacityPolicy.orderedEdgeStripItems(
+      managerOrder,
+      position: .bottomRight
+    )
+    XCTAssertEqual(bottomOrdered.map(\.id), [first.id, second.id, third.id])
+
+    let bottomFrames = QuickAccessEdgePeekLayout.stripFrames(
+      count: bottomOrdered.count,
+      position: .bottomRight,
+      visibleFrame: visibleFrame,
+      scale: 1,
+      reservingTriggerSpace: true
+    )
+    XCTAssertEqual(bottomFrames[2].minY, visibleFrame.minY + QuickAccessEdgePeekLayout.edgePadding)
+    XCTAssertGreaterThan(bottomFrames[1].minY, bottomFrames[2].minY, "older card pushed above newest")
+    XCTAssertGreaterThan(bottomFrames[0].minY, bottomFrames[1].minY, "oldest card pushed to top")
+
+    // Top corner: index 0 is top-most corner anchor, so newest collapsed lands at index 0.
+    let topOrdered = QuickAccessStackCapacityPolicy.orderedEdgeStripItems(
+      managerOrder,
+      position: .topLeft
+    )
+    XCTAssertEqual(topOrdered.map(\.id), [third.id, second.id, first.id])
+
+    // Sidebar always ranks newest collapsed first (#1).
+    let sidebarOrdered = QuickAccessStackCapacityPolicy.orderedSidebarItems(managerOrder)
+    XCTAssertEqual(sidebarOrdered.map(\.id), [third.id, second.id, first.id])
+
+    // Eviction at max capacity drops the oldest collapsed sequence (seq 1).
+    let candidate = makeItem(collapsed: false)
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.collapsedItemIDToEvictBeforeCollapse(
+        in: [candidate] + managerOrder,
+        collapsingID: candidate.id,
+        maxCollapsedItems: 3
+      ),
+      first.id
+    )
+  }
+
+  func testEdgeBladeDrawer_hugsPhysicalBezelAndAdaptsLayoutAndSelection() {
+    XCTAssertEqual(QuickAccessEdgePeekLayout.sidebarEdgeInset, 0, "Edge Blade sits 0pt flush with bezel")
+
+    let rightBladeFrame = QuickAccessEdgePeekLayout.sidebarPanelFrame(
+      itemCount: 6,
+      position: .bottomRight,
+      visibleFrame: visibleFrame
+    )
+    let leftBladeFrame = QuickAccessEdgePeekLayout.sidebarPanelFrame(
+      itemCount: 6,
+      position: .bottomLeft,
+      visibleFrame: visibleFrame
+    )
+    let expectedFullHeight = visibleFrame.height - QuickAccessEdgePeekLayout.sidebarVerticalMargin * 2
+    XCTAssertEqual(rightBladeFrame.height, expectedFullHeight, "6 items expand full height up to menu bar")
+    XCTAssertEqual(
+      QuickAccessEdgePeekLayout.sidebarPanelFrame(
+        itemCount: 4,
+        position: .bottomRight,
+        visibleFrame: visibleFrame,
+        preferFullStreamHeight: false
+      ).height,
+      expectedFullHeight,
+      "4 items in Spotlight + 2x2 grid expand full height without clipping row 2"
+    )
+    XCTAssertEqual(
+      QuickAccessEdgePeekLayout.sidebarPanelFrame(
+        itemCount: 4,
+        position: .bottomRight,
+        visibleFrame: visibleFrame,
+        preferFullStreamHeight: true
+      ).height,
+      expectedFullHeight,
+      "4+ items in full stream mode also expand full height"
+    )
+    XCTAssertEqual(rightBladeFrame.maxX, visibleFrame.maxX)
+    XCTAssertEqual(leftBladeFrame.minX, visibleFrame.minX)
+
+    // Verify 120Hz Dynamic Island morph locks 0pt bezel edge from pill (0) to full blade (1+)
+    let canvasFrame = QuickAccessEdgePeekLayout.sidebarCanvasWindowFrame(
+      position: .bottomRight,
+      visibleFrame: visibleFrame
+    )
+    let strips = QuickAccessEdgePeekLayout.stripFrames(
+      count: 6,
+      position: .bottomRight,
+      visibleFrame: visibleFrame,
+      scale: 1,
+      reservingTriggerSpace: true
+    )
+    let pillScreen = QuickAccessEdgePeekLayout.triggerPillScreenFrame(
+      stripFrames: strips,
+      position: .bottomRight,
+      visibleFrame: visibleFrame
+    )
+    let startCanvas = QuickAccessNotchMorphGeometry.canvasRect(
+      forScreenRect: pillScreen,
+      inCanvasScreenFrame: canvasFrame,
+      isLeftSide: false
+    )
+    let endCanvas = QuickAccessNotchMorphGeometry.canvasRect(
+      forScreenRect: rightBladeFrame,
+      inCanvasScreenFrame: canvasFrame,
+      isLeftSide: false
+    )
+
+    let atZero = QuickAccessNotchMorphGeometry.interpolatedShellRect(
+      from: startCanvas,
+      to: endCanvas,
+      progress: 0,
+      canvasSize: canvasFrame.size,
+      isLeftSide: false
+    )
+    let atOne = QuickAccessNotchMorphGeometry.interpolatedShellRect(
+      from: startCanvas,
+      to: endCanvas,
+      progress: 1,
+      canvasSize: canvasFrame.size,
+      isLeftSide: false
+    )
+    XCTAssertEqual(atZero.width, pillScreen.width, accuracy: 0.5)
+    XCTAssertEqual(atZero.height, pillScreen.height, accuracy: 0.5)
+    XCTAssertEqual(atOne.width, rightBladeFrame.width, accuracy: 0.5)
+    XCTAssertEqual(atOne.height, rightBladeFrame.height, accuracy: 0.5)
+    for sample in [CGFloat(0), 0.25, 0.5, 0.8, 1.0, 1.12] {
+      let morphed = QuickAccessNotchMorphGeometry.interpolatedShellRect(
+        from: startCanvas,
+        to: endCanvas,
+        progress: sample,
+        canvasSize: canvasFrame.size,
+        isLeftSide: false
+      )
+      XCTAssertEqual(morphed.maxX, canvasFrame.width, accuracy: 0.5, "Bezel edge stays locked at 0pt")
+    }
+
+    let rightHostWindowFrame = QuickAccessEdgePeekLayout.sidebarWindowFrame(
+      forPanelFrame: rightBladeFrame,
+      position: .bottomRight
+    )
+    let leftHostWindowFrame = QuickAccessEdgePeekLayout.sidebarWindowFrame(
+      forPanelFrame: leftBladeFrame,
+      position: .bottomLeft
+    )
+    XCTAssertEqual(rightHostWindowFrame.maxX, visibleFrame.maxX, "Right host window stays 0pt flush with bezel")
+    XCTAssertEqual(leftHostWindowFrame.minX, visibleFrame.minX, "Left host window stays 0pt flush with bezel")
+    XCTAssertEqual(
+      rightHostWindowFrame.width,
+      rightBladeFrame.width + QuickAccessEdgePeekLayout.sidebarShadowGutter
+    )
+
+    let sampleRect = CGRect(x: 0, y: 0, width: 316, height: 420)
+    let rightPath = QuickAccessEdgeBladeShape(isLeftSide: false, earRadius: 16, innerCornerRadius: 22)
+      .path(in: sampleRect)
+    let leftPath = QuickAccessEdgeBladeShape(isLeftSide: true, earRadius: 16, innerCornerRadius: 22)
+      .path(in: sampleRect)
+    XCTAssertFalse(rightPath.isEmpty)
+    XCTAssertFalse(leftPath.isEmpty)
+    XCTAssertEqual(rightPath.boundingRect.maxX, sampleRect.maxX, accuracy: 0.5)
+    XCTAssertEqual(leftPath.boundingRect.minX, sampleRect.minX, accuracy: 0.5)
+
+    // 1-3 items default to full stream; 4+ items default to Spotlight Stage + 2-up Contact Sheet.
+    let twoItems = (0 ..< 2).map { _ in makeItem(collapsed: true) }
+    let fiveItems = (0 ..< 5).map { _ in makeItem(collapsed: true) }
+
+    let smallModel = QuickAccessEdgeShelfModel(items: twoItems, isLeftSide: false, dragDropEnabled: true)
+    XCTAssertEqual(smallModel.layoutMode, .stream)
+
+    let deckModel = QuickAccessEdgeShelfModel(items: fiveItems, isLeftSide: false, dragDropEnabled: true)
+    XCTAssertEqual(deckModel.layoutMode, .spotlightGrid)
+    XCTAssertEqual(deckModel.selectedItem?.id, fiveItems[0].id)
+
+    deckModel.moveSelection(by: 1)
+    XCTAssertEqual(deckModel.selectedItem?.id, fiveItems[1].id)
+    deckModel.moveSelection(by: -5)
+    XCTAssertEqual(deckModel.selectedItem?.id, fiveItems[0].id, "clamps at start")
+    deckModel.moveSelection(by: 99)
+    XCTAssertEqual(deckModel.selectedItem?.id, fiveItems[4].id, "clamps at end")
+
+    deckModel.toggleLayoutMode()
+    XCTAssertEqual(deckModel.layoutMode, .stream)
   }
 }

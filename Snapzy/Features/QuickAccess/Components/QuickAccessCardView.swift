@@ -7,13 +7,143 @@
 //
 
 import AppKit
+import Combine
 import SwiftUI
+
+/// Isolated 120Hz card gesture state observed ONLY by `QuickAccessCardMotionStage`
+/// so two-finger vertical collapse and horizontal swipes never re-evaluate
+/// `QuickAccessCardView.body`, context-menu builders, or AppKit `NSViewRepresentable`s.
+@MainActor
+private final class QuickAccessCardMotionModel: ObservableObject {
+  @Published var collapseSwipeDistance: CGFloat = 0
+  @Published var swipeOffset: CGFloat = 0
+  @Published var isSwiping = false
+  @Published var isCollapsing = false
+  @Published var isDismissing = false
+  @Published var isDragging = false
+
+  nonisolated deinit {}
+}
+
+/// Discrete 2-transition gate (`false <-> true` at gesture boundaries only) so hover
+/// buttons and `CALayer.shouldRasterize` toggle once at gesture start/end with zero
+/// per-frame notifications during 120Hz trackpad tracking.
+@MainActor
+private final class QuickAccessCardGesturePhaseState: ObservableObject {
+  @Published var isGestureActive = false
+  @Published var isScaling = false
+
+  func setGestureActive(_ active: Bool) {
+    if isGestureActive != active {
+      isGestureActive = active
+    }
+  }
+
+  func setScaling(_ scaling: Bool) {
+    if isScaling != scaling {
+      isScaling = scaling
+    }
+  }
+
+  func reset() {
+    setGestureActive(false)
+    setScaling(false)
+  }
+
+  nonisolated deinit {}
+}
+
+private struct QuickAccessCardHoverGestureGate<Content: View>: View {
+  @ObservedObject var phase: QuickAccessCardGesturePhaseState
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    content
+      .opacity(phase.isGestureActive ? 0 : 1)
+      .allowsHitTesting(!phase.isGestureActive)
+  }
+}
+
+private struct QuickAccessCardSurfaceHost<Content: View>: View {
+  @ObservedObject var phase: QuickAccessCardGesturePhaseState
+  let cornerRadius: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    content
+      .compositingGroup()
+      .quickAccessCardSurface(cornerRadius: cornerRadius, rasterizeShadow: !phase.isScaling)
+  }
+}
+
+private struct QuickAccessCardMotionStage<Content: View>: View {
+  @ObservedObject var motion: QuickAccessCardMotionModel
+  let isLeftSide: Bool
+  let dismissDirection: CGFloat
+  let swipeTowardEdgeCollapses: Bool
+  let leftSwipeAction: QuickAccessActionKind?
+  let rightSwipeAction: QuickAccessActionKind?
+  let reduceMotion: Bool
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    let drift = QuickAccessCollapseSwipePolicy.interactiveCardDrift(
+      distance: motion.collapseSwipeDistance,
+      edgeDirection: dismissDirection
+    )
+    let scale = reduceMotion
+      ? 1
+      : QuickAccessCollapseSwipePolicy.interactiveCardScale(distance: motion.collapseSwipeDistance)
+    let drop = reduceMotion
+      ? 0
+      : QuickAccessCollapseSwipePolicy.interactiveCardDrop(distance: motion.collapseSwipeDistance)
+
+    content
+      .scaleEffect(scale, anchor: isLeftSide ? .leading : .trailing)
+      .opacity(cardOpacity)
+      .offset(
+        x: reduceMotion ? 0 : motion.swipeOffset + drift,
+        y: drop
+      )
+      .rotationEffect(
+        .degrees(reduceMotion || isCollapseMotion ? 0 : Double(motion.swipeOffset) * 0.03)
+      )
+  }
+
+  private var cardOpacity: Double {
+    if motion.isDragging {
+      return 0.6
+    }
+    if motion.isDismissing {
+      return 0
+    }
+    if reduceMotion || motion.isCollapsing || motion.collapseSwipeDistance != 0 {
+      return 1.0
+    }
+    if isCollapseMotion {
+      return 1.0
+    }
+    return 1.0 - Double(abs(motion.swipeOffset)) / 200.0
+  }
+
+  private var isCollapseMotion: Bool {
+    if motion.isCollapsing {
+      return true
+    }
+    guard motion.swipeOffset != 0 else { return false }
+    if swipeTowardEdgeCollapses, motion.swipeOffset * dismissDirection > 0 {
+      return true
+    }
+    let configured = motion.swipeOffset > 0 ? rightSwipeAction : leftSwipeAction
+    return configured == .collapseToEdge
+  }
+}
 
 /// Displays a single item preview with hover-activated actions and swipe gestures
 struct QuickAccessCardView: View {
   let item: QuickAccessItem
   let manager: QuickAccessManager
-  var onHover: ((Bool) -> Void)? = nil
+  var onHover: ((Bool) -> Void)?
 
   @ObservedObject private var preferencesManager = PreferencesManager.shared
   @ObservedObject private var actionConfiguration = QuickAccessActionConfigurationStore.shared
@@ -22,13 +152,9 @@ struct QuickAccessCardView: View {
   @ObservedObject private var swipeActionStore = QuickAccessSwipeActionStore.shared
   @ObservedObject private var cloudManager = CloudManager.shared
   @State private var isHovering = false
-  @State private var isDragging = false
-  @State private var isSwiping = false
-  @State private var isDismissing = false
-  @State private var isCollapsing = false
-  /// 0...1 progress of a live two-finger move down toward the edge (#591).
-  @State private var collapseSwipeProgress: CGFloat = 0
-  @State private var swipeOffset: CGFloat = 0
+  @StateObject private var motion = QuickAccessCardMotionModel()
+  @StateObject private var gesturePhase = QuickAccessCardGesturePhaseState()
+  @State private var collapseHapticGate = QuickAccessCollapseHapticGate()
   @State private var isCloudUploading = false
   @State private var cloudUploadProgress: Double = 0
   @State private var cardAnchor = QuickAccessCardAnchor()
@@ -38,8 +164,13 @@ struct QuickAccessCardView: View {
   private let cornerRadius = Radius.card
 
   /// Scaled card dimensions based on overlay scale setting
-  private var scaledWidth: CGFloat { QuickAccessLayout.scaledCardWidth(CGFloat(manager.overlayScale)) }
-  private var scaledHeight: CGFloat { QuickAccessLayout.scaledCardHeight(CGFloat(manager.overlayScale)) }
+  private var scaledWidth: CGFloat {
+    QuickAccessLayout.scaledCardWidth(CGFloat(manager.overlayScale))
+  }
+
+  private var scaledHeight: CGFloat {
+    QuickAccessLayout.scaledCardHeight(CGFloat(manager.overlayScale))
+  }
 
   /// Dismiss direction based on panel position
   /// Right side panel: swipe right to dismiss (+1)
@@ -49,136 +180,143 @@ struct QuickAccessCardView: View {
   }
 
   var body: some View {
-    ZStack(alignment: .center) {
-      thumbnailLayer
-
-      // Pin indicator (pinned items when pin action is NOT assigned to a slot)
-      if item.isPinned, !isPinActionOnCard {
-        pinIndicator
-      }
-
-      // Duration badge (videos only, bottom-right)
-      if let duration = item.formattedDuration {
-        durationBadge(duration)
-      }
-
-      // Processing progress overlay
-      if item.processingState != .idle {
-        QuickAccessProgressView(state: item.processingState)
-          .transition(.opacity)
-      }
-
-      // Cloud upload progress overlay
-      if isCloudUploading {
-        QuickAccessProgressView(state: .processing(progress: cloudUploadProgress))
-          .transition(.opacity)
-      }
-
-      // Hover overlay with staggered buttons (hidden while swiping so it does not
-      // visually fight the swipe gesture).
-      if isHovering && !isSwiping && collapseSwipeProgress == 0 && canPerformCardActions && hasVisibleOverlayActions {
-        hoverOverlay
-          .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
-      }
-
-      // Corner buttons (only visible on hover, hidden during cloud upload and swipe).
-      if isHovering && !isSwiping && collapseSwipeProgress == 0 && canPerformCardActions && !cornerOverlayActions.isEmpty {
-        cornerButtons
-      }
-    }
-    .frame(width: scaledWidth, height: scaledHeight)
-    .quickAccessCardSurface(cornerRadius: cornerRadius)
-    .scaleEffect(
-      reduceMotion ? 1 : QuickAccessCollapseSwipePolicy.cardScale(progress: collapseSwipeProgress),
-      anchor: manager.position.isLeftSide ? .leading : .trailing
-    )
-    .opacity(cardOpacity)
-    .offset(
-      x: reduceMotion ? 0 : swipeOffset + collapseSwipeDrift,
-      y: reduceMotion ? 0 : QuickAccessCollapseSwipePolicy.cardDrop(progress: collapseSwipeProgress)
-    )
-    .rotationEffect(.degrees(reduceMotion || isCollapseMotion ? 0 : Double(swipeOffset) * 0.03))
-    .onHover { hovering in
-      withAnimation(QuickAccessAnimations.hoverOverlay) {
-        isHovering = hovering
-      }
-      onHover?(hovering)
-
-      // Arms/disarms the card action shortcuts for this card.
-      manager.setHoveredItem(id: item.id, hovering: hovering)
-
-      // Pause/resume countdown on hover if enabled
-      if manager.pauseCountdownOnHover {
-        if hovering {
-          manager.pauseCountdown(for: item.id)
+    cardContent
+      .frame(width: scaledWidth, height: scaledHeight)
+      .onHover { hovering in
+        guard !motion.isCollapsing else { return }
+        if motion.isSwiping || motion.collapseSwipeDistance != 0 {
+          isHovering = hovering
         } else {
-          manager.resumeCountdown(for: item.id)
+          withAnimation(QuickAccessAnimations.hoverOverlay) {
+            isHovering = hovering
+          }
+        }
+        onHover?(hovering)
+
+        // Arms/disarms the card action shortcuts for this card.
+        manager.setHoveredItem(id: item.id, hovering: hovering)
+
+        // Pause/resume countdown on hover if enabled
+        if manager.pauseCountdownOnHover {
+          if hovering {
+            manager.pauseCountdown(for: item.id)
+          } else {
+            manager.resumeCountdown(for: item.id)
+          }
         }
       }
-    }
-    .onTapGesture(count: 2) {
-      handleDoubleClick()
-    }
-    .background(
-      QuickAccessContextMenuPresenter(entries: quickAccessContextMenuEntries)
+      .onTapGesture(count: 2) {
+        guard !motion.isCollapsing else { return }
+        handleDoubleClick()
+      }
+      .background(
+        QuickAccessContextMenuPresenter(
+          entries: quickAccessContextMenuEntries
+        )
         .frame(width: scaledWidth, height: scaledHeight)
-    )
-    .background(
-      QuickAccessCardAnchorView(anchor: cardAnchor)
-        .frame(width: scaledWidth, height: scaledHeight)
-        .allowsHitTesting(false)
-    )
-    .overlay(dragInteractionBridge.frame(width: scaledWidth, height: scaledHeight))
-    .onDisappear {
-      isDragging = false
-      isHovering = false
-      // A card can be pulled out from under the pointer (editor opened, countdown
-      // fired) without SwiftUI reporting hover-exit.
-      manager.setHoveredItem(id: item.id, hovering: false)
-    }
-    .onAppear {
-      isDismissing = false
-      isCollapsing = false
-      collapseSwipeProgress = 0
-      swipeOffset = 0
-      isSwiping = false
-      isDragging = false
-      isHovering = false
-    }
-    .onReceive(manager.$items) { updatedItems in
-      guard let currentItem = updatedItems.first(where: { $0.id == item.id }) else { return }
-      if !currentItem.isWindowOpen && swipeOffset != 0 && !isSwiping && !isDismissing && !isCollapsing {
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-          swipeOffset = 0
+      )
+      .background(
+        QuickAccessCardAnchorView(anchor: cardAnchor)
+          .frame(width: scaledWidth, height: scaledHeight)
+          .allowsHitTesting(false)
+      )
+      .overlay(dragInteractionBridge.frame(width: scaledWidth, height: scaledHeight))
+      .onDisappear {
+        motion.isDragging = false
+        gesturePhase.reset()
+        isHovering = false
+        collapseHapticGate.reset()
+        // A card can be pulled out from under the pointer (editor opened, countdown
+        // fired) without SwiftUI reporting hover-exit.
+        manager.setHoveredItem(id: item.id, hovering: false)
+      }
+      .onAppear {
+        motion.isDismissing = false
+        motion.isCollapsing = false
+        motion.collapseSwipeDistance = 0
+        collapseHapticGate.reset()
+        motion.swipeOffset = 0
+        motion.isSwiping = false
+        motion.isDragging = false
+        gesturePhase.reset()
+        isHovering = false
+      }
+      .onReceive(manager.$items) { updatedItems in
+        guard let currentItem = updatedItems.first(where: { $0.id == item.id }) else { return }
+        if !currentItem.isWindowOpen,
+           motion.swipeOffset != 0,
+           !motion.isSwiping,
+           !motion.isDismissing,
+           !motion.isCollapsing {
+          withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            motion.swipeOffset = 0
+          }
+          gesturePhase.setGestureActive(motion.collapseSwipeDistance != 0)
         }
       }
+      .onReceive(manager.cardShortcutTrigger) { trigger in
+        guard trigger.itemID == item.id, canPerformCardActions, !motion.isCollapsing else { return }
+        performAction(trigger.action)
+      }
+  }
+
+  private var cardContent: some View {
+    QuickAccessCardMotionStage(
+      motion: motion,
+      isLeftSide: manager.position.isLeftSide,
+      dismissDirection: dismissDirection,
+      swipeTowardEdgeCollapses: manager.swipeTowardEdgeCollapses,
+      leftSwipeAction: swipeActionStore.action(for: .left),
+      rightSwipeAction: swipeActionStore.action(for: .right),
+      reduceMotion: reduceMotion
+    ) {
+      QuickAccessCardSurfaceHost(phase: gesturePhase, cornerRadius: cornerRadius) {
+        ZStack(alignment: .center) {
+          thumbnailLayer
+
+          // Pin indicator (pinned items when pin action is NOT assigned to a slot)
+          if item.isPinned, !isPinActionOnCard {
+            pinIndicator
+          }
+
+          // Duration badge (videos only, bottom-right)
+          if let duration = item.formattedDuration {
+            durationBadge(duration)
+          }
+
+          // Processing progress overlay
+          if item.processingState != .idle {
+            QuickAccessProgressView(state: item.processingState)
+              .transition(.opacity)
+          }
+
+          // Cloud upload progress overlay
+          if isCloudUploading {
+            QuickAccessProgressView(state: .processing(progress: cloudUploadProgress))
+              .transition(.opacity)
+          }
+
+          // Keep hover subviews mounted during active trackpad gestures and fade them
+          // purely on the GPU so frame 1 of a 120Hz swipe never tears down the view tree.
+          if isHovering, canPerformCardActions, hasVisibleOverlayActions {
+            QuickAccessCardHoverGestureGate(phase: gesturePhase) {
+              hoverOverlay
+            }
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
+          }
+
+          if isHovering, canPerformCardActions, !cornerOverlayActions.isEmpty {
+            QuickAccessCardHoverGestureGate(phase: gesturePhase) {
+              cornerButtons
+            }
+          }
+        }
+        .frame(width: scaledWidth, height: scaledHeight)
+      }
     }
-    .onReceive(manager.cardShortcutTrigger) { trigger in
-      guard trigger.itemID == item.id, canPerformCardActions else { return }
-      performAction(trigger.action)
-    }
-    .animation(QuickAccessAnimations.hoverOverlay, value: isHovering)
   }
 
   // MARK: - Computed Properties
-
-  private var cardOpacity: Double {
-    if isDragging { return 0.6 }
-    if isDismissing { return 0 }
-
-    if reduceMotion { return 1.0 }
-    // Collapsing slides the card into the edge intact; it does not fade like a dismiss.
-    if isCollapseMotion { return 1.0 }
-    return 1.0 - Double(abs(swipeOffset)) / 200.0
-  }
-
-  /// True while the card is (or is being swiped toward) collapsing into its edge.
-  private var isCollapseMotion: Bool {
-    if isCollapsing { return true }
-    guard swipeOffset != 0 else { return false }
-    if manager.swipeTowardEdgeCollapses && swipeOffset * dismissDirection > 0 { return true }
-    return swipeActionStore.action(for: swipeOffset > 0 ? .right : .left) == .collapseToEdge
-  }
 
   private var captureType: CaptureType {
     item.isVideo ? .recording : .screenshot
@@ -255,10 +393,10 @@ struct QuickAccessCardView: View {
       twoFingerSwipeToDismissEnabled: manager.twoFingerSwipeToDismissEnabled,
       swipeMode: trackpadSwipeModeStore.mode,
       onDragStarted: {
-        isDragging = true
+        motion.isDragging = true
       },
       onDragEnded: { success in
-        isDragging = false
+        motion.isDragging = false
         if success {
           // Only remove card from UI — don't delete the file.
           // Temp files stay available for the receiving app.
@@ -270,16 +408,22 @@ struct QuickAccessCardView: View {
         let finalTranslation = swipeResolver.liveTranslation(translation)
 
         guard finalTranslation != 0 else {
-          swipeOffset = 0
-          isSwiping = false
+          motion.swipeOffset = 0
+          motion.isSwiping = false
+          gesturePhase.setGestureActive(motion.collapseSwipeDistance != 0 || motion.isCollapsing)
           return
         }
 
-        swipeOffset = finalTranslation
-        isSwiping = true
+        gesturePhase.setGestureActive(true)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+          motion.swipeOffset = finalTranslation
+          motion.isSwiping = true
+        }
       },
       onSwipeEnded: { translation, velocity in
-        isSwiping = false
+        motion.isSwiping = false
         handleSwipeEnded(translation: translation, velocity: velocity)
       },
       swipeSensitivity: CGFloat(manager.swipeSensitivity),
@@ -307,28 +451,70 @@ struct QuickAccessCardView: View {
   }
 
   private var collapseSwipeDrift: CGFloat {
-    QuickAccessCollapseSwipePolicy.cardDrift(progress: collapseSwipeProgress, edgeDirection: dismissDirection)
+    QuickAccessCollapseSwipePolicy.interactiveCardDrift(
+      distance: motion.collapseSwipeDistance,
+      edgeDirection: dismissDirection
+    )
   }
 
-  /// The card follows the fingers down, shrinking toward its edge; releasing
-  /// past the threshold (or flicking) tucks it in, otherwise it springs back.
+  /// The card follows the fingers down at 120Hz, shrinking and drifting toward
+  /// its edge; crossing the threshold fires a crisp alignment haptic tick, and
+  /// releasing past the threshold (or flicking) tucks it seamlessly behind the
+  /// bezel before the Edge Peek strip emerges.
   private func handleCollapseSwipe(_ update: QuickAccessVerticalSwipeTracker.Update) {
+    guard !motion.isCollapsing else { return }
+
     switch update {
     case let .changed(distance):
+      if collapseHapticGate.update(travelTowardCommit: distance) {
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
+      }
       guard !reduceMotion else { return }
-      // Live tracking: no animation, the card is glued to the fingers.
-      collapseSwipeProgress = QuickAccessCollapseSwipePolicy.collapseProgress(distance: distance)
+      gesturePhase.setGestureActive(distance != 0 || motion.isSwiping)
+      gesturePhase.setScaling(distance != 0)
+      var transaction = Transaction()
+      transaction.disablesAnimations = true
+      withTransaction(transaction) {
+        motion.collapseSwipeDistance = distance
+      }
     case let .ended(distance, velocity):
+      collapseHapticGate.reset()
       if QuickAccessCollapseSwipePolicy.shouldCollapse(distance: distance, velocity: velocity) {
-        collapseToEdge()
+        collapseToEdge(releaseVelocity: velocity)
       } else {
-        withAnimation(QuickAccessEdgePeekView.motion) {
-          collapseSwipeProgress = 0
+        let currentDrop = QuickAccessCollapseSwipePolicy.interactiveCardDrop(
+          distance: motion.collapseSwipeDistance
+        )
+        let spring = QuickAccessCollapseSwipePolicy.snapBackSpring(
+          releaseVelocity: velocity,
+          currentDrop: currentDrop
+        )
+        withAnimation(reduceMotion ? QuickAccessAnimations.reducedFade : spring) {
+          motion.collapseSwipeDistance = 0
+        }
+        gesturePhase.setGestureActive(false)
+        Task { @MainActor in
+          try? await Task.sleep(nanoseconds: 240_000_000)
+          if motion.collapseSwipeDistance == 0, !motion.isCollapsing {
+            gesturePhase.setScaling(false)
+          }
         }
       }
     case .cancelled:
-      withAnimation(QuickAccessEdgePeekView.motion) {
-        collapseSwipeProgress = 0
+      collapseHapticGate.reset()
+      let currentDrop = QuickAccessCollapseSwipePolicy.interactiveCardDrop(
+        distance: motion.collapseSwipeDistance
+      )
+      let spring = QuickAccessCollapseSwipePolicy.snapBackSpring(releaseVelocity: 0, currentDrop: currentDrop)
+      withAnimation(reduceMotion ? QuickAccessAnimations.reducedFade : spring) {
+        motion.collapseSwipeDistance = 0
+      }
+      gesturePhase.setGestureActive(false)
+      Task { @MainActor in
+        try? await Task.sleep(nanoseconds: 240_000_000)
+        if motion.collapseSwipeDistance == 0, !motion.isCollapsing {
+          gesturePhase.setScaling(false)
+        }
       }
     }
   }
@@ -347,25 +533,27 @@ struct QuickAccessCardView: View {
 
     guard case let .perform(configuredAction, willHideCard) = outcome else {
       withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-        swipeOffset = 0
+        motion.swipeOffset = 0
       }
+      gesturePhase.setGestureActive(false)
       return
     }
 
     if willHideCard {
       let offScreenOffset: CGFloat = translation > 0 ? scaledWidth + 200 : -(scaledWidth + 200)
       withAnimation(.easeOut(duration: 0.2)) {
-        swipeOffset = offScreenOffset
+        motion.swipeOffset = offScreenOffset
         if configuredAction == .dismiss || configuredAction == .delete {
-          isDismissing = true
+          motion.isDismissing = true
         }
       }
 
       performAction(configuredAction)
     } else {
       withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-        swipeOffset = 0
+        motion.swipeOffset = 0
       }
+      gesturePhase.setGestureActive(false)
       performAction(configuredAction)
     }
   }
@@ -375,23 +563,23 @@ struct QuickAccessCardView: View {
   private func actionTitle(for action: QuickAccessActionKind) -> String {
     switch action {
     case .copy:
-      return L10n.Common.copy
+      L10n.Common.copy
     case .saveOrOpen:
-      return saveOrOpenActionTitle
+      saveOrOpenActionTitle
     case .dismiss:
-      return L10n.Common.close
+      L10n.Common.close
     case .delete:
-      return deleteActionTitle
+      deleteActionTitle
     case .edit:
-      return editActionTitle
+      editActionTitle
     case .uploadToCloud:
-      return cloudActionTitle
+      cloudActionTitle
     case .pinToScreen:
-      return item.isPinned ? L10n.PreferencesQuickAccess.unpinAction : L10n.PreferencesQuickAccess.pinToScreenAction
+      item.isPinned ? L10n.PreferencesQuickAccess.unpinAction : L10n.PreferencesQuickAccess.pinToScreenAction
     case .optimize:
-      return L10n.PreferencesQuickAccess.optimizeAction
+      L10n.PreferencesQuickAccess.optimizeAction
     case .collapseToEdge:
-      return L10n.QuickAccess.collapseToEdge
+      L10n.QuickAccess.collapseToEdge
     }
   }
 
@@ -411,15 +599,15 @@ struct QuickAccessCardView: View {
   private func actionIcon(for action: QuickAccessActionKind) -> String {
     switch action {
     case .saveOrOpen:
-      return isTempFile ? "square.and.arrow.down" : "folder"
+      isTempFile ? "square.and.arrow.down" : "folder"
     case .uploadToCloud:
-      return cloudActionIcon
+      cloudActionIcon
     case .pinToScreen:
-      return item.isPinned ? "pin.fill" : "pin"
+      item.isPinned ? "pin.fill" : "pin"
     case .collapseToEdge:
-      return manager.position.isLeftSide ? "arrow.left.to.line" : "arrow.right.to.line"
+      manager.position.isLeftSide ? "arrow.left.to.line" : "arrow.right.to.line"
     default:
-      return action.systemImage
+      action.systemImage
     }
   }
 
@@ -429,19 +617,19 @@ struct QuickAccessCardView: View {
   ) -> Bool {
     switch action {
     case .copy, .dismiss, .edit:
-      return true
+      true
     case .pinToScreen:
-      return true
+      true
     case .saveOrOpen:
-      return true
+      true
     case .uploadToCloud:
-      return shouldShowCloudButton
+      shouldShowCloudButton
     case .delete:
-      return true
+      true
     case .optimize:
-      return QuickAccessOptimizeStore.shared.canOptimize(item)
+      QuickAccessOptimizeStore.shared.canOptimize(item)
     case .collapseToEdge:
-      return true
+      true
     }
   }
 
@@ -461,7 +649,7 @@ struct QuickAccessCardView: View {
   }
 
   private func performAction(_ action: QuickAccessActionKind) {
-    guard isActionEnabled(action) else { return }
+    guard !motion.isCollapsing, isActionEnabled(action) else { return }
 
     switch action {
     case .copy:
@@ -530,26 +718,51 @@ struct QuickAccessCardView: View {
   }
 
   private func dismissItem() {
-    isDismissing = true
+    motion.isDismissing = true
     QuickAccessSound.dismiss.play(reduceMotion: reduceMotion)
     manager.removeScreenshot(id: item.id)
   }
 
   private func deleteItem() {
-    isDismissing = true
+    motion.isDismissing = true
     manager.deleteItem(id: item.id)
   }
 
-  /// Slide the card into its screen edge, where it continues as a peek strip.
-  private func collapseToEdge() {
-    isCollapsing = true
-    if !reduceMotion {
-      // Same spring as the peek, so a swipe flows straight into the edge.
-      withAnimation(QuickAccessEdgePeekView.motion) {
-        swipeOffset = dismissDirection * (scaledWidth + 200)
-      }
+  /// Slide the card into its screen edge, then commit stack collapse so the
+  /// Edge Peek strip springs out of the bezel without double-card ghosting.
+  private func collapseToEdge(releaseVelocity: CGFloat = 0) {
+    guard !motion.isCollapsing else { return }
+    motion.isCollapsing = true
+    gesturePhase.setGestureActive(true)
+    gesturePhase.setScaling(true)
+    manager.pauseCountdown(for: item.id)
+
+    if reduceMotion {
+      manager.collapseItem(id: item.id)
+      return
     }
-    manager.collapseItem(id: item.id)
+
+    let targetEdgeOffset = dismissDirection * (scaledWidth + QuickAccessLayout.collapseBezelBleed + 28)
+    let remaining = abs(targetEdgeOffset - (motion.swipeOffset + collapseSwipeDrift))
+    let tuckSpring = QuickAccessCollapseSwipePolicy.bezelTuckSpring(
+      releaseVelocity: abs(releaseVelocity),
+      remainingDistance: remaining
+    )
+
+    // Dive diagonally down toward the corner anchor slot and behind the 0pt bezel.
+    withAnimation(tuckSpring) {
+      motion.collapseSwipeDistance = QuickAccessCollapseSwipePolicy.fullTravel * 1.35
+      motion.swipeOffset = targetEdgeOffset - QuickAccessCollapseSwipePolicy.interactiveCardDrift(
+        distance: QuickAccessCollapseSwipePolicy.fullTravel * 1.35,
+        edgeDirection: dismissDirection
+      )
+    }
+
+    let delayNanoseconds = UInt64(QuickAccessCollapseSwipePolicy.bezelHandoffDelay * 1_000_000_000)
+    Task { @MainActor in
+      try? await Task.sleep(nanoseconds: delayNanoseconds)
+      manager.collapseItem(id: item.id)
+    }
   }
 
   // MARK: - Subviews
@@ -562,7 +775,6 @@ struct QuickAccessCardView: View {
       .aspectRatio(contentMode: .fill)
       .frame(width: scaledWidth, height: scaledHeight)
       .clipped()
-      .blur(radius: isHovering ? 2 : 0)
       .contentShape(Rectangle())
       .allowsHitTesting(false)
   }
@@ -625,16 +837,15 @@ struct QuickAccessCardView: View {
     }
   }
 
-  @ViewBuilder
   private func staggeredButton(action: QuickAccessActionKind, delay: Int) -> some View {
     QuickAccessTextButton(label: actionTitle(for: action)) {
       performAction(action)
     }
-      .help(actionHelpText(for: action))
-      .background(optimizeAnchor(for: action))
-      .disabled(!isActionEnabled(action))
-      .opacity(isActionEnabled(action) ? 1 : 0.6)
-      .transition(buttonTransition(delay: delay))
+    .help(actionHelpText(for: action))
+    .background(optimizeAnchor(for: action))
+    .disabled(!isActionEnabled(action))
+    .opacity(isActionEnabled(action) ? 1 : 0.6)
+    .transition(buttonTransition(delay: delay))
   }
 
   private func buttonTransition(delay: Int) -> AnyTransition {
@@ -720,7 +931,7 @@ struct QuickAccessCardView: View {
     var insertedDestructiveSeparator = false
 
     for action in orderedContextActions {
-      if action.isContextMenuDestructiveGroup && !insertedDestructiveSeparator {
+      if action.isContextMenuDestructiveGroup, !insertedDestructiveSeparator {
         if !entries.isEmpty {
           entries.append(.separator)
         }
@@ -747,7 +958,13 @@ struct QuickAccessCardView: View {
     }
 
     if !contextActions.contains(.uploadToCloud), let automationsEntry = runAutomationContextMenuEntry {
-      let destructiveIndex = entries.firstIndex { if case .separator = $0 { return true } else { return false } }
+      let destructiveIndex = entries.firstIndex {
+        if case .separator = $0 {
+          true
+        } else {
+          false
+        }
+      }
       entries.insert(automationsEntry, at: destructiveIndex ?? entries.endIndex)
     }
 
@@ -962,8 +1179,8 @@ private struct QuickAccessContextMenuPresenter: NSViewRepresentable {
     var hasMenuItems: Bool {
       entries.contains { entry in
         switch entry {
-        case .action, .submenu, .option: return true
-        case .separator: return false
+        case .action, .submenu, .option: true
+        case .separator: false
         }
       }
     }
@@ -1123,9 +1340,12 @@ private struct QuickAccessContextMenuPresenter: NSViewRepresentable {
 
       guard window != nil else { return }
 
-      eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) { [weak self] event in
+      eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [
+        .rightMouseDown,
+        .leftMouseDown,
+      ]) { [weak self] event in
         guard let self else { return event }
-        return self.handleMouseDown(event)
+        return handleMouseDown(event)
       }
     }
 
@@ -1163,7 +1383,7 @@ private final class QuickAccessContextMenuAction: NSObject {
 extension QuickAccessItem {
   /// Creates NSItemProvider for drag & drop to external apps
   func dragItemProvider() -> NSItemProvider {
-    let fileURL = self.url
+    let fileURL = url
     let provider = NSItemProvider(contentsOf: fileURL) ?? NSItemProvider()
     provider.suggestedName = fileURL.lastPathComponent
     return provider
@@ -1175,9 +1395,9 @@ extension QuickAccessItem {
 extension View {
   /// Conditionally applies a transformation to the view
   @ViewBuilder
-  func `if`<Transform: View>(
+  func `if`(
     _ condition: Bool,
-    transform: (Self) -> Transform
+    transform: (Self) -> some View
   ) -> some View {
     if condition {
       transform(self)

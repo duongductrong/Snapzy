@@ -17,12 +17,14 @@ enum QuickAccessItemType: Equatable {
 /// Processing state for quick access item (annotation, conversion, etc.)
 enum QuickAccessProcessingState: Equatable {
   case idle
-  case processing(progress: Double?)  // nil = indeterminate
+  case processing(progress: Double?) // nil = indeterminate
   case complete
   case failed
 
   var isProcessing: Bool {
-    if case .processing = self { return true }
+    if case .processing = self {
+      return true
+    }
     return false
   }
 }
@@ -50,39 +52,57 @@ struct QuickAccessItem: Identifiable, Equatable {
   var isWindowOpen: Bool = false
   /// True while the card is tucked into the screen edge as a peek strip (#591)
   var isCollapsed: Bool = false
+  /// Monotonic order assigned each time a card is collapsed so the newest parked
+  /// card docks at the entry slot and pushes older parked cards smoothly upward.
+  var collapsedSequence: UInt64?
 
   /// Initializer for screenshots (backward compatible)
   init(url: URL, thumbnail: NSImage) {
-    self.id = UUID()
+    id = UUID()
     self.url = url
     self.thumbnail = thumbnail
-    self.capturedAt = Date()
-    self.itemType = .screenshot
-    self.duration = nil
-    self.thumbnailVersion = UUID()
-    self.cloudURL = nil
-    self.cloudKey = nil
-    self.isPinned = false
-    self.isWindowOpen = false
+    capturedAt = Date()
+    itemType = .screenshot
+    duration = nil
+    thumbnailVersion = UUID()
+    cloudURL = nil
+    cloudKey = nil
+    isPinned = false
+    isWindowOpen = false
   }
 
   /// Initializer for videos with duration
   init(url: URL, thumbnail: NSImage, duration: TimeInterval) {
-    self.id = UUID()
+    id = UUID()
     self.url = url
     self.thumbnail = thumbnail
-    self.capturedAt = Date()
-    self.itemType = .video
+    capturedAt = Date()
+    itemType = .video
     self.duration = duration
-    self.thumbnailVersion = UUID()
-    self.cloudURL = nil
-    self.cloudKey = nil
-    self.isPinned = false
-    self.isWindowOpen = false
+    thumbnailVersion = UUID()
+    cloudURL = nil
+    cloudKey = nil
+    isPinned = false
+    isWindowOpen = false
   }
 
   /// Initializer with explicit id (used for thumbnail retry updates)
-  init(id: UUID, url: URL, thumbnail: NSImage, capturedAt: Date, itemType: QuickAccessItemType, duration: TimeInterval?, thumbnailVersion: UUID = UUID(), cloudURL: URL? = nil, cloudKey: String? = nil, isCloudStale: Bool = false, isPinned: Bool = false, isWindowOpen: Bool = false, isCollapsed: Bool = false) {
+  init(
+    id: UUID,
+    url: URL,
+    thumbnail: NSImage,
+    capturedAt: Date,
+    itemType: QuickAccessItemType,
+    duration: TimeInterval?,
+    thumbnailVersion: UUID = UUID(),
+    cloudURL: URL? = nil,
+    cloudKey: String? = nil,
+    isCloudStale: Bool = false,
+    isPinned: Bool = false,
+    isWindowOpen: Bool = false,
+    isCollapsed: Bool = false,
+    collapsedSequence: UInt64? = nil
+  ) {
     self.id = id
     self.url = url
     self.thumbnail = thumbnail
@@ -96,10 +116,14 @@ struct QuickAccessItem: Identifiable, Equatable {
     self.isPinned = isPinned
     self.isWindowOpen = isWindowOpen
     self.isCollapsed = isCollapsed
+    self.collapsedSequence = collapsedSequence
   }
 
   static func == (lhs: QuickAccessItem, rhs: QuickAccessItem) -> Bool {
-    lhs.id == rhs.id && lhs.processingState == rhs.processingState && lhs.thumbnailVersion == rhs.thumbnailVersion && lhs.cloudURL == rhs.cloudURL && lhs.isCloudStale == rhs.isCloudStale && lhs.isPinned == rhs.isPinned && lhs.isWindowOpen == rhs.isWindowOpen && lhs.isCollapsed == rhs.isCollapsed
+    lhs.id == rhs.id && lhs.processingState == rhs.processingState && lhs.thumbnailVersion == rhs
+      .thumbnailVersion && lhs.cloudURL == rhs.cloudURL && lhs.isCloudStale == rhs.isCloudStale && lhs.isPinned == rhs
+      .isPinned && lhs.isWindowOpen == rhs.isWindowOpen && lhs.isCollapsed == rhs.isCollapsed && lhs
+      .collapsedSequence == rhs.collapsedSequence
   }
 
   /// Whether this item is a video
@@ -139,7 +163,8 @@ struct QuickAccessItem: Identifiable, Equatable {
       isCloudStale: isCloudStale,
       isPinned: isPinned,
       isWindowOpen: isWindowOpen,
-      isCollapsed: isCollapsed
+      isCollapsed: isCollapsed,
+      collapsedSequence: collapsedSequence
     )
     updated.processingState = processingState
     return updated
@@ -147,7 +172,7 @@ struct QuickAccessItem: Identifiable, Equatable {
 
   /// Formatted duration string for display (e.g., "01:30s", "1:01:01s")
   var formattedDuration: String? {
-    guard let duration = duration, duration.isFinite, duration >= 0 else {
+    guard let duration, duration.isFinite, duration >= 0 else {
       return nil
     }
     let totalSeconds = Int(duration)

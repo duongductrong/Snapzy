@@ -36,8 +36,12 @@ struct QuickAccessCardShadowView: NSViewRepresentable {
   var shadowRadius: CGFloat = 8
   /// Downward offset (SwiftUI `y: 4`) expressed in the backing layer's coordinate space.
   var shadowOffsetY: CGFloat = -4
+  /// Static cards keep `shouldRasterize = true` so the shadow bitmap is cached once.
+  /// While a card is actively scaling at 120Hz, disabling rasterization prevents
+  /// `CARenderServer` from reallocating and re-blurring a new bitmap every frame.
+  var rasterize = true
 
-  func makeNSView(context: Context) -> ShadowHostView {
+  func makeNSView(context _: Context) -> ShadowHostView {
     let view = ShadowHostView()
     view.wantsLayer = true
     view.cornerRadius = cornerRadius
@@ -49,17 +53,26 @@ struct QuickAccessCardShadowView: NSViewRepresentable {
       layer.shadowRadius = shadowRadius
       layer.shadowOffset = CGSize(width: 0, height: shadowOffsetY)
       // Rasterize the (static) shadow so blur is computed once, then GPU-composited.
-      layer.shouldRasterize = true
+      layer.shouldRasterize = rasterize
     }
     return view
   }
 
-  func updateNSView(_ nsView: ShadowHostView, context: Context) {
+  func updateNSView(_ nsView: ShadowHostView, context _: Context) {
     nsView.cornerRadius = cornerRadius
     if let layer = nsView.layer {
-      layer.shadowOpacity = shadowOpacity
-      layer.shadowRadius = shadowRadius
-      layer.shadowOffset = CGSize(width: 0, height: shadowOffsetY)
+      if layer.shadowOpacity != shadowOpacity {
+        layer.shadowOpacity = shadowOpacity
+      }
+      if layer.shadowRadius != shadowRadius {
+        layer.shadowRadius = shadowRadius
+      }
+      if layer.shadowOffset.height != shadowOffsetY {
+        layer.shadowOffset = CGSize(width: 0, height: shadowOffsetY)
+      }
+      if layer.shouldRasterize != rasterize {
+        layer.shouldRasterize = rasterize
+      }
     }
     nsView.refreshShadowPath()
   }
@@ -73,10 +86,12 @@ final class ShadowHostView: NSView {
   private var lastBounds: CGRect = .zero
   private var lastScale: CGFloat = 0
 
-  // Bottom-left origin (AppKit default). The shadow offset direction relies on this:
-  // in a non-flipped backing layer, `shadowOffset.height = -4` renders downward, matching
-  // SwiftUI's `y: 4`. Made explicit so a later flip can't silently invert the shadow.
-  override var isFlipped: Bool { false }
+  /// Bottom-left origin (AppKit default). The shadow offset direction relies on this:
+  /// in a non-flipped backing layer, `shadowOffset.height = -4` renders downward, matching
+  /// SwiftUI's `y: 4`. Made explicit so a later flip can't silently invert the shadow.
+  override var isFlipped: Bool {
+    false
+  }
 
   override func layout() {
     super.layout()
@@ -88,8 +103,8 @@ final class ShadowHostView: NSView {
     refreshShadowPath()
   }
 
-  // On attach, the real window backing scale becomes known — refresh so a 1x display
-  // isn't stuck with the retina-biased fallback used before the view had a window.
+  /// On attach, the real window backing scale becomes known — refresh so a 1x display
+  /// isn't stuck with the retina-biased fallback used before the view had a window.
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     refreshShadowPath()
@@ -113,6 +128,8 @@ final class ShadowHostView: NSView {
     )
   }
 
-  // The card content above owns all interaction; the shadow must never grab clicks.
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+  /// The card content above owns all interaction; the shadow must never grab clicks.
+  override func hitTest(_: NSPoint) -> NSView? {
+    nil
+  }
 }
