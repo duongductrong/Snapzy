@@ -4,6 +4,17 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.12] - 2026-12-19
+
+### Features
+- Liquid Glass scrolling capture HUD with Escape to cancel (#939) (9ca01b13)
+
+### Bug Fixes
+- observe Escape via shortcut key tap in All-in-One and Recording (#938) (db406701)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.11] - 2026-12-17
 
 ### Bug Fixes
