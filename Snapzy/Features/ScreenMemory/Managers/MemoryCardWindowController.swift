@@ -30,13 +30,36 @@ final class MemoryCardWindowController {
   private let viewModel: MemoryCardViewModel
   private let onClose: (UUID) -> Void
   private var translationTask: Task<Void, Never>?
+  private weak var dragSurface: NSView?
+  private var isDragging = false
+  private var dragStartMouse = NSPoint.zero
+  private var dragStartOrigin = NSPoint.zero
 
-  private let headerHeight: CGFloat = 36
+  private let mouseLocation: () -> NSPoint
+  private let displayGeometries: () -> [MemoryDisplayGeometry]
 
-  init(card: MemoryCard, onClose: @escaping (UUID) -> Void) {
+  /// Read-only access for window coordination and interaction verification.
+  var window: NSWindow {
+    panel
+  }
+
+  var card: MemoryCard {
+    viewModel.card
+  }
+
+  init(
+    card: MemoryCard,
+    mouseLocation: (() -> NSPoint)? = nil,
+    displayGeometries: (() -> [MemoryDisplayGeometry])? = nil,
+    onClose: @escaping (UUID) -> Void
+  ) {
     cardID = card.id
     viewModel = MemoryCardViewModel(card: card)
     self.onClose = onClose
+    self.mouseLocation = mouseLocation ?? { NSEvent.mouseLocation }
+    self.displayGeometries = displayGeometries ?? {
+      MemoryCaptureOverlayController.currentDisplayGeometries()
+    }
     panel = MemoryCardPanel(contentRect: card.frame)
 
     let root = MemoryCardWindowRootView(
@@ -69,11 +92,13 @@ final class MemoryCardWindowController {
       },
       onTranslate: { [weak self] in
         self?.translateCurrentText()
-      }
+      },
+      onDragBegan: { [weak self] surface in self?.beginDrag(on: surface) },
+      onDragChanged: { [weak self] in self?.continueDrag() },
+      onDragEnded: { [weak self] in self?.endDrag() }
     )
 
     let host = MemoryCardHostingView(rootView: root)
-    host.headerHeight = headerHeight
     host.onHoverChanged = { [weak self] hovered in
       self?.viewModel.isHovered = hovered
     }
@@ -81,12 +106,15 @@ final class MemoryCardWindowController {
     panel.contentView = host
     panel.alphaValue = CGFloat(card.opacity)
     panel.onFrameChanged = { [weak self] frame in
-      guard let self else { return }
-      viewModel.card.frame = frame
-      let displays = MemoryCaptureOverlayController.currentDisplayGeometries()
+      guard let self, !isDragging else { return }
+      var updatedCard = viewModel.card
+      updatedCard.frame = frame
       let center = NSPoint(x: frame.midX, y: frame.midY)
-      if let match = displays.first(where: { $0.frame.contains(center) }) {
-        viewModel.card.displayID = match.displayID
+      if let match = self.displayGeometries().first(where: { $0.frame.contains(center) }) {
+        updatedCard.displayID = match.displayID
+      }
+      if updatedCard.frame != viewModel.card.frame || updatedCard.displayID != viewModel.card.displayID {
+        viewModel.card = updatedCard
       }
     }
     panel.minSize = NSSize(width: MemoryCard.minSize.width, height: MemoryCard.minSize.height)
@@ -133,6 +161,65 @@ final class MemoryCardWindowController {
     CaptureChromeWindowRegistry.shared.unregister(panel)
     panel.orderOut(nil)
     panel.close()
+  }
+
+  // MARK: - Header Dragging
+
+  private func beginDrag(on surface: NSView) {
+    dragSurface = surface
+    isDragging = true
+    dragStartMouse = mouseLocation()
+    dragStartOrigin = panel.frame.origin
+  }
+
+  private func continueDrag() {
+    guard isDragging else { return }
+    let current = mouseLocation()
+    let origin = NSPoint(
+      x: dragStartOrigin.x + (current.x - dragStartMouse.x),
+      y: dragStartOrigin.y + (current.y - dragStartMouse.y)
+    )
+    panel.setFrameOrigin(origin)
+  }
+
+  private func endDrag() {
+    guard isDragging else { return }
+    defer { isDragging = false }
+    let displays = displayGeometries()
+    let frame = panel.frame
+    let center = NSPoint(x: frame.midX, y: frame.midY)
+    let target = displays.first(where: { $0.frame.contains(center) })
+      ?? displays.min { lhs, rhs in
+        func distance(to display: MemoryDisplayGeometry) -> CGFloat {
+          let x = min(max(center.x, display.visibleFrame.minX), display.visibleFrame.maxX)
+          let y = min(max(center.y, display.visibleFrame.minY), display.visibleFrame.maxY)
+          let dx = center.x - x
+          let dy = center.y - y
+          return dx * dx + dy * dy
+        }
+        return distance(to: lhs) < distance(to: rhs)
+      }
+
+    // Use the actual native drag surface, not header geometry inferred from
+    // flipped hosting coordinates. Cards may straddle a seam as long as their
+    // handle remains reachable; seeing only a close button is not enough.
+    let handleFrame = dragSurface.map { panel.convertToScreen($0.convert($0.bounds, to: nil)) }
+    dragSurface = nil
+    let hasReachableHeader = handleFrame.map { handle in
+      displays.contains { display in
+        let visible = handle.intersection(display.visibleFrame)
+        return !visible.isNull
+          && visible.width >= min(handle.width, 44)
+          && visible.height >= min(handle.height, 24)
+      }
+    } ?? false
+    if !hasReachableHeader, let target {
+      panel.setFrame(MemoryDisplayGeometry.clampFrame(frame, inside: target.visibleFrame), display: true)
+    }
+    var updatedCard = viewModel.card
+    updatedCard.frame = panel.frame
+    if let target { updatedCard.displayID = target.displayID }
+    viewModel.card = updatedCard
   }
 
   // MARK: - Actions
@@ -200,6 +287,9 @@ private struct MemoryCardWindowRootView: View {
   let onChangeOpacity: (Double) -> Void
   let onCopy: () -> Void
   let onTranslate: () -> Void
+  let onDragBegan: (NSView) -> Void
+  let onDragChanged: () -> Void
+  let onDragEnded: () -> Void
 
   var body: some View {
     MemoryTextCardView(
@@ -213,7 +303,10 @@ private struct MemoryCardWindowRootView: View {
       onSelectPalette: onSelectPalette,
       onChangeOpacity: onChangeOpacity,
       onCopy: onCopy,
-      onTranslate: onTranslate
+      onTranslate: onTranslate,
+      onDragBegan: onDragBegan,
+      onDragChanged: onDragChanged,
+      onDragEnded: onDragEnded
     )
     .ignoresSafeArea()
   }
@@ -272,15 +365,9 @@ private final class MemoryCardPanel: NSPanel {
 
 @MainActor
 private final class MemoryCardHostingView<Content: View>: NSHostingView<Content> {
-  var headerHeight: CGFloat = 36
   var onHoverChanged: ((Bool) -> Void)?
 
   private var trackingArea: NSTrackingArea?
-  // Match MemoryCardChromeBarView button layout (8pt inset + 24pt buttons + 6pt spacing).
-  private let leadingButtonsWidth: CGFloat = 68
-  private let trailingButtonsWidth: CGFloat = 98
-  private let sideRimWidth: CGFloat = 10
-  private let resizeCornerSize: CGFloat = 14
 
   override func updateTrackingAreas() {
     super.updateTrackingAreas()
@@ -305,36 +392,5 @@ private final class MemoryCardHostingView<Content: View>: NSHostingView<Content>
   override func mouseExited(with event: NSEvent) {
     super.mouseExited(with: event)
     onHoverChanged?(false)
-  }
-
-  /// Evaluates drag zones in unflipped window coordinates (NSHostingView is flipped on macOS).
-  private func isInWindowDragZone(_ windowPoint: NSPoint) -> Bool {
-    let size = bounds.size
-    if windowPoint.x >= size.width - resizeCornerSize, windowPoint.y <= resizeCornerSize {
-      return false
-    }
-    let inHeader = windowPoint.y >= size.height - headerHeight
-    if inHeader {
-      return windowPoint.x > leadingButtonsWidth && windowPoint.x < size.width - trailingButtonsWidth
-    }
-    return windowPoint.x <= sideRimWidth
-      || windowPoint.x >= size.width - sideRimWidth
-      || windowPoint.y <= sideRimWidth
-  }
-
-  override func hitTest(_ point: NSPoint) -> NSView? {
-    let windowPoint = superview?.convert(point, to: nil) ?? point
-    if bounds.contains(convert(point, from: superview)), isInWindowDragZone(windowPoint) {
-      return self
-    }
-    return super.hitTest(point)
-  }
-
-  override func mouseDown(with event: NSEvent) {
-    if isInWindowDragZone(event.locationInWindow) {
-      window?.performDrag(with: event)
-      return
-    }
-    super.mouseDown(with: event)
   }
 }

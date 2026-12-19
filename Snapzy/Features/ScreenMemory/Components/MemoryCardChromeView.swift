@@ -6,6 +6,7 @@
 //  drag handle, copy, translate, and opacity popover.
 //
 
+import AppKit
 import SwiftUI
 
 struct MemoryCardChromeBarView: View {
@@ -18,6 +19,9 @@ struct MemoryCardChromeBarView: View {
   let onChangeOpacity: (Double) -> Void
   let onCopy: () -> Void
   let onTranslate: () -> Void
+  let onDragBegan: (NSView) -> Void
+  let onDragChanged: () -> Void
+  let onDragEnded: () -> Void
 
   @State private var showPalettePopover = false
   @State private var showOpacityPopover = false
@@ -71,18 +75,23 @@ struct MemoryCardChromeBarView: View {
         }
       }
 
-      Spacer(minLength: 4)
-
-      Capsule(style: .continuous)
-        .fill(
-          palette.isSolidSurface
-            ? Color.black.opacity(isHovered ? 0.24 : 0.12)
-            : Color.white.opacity(isHovered ? 0.30 : 0.14)
-        )
-        .frame(width: 28, height: 3.5)
-        .allowsHitTesting(false)
-
-      Spacer(minLength: 4)
+      MemoryCardDragSurface(
+        onDragBegan: onDragBegan,
+        onDragChanged: onDragChanged,
+        onDragEnded: onDragEnded
+      )
+      .frame(minWidth: 28, maxWidth: .infinity)
+      .frame(height: 28)
+      .overlay {
+        Capsule(style: .continuous)
+          .fill(
+            palette.isSolidSurface
+              ? Color.black.opacity(isHovered ? 0.24 : 0.12)
+              : Color.white.opacity(isHovered ? 0.30 : 0.14)
+          )
+          .frame(width: 28, height: 3.5)
+          .allowsHitTesting(false)
+      }
 
       MemoryCardCircleButton(
         systemName: isTranslating ? "ellipsis" : "translate",

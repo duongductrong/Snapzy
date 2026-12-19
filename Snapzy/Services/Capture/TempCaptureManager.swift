@@ -256,6 +256,12 @@ final class TempCaptureManager {
   /// Delete a temp file
   func deleteTempFile(at url: URL) {
     guard isTempFile(url) else { return }
+    if CaptureFileLifetime.shared.isProtected(url) {
+      CaptureFileLifetime.shared.whenUnprotected(url) { [weak self] in
+        self?.deleteTempFile(at: url)
+      }
+      return
+    }
 
     do {
       try FileManager.default.removeItem(at: url)
@@ -278,6 +284,18 @@ final class TempCaptureManager {
         context: ["fileName": url.lastPathComponent]
       )
     }
+  }
+
+  /// Closing the last pin can make a file eligible after History evicted it.
+  /// Saved external images and files with an uncertain History lookup are preserved.
+  func deleteIfUnreferenced(_ url: URL) {
+    guard isTempFile(url), !CaptureFileLifetime.shared.isProtected(url),
+          !QuickAccessManager.shared.referencesCaptureFile(url),
+          !ClipboardHelper.isReferencedByGeneralPasteboard(url),
+          CaptureHistoryStore.shared.referencesFile(atPath: url.path) == false,
+          FileManager.default.fileExists(atPath: url.path) else { return }
+    AnnotationSessionStore.shared.deleteSession(for: url)
+    deleteTempFile(at: url)
   }
 
   /// Check if a URL is in the temp capture directory
@@ -311,6 +329,7 @@ final class TempCaptureManager {
     var directoriesToPrune: [URL] = []
 
     for case let fileURL as URL in enumerator {
+      if CaptureFileLifetime.shared.isProtected(fileURL) { continue }
       guard
         let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey]),
         values.isRegularFile == true

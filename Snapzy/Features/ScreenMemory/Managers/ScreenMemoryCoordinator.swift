@@ -9,11 +9,6 @@
 import AppKit
 import CoreGraphics
 import Foundation
-import ImageIO
-import os.log
-import UniformTypeIdentifiers
-
-private nonisolated let logger = Logger(subsystem: "Snapzy", category: "ScreenMemoryCoordinator")
 
 @MainActor
 final class ScreenMemoryCoordinator {
@@ -22,9 +17,14 @@ final class ScreenMemoryCoordinator {
   private let overlayController = MemoryCaptureOverlayController()
   private var floatingControllers: [UUID: MemoryCardWindowController] = [:]
   private var ocrTasks: [UUID: Task<Void, Never>] = [:]
+  private var imageTasks: [UUID: Task<Void, Never>] = [:]
+  private let imagePinService = MemoryImagePinService()
   private var screenChangeObserver: NSObjectProtocol?
   private var isStarted = false
+  private var isStopping = false
   private var lastCaptureMode: MemoryCaptureMode = .text
+  private let sessionGate = ScreenMemorySessionGate()
+  private var isOtherCaptureBusy: () -> Bool = { false }
   private(set) var areCardsHidden = false
 
   /// Explicit and nonisolated: see #668.
@@ -47,6 +47,7 @@ final class ScreenMemoryCoordinator {
   func start() {
     guard !isStarted else { return }
     isStarted = true
+    isStopping = false
 
     screenChangeObserver = NotificationCenter.default.addObserver(
       forName: NSApplication.didChangeScreenParametersNotification,
@@ -64,7 +65,13 @@ final class ScreenMemoryCoordinator {
   }
 
   func flush() {
+    isStopping = true
+    isStarted = false
     overlayController.cancel()
+    for task in imageTasks.values {
+      task.cancel()
+    }
+    imageTasks.removeAll()
     if let screenChangeObserver {
       NotificationCenter.default.removeObserver(screenChangeObserver)
       self.screenChangeObserver = nil
@@ -81,28 +88,40 @@ final class ScreenMemoryCoordinator {
 
   // MARK: - Entry Points
 
-  func startCapture(initialMode: MemoryCaptureMode? = nil) {
+  func startCapture(
+    initialMode: MemoryCaptureMode? = nil,
+    isOtherCaptureBusy: @escaping () -> Bool = { false }
+  ) {
     guard ensureScreenRecordingPermission() else { return }
     if overlayController.isOverlayActive {
       overlayController.cancel()
       return
     }
-    OCRWarmUpService.shared.prime()
-    let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
-    overlayController.start(initialMode: mode, armScrolling: false) { [weak self] outcome in
-      self?.handleCaptureOutcome(outcome)
+    sessionGate.performIfAvailable(isOtherCaptureBusy: isOtherCaptureBusy) {
+      self.isOtherCaptureBusy = isOtherCaptureBusy
+      OCRWarmUpService.shared.prime()
+      let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
+      overlayController.start(initialMode: mode, armScrolling: false) { [weak self] outcome in
+        self?.handleCaptureOutcome(outcome)
+      }
     }
   }
 
-  func startScrollingCapture(initialMode: MemoryCaptureMode? = nil) {
+  func startScrollingCapture(
+    initialMode: MemoryCaptureMode? = nil,
+    isOtherCaptureBusy: @escaping () -> Bool = { false }
+  ) {
     guard ensureScreenRecordingPermission() else { return }
     if overlayController.isOverlayActive {
       overlayController.cancel()
     }
-    OCRWarmUpService.shared.prime()
-    let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
-    overlayController.start(initialMode: mode, armScrolling: true) { [weak self] outcome in
-      self?.handleCaptureOutcome(outcome)
+    sessionGate.performIfAvailable(isOtherCaptureBusy: isOtherCaptureBusy) {
+      self.isOtherCaptureBusy = isOtherCaptureBusy
+      OCRWarmUpService.shared.prime()
+      let mode = initialMode ?? ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: lastCaptureMode)
+      overlayController.start(initialMode: mode, armScrolling: true) { [weak self] outcome in
+        self?.handleCaptureOutcome(outcome)
+      }
     }
   }
 
@@ -116,28 +135,35 @@ final class ScreenMemoryCoordinator {
   // MARK: - Capture Handling
 
   private func handleCaptureOutcome(_ outcome: MemoryCaptureOverlayController.CaptureOutcome) {
+    guard !isStopping else { return }
     switch outcome {
     case .cancelled:
       return
 
-    case .captured(let mode, let rect, let displayID, let image, _):
+    case .captured(let mode, let rect, let displayID, let image, let scale):
       lastCaptureMode = mode
       areCardsHidden = false
-      handleCapturedImage(mode: mode, selectionRect: rect, displayID: displayID, image: image)
+      handleCapturedImage(mode: mode, selectionRect: rect, displayID: displayID, image: image, scale: scale)
 
     case .scrollingRequested(let mode, let rect, let displayID):
-      lastCaptureMode = mode
-      areCardsHidden = false
-      let tempDir = FileManager.default.temporaryDirectory
-      ScrollingCaptureCoordinator.shared.beginSession(
-        rect: rect,
-        saveDirectory: tempDir,
-        format: .png,
-        prefetchedContentTask: nil,
-        onImageReady: { [weak self] stitchedImage, _ in
-          self?.handleCapturedImage(mode: mode, selectionRect: rect, displayID: displayID, image: stitchedImage)
-        }
-      )
+      // beginSession resets the current session. Never hand off over a session
+      // that started after Screen Memory's initial admission check.
+      sessionGate.performIfAvailable(isOtherCaptureBusy: isOtherCaptureBusy) {
+        lastCaptureMode = mode
+        areCardsHidden = false
+        let tempDir = FileManager.default.temporaryDirectory
+        ScrollingCaptureCoordinator.shared.beginSession(
+          rect: rect,
+          saveDirectory: tempDir,
+          format: .png,
+          prefetchedContentTask: nil,
+          onImageReady: { [weak self] stitchedImage, scale in
+            self?.handleCapturedImage(
+              mode: mode, selectionRect: rect, displayID: displayID, image: stitchedImage, scale: scale
+            )
+          }
+        )
+      }
     }
   }
 
@@ -145,36 +171,21 @@ final class ScreenMemoryCoordinator {
     mode: MemoryCaptureMode,
     selectionRect: CGRect,
     displayID: CGDirectDisplayID,
-    image: CGImage
+    image: CGImage,
+    scale: CGFloat
   ) {
+    guard !isStopping else { return }
     switch mode {
     case .image:
-      pinCapturedImageInQuickAccess(image)
+      let id = UUID()
+      imageTasks[id] = Task { @MainActor [weak self] in
+        guard let self else { return }
+        defer { imageTasks[id] = nil }
+        await imagePinService.saveAndPin(image, scale: scale, origin: selectionRect)
+      }
 
     case .text:
       spawnTextCard(selectionRect: selectionRect, displayID: displayID, image: image)
-    }
-  }
-
-  private func pinCapturedImageInQuickAccess(_ image: CGImage) {
-    let url = FileManager.default.temporaryDirectory
-      .appendingPathComponent("Snapzy_Pin_\(UUID().uuidString).png")
-    guard let destination = CGImageDestinationCreateWithURL(
-      url as CFURL,
-      UTType.png.identifier as CFString,
-      1,
-      nil
-    ) else {
-      logger.error("ScreenMemory: failed creating PNG destination for Quick Access pin")
-      return
-    }
-    CGImageDestinationAddImage(destination, image, nil)
-    guard CGImageDestinationFinalize(destination) else {
-      logger.error("ScreenMemory: failed writing PNG for Quick Access pin")
-      return
-    }
-    Task { @MainActor in
-      await QuickAccessManager.shared.pinScreenshot(url: url)
     }
   }
 

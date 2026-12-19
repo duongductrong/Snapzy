@@ -126,7 +126,7 @@ final class QuickAccessPanel: NSPanel {
     hidesOnDeactivate = false
     isOpaque = false
     backgroundColor = .clear
-    hasShadow = false  // Cards have their own shadows
+    hasShadow = false // Cards have their own shadows
     collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
     acceptsMouseMovedEvents = true
     ignoresMouseEvents = false
@@ -189,21 +189,22 @@ final class QuickAccessPanel: NSPanel {
 
   /// - Parameter missedMove: true when a mouse-move just went to some other window.
   private func refreshMousePassthrough(missedMove: Bool = false) {
-    if isMouseInteractionActive && NSEvent.pressedMouseButtons & 1 == 0 {
+    if isMouseInteractionActive, NSEvent.pressedMouseButtons & 1 == 0 {
       isMouseInteractionActive = false
     }
 
     if isMouseInteractionActive {
-      ignoresMouseEvents = false
+      if ignoresMouseEvents { ignoresMouseEvents = false }
       return
     }
 
     let wasPassingThrough = ignoresMouseEvents
-    ignoresMouseEvents = shouldPassMouseThrough(at: NSEvent.mouseLocation)
+    let shouldPassThrough = shouldPassMouseThrough(at: NSEvent.mouseLocation)
+    if wasPassingThrough != shouldPassThrough { ignoresMouseEvents = shouldPassThrough }
 
     // A move that went elsewhere while the pointer is over this (now clickable)
     // panel was routed before the window server applied our flip. Replay it here.
-    if !ignoresMouseEvents && (wasPassingThrough || missedMove) {
+    if !ignoresMouseEvents, wasPassingThrough || missedMove {
       resyncHoverAtPointer()
     }
   }
@@ -256,6 +257,11 @@ final class QuickAccessPanel: NSPanel {
     refreshMousePassthrough(missedMove: event.type == .mouseMoved)
   }
 
-  override var canBecomeKey: Bool { false }
-  override var canBecomeMain: Bool { false }
+  override var canBecomeKey: Bool {
+    false
+  }
+
+  override var canBecomeMain: Bool {
+    false
+  }
 }

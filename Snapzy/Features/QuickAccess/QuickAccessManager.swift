@@ -722,6 +722,17 @@ final class QuickAccessManager: ObservableObject {
     return item
   }
 
+  /// Memory owns this managed capture. Notify it only when the transient window
+  /// actually closes, including programmatic close and the end of exit animation.
+  func pinManagedScreenshot(url: URL, onClose: @escaping () -> Void) async -> Bool {
+    let result = await ThumbnailGenerator.generate(from: url)
+    guard !Task.isCancelled, FileManager.default.fileExists(atPath: url.path) else { return false }
+    let item = QuickAccessItem(
+      url: url, thumbnail: result.thumbnail ?? ThumbnailGenerator.placeholderThumbnail()
+    )
+    return pinWindowManager.show(item: item, onClose: onClose, onUserClose: { _ in })
+  }
+
   func setWindowOpen(id: UUID, isOpen: Bool) {
     if let index = items.firstIndex(where: { $0.id == id }) {
       PerfSignpost.event("setWindowOpenCommit")
@@ -1506,6 +1517,10 @@ final class QuickAccessManager: ObservableObject {
       itemCount: visiblePanelItemCount,
       scale: CGFloat(overlayScale)
     )
+  }
+
+  func referencesCaptureFile(_ url: URL) -> Bool {
+    item(matching: url) != nil
   }
 
   private func item(matching url: URL) -> QuickAccessItem? {

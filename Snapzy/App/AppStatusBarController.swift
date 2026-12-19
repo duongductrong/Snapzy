@@ -1033,15 +1033,15 @@ final class AppStatusBarController: ObservableObject {
 
   @objc private func screenMemoryCaptureAction() {
     logMenuAction("screenMemoryCapture")
-    DispatchQueue.main.async {
-      ScreenMemoryCoordinator.shared.startCapture()
+    DispatchQueue.main.async { [weak self] in
+      self?.viewModel?.startScreenMemoryCapture()
     }
   }
 
   @objc private func screenMemoryScrollingAction() {
     logMenuAction("screenMemoryScrolling")
-    DispatchQueue.main.async {
-      ScreenMemoryCoordinator.shared.startScrollingCapture()
+    DispatchQueue.main.async { [weak self] in
+      self?.viewModel?.startScreenMemoryCapture(scrolling: true)
     }
   }
 

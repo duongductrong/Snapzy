@@ -20,6 +20,9 @@ struct MemoryTextCardView: View {
   let onChangeOpacity: (Double) -> Void
   let onCopy: () -> Void
   let onTranslate: () -> Void
+  let onDragBegan: (NSView) -> Void
+  let onDragChanged: () -> Void
+  let onDragEnded: () -> Void
 
   @State private var showingTranslatedPreview = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -52,7 +55,10 @@ struct MemoryTextCardView: View {
         onSelectPalette: onSelectPalette,
         onChangeOpacity: onChangeOpacity,
         onCopy: onCopy,
-        onTranslate: onTranslate
+        onTranslate: onTranslate,
+        onDragBegan: onDragBegan,
+        onDragChanged: onDragChanged,
+        onDragEnded: onDragEnded
       )
       .frame(height: 36)
       .contentShape(Rectangle())
