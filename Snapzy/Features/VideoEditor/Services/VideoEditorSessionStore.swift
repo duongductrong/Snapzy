@@ -738,9 +738,10 @@ final class VideoEditorSessionStore {
           to: preparedSourceDirectory.appendingPathComponent("manifest.json")
         )
         if FileManager.default.fileExists(atPath: directory.path) {
-          try FileManager.default.removeItem(at: directory)
+          _ = try FileManager.default.replaceItemAt(directory, withItemAt: preparedSourceDirectory)
+        } else {
+          try FileManager.default.moveItem(at: preparedSourceDirectory, to: directory)
         }
-        try FileManager.default.moveItem(at: preparedSourceDirectory, to: directory)
       } else if Self.isSnapshotInside(
         sessionData.sourceSnapshotURL,
         directory: directory
@@ -776,9 +777,10 @@ final class VideoEditorSessionStore {
             to: temporaryDirectory.appendingPathComponent("manifest.json")
           )
           if FileManager.default.fileExists(atPath: directory.path) {
-            try FileManager.default.removeItem(at: directory)
+            _ = try FileManager.default.replaceItemAt(directory, withItemAt: temporaryDirectory)
+          } else {
+            try FileManager.default.moveItem(at: temporaryDirectory, to: directory)
           }
-          try FileManager.default.moveItem(at: temporaryDirectory, to: directory)
         } catch {
           try? FileManager.default.removeItem(at: temporaryDirectory)
           throw error
