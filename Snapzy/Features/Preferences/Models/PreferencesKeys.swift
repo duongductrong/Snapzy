@@ -264,6 +264,7 @@ enum PreferencesKeys {
   nonisolated static let cloudUploadsFloatingPosition = "cloud.uploads.floatingPosition"
   nonisolated static let cloudShareLinkStyle = "cloud.shareLinkStyle"
   static let cloudGoogleFolderId = "cloud.google.folderId"
+  static let cloudGoogleAccountEmail = "cloud.google.accountEmail"
   /// JSON array of `CustomUploader` definitions (no secret values, only `{secret:NAME}` references).
   nonisolated static let cloudCustomUploaders = "cloud.customUploaders"
   /// UUID of the custom uploader used when the Cloud provider is `custom_http`.

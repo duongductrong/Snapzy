@@ -1524,14 +1524,17 @@ private struct CloudCredentialFormView: View {
         trimmedSecretKey = ""
       }
       let refreshToken = isGoogle ? googleRefreshToken : nil
+      let initialGoogleEmail = isGoogle && !googleUserEmail.isEmpty ? googleUserEmail : nil
 
       do {
-        try await cloudManager.validateCredentials(
+        let validatedGoogleEmail = try await cloudManager.validateCredentials(
           config: config,
           accessKey: trimmedAccessKey,
           secretKey: trimmedSecretKey,
-          googleRefreshToken: refreshToken
+          googleRefreshToken: refreshToken,
+          googleAccountEmail: initialGoogleEmail
         )
+        let resolvedGoogleEmail = isGoogle ? (validatedGoogleEmail ?? initialGoogleEmail) : nil
 
         if usesObjectStorage {
           do {
@@ -1555,7 +1558,8 @@ private struct CloudCredentialFormView: View {
           config,
           accessKey: trimmedAccessKey,
           secretKey: trimmedSecretKey,
-          googleRefreshToken: refreshToken
+          googleRefreshToken: refreshToken,
+          googleAccountEmail: resolvedGoogleEmail
         )
 
         // An imported archive carries its share link style; apply it only once the config is saved.
@@ -1617,6 +1621,7 @@ private struct CloudCredentialFormView: View {
       googleClientId = accessKey
       googleClientSecret = secretKey
       googleFolderName = bucket
+      googleUserEmail = cloudManager.loadGoogleAccountEmail() ?? ""
       if let token = cloudManager.loadGoogleRefreshToken(), !token.isEmpty {
         googleRefreshToken = token
         authorizationSuccess = true
@@ -1657,6 +1662,7 @@ private struct CloudCredentialFormView: View {
       googleClientSecret = payload.googleClientSecret ?? payload.secretKey
       googleFolderName = payload.configuration.bucket
       googleRefreshToken = payload.googleRefreshToken ?? ""
+      googleUserEmail = ""
       authorizationSuccess = !googleRefreshToken.isEmpty
     }
 

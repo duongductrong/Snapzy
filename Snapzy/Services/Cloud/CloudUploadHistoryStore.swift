@@ -89,21 +89,22 @@ final class CloudUploadHistoryStore: ObservableObject {
     }
   }
 
-  /// Remove a record by cloud key (used when overwriting replaces the old key)
-  func removeByKey(_ key: String) {
-    guard let dbPool = requireDatabase(for: "remove upload record by key") else { return }
+  /// Synchronously fetch persisted records for a cloud object key directly from SQLite,
+  /// avoiding stale reads before async `ValueObservation` delivery finishes.
+  func records(forKey key: String) -> [CloudUploadRecord] {
+    guard let dbPool = resolveDatabasePool(for: "fetch upload records by key") else {
+      return records.filter { $0.key == key }
+    }
 
     do {
-      let count = try dbPool.write { db in
+      return try dbPool.read { db in
         try CloudUploadRecord
           .filter(Column("key") == key)
-          .deleteAll(db)
-      }
-      if count > 0 {
-        logger.info("Removed overwritten record for key: \(key)")
+          .fetchAll(db)
       }
     } catch {
-      logger.error("Failed to remove record by key: \(error.localizedDescription)")
+      logger.error("Failed to fetch upload records by key: \(error.localizedDescription)")
+      return records.filter { $0.key == key }
     }
   }
 
