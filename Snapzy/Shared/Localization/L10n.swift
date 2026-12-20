@@ -45,6 +45,7 @@ nonisolated enum L10n {
     ("ocr.", "Capture"),
     ("translate.", "Capture"),
     ("screen-capture.", "Capture"),
+    ("screen-memory.", "ScreenMemory"),
     ("scrolling-capture.", "Capture"),
     ("scrolling-capture-status.", "Capture"),
     ("gif.", "Recording"),
@@ -5074,6 +5075,19 @@ nonisolated enum L10n {
       defaultValue: "Copy link",
       comment: "Tooltip for copying a cloud upload link"
     )
+    static let removeFromHistory = string(
+      "preferences-cloud-history.remove-from-history",
+      defaultValue: "Remove from History",
+      comment: "Context menu action to remove a cloud upload record from local history without deleting the remote file"
+    )
+    static func webOnlyUploadsKept(_ count: Int) -> String {
+      format(
+        "preferences-cloud-history.web-only-uploads-kept",
+        defaultValue: "%d upload(s) with web-only deletion were kept in history to preserve their delete links. Use Clear History Only to remove them.",
+        comment: "Notice shown after bulk cloud delete when web-only uploads remain in history. %d is the number of kept uploads.",
+        count
+      )
+    }
   }
 
   enum Microphone {
@@ -5496,6 +5510,11 @@ nonisolated enum L10n {
       "cloud-operation.google-drive-auth-expired",
       defaultValue: "Google Drive sign-in expired or was revoked. Reconnect Google Drive in Preferences -> Cloud.",
       comment: "Error shown when Google rejects the saved Google Drive sign-in and the user must reconnect"
+    )
+    static let unverifiableUploadDestination = string(
+      "cloud-operation.unverifiable-upload-destination",
+      defaultValue: "The original upload destination could not be verified. Check your cloud settings, delete the file directly with the provider, or remove it from history.",
+      comment: "Error shown when deleting a cloud upload whose original bucket or account does not match the active cloud settings"
     )
     static func uploadFailed(_ code: Int, message: String) -> String {
       format(
@@ -6371,6 +6390,16 @@ nonisolated enum L10n {
       defaultValue: "Extract Text",
       comment: "Context-menu action that extracts text from the underlying annotate image"
     )
+    static let selectText = string(
+      "annotate.select-text",
+      defaultValue: "Select Text",
+      comment: "Toolbar button that makes text on the image directly selectable via OCR"
+    )
+    static let selectAllText = string(
+      "annotate.select-all-text",
+      defaultValue: "Select All",
+      comment: "Context-menu action that selects all recognized OCR text on the image"
+    )
     static let arrange = string(
       "annotate.arrange",
       defaultValue: "Arrange",
@@ -6712,6 +6741,11 @@ nonisolated enum L10n {
       defaultValue: "Snap Highlight to Text",
       comment: "Settings title for snapping the highlighter to detected text lines"
     )
+    static let autoSelectText = string(
+      "annotate.auto-select-text",
+      defaultValue: "Auto-Select Text on Images",
+      comment: "Settings title for automatically warming up OCR so text on images can be selected directly with the Selection tool"
+    )
     static let measureGestureHint = string(
       "annotate.measure-gesture-hint",
       defaultValue: "Click to measure · Drag for a box · ⌘ keeps the box",
@@ -6801,6 +6835,11 @@ nonisolated enum L10n {
       "annotate.highlighter-text-snapping-description",
       defaultValue: "Align highlighter strokes to nearby text lines while dragging. Hold ⌘ to temporarily disable.",
       comment: "Settings description for snapping the highlighter to detected text lines"
+    )
+    static let autoSelectTextDescription = string(
+      "annotate.auto-select-text-description",
+      defaultValue: "Run background OCR so text on images can be selected and copied directly using the Selection tool.",
+      comment: "Settings description for automatically warming up OCR so text on images can be selected directly with the Selection tool"
     )
     static let autoCropToContent = string(
       "annotate.auto-crop-to-content",
@@ -8367,6 +8406,21 @@ nonisolated enum L10n {
   }
 
   enum ScrollingCapture {
+    static let discardConfirmTitle = string(
+      "scrolling-capture.discard-confirm-title",
+      defaultValue: "Discard capture?",
+      comment: "Question shown in the scrolling capture HUD before throwing away the stitched capture"
+    )
+    static let discardConfirmButton = string(
+      "scrolling-capture.discard-confirm-button",
+      defaultValue: "Discard",
+      comment: "Scrolling capture HUD button that throws away the stitched capture"
+    )
+    static let keepCapturing = string(
+      "scrolling-capture.keep-capturing",
+      defaultValue: "Keep Capturing",
+      comment: "Scrolling capture HUD button that dismisses the discard question and continues"
+    )
     static let autoScroll = string(
       "scrolling-capture.auto-scroll",
       defaultValue: "Auto Scroll",
@@ -10766,11 +10820,6 @@ nonisolated enum L10n {
       "scrolling-capture-status.finalizing-height-limit-reached",
       defaultValue: "Height limit reached. Snapzy is saving the current stitched result.",
       comment: "Status shown while finalizing after the scrolling capture reaches the height limit"
-    )
-    static let readyHintToast = string(
-      "scrolling-capture-status.ready-hint-toast",
-      defaultValue: "Select only the moving content, press Start Capture, then keep scrolling in one direction at a steady pace.",
-      comment: "Toast shown when a scrolling capture session first appears"
     )
   }
 

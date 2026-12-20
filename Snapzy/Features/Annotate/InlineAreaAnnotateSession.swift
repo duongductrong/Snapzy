@@ -493,6 +493,9 @@ final class InlineAreaAnnotateSession: ObservableObject {
       Task { await finish() }
       return true
     case .copyCurrentImage:
+      if state.copyInteractiveTextSelection() {
+        return true
+      }
       copyCurrentImage()
       return true
     case .copyMagnifierColor:
@@ -528,6 +531,9 @@ final class InlineAreaAnnotateSession: ObservableObject {
       }
       // The prompt field closes itself on Esc.
       if isPromptEditing { return nil }
+      if state.handleInteractiveTextEscape() {
+        return true
+      }
       if state.isAutoTranslateRunning {
         state.cancelAutoTranslate()
         return true
@@ -564,6 +570,11 @@ final class InlineAreaAnnotateSession: ObservableObject {
     }
 
     guard !hasTextResponder else { return nil }
+    if state.isInteractiveTextSelectionActive || state.hasInteractiveTextSelection,
+       Self.matchesCommandSelectAllShortcut(event) {
+      state.selectAllInteractiveText()
+      return true
+    }
     if shortcuts.matchesAutoTranslate(event) {
       state.toggleAutoTranslate()
       return true
@@ -775,6 +786,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
     state.agent.stop()
     state.cancelAutoTranslate()
     state.endTranslateAreaSelection()
+    state.deactivateInteractiveTextSelection()
     state.setPeekingOriginalTranslations(false)
   }
 
@@ -968,6 +980,16 @@ final class InlineAreaAnnotateSession: ObservableObject {
           !flags.contains(.option),
           !flags.contains(.shift) else { return false }
     return event.keyCode == 8 || event.charactersIgnoringModifiers?.lowercased() == "c"
+  }
+
+  nonisolated static func matchesCommandSelectAllShortcut(_ event: NSEvent) -> Bool {
+    guard event.type == .keyDown else { return false }
+    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    guard flags.contains(.command),
+          !flags.contains(.control),
+          !flags.contains(.option),
+          !flags.contains(.shift) else { return false }
+    return event.keyCode == 0 || event.charactersIgnoringModifiers?.lowercased() == "a"
   }
 
   nonisolated static func shouldHandleCommandCopyShortcut(

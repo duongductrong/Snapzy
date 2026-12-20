@@ -13,12 +13,6 @@ import XCTest
 @MainActor
 final class CaptureHistoryRetentionServiceTests: XCTestCase {
 
-  func testTempFileRemovalRequiresAConfirmedMiss() {
-    XCTAssertFalse(CaptureHistoryStore.confirmedUnreferenced(nil))
-    XCTAssertFalse(CaptureHistoryStore.confirmedUnreferenced(true))
-    XCTAssertTrue(CaptureHistoryStore.confirmedUnreferenced(false))
-  }
-
   private var service: CaptureHistoryRetentionService!
   private var defaults: UserDefaults!
   private var defaultsSuiteName: String!
@@ -47,6 +41,7 @@ final class CaptureHistoryRetentionServiceTests: XCTestCase {
     service.userDefaults = defaults
     service.annotationSessionStore = annotationSessionStore
     service.videoEditorSessionStore = videoEditorSessionStore
+    service.referencedHistoryPathsProvider = nil
 
     CaptureHistoryStore.shared.removeAll()
     CaptureHistoryStore.shared.refreshRecords()
@@ -61,6 +56,7 @@ final class CaptureHistoryRetentionServiceTests: XCTestCase {
     service.userDefaults = .standard
     service.annotationSessionStore = .shared
     service.videoEditorSessionStore = .shared
+    service.referencedHistoryPathsProvider = nil
     try? FileManager.default.removeItem(at: tempDirectory)
     annotationSessionStore = nil
     videoEditorSessionStore = nil
@@ -256,6 +252,55 @@ final class CaptureHistoryRetentionServiceTests: XCTestCase {
     )
 
     XCTAssertTrue(paths.isEmpty)
+  }
+
+  func testSweep_twoRecordsSharingTempFile_keepsFileUntilLastRecordExpires() async throws {
+    defaults.set(7, forKey: PreferencesKeys.historyRetentionDays)
+    let sharedURL = TempCaptureManager.shared.tempCaptureDirectory
+      .appendingPathComponent("SnapzyRetentionShared_\(UUID().uuidString).png")
+    try Data("shared-temp".utf8).write(to: sharedURL)
+    defer { try? FileManager.default.removeItem(at: sharedURL) }
+
+    let expired = makeRecord(filePath: sharedURL.path, capturedAt: Date().addingTimeInterval(-86400 * 10))
+    let recent = makeRecord(filePath: sharedURL.path, capturedAt: Date())
+    CaptureHistoryStore.shared.add(expired)
+    CaptureHistoryStore.shared.add(recent)
+    CaptureHistoryStore.shared.refreshRecords()
+
+    await service.sweep()
+
+    XCTAssertTrue(
+      FileManager.default.fileExists(atPath: sharedURL.path),
+      "Shared temp capture must survive while another active history row still references it"
+    )
+
+    // Now expire the remaining row by replacing it with an old record and sweeping again.
+    CaptureHistoryStore.shared.remove(id: recent.id)
+    let secondExpired = makeRecord(filePath: sharedURL.path, capturedAt: Date().addingTimeInterval(-86400 * 10))
+    CaptureHistoryStore.shared.add(secondExpired)
+    CaptureHistoryStore.shared.refreshRecords()
+
+    await service.sweep()
+
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: sharedURL.path),
+      "Temp capture should be deleted once the final history reference expires"
+    )
+  }
+
+  func testDeleteUnreferencedTempFiles_whenHistoryLookupFails_preservesTempFile() throws {
+    let tempFile = TempCaptureManager.shared.tempCaptureDirectory
+      .appendingPathComponent("SnapzyRetentionFailedLookup_\(UUID().uuidString).png")
+    try Data("keep-me".utf8).write(to: tempFile)
+    defer { try? FileManager.default.removeItem(at: tempFile) }
+
+    service.referencedHistoryPathsProvider = { nil }
+    service.deleteUnreferencedTempFiles(paths: [tempFile.path])
+
+    XCTAssertTrue(
+      FileManager.default.fileExists(atPath: tempFile.path),
+      "A failed history lookup must never delete a temporary capture"
+    )
   }
 
   // MARK: - thumbnail ownership

@@ -37,7 +37,11 @@ final class AllInOneCaptureController: NSObject {
 
   private var localKeyMonitor: Any?
   private var globalKeyMonitor: Any?
-  private let shortcutKeyTap = RecordingShortcutKeyTap()
+  private let shortcutKeyTap: RecordingShortcutKeyTap
+  /// Runs work a key tap decided on, outside the tap callback (matches `RecordingCoordinator`).
+  var framingTapActionScheduler: (@escaping @MainActor () -> Void) -> Void = { work in
+    DispatchQueue.main.async { work() }
+  }
   private var isTransientUIOpen = false
 
   private var screenChangeObserver: NSObjectProtocol?
@@ -56,8 +60,15 @@ final class AllInOneCaptureController: NSObject {
     self?.applyLiveRegionUpdate(rect)
   }
 
-  init(configurationStore: AllInOneConfigurationStore = .shared) {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
+  init(
+    configurationStore: AllInOneConfigurationStore = .shared,
+    shortcutKeyTap: RecordingShortcutKeyTap? = nil
+  ) {
     self.configurationStore = configurationStore
+    self.shortcutKeyTap = shortcutKeyTap ?? RecordingShortcutKeyTap()
     super.init()
   }
 
@@ -515,18 +526,15 @@ final class AllInOneCaptureController: NSObject {
 
     globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
       guard let self, self.shouldHandleFramingKeyEvent(event) else { return }
-      DispatchQueue.main.async {
+      let activeState = self.sessionState
+      DispatchQueue.main.async { [weak self, weak activeState] in
+        guard let self, let activeState, self.sessionState === activeState else { return }
         _ = self.handleFramingKeyEvent(event)
       }
     }
 
     shortcutKeyTap.shouldConsume = { [weak self] event in
-      guard let self, !self.isTransientUIOpen else { return false }
-      guard self.shouldConsumeFromTap(event) else { return false }
-      DispatchQueue.main.async {
-        _ = self.handleFramingKeyEvent(event)
-      }
-      return true
+      self?.handleFramingKeyFromTap(event) ?? false
     }
     shortcutKeyTap.start()
   }
@@ -545,9 +553,36 @@ final class AllInOneCaptureController: NSObject {
     }
   }
 
+  /// Tap path: decide synchronously and defer the action outside the tap callback.
+  ///
+  /// Escape is observed passively (`false`) so it is not swallowed from the frontmost app,
+  /// while still cancelling the session even if AppKit's process-wide global key monitor
+  /// stops delivering events after sleep/wake or extended uptime.
+  private func handleFramingKeyFromTap(_ event: NSEvent) -> Bool {
+    guard phase == .framing, !isTransientUIOpen else { return false }
+    if event.keyCode == UInt16(kVK_Escape) {
+      if !event.isARepeat {
+        let activeState = sessionState
+        framingTapActionScheduler { [weak self, weak activeState] in
+          guard let self, self.phase == .framing, !self.isTransientUIOpen,
+                let activeState, self.sessionState === activeState else { return }
+          self.cancel()
+        }
+      }
+      return false
+    }
+    guard shouldConsumeFromTap(event) else { return false }
+    let activeState = sessionState
+    framingTapActionScheduler { [weak self, weak activeState] in
+      guard let self, let activeState, self.sessionState === activeState else { return }
+      _ = self.handleFramingKeyEvent(event)
+    }
+    return true
+  }
+
   private func shouldConsumeFromTap(_ event: NSEvent) -> Bool {
     guard phase == .framing, !isTransientUIOpen else { return false }
-    // Escape cancels via monitors without needing tap suppression; pass ⌘ chords through
+    // Escape is observed passively in handleFramingKeyFromTap (unconsumed); pass ⌘ chords through
     if event.keyCode == UInt16(kVK_Escape) { return false }
     if event.modifierFlags.contains(.command) || event.modifierFlags.contains(.control) {
       return false

@@ -110,6 +110,7 @@ final class AppCoordinator {
     )
 
     CLIServer.shared.startIfEnabled()
+    ScreenMemoryCoordinator.shared.start()
     // Compile Vision's OCR models off the user's path (cold after every macOS update).
     OCRWarmUpService.shared.start()
     // Shortcuts / Spotlight list automations by name; refresh when they change.
@@ -128,6 +129,7 @@ final class AppCoordinator {
   }
 
   func applicationWillTerminate() {
+    ScreenMemoryCoordinator.shared.flush()
     AutomationRunLog.shared.flush()
     flushConfigurationSyncBeforeTermination()
     CLIServer.shared.shutdown()

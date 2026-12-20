@@ -84,6 +84,12 @@ struct ShortcutConfig: Equatable, Codable {
     modifiers: UInt32(optionKey | shiftKey)
   )
 
+  /// Option + Shift + S (Screen Memory): "S" for Screen Memory, in the ⌥⇧ capture family.
+  static let defaultScreenMemory = ShortcutConfig(
+    keyCode: UInt32(kVK_ANSI_S),
+    modifiers: UInt32(optionKey | shiftKey)
+  )
+
   /// Option + Shift + 2 (Snip to Translate): pairs with OCR's ⇧⌘2 in the ⌥⇧ tool family.
   static let defaultTranslate = ShortcutConfig(
     keyCode: UInt32(kVK_ANSI_2),
@@ -514,6 +520,7 @@ enum GlobalShortcutKind: String, CaseIterable, Codable {
   case pickColor
   case measureScreen
   case allInOne
+  case screenMemory
 
   var isSystemConflictRelevant: Bool {
     switch self {
@@ -578,6 +585,8 @@ extension GlobalShortcutKind {
       return L10n.Translate.actionTitle
     case .allInOne:
       return L10n.AllInOne.captureTitle
+    case .screenMemory:
+      return L10n.ScreenMemory.shortcutTitle
     }
   }
 }
@@ -611,6 +620,7 @@ enum ShortcutAction: Equatable {
   case measureScreen
   case captureTranslate
   case allInOne
+  case screenMemory
   /// A user automation's keyboard trigger.
   case runAutomation(UUID)
 }
@@ -657,6 +667,7 @@ final class KeyboardShortcutManager {
   private(set) var measureScreenShortcut: ShortcutConfig
   private(set) var translateShortcut: ShortcutConfig
   private(set) var allInOneShortcut: ShortcutConfig
+  private(set) var screenMemoryShortcut: ShortcutConfig
   private(set) var isEnabled: Bool = false
   private var disabledShortcuts: Set<GlobalShortcutKind> = []
   private var clearedShortcuts: Set<GlobalShortcutKind> = []
@@ -723,6 +734,7 @@ final class KeyboardShortcutManager {
   private var measureScreenHotkeyRef: EventHotKeyRef?
   private var translateHotkeyRef: EventHotKeyRef?
   private var allInOneHotkeyRef: EventHotKeyRef?
+  private var screenMemoryHotkeyRef: EventHotKeyRef?
 
   /// Automation hotkeys: ids are assigned per registration pass, starting above
   /// the fixed `ZSF*` ids, and mapped back to the automation that owns them.
@@ -772,6 +784,7 @@ final class KeyboardShortcutManager {
   private let measureScreenHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4650), id: 25)     // "ZSFP"
   private let translateHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4651), id: 26)         // "ZSFQ"
   private let allInOneHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4652), id: 27)          // "ZSFR"
+  private let screenMemoryHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4653), id: 28)      // "ZSFS"
 
   private var eventHandler: EventHandlerRef?
 
@@ -801,6 +814,7 @@ final class KeyboardShortcutManager {
   private let measureScreenShortcutKey = "measureScreenShortcut"
   private let translateShortcutKey = "translateShortcut"
   private let allInOneShortcutKey = PreferencesKeys.allInOneShortcut
+  private let screenMemoryShortcutKey = PreferencesKeys.screenMemoryShortcut
   private let shortcutsEnabledKey = "shortcutsEnabled"
   private let disabledShortcutsKey = PreferencesKeys.disabledGlobalShortcuts
   private let clearedShortcutsKey = PreferencesKeys.clearedGlobalShortcuts
@@ -831,6 +845,7 @@ final class KeyboardShortcutManager {
     measureScreenShortcut = .defaultMeasureScreen
     translateShortcut = .defaultTranslate
     allInOneShortcut = .defaultAllInOne
+    screenMemoryShortcut = .defaultScreenMemory
     loadShortcuts()
     loadDisabledShortcuts()
     loadClearedShortcuts()
@@ -844,6 +859,11 @@ final class KeyboardShortcutManager {
       kind: .allInOne,
       storageKey: allInOneShortcutKey,
       defaultConfig: .defaultAllInOne
+    )
+    unbindNewDefaultIfTaken(
+      kind: .screenMemory,
+      storageKey: screenMemoryShortcutKey,
+      defaultConfig: .defaultScreenMemory
     )
     setupEventHandler()
     observeRecordingSessionState()
@@ -990,6 +1010,7 @@ final class KeyboardShortcutManager {
     case .measureScreen: return measureScreenShortcut
     case .translate: return translateShortcut
     case .allInOne: return allInOneShortcut
+    case .screenMemory: return screenMemoryShortcut
     }
   }
 
@@ -1185,6 +1206,17 @@ final class KeyboardShortcutManager {
     }
   }
 
+  /// Update Screen Memory shortcut (default ⌥⇧S)
+  func setScreenMemoryShortcut(_ config: ShortcutConfig?) {
+    mutateShortcutRegistration {
+      setShortcut(config, for: .screenMemory) {
+        screenMemoryShortcut = $0
+      }
+      saveShortcuts()
+      saveClearedShortcuts()
+    }
+  }
+
   /// Update scrolling capture shortcut
   func setScrollingCaptureShortcut(_ config: ShortcutConfig?) {
     mutateShortcutRegistration {
@@ -1369,6 +1401,11 @@ final class KeyboardShortcutManager {
     } else if let data = try? encoder.encode(allInOneShortcut) {
       UserDefaults.standard.set(data, forKey: allInOneShortcutKey)
     }
+    if clearedShortcuts.contains(.screenMemory) {
+      UserDefaults.standard.removeObject(forKey: screenMemoryShortcutKey)
+    } else if let data = try? encoder.encode(screenMemoryShortcut) {
+      UserDefaults.standard.set(data, forKey: screenMemoryShortcutKey)
+    }
     if let annotateData = try? encoder.encode(annotateShortcut) {
       UserDefaults.standard.set(annotateData, forKey: annotateShortcutKey)
     }
@@ -1479,6 +1516,11 @@ final class KeyboardShortcutManager {
       let config = try? decoder.decode(ShortcutConfig.self, from: allInOneData)
     {
       allInOneShortcut = config
+    }
+    if let screenMemoryData = UserDefaults.standard.data(forKey: screenMemoryShortcutKey),
+      let config = try? decoder.decode(ShortcutConfig.self, from: screenMemoryData)
+    {
+      screenMemoryShortcut = config
     }
     if let annotateData = UserDefaults.standard.data(forKey: annotateShortcutKey),
       let config = try? decoder.decode(ShortcutConfig.self, from: annotateData)
@@ -1752,6 +1794,9 @@ final class KeyboardShortcutManager {
     case allInOneHotkeyID.id:
       actionName = "all-in-one"
       action = .allInOne
+    case screenMemoryHotkeyID.id:
+      actionName = "screen-memory"
+      action = .screenMemory
     default:
       guard let automationID = automationIDsByHotkeyID[id] else { return }
       actionName = "automation:\(automationID.uuidString.prefix(8))"
@@ -1935,6 +1980,12 @@ final class KeyboardShortcutManager {
       config: shortcut(for: .allInOne),
       hotkeyID: allInOneHotkeyID,
       ref: &allInOneHotkeyRef
+    )
+    registerShortcutIfNeeded(
+      kind: .screenMemory,
+      config: shortcut(for: .screenMemory),
+      hotkeyID: screenMemoryHotkeyID,
+      ref: &screenMemoryHotkeyRef
     )
 
     logRegistrationAudit()
@@ -2268,6 +2319,10 @@ final class KeyboardShortcutManager {
     if let ref = allInOneHotkeyRef {
       UnregisterEventHotKey(ref)
       allInOneHotkeyRef = nil
+    }
+    if let ref = screenMemoryHotkeyRef {
+      UnregisterEventHotKey(ref)
+      screenMemoryHotkeyRef = nil
     }
   }
 

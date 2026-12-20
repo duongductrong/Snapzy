@@ -252,6 +252,28 @@ final class AnnotateState: ObservableObject {
   private var activeOCROperationID: UUID?
   private var ocrToast: AppToastHandle?
 
+  // MARK: Interactive OCR Text Selection (see AnnotateState+InteractiveText.swift)
+  @Published var isInteractiveTextSelectionActive: Bool = false
+  @Published var isInteractiveTextAnalyzing: Bool = false
+  @Published var interactiveTextSelection: AnnotateTextSelection?
+  var interactiveTextLayout: AnnotateInteractiveTextLayout?
+  var interactiveTextLayoutImageID: ObjectIdentifier?
+  var interactiveTextOperationID: UUID?
+  var interactiveTextWarmUpTask: Task<Void, Never>?
+  var interactiveTextWarmUpCancelFlag: InteractiveTextCancellationFlag?
+  /// Debounce before launching background `.utility` OCR warm-up so window open
+  /// and rapid selection resizes never compete with first-frame rendering.
+  var interactiveTextWarmUpDebounceNanoseconds: UInt64 = 300_000_000
+  /// Signals `DrawingCanvasNSView` to refresh hover cursor when background OCR
+  /// finishes without triggering a SwiftUI view tree diff.
+  let interactiveTextLayoutDidChangeSubject = PassthroughSubject<Void, Never>()
+
+  /// Whether background OCR warm-up and passive Preview-style text selection in
+  /// the Selection tool are enabled (defaults to on).
+  var isAutoSelectTextEnabled: Bool {
+    defaults.object(forKey: PreferencesKeys.annotateAutoSelectTextEnabled) as? Bool ?? true
+  }
+
   // MARK: Auto Translate (see AnnotateState+AutoTranslate.swift)
   @Published var autoTranslatePhase: AnnotateAutoTranslatePhase = .idle
   /// Overlay blocks while a run is in flight (not annotations until committed).
@@ -411,7 +433,16 @@ final class AnnotateState: ObservableObject {
     }
   }
 
-  @Published var editorMode: EditorMode = .annotate
+  @Published var editorMode: EditorMode = .annotate {
+    didSet {
+      guard editorMode != oldValue else { return }
+      if editorMode != .annotate {
+        deactivateInteractiveTextSelection()
+      } else if isAutoSelectTextEnabled {
+        scheduleInteractiveTextWarmUpIfNeeded()
+      }
+    }
+  }
 
   // MARK: - UI State
 
@@ -428,7 +459,16 @@ final class AnnotateState: ObservableObject {
 
   static let combineBaseLayerID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
 
-  @Published private(set) var isCombineMode = false
+  @Published private(set) var isCombineMode = false {
+    didSet {
+      guard isCombineMode != oldValue else { return }
+      if isCombineMode {
+        deactivateInteractiveTextSelection()
+      } else if isAutoSelectTextEnabled {
+        scheduleInteractiveTextWarmUpIfNeeded()
+      }
+    }
+  }
   /// Always `.freeCanvas` once active; `.autoStitch` only survives briefly while an older
   /// saved session is migrated (see `migrateAutoStitchToFreeLayers`).
   @Published private(set) var combineMode: CombineImagesMode = .freeCanvas
@@ -2111,6 +2151,9 @@ final class AnnotateState: ObservableObject {
     observeCanvasAutoExpandPreference()
   }
 
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   // MARK: - Image Loading
 
   /// Load image from URL with Retina scaling
@@ -2407,6 +2450,7 @@ final class AnnotateState: ObservableObject {
     cancelSensitiveRedactionScan()
     cancelAutoTranslate()
     endTranslateAreaSelection()
+    deactivateInteractiveTextSelection()
     autoTranslateNotice = nil
     isPeekingOriginalTranslations = false
     sourceImage = image
@@ -3450,6 +3494,7 @@ final class AnnotateState: ObservableObject {
   }
 
   func beginTextEditing(id: UUID, recordsUndo: Bool = true) {
+    clearInteractiveTextSelection()
     if let activeId = editingTextAnnotationId, activeId != id {
       commitTextEditing()
     }
@@ -3855,6 +3900,11 @@ final class AnnotateState: ObservableObject {
 
   /// Activate crop tool from direct user interaction (toolbar/shortcut/canvas).
   func beginCropInteraction() {
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if editingTextAnnotationId != nil {
       commitTextEditing()
     }
@@ -4061,6 +4111,11 @@ final class AnnotateState: ObservableObject {
   /// sidebar, deselect, and force the tool.
   func beginCutOutInteraction() {
     guard canApplyCutOut else { return }
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if editingTextAnnotationId != nil {
       commitTextEditing()
     }
@@ -4277,6 +4332,7 @@ final class AnnotateState: ObservableObject {
   /// `prepare…IfNeeded()` recomputes on demand.
   private func invalidateImageAnalysisProfiles() {
     cancelOCRExtraction()
+    invalidateInteractiveTextLayout()
     cropEdgeProfile = nil
     cropEdgeProfileImageID = nil
     textLineProfile = nil
@@ -5027,6 +5083,9 @@ final class AnnotateState: ObservableObject {
     let primaryId = filteredIds.count == 1 ? filteredIds.first : nil
 
     explicitSelectionSubject.send()
+    if !filteredIds.isEmpty, !isInteractiveTextSelectionActive {
+      clearInteractiveTextSelection()
+    }
     guard selectedAnnotationIds != filteredIds || selectedAnnotationId != primaryId else { return }
     isSynchronizingSelection = true
     if selectedAnnotationIds != filteredIds {
@@ -6910,6 +6969,7 @@ final class AnnotateState: ObservableObject {
     }
 
     guard editorMode == .annotate,
+          !isInteractiveTextSelectionActive,
           selectedTool != .crop,
           selectedTool != .cutOut,
           selectedTool.supportsQuickPropertiesBar else {
@@ -7280,6 +7340,11 @@ final class AnnotateState: ObservableObject {
   }
 
   func activateTool(_ tool: AnnotationToolType) {
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else if tool != .selection {
+      clearInteractiveTextSelection()
+    }
     if isTranslateAreaSelecting {
       endTranslateAreaSelection()
     }
@@ -7292,6 +7357,9 @@ final class AnnotateState: ObservableObject {
       deselectAnnotation()
     }
     selectedTool = tool
+    if tool == .selection, isAutoSelectTextEnabled {
+      scheduleInteractiveTextWarmUpIfNeeded()
+    }
     onToolActivated?(tool)
   }
 
@@ -7547,6 +7615,9 @@ final class AnnotateZoomDisplayModel: ObservableObject {
   }
 
   @Published private(set) var signature = Signature(displayedPercent: 100, presetPercents: [])
+
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
 
   func update(_ newSignature: Signature) {
     guard newSignature != signature else { return }

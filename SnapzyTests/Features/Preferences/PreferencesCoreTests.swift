@@ -128,6 +128,7 @@ final class PreferencesCoreTests: XCTestCase {
       .ai,
       .translate,
       .quickAccess,
+      .screenMemory,
       .history,
       .shortcuts,
       .automations,
@@ -138,8 +139,38 @@ final class PreferencesCoreTests: XCTestCase {
       .about,
     ]
 
-    XCTAssertEqual(tabs.count, 15)
-    XCTAssertEqual(PreferencesTab.allCases.count, 15)
+    XCTAssertEqual(tabs.count, 16)
+    XCTAssertEqual(PreferencesTab.allCases.count, 16)
+  }
+
+  func testScreenMemoryPreferences_readsValidValuesAndClampsBounds() throws {
+    let defaults = try makeDefaults()
+    XCTAssertEqual(ScreenMemoryPreferences.defaultCaptureMode(userDefaults: defaults), .rememberLast)
+    XCTAssertEqual(
+      ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: .text, userDefaults: defaults),
+      .text
+    )
+    XCTAssertEqual(ScreenMemoryPreferences.modePillSide(userDefaults: defaults), .left)
+    XCTAssertEqual(ScreenMemoryPreferences.defaultPalette(userDefaults: defaults), .mint)
+    XCTAssertEqual(ScreenMemoryPreferences.defaultOpacity(userDefaults: defaults), 1.0, accuracy: 0.001)
+
+    defaults.set(ScreenMemoryDefaultCaptureMode.image.rawValue, forKey: PreferencesKeys.screenMemoryDefaultCaptureMode)
+    XCTAssertEqual(
+      ScreenMemoryPreferences.resolveInitialCaptureMode(lastUsed: .text, userDefaults: defaults),
+      .image
+    )
+
+    defaults.set(ScreenMemoryModePillSide.right.rawValue, forKey: PreferencesKeys.screenMemoryModePillSide)
+    XCTAssertEqual(ScreenMemoryPreferences.modePillSide(userDefaults: defaults), .right)
+
+    defaults.set(MemoryCardPalette.glass.rawValue, forKey: PreferencesKeys.screenMemoryDefaultPalette)
+    XCTAssertEqual(ScreenMemoryPreferences.defaultPalette(userDefaults: defaults), .glass)
+
+    defaults.set(0.05, forKey: PreferencesKeys.screenMemoryDefaultOpacity)
+    XCTAssertEqual(ScreenMemoryPreferences.defaultOpacity(userDefaults: defaults), MemoryCard.minOpacity, accuracy: 0.001)
+
+    defaults.set("invalid", forKey: PreferencesKeys.screenMemoryDefaultPalette)
+    XCTAssertEqual(ScreenMemoryPreferences.defaultPalette(userDefaults: defaults), .mint)
   }
 
   func testPreferencesTabSidebar_coversAllCasesExactlyOnce() {

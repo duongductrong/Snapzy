@@ -215,14 +215,13 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 - Export: "Include Translations in Export" (default on, per session, persisted as `excludesTranslationsFromExport`). `makeRenderSnapshot()` drops `.translation` items when off, which covers save, copy, drag-to-app, cloud upload and mockup export; the canvas keeps them.
 - Motion (`AnnotateAutoTranslateOverlayView`, one `Canvas` per frame, same vocabulary as the Snip to Translate card): reading = veil + light band sweeping across the image; blocks light up in reading order with a turning multi-hue rim; translating = source dimmed under a half cover with light sweeping inside each block; resolving = covers settle and each translation resolves blur → sharp, staggered, then the annotations take over at the same frames. A status pill under the canvas shows progress (Esc to cancel), then the result (Show Original, Undo) or the error with its action. Reduce Motion: fades only.
 
-## Extract Text
+## Select Text & Extract Text
 
-In the normal Annotate mode, right-click the underlying image and choose **Extract Text**.
-Snapzy runs the configured OCR provider from Capture → OCR, copies the recognized text to
-the general pasteboard, and reports the result through the existing OCR notification/toast
-flow. The action does not modify annotations, crop state, or saved files. It is disabled in
-Combine, Mockup, and Preview modes because those modes do not identify one unambiguous OCR
-source image.
+- **Select Text (Interactive OCR)** (`AnnotateInteractiveTextLayout`, `AnnotateState+InteractiveText`): WeChat / macOS Preview-style invisible text selection directly on the base image without altering its appearance, available in both the main Annotate window and Inline Area Annotate (`⇧⌘7`).
+  - **Explicit mode**: click the `text.viewfinder` toolbar button (or right-click → **Select Text** in the main editor) to lock the canvas to text selection (can select text even underneath annotations or while on another drawing tool). Runs on-device Vision OCR on `OCRWorkQueue` (`VisionOCRProfile.resolve`, normalized sRGB bitmap, `.fast` fallback on engine failure), caches per `effectiveSourceImage`, and clips hit-testing/copy to `appliedCanvasRect` when cropped.
+  - **Passive auto-select & background warm-up** (`annotate.autoSelectTextEnabled`, default on, Settings → Annotate → Drawing → *Auto-Select Text on Images*): after a 300 ms debounce on image load/transform, runs Vision OCR off-main at `.utility` QoS with cooperative cancellation (`InteractiveTextCancellationFlag`, cancelled on window close, inline stop, image swap, or explicit upgrade) and without mutating `@Published` state. Once ready, using the **Selection** tool (`V`) turns the cursor into an I-beam over base-image text (annotations always keep hit-test priority; drags from empty space still marquee-select annotations).
+  - **Gestures & shortcuts**: drag to select characters across lines, Shift+click to extend, double-click to select a word (ICU word segmentation for Latin/Vietnamese/CJK), triple-click to select a line, `⌘C` to copy the selected portion (with compact toast + sound, without closing the editor), `⌘A` to select all recognized text, right-click for **Copy** / **Select All**, and `Esc` to unwind (clears selection first, then exits explicit mode). Highlights paint on the editor-only selection chrome layer and never export. Disabled in Combine, Mockup, and Preview modes.
+- **Extract Text**: in normal Annotate mode, right-click the underlying image and choose **Extract Text**. Snapzy runs the configured OCR provider from Capture → OCR, copies all recognized text to the general pasteboard, and reports the result through the existing OCR notification/toast flow. The action does not modify annotations, crop state, or saved files, and is disabled in Combine, Mockup, and Preview modes.
 
 ## Combine Images
 

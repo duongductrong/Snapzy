@@ -220,6 +220,24 @@ final class CaptureHistoryStoreTests: XCTestCase {
     XCTAssertFalse(CaptureHistoryStore.shared.hasRecord(forFilePath: "/tmp/nonexistent.png"))
   }
 
+  func testReferencesFile_returnsConfirmedHitAndMiss() {
+    let record = makeRecord()
+    CaptureHistoryStore.shared.add(record)
+
+    XCTAssertEqual(CaptureHistoryStore.shared.referencesFile(atPath: record.filePath), true)
+    XCTAssertEqual(CaptureHistoryStore.shared.referencesFile(atPath: "/tmp/nonexistent.png"), false)
+  }
+
+  func testReferencedFilePaths_returnsDistinctActivePaths() {
+    let sharedPath = testDirectory.appendingPathComponent("shared.png").path
+    let secondPath = testDirectory.appendingPathComponent("second.png").path
+    CaptureHistoryStore.shared.add(makeRecord(filePath: sharedPath))
+    CaptureHistoryStore.shared.add(makeRecord(filePath: sharedPath))
+    CaptureHistoryStore.shared.add(makeRecord(filePath: secondPath))
+
+    XCTAssertEqual(CaptureHistoryStore.shared.referencedFilePaths(), [sharedPath, secondPath])
+  }
+
   // MARK: - removeOlderThan
 
   func testRemoveOlderThan_zeroDays_noOp() {

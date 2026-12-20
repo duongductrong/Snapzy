@@ -12,11 +12,28 @@ import Foundation
 extension PreferencesSearchEntry {
   /// Every searchable setting, in page order. Built on demand so it follows the app language.
   static func catalog() -> [PreferencesSearchEntry] {
-    general + menuBar + capture + annotate + ai + translate + quickAccess + history + shortcuts
+    general + menuBar + capture + annotate + ai + translate + quickAccess + screenMemory + history + shortcuts
       + permissions + commandLine + cloud + advanced + about
   }
 
   // MARK: - General
+
+  private static var screenMemory: [PreferencesSearchEntry] {
+    let capture = L10n.ScreenMemory.settingsSectionCapture
+    let cards = L10n.ScreenMemory.settingsSectionCards
+    return [
+      .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsDefaultModeTitle,
+            detail: L10n.ScreenMemory.settingsDefaultModeDescription, keywords: ["memory", "image", "text", "ocr"]),
+      .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsPillSideTitle,
+            detail: L10n.ScreenMemory.settingsPillSideDescription, keywords: ["pill", "crosshair", "left", "right"]),
+      .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsShortcutTitle,
+            detail: L10n.ScreenMemory.settingsShortcutDescription, keywords: ["hotkey", "keyboard"]),
+      .init(.screenMemory, section: cards, title: L10n.ScreenMemory.settingsDefaultPaletteTitle,
+            detail: L10n.ScreenMemory.settingsDefaultPaletteDescription, keywords: ["color", "theme", "glass", "mint", "paper"]),
+      .init(.screenMemory, section: cards, title: L10n.ScreenMemory.settingsDefaultOpacityTitle,
+            detail: L10n.ScreenMemory.settingsDefaultOpacityDescription, keywords: ["transparency", "alpha", "floating"]),
+    ]
+  }
 
   private static var general: [PreferencesSearchEntry] {
     let startup = L10n.PreferencesGeneral.startupSection
@@ -327,6 +344,8 @@ extension PreferencesSearchEntry {
             detail: L10n.AnnotateUI.cropSnapToEdgesDescription, keywords: ["crop", "magnet"]),
       .init(.annotate, section: drawing, title: L10n.AnnotateUI.highlighterTextSnapping,
             detail: L10n.AnnotateUI.highlighterTextSnappingDescription, keywords: ["marker", "align"]),
+      .init(.annotate, section: drawing, title: L10n.AnnotateUI.autoSelectText,
+            detail: L10n.AnnotateUI.autoSelectTextDescription, keywords: ["ocr", "text", "live text", "copy", "select"]),
       .init(.annotate, section: openSave, title: L10n.PreferencesAnnotate.clipboardTitle,
             detail: L10n.PreferencesAnnotate.clipboardDescription, keywords: ["paste", "pasteboard"]),
       .init(.annotate, section: drag, title: L10n.PreferencesAnnotate.closeAfterDragTitle,

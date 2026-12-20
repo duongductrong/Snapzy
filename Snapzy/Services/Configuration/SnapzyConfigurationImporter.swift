@@ -788,6 +788,9 @@ enum SnapzyConfigurationImporter {
     collectBool(&reader, "annotate", "highlighter_text_snapping", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.annotateHighlighterTextSnappingEnabled)
     }
+    collectBool(&reader, "annotate", "auto_select_text", mutations: &mutations) {
+      defaults.set($0, forKey: PreferencesKeys.annotateAutoSelectTextEnabled)
+    }
     collectEnumString(&reader, "annotate", "measure_unit", allowed: MeasureUnit.allCases.map(\.rawValue), mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.annotateMeasureUnit)
     }

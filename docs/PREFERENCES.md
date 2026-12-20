@@ -86,6 +86,7 @@ Segmented into four panes (`CaptureSettingsPane`): General / Screenshot / Record
   - Expand Canvas Automatically (`annotate.autoExpandCanvasEnabled`, default on; config `[annotate] auto_expand_canvas`): drawing, moving or resizing an annotation past the image/crop edge grows the canvas (transparent area, exported); open editors follow the toggle live. Not used by Capture Markup.
   - Crop Snap to Edges (`annotate.cropSnapToEdgesEnabled`, default on; also togglable from the crop toolbar; ⌘ held during a drag temporarily bypasses).
   - Snap Highlight to Text (`annotate.highlighterTextSnappingEnabled`, default on; also togglable from the highlighter quick-properties bar; aligns highlighter drags to detected text lines, ⌘ held during a drag temporarily bypasses).
+  - Auto-Select Text on Images (`annotate.autoSelectTextEnabled`, default on; config `[annotate] auto_select_text`): runs debounced `.utility`-QoS background Vision OCR so base-image text can be selected and copied directly with the Selection tool in Annotate and Inline Area Annotate (`⇧⌘7`); when off, the toolbar `text.viewfinder` button still runs interactive OCR on demand.
   - Clipboard image open behavior (`annotate.clipboardImageOpenBehavior`): `ask` (default) / `loadAutomatically` / `doNothing` (`AnnotateClipboardImageBehavior`).
   - Close After Drag (`annotate.closeAfterDrag`, default on).
   - Bring Forward After Drag (`annotate.bringForwardAfterDrag`, default off; disabled when Close After Drag is on).

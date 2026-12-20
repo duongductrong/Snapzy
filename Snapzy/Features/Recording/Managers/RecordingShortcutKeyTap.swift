@@ -78,7 +78,8 @@ final class RecordingShortcutKeyTap {
     | (CGEventMask(1) << CGEventType.keyUp.rawValue)
 
   /// Returns `true` when the session handles the key-down and the app beneath must
-  /// not receive it. Called on the main thread.
+  /// not receive it. Callers may also passively observe a key (e.g. Escape) and return
+  /// `false` so it passes through unconsumed. Called on the main thread.
   var shouldConsume: ((NSEvent) -> Bool)?
 
   private let dependencies: Dependencies

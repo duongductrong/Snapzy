@@ -89,7 +89,7 @@ final class QuickAccessPinImageScrollView: NSScrollView {
   }
 
   override var mouseDownCanMoveWindow: Bool {
-    true
+    false
   }
 
   override func layout() {
@@ -117,11 +117,12 @@ final class QuickAccessPinImageScrollView: NSScrollView {
     requestedPanOffset = panOffset
     performStateApplication {
       let imageChanged = configuredImage !== image
-      let viewportChanged = configuredViewportSize != viewportSize || configuredImageSize != imageSize || self.zoomMode != zoomMode
+      let viewportChanged = configuredViewportSize != viewportSize || configuredImageSize != imageSize || self
+        .zoomMode != zoomMode
       configuredImage = image
       self.zoomMode = zoomMode
       configuredImageSize = imageSize
-      imageView.image = image
+      if imageChanged { imageView.image = image }
       imageView.onMagnify = { [weak self] event in self?.handleMagnify(event) }
 
       if imageChanged || viewportChanged {
@@ -150,12 +151,16 @@ final class QuickAccessPinImageScrollView: NSScrollView {
 
   override func scrollWheel(with event: NSEvent) {
     switch scrollAction(for: event) {
-    case .reject(_):
+    case .reject:
       return
     case .magnify:
       let localPoint = convert(event.locationInWindow, from: nil)
       let contentPoint = contentView.convert(event.locationInWindow, from: nil)
-      applyMagnificationDelta(-event.scrollingDeltaY * 0.01, centeredAtContentPoint: contentPoint, windowPoint: localPoint)
+      applyMagnificationDelta(
+        -event.scrollingDeltaY * 0.01,
+        centeredAtContentPoint: contentPoint,
+        windowPoint: localPoint
+      )
     case .pan:
       applyScrollPan(for: event) { super.scrollWheel(with: event) }
     }
@@ -248,7 +253,10 @@ final class QuickAccessPinImageScrollView: NSScrollView {
     let viewportSize = configuredViewportSize == .zero ? contentSize : configuredViewportSize
     let fittedSize: CGSize
     if zoomMode == .windowFollowsImage {
-      fittedSize = QuickAccessPinImageGeometry.fittedContentSize(imageSize: image.size, viewportSize: configuredImageSize)
+      fittedSize = QuickAccessPinImageGeometry.fittedContentSize(
+        imageSize: image.size,
+        viewportSize: configuredImageSize
+      )
     } else {
       let scale = min(1, viewportSize.width / max(image.size.width, 1))
       fittedSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
@@ -329,7 +337,7 @@ final class QuickAccessPinImageScrollView: NSScrollView {
     }
   }
 
-  private func performWindowResizingZoom(target: CGFloat, contentPoint: CGPoint, windowPoint: CGPoint) {
+  private func performWindowResizingZoom(target: CGFloat, contentPoint _: CGPoint, windowPoint: CGPoint) {
     guard let window else { return }
     let cursorBase = convert(windowPoint, to: nil)
     let cursorScreen = window.convertToScreen(NSRect(origin: cursorBase, size: .zero)).origin
@@ -368,7 +376,10 @@ final class QuickAccessPinImageScrollView: NSScrollView {
 
   private func liveAnchorFraction(windowPoint: CGPoint) -> CGPoint {
     guard let window else {
-      return CGPoint(x: bounds.width > 0 ? windowPoint.x / bounds.width : 0.5, y: bounds.height > 0 ? windowPoint.y / bounds.height : 0.5)
+      return CGPoint(
+        x: bounds.width > 0 ? windowPoint.x / bounds.width : 0.5,
+        y: bounds.height > 0 ? windowPoint.y / bounds.height : 0.5
+      )
     }
     let pointInWindow = convert(windowPoint, to: nil)
     let frame = window.frame
@@ -387,7 +398,6 @@ final class QuickAccessPinImageScrollView: NSScrollView {
   private func pointsAreEqual(_ lhs: CGPoint, _ rhs: CGPoint) -> Bool {
     abs(lhs.x - rhs.x) < 0.000_1 && abs(lhs.y - rhs.y) < 0.000_1
   }
-
 }
 
 private final class QuickAccessPinCenteringClipView: NSClipView {
@@ -420,7 +430,7 @@ final class QuickAccessPinImageDocumentView: NSView {
   }
 
   override var mouseDownCanMoveWindow: Bool {
-    true
+    false
   }
 
   override var needsPanelToBecomeKey: Bool {

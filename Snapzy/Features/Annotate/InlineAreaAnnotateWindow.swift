@@ -320,7 +320,12 @@ private struct InlineAreaAnnotateRootView: View {
             session.recordHoverEvent()
             session.selectionPointerLocation = desktopPoint(for: location)
           }
-          updateNativeCursorForIndicator(showsCursorIndicator)
+          if session.phase == .annotating, let viewportRect, viewportRect.contains(location), !showsCursorIndicator {
+            // Let DrawingCanvasNSView manage its hover cursor inside the annotate surface
+            // (I-beam during interactive OCR, crosshair during Translate Area, annotation cursors).
+          } else {
+            updateNativeCursorForIndicator(showsCursorIndicator)
+          }
           if session.phase == .selecting {
             session.updateHoveredWindow(atScreenPoint: screenPoint(fromDesktopPoint: desktopPoint(for: location)))
           }
@@ -1306,7 +1311,7 @@ enum InlineAreaLayout {
   /// Distance from the selection edge when the dock has to sit inside it.
   static let intelligenceDockInnerInset: CGFloat = 12
 
-  /// Width that fits every toolbar item exactly: move grip, tool groups, undo and redo.
+  /// Width that fits every toolbar item exactly: move grip, tool groups, interactive OCR, undo and redo.
   static let toolbarPreferredWidth: CGFloat = {
     let groups = AnnotationToolType.inlineToolGroups
     let button = InlineAreaToolbarMetrics.iconButtonSize
@@ -1314,10 +1319,10 @@ enum InlineAreaLayout {
     let groupSpacing = groups.reduce(CGFloat(0)) {
       $0 + CGFloat(max($1.count - 1, 0)) * InlineAreaToolbarMetrics.groupSpacing
     }
-    let dividerCount = groups.count + 1
-    // Move grip + undo + redo, next to the tools.
-    let buttonCount = toolCount + 3
-    let itemCount = 1 + dividerCount + groups.count + 2
+    let dividerCount = groups.count + 2
+    // Move grip + interactive OCR + undo + redo, next to the tools.
+    let buttonCount = toolCount + 4
+    let itemCount = 1 + dividerCount + groups.count + 1 + 2
     return CGFloat(buttonCount) * button
       + groupSpacing
       + CGFloat(dividerCount) * InlineAreaToolbarMetrics.dividerWidth
@@ -1837,9 +1842,24 @@ private struct InlineAreaControlDeck<MoveGesture: Gesture>: View {
           if index > 0 {
             InlineAreaDivider()
           }
-          InlineAreaToolGroup(tools: tools, selectedTool: session.state.selectedTool) { tool in
+          InlineAreaToolGroup(
+            tools: tools,
+            selectedTool: session.state.selectedTool,
+            suppressSelection: session.state.isInteractiveTextSelectionActive
+          ) { tool in
             session.state.activateTool(tool)
           }
+        }
+
+        InlineAreaDivider()
+
+        InlineAreaIconButton(
+          icon: session.state.isInteractiveTextAnalyzing ? "hourglass" : "text.viewfinder",
+          tooltip: L10n.AnnotateUI.selectText,
+          isEnabled: session.state.canUseInteractiveTextSelection && !session.isIntelligenceBusy,
+          isSelected: session.state.isInteractiveTextSelectionActive
+        ) {
+          session.state.toggleInteractiveTextSelection()
         }
 
         InlineAreaDivider()
@@ -1873,12 +1893,17 @@ private struct InlineAreaControlDeck<MoveGesture: Gesture>: View {
 private struct InlineAreaToolGroup: View {
   let tools: [AnnotationToolType]
   let selectedTool: AnnotationToolType
+  var suppressSelection: Bool = false
   let action: (AnnotationToolType) -> Void
 
   var body: some View {
     HStack(spacing: InlineAreaToolbarMetrics.groupSpacing) {
       ForEach(tools, id: \.self) { tool in
-        InlineAreaToolButton(tool: tool, selectedTool: selectedTool) {
+        InlineAreaToolButton(
+          tool: tool,
+          selectedTool: selectedTool,
+          suppressSelection: suppressSelection
+        ) {
           action(tool)
         }
       }
@@ -1891,19 +1916,24 @@ private struct InlineAreaToolGroup: View {
 private struct InlineAreaToolButton: View {
   let tool: AnnotationToolType
   let selectedTool: AnnotationToolType
+  var suppressSelection: Bool = false
   let action: () -> Void
+
+  private var isToolSelected: Bool {
+    selectedTool == tool && !suppressSelection
+  }
 
   var body: some View {
     ToolbarButton(
       icon: tool.icon,
-      isSelected: selectedTool == tool,
+      isSelected: isToolSelected,
       activeGlassTint: nil,
       action: action
     )
     .frame(width: InlineAreaChrome.controlSize, height: InlineAreaChrome.controlSize)
     .help(tool.displayName)
     .accessibilityLabel(tool.displayName)
-    .accessibilityAddTraits(selectedTool == tool ? .isSelected : [])
+    .accessibilityAddTraits(isToolSelected ? .isSelected : [])
   }
 }
 
@@ -1941,12 +1971,14 @@ private struct InlineAreaIconButton: View {
   /// The capture's primary action: accent-tinted glass, the same emphasis as the Annotate
   /// window's Done.
   var isProminent: Bool = false
+  /// Active toggle state (neutral Liquid Glass, matching selected tool buttons).
+  var isSelected: Bool = false
   let action: () -> Void
 
   var body: some View {
     ToolbarButton(
       icon: icon,
-      isSelected: isProminent,
+      isSelected: isProminent || isSelected,
       activeGlassTint: isProminent ? .accentColor : nil,
       action: action
     )
@@ -1954,6 +1986,7 @@ private struct InlineAreaIconButton: View {
     .frame(width: InlineAreaChrome.controlSize, height: InlineAreaChrome.controlSize)
     .help(tooltip)
     .accessibilityLabel(tooltip)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }
 

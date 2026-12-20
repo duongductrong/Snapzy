@@ -70,6 +70,9 @@ jobs:
         # "... already exists in file system".
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
+      - name: Resolve Swift packages
+        run: bash scripts/resolve-swift-packages-with-retry.sh build/DerivedData
+
       - name: Run tests
         # Below the job timeout so a stuck run still fails this step and the
         # diagnostics upload below gets to run; per-test allowances (above) kill a
@@ -118,6 +121,7 @@ jobs:
             SnapzyTests/AnnotateBackgroundRedactionTests/testAutoRedactSensitiveDataStartsScan
             SnapzyTests/AnnotateMockupTests/testMockupExporterRenderProducesImageWithSourceImage
             SnapzyTests/AnnotateTextSnappingTests/testDetectorReportsTextNearTheImageTopWithAHighY
+            SnapzyTests/AnnotateInteractiveTextBenchmarkTests
             SnapzyTests/AnnotateBlurCacheManagerTests/testGetCachedBlur_nonBlockingSchedulesRender
             SnapzyTests/InlineAreaAnnotateSessionTests/testAnnotateWindowConsumesCopyAndDuplicateWhenNothingIsSelected
             SnapzyTests/InlineAreaAnnotateSessionTests/testUpdateSelectionPublishesPointerLocation
@@ -253,6 +257,9 @@ jobs:
         # artifact, which makes package resolution fail with
         # "... already exists in file system".
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
+
+      - name: Resolve Swift packages
+        run: bash scripts/resolve-swift-packages-with-retry.sh build/DerivedData
 
       - name: Build Release (${{ matrix.arch }})
         run: |

@@ -593,13 +593,17 @@ final class QuickAccessManager: ObservableObject {
       // Skip deletion if history is enabled and the file has a history record —
       // the retention service will clean it up when the record ages out.
       let historyEnabled = UserDefaults.standard.snapzyHistoryEnabled
-      let hasHistoryRecord = historyEnabled && CaptureHistoryStore.shared.hasRecord(forFilePath: url.path)
+      let historyReference: Bool? = historyEnabled
+        ? CaptureHistoryStore.shared.referencesFile(atPath: url.path)
+        : false
 
-      if hasHistoryRecord {
+      if historyReference != false {
         DiagnosticLogger.shared.log(
           .info,
           .action,
-          "Quick access item dismissed; temp file preserved for history",
+          historyReference == true
+            ? "Quick access item dismissed; temp file preserved for history"
+            : "Quick access item dismissed; temp file preserved because history lookup failed",
           context: ["fileName": url.lastPathComponent]
         )
       } else if ClipboardHelper.isReferencedByGeneralPasteboard(url) {
@@ -720,6 +724,17 @@ final class QuickAccessManager: ObservableObject {
       context: ["fileName": url.lastPathComponent, "itemId": item.id.uuidString]
     )
     return item
+  }
+
+  /// Memory owns this managed capture. Notify it only when the transient window
+  /// actually closes, including programmatic close and the end of exit animation.
+  func pinManagedScreenshot(url: URL, onClose: @escaping () -> Void) async -> Bool {
+    let result = await ThumbnailGenerator.generate(from: url)
+    guard !Task.isCancelled, FileManager.default.fileExists(atPath: url.path) else { return false }
+    let item = QuickAccessItem(
+      url: url, thumbnail: result.thumbnail ?? ThumbnailGenerator.placeholderThumbnail()
+    )
+    return pinWindowManager.show(item: item, onClose: onClose, onUserClose: { _ in })
   }
 
   func setWindowOpen(id: UUID, isOpen: Bool) {
@@ -1506,6 +1521,10 @@ final class QuickAccessManager: ObservableObject {
       itemCount: visiblePanelItemCount,
       scale: CGFloat(overlayScale)
     )
+  }
+
+  func referencesCaptureFile(_ url: URL) -> Bool {
+    item(matching: url) != nil
   }
 
   private func item(matching url: URL) -> QuickAccessItem? {
