@@ -169,7 +169,12 @@ final class AnnotateInteractiveTextTests: XCTestCase {
 
   @MainActor
   func testAnnotateStateInteractiveOCRLifecycleAndEscapeUnwind() {
-    let state = AnnotateState(appliesDefaultCanvasPresetOnNewImages: false)
+    let suiteName = "AnnotateInteractiveTextLifecycle.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+
+    let state = AnnotateState(defaults: defaults, appliesDefaultCanvasPresetOnNewImages: false)
+    defer { state.cancelInteractiveTextWarmUp() }
     state.loadImage(makeTestImage(), url: nil)
     state.activateTool(.rectangle)
     XCTAssertTrue(state.showsQuickPropertiesBar)

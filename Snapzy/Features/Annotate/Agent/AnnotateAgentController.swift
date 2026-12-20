@@ -19,6 +19,9 @@ import SwiftUI
 
 @MainActor
 final class AnnotateAgentController: ObservableObject {
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   enum Phase: Equatable {
     case idle
     /// Waiting for image analysis and the provider's first step.

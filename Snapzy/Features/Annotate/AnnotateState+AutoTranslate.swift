@@ -68,6 +68,9 @@ final class AnnotateAutoTranslateRuntime {
   var lastRegion: CGRect?
   /// Where the current Translate Area drag started (annotate space).
   var areaDragStart: CGPoint?
+
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
 }
 
 // MARK: - Flow

@@ -2151,6 +2151,9 @@ final class AnnotateState: ObservableObject {
     observeCanvasAutoExpandPreference()
   }
 
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   // MARK: - Image Loading
 
   /// Load image from URL with Retina scaling
@@ -7612,6 +7615,9 @@ final class AnnotateZoomDisplayModel: ObservableObject {
   }
 
   @Published private(set) var signature = Signature(displayedPercent: 100, presetPercents: [])
+
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
 
   func update(_ newSignature: Signature) {
     guard newSignature != signature else { return }
