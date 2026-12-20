@@ -5074,6 +5074,19 @@ nonisolated enum L10n {
       defaultValue: "Copy link",
       comment: "Tooltip for copying a cloud upload link"
     )
+    static let removeFromHistory = string(
+      "preferences-cloud-history.remove-from-history",
+      defaultValue: "Remove from History",
+      comment: "Context menu action to remove a cloud upload record from local history without deleting the remote file"
+    )
+    static func webOnlyUploadsKept(_ count: Int) -> String {
+      format(
+        "preferences-cloud-history.web-only-uploads-kept",
+        defaultValue: "%d upload(s) with web-only deletion were kept in history to preserve their delete links. Use Clear History Only to remove them.",
+        comment: "Notice shown after bulk cloud delete when web-only uploads remain in history. %d is the number of kept uploads.",
+        count
+      )
+    }
   }
 
   enum Microphone {
@@ -5496,6 +5509,11 @@ nonisolated enum L10n {
       "cloud-operation.google-drive-auth-expired",
       defaultValue: "Google Drive sign-in expired or was revoked. Reconnect Google Drive in Preferences -> Cloud.",
       comment: "Error shown when Google rejects the saved Google Drive sign-in and the user must reconnect"
+    )
+    static let unverifiableUploadDestination = string(
+      "cloud-operation.unverifiable-upload-destination",
+      defaultValue: "The original upload destination could not be verified. Check your cloud settings, delete the file directly with the provider, or remove it from history.",
+      comment: "Error shown when deleting a cloud upload whose original bucket or account does not match the active cloud settings"
     )
     static func uploadFailed(_ code: Int, message: String) -> String {
       format(

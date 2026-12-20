@@ -76,7 +76,8 @@ final class CloudManager: ObservableObject {
     _ config: CloudConfiguration,
     accessKey: String,
     secretKey: String,
-    googleRefreshToken: String? = nil
+    googleRefreshToken: String? = nil,
+    googleAccountEmail: String? = nil
   ) throws {
     DiagnosticLogger.shared.log(
       .info,
@@ -108,6 +109,16 @@ final class CloudManager: ObservableObject {
     defaults.set(usesObjectStorage ? (config.endpoint ?? "") : "", forKey: PreferencesKeys.cloudEndpoint)
     defaults.set(usesObjectStorage ? (config.customDomain ?? "") : "", forKey: PreferencesKeys.cloudCustomDomain)
     defaults.set(finalExpireTime.rawValue, forKey: PreferencesKeys.cloudExpireTime)
+    if isGoogle,
+      let normalizedEmail = googleAccountEmail?
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .lowercased(),
+      !normalizedEmail.isEmpty
+    {
+      defaults.set(normalizedEmail, forKey: PreferencesKeys.cloudGoogleAccountEmail)
+    } else {
+      defaults.removeObject(forKey: PreferencesKeys.cloudGoogleAccountEmail)
+    }
     defaults.set(true, forKey: PreferencesKeys.cloudConfigured)
 
     // Update state
@@ -378,6 +389,18 @@ final class CloudManager: ObservableObject {
     loadFromKeychain(item: .googleClientSecret, context: "loadGoogleClientSecret") ?? ""
   }
 
+  /// Load the normalized Google Drive account email stored at authorization/validation time.
+  func loadGoogleAccountEmail() -> String? {
+    guard let email = UserDefaults.standard.string(forKey: PreferencesKeys.cloudGoogleAccountEmail)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased(),
+      !email.isEmpty
+    else {
+      return nil
+    }
+    return email
+  }
+
   /// Create an in-memory snapshot of the current cloud configuration for transfer export.
   func exportTransferPayload() throws -> CloudCredentialTransferPayload {
     // Custom uploaders live in Settings and their secrets in the automation secret store;
@@ -449,6 +472,7 @@ final class CloudManager: ObservableObject {
     defaults.removeObject(forKey: PreferencesKeys.cloudExpireTime)
     defaults.removeObject(forKey: PreferencesKeys.cloudShareLinkStyle)
     defaults.removeObject(forKey: PreferencesKeys.cloudCustomUploaderID)
+    defaults.removeObject(forKey: PreferencesKeys.cloudGoogleAccountEmail)
     defaults.set(false, forKey: PreferencesKeys.cloudConfigured)
     defaults.removeObject(forKey: PreferencesKeys.cloudPasswordSkipped)
   }
@@ -479,7 +503,8 @@ final class CloudManager: ObservableObject {
     return createProvider(
       config: config,
       accessKey: credentials.accessKey,
-      secretKey: credentials.secretKey
+      secretKey: credentials.secretKey,
+      googleAccountEmail: config.providerType == .googleDrive ? loadGoogleAccountEmail() : nil
     )
   }
 
@@ -487,7 +512,8 @@ final class CloudManager: ObservableObject {
     config: CloudConfiguration,
     accessKey: String,
     secretKey: String,
-    googleRefreshToken: String? = nil
+    googleRefreshToken: String? = nil,
+    googleAccountEmail: String? = nil
   ) -> CloudProvider {
     switch config.providerType {
     case .awsS3:
@@ -500,7 +526,8 @@ final class CloudManager: ObservableObject {
         clientId: accessKey,
         clientSecret: secretKey,
         refreshToken: refreshToken,
-        folderName: config.bucket
+        folderName: config.bucket,
+        knownAccountEmail: googleAccountEmail
       )
     case .imgbb:
       return ImgbbCloudProvider(apiKey: accessKey)
@@ -660,17 +687,21 @@ final class CloudManager: ObservableObject {
   }
 
   /// Validate credentials using in-memory values before persistence.
+  /// Returns the resolved Google account email when validating Google Drive, if available.
+  @discardableResult
   func validateCredentials(
     config: CloudConfiguration,
     accessKey: String,
     secretKey: String,
-    googleRefreshToken: String? = nil
-  ) async throws {
+    googleRefreshToken: String? = nil,
+    googleAccountEmail: String? = nil
+  ) async throws -> String? {
     let provider = createProvider(
       config: config,
       accessKey: accessKey,
       secretKey: secretKey,
-      googleRefreshToken: googleRefreshToken
+      googleRefreshToken: googleRefreshToken,
+      googleAccountEmail: googleAccountEmail
     )
     DiagnosticLogger.shared.log(
       .info,
@@ -686,6 +717,7 @@ final class CloudManager: ObservableObject {
         "Cloud credential validation succeeded",
         context: cloudContext(for: config)
       )
+      return (provider as? GoogleDriveCloudProvider)?.resolvedAccountEmail
     } catch {
       DiagnosticLogger.shared.logError(
         .cloud,
@@ -714,6 +746,7 @@ final class CloudManager: ObservableObject {
       )
       throw CloudError.notConfigured
     }
+    let pinnedGoogleEmail = config.providerType == .googleDrive ? loadGoogleAccountEmail() : nil
 
     let contentType = mimeType(for: fileURL)
     DiagnosticLogger.shared.log(
@@ -749,6 +782,17 @@ final class CloudManager: ObservableObject {
         }
       )
 
+      // Backfill Google account email once for upgraded installs lacking a cached value.
+      let resolvedGoogleEmail = (provider as? GoogleDriveCloudProvider)?.resolvedAccountEmail ?? pinnedGoogleEmail
+      if config.providerType == .googleDrive,
+        let email = (provider as? GoogleDriveCloudProvider)?.resolvedAccountEmail,
+        isConfigured,
+        providerType == .googleDrive,
+        loadGoogleAccountEmail() == nil
+      {
+        UserDefaults.standard.set(email, forKey: PreferencesKeys.cloudGoogleAccountEmail)
+      }
+
       // Record in history
       let recordId = UUID()
       let record = CloudUploadRecord(
@@ -762,7 +806,7 @@ final class CloudManager: ObservableObject {
         expireTime: config.expireTime,
         contentType: contentType,
         deleteURL: result.deleteURL,
-        destinationID: config.uploadDestinationID
+        destinationID: config.uploadDestinationID(googleAccountEmail: resolvedGoogleEmail)
       )
       CloudUploadHistoryStore.shared.add(record)
 
@@ -809,10 +853,9 @@ final class CloudManager: ObservableObject {
 
   // MARK: - Delete
 
-  private struct UnknownUploadDestination: LocalizedError {
-    var errorDescription: String? {
-      String(localized: "The original upload destination could not be verified. Check your cloud settings or delete the file directly with the provider.")
-    }
+  struct BulkDeleteResult: Equatable {
+    let deletedCount: Int
+    let keptWebOnlyCount: Int
   }
 
   /// Delete a single object from cloud storage and remove local record.
@@ -822,13 +865,30 @@ final class CloudManager: ObservableObject {
       return
     }
 
-    guard let provider = createProvider() else {
+    guard let config = loadConfiguration() else {
       DiagnosticLogger.shared.log(.warning, .cloud, "Cloud delete requested while provider is not configured")
       throw CloudError.notConfigured
     }
 
-    guard let config = loadConfiguration(), record.belongs(to: config) else {
-      throw UnknownUploadDestination()
+    let googleEmail = config.providerType == .googleDrive ? loadGoogleAccountEmail() : nil
+    guard record.belongs(to: config, googleAccountEmail: googleEmail) else {
+      DiagnosticLogger.shared.log(
+        .warning,
+        .cloud,
+        "Cloud delete blocked; upload destination could not be verified",
+        context: [
+          "recordProvider": record.providerType.rawValue,
+          "activeProvider": config.providerType.rawValue,
+          "hasDestinationID": record.destinationID == nil ? "false" : "true",
+          "fileName": record.fileName,
+        ]
+      )
+      throw CloudError.unverifiableUploadDestination
+    }
+
+    guard let provider = createProvider() else {
+      DiagnosticLogger.shared.log(.warning, .cloud, "Cloud delete requested while provider is not configured")
+      throw CloudError.notConfigured
     }
 
     DiagnosticLogger.shared.log(
@@ -864,30 +924,48 @@ final class CloudManager: ObservableObject {
   }
 
   /// Delete a cloud object by key only.
-  /// Also removes the matching record from upload history.
+  /// Also removes matching records from upload history and cleans up their thumbnails.
   /// Used for background cleanup when re-uploading with a new key.
   func deleteByKey(key: String) async throws {
-    guard let provider = createProvider() else {
+    guard let config = loadConfiguration() else {
       DiagnosticLogger.shared.log(.warning, .cloud, "Cloud delete-by-key requested while provider is not configured")
       throw CloudError.notConfigured
     }
     // imgbb and custom uploaders can't delete through an API, so the old upload stays online
     // after a re-upload. Keep its history row: it holds the only link to the delete page.
-    guard provider.providerType.supportsRemoteDelete else {
+    guard config.providerType.supportsRemoteDelete else {
       DiagnosticLogger.shared.log(
         .info,
         .cloud,
         "Cloud delete-by-key skipped; provider has no delete API, history kept",
-        context: ["provider": provider.providerType.rawValue]
+        context: ["provider": config.providerType.rawValue]
       )
       return
     }
+
     let history = CloudUploadHistoryStore.shared
-    let matches = history.records.filter { $0.key == key }
-    guard let config = loadConfiguration(), !matches.isEmpty,
-          matches.allSatisfy({ $0.belongs(to: config) }) else {
-      throw UnknownUploadDestination()
+    let matches = history.records(forKey: key)
+    let googleEmail = config.providerType == .googleDrive ? loadGoogleAccountEmail() : nil
+    guard !matches.isEmpty,
+      matches.allSatisfy({ $0.belongs(to: config, googleAccountEmail: googleEmail) })
+    else {
+      DiagnosticLogger.shared.log(
+        .warning,
+        .cloud,
+        "Cloud delete-by-key blocked; upload destination could not be verified",
+        context: [
+          "provider": config.providerType.rawValue,
+          "matchCount": "\(matches.count)",
+        ]
+      )
+      throw CloudError.unverifiableUploadDestination
     }
+
+    guard let provider = createProvider() else {
+      DiagnosticLogger.shared.log(.warning, .cloud, "Cloud delete-by-key requested while provider is not configured")
+      throw CloudError.notConfigured
+    }
+
     do {
       try await provider.delete(key: key)
       for match in matches {
@@ -902,42 +980,174 @@ final class CloudManager: ObservableObject {
     }
   }
 
-  /// Pin the provider for the whole operation, even if preferences change mid-flight.
-  func deleteAllFromCloud(records: [CloudUploadRecord]) async throws {
-    guard let provider = createProvider(), let config = loadConfiguration() else {
-      throw CloudError.notConfigured
-    }
-    try await Self.deleteUploads(records, from: config, delete: { key in
-      try await provider.delete(key: key)
-    }, didDelete: { id in
-      CloudUploadHistoryStore.shared.remove(id: id)
-      cleanupThumbnail(recordId: id)
-    })
+  /// Remove a single record from local history without making any remote cloud request.
+  func removeFromHistoryOnly(record: CloudUploadRecord) {
+    CloudUploadHistoryStore.shared.remove(id: record.id)
+    cleanupThumbnail(recordId: record.id)
+    DiagnosticLogger.shared.log(
+      .info,
+      .cloud,
+      "Cloud record removed from local history only",
+      context: ["provider": record.providerType.rawValue, "fileName": record.fileName]
+    )
   }
 
+  /// Clear all local cloud upload history records and their thumbnails without touching remote objects.
+  func clearLocalHistory() {
+    let existing = CloudUploadHistoryStore.shared.records
+    for record in existing {
+      cleanupThumbnail(recordId: record.id)
+    }
+    CloudUploadHistoryStore.shared.removeAll()
+    DiagnosticLogger.shared.log(
+      .info,
+      .cloud,
+      "Cloud upload local history cleared",
+      context: ["recordCount": "\(existing.count)"]
+    )
+  }
+
+  /// Pin the provider and destination for the whole operation, even if preferences change mid-flight.
+  /// Removes only records whose remote delete succeeded; failures, foreign/legacy records, web-only
+  /// records, and concurrent new uploads remain in history.
+  @discardableResult
+  func deleteAllFromCloud(records: [CloudUploadRecord]) async throws -> BulkDeleteResult {
+    let remoteCandidateCount = records.filter { $0.providerType.supportsRemoteDelete }.count
+    if remoteCandidateCount == 0 {
+      DiagnosticLogger.shared.log(
+        .info,
+        .cloud,
+        "Bulk cloud delete skipped; all records use web-only deletion",
+        context: ["recordCount": "\(records.count)"]
+      )
+      return BulkDeleteResult(deletedCount: 0, keptWebOnlyCount: records.count)
+    }
+
+    guard let config = loadConfiguration() else {
+      DiagnosticLogger.shared.log(.warning, .cloud, "Bulk cloud delete requested while provider is not configured")
+      throw CloudError.notConfigured
+    }
+
+    let googleEmail = config.providerType == .googleDrive ? loadGoogleAccountEmail() : nil
+    let hasVerifiableRecord = records.contains {
+      $0.providerType.supportsRemoteDelete && $0.belongs(to: config, googleAccountEmail: googleEmail)
+    }
+    let provider: CloudProvider?
+    if hasVerifiableRecord {
+      guard let created = createProvider() else {
+        DiagnosticLogger.shared.log(.warning, .cloud, "Bulk cloud delete requested while provider is not configured")
+        throw CloudError.notConfigured
+      }
+      provider = created
+    } else {
+      provider = nil
+    }
+
+    DiagnosticLogger.shared.log(
+      .info,
+      .cloud,
+      "Bulk cloud delete started",
+      context: ["recordCount": "\(records.count)"]
+    )
+
+    var deletedCount = 0
+    var failedCount = 0
+    let keptWebOnlyCount = records.count - remoteCandidateCount
+    do {
+      let result = try await Self.deleteUploads(
+        records,
+        from: config,
+        googleAccountEmail: googleEmail,
+        delete: { key in
+          guard let provider else { throw CloudError.notConfigured }
+          try await provider.delete(key: key)
+        },
+        didDelete: { id in
+          deletedCount += 1
+          CloudUploadHistoryStore.shared.remove(id: id)
+          cleanupThumbnail(recordId: id)
+        },
+        onItemError: { record, error in
+          failedCount += 1
+          logger.error("Failed to delete \(record.key): \(error.localizedDescription)")
+          DiagnosticLogger.shared.logError(
+            .cloud,
+            error,
+            "Cloud item delete failed during bulk delete",
+            context: ["provider": record.providerType.rawValue, "fileName": record.fileName]
+          )
+        }
+      )
+      logger.info("Bulk delete completed: \(result.deletedCount)/\(records.count) deleted, \(result.keptWebOnlyCount) web-only kept")
+      DiagnosticLogger.shared.log(
+        .info,
+        .cloud,
+        "Bulk cloud delete completed",
+        context: [
+          "recordCount": "\(records.count)",
+          "deletedCount": "\(result.deletedCount)",
+          "failedCount": "0",
+          "keptWebOnlyCount": "\(result.keptWebOnlyCount)",
+        ]
+      )
+      return result
+    } catch {
+      logger.info("Bulk delete finished with errors: \(deletedCount)/\(records.count) deleted, \(failedCount) failed")
+      DiagnosticLogger.shared.log(
+        .warning,
+        .cloud,
+        "Bulk cloud delete completed with failures",
+        context: [
+          "recordCount": "\(records.count)",
+          "deletedCount": "\(deletedCount)",
+          "failedCount": "\(failedCount)",
+          "keptWebOnlyCount": "\(keptWebOnlyCount)",
+        ]
+      )
+      throw error
+    }
+  }
+
+  @discardableResult
   static func deleteUploads(
     _ records: [CloudUploadRecord],
     from config: CloudConfiguration,
+    googleAccountEmail: String? = nil,
     delete: (String) async throws -> Void,
-    didDelete: (UUID) -> Void
-  ) async throws {
+    didDelete: (UUID) -> Void,
+    onItemError: ((CloudUploadRecord, Error) -> Void)? = nil
+  ) async throws -> BulkDeleteResult {
     var lastError: Error?
+    var deletedCount = 0
+    var keptWebOnlyCount = 0
+
     for record in records {
       try Task.checkCancellation()
       // Keep web-only uploads and their delete links. Clear History is separate.
-      guard record.providerType.supportsRemoteDelete else { continue }
-      guard record.belongs(to: config) else {
-        lastError = UnknownUploadDestination()
+      guard record.providerType.supportsRemoteDelete else {
+        keptWebOnlyCount += 1
+        continue
+      }
+      guard record.belongs(to: config, googleAccountEmail: googleAccountEmail) else {
+        let error = CloudError.unverifiableUploadDestination
+        onItemError?(record, error)
+        lastError = error
         continue
       }
       do {
         try await delete(record.key)
         didDelete(record.id)
+        deletedCount += 1
+      } catch is CancellationError {
+        throw CancellationError()
       } catch {
+        onItemError?(record, error)
         lastError = error
       }
     }
+
     if let lastError { throw lastError }
+    return BulkDeleteResult(deletedCount: deletedCount, keptWebOnlyCount: keptWebOnlyCount)
   }
 
   /// imgbb and custom uploaders can only delete through the web page returned at upload.
