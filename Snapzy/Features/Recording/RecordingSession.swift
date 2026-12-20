@@ -403,11 +403,11 @@ nonisolated final class RecordingSession: @unchecked Sendable {
   }
   
   /// Finish writing asynchronously
-  func finishWriting() async {
+  func finishWriting() async -> Bool {
     let writer = lock.withLock { _assetWriter }
     guard let writer = writer else {
       DiagnosticLogger.shared.log(.warning, .recording, "Recording finish requested without asset writer")
-      return
+      return false
     }
 
     DiagnosticLogger.shared.log(.debug, .recording, "Finishing recording writer", context: [
@@ -416,7 +416,7 @@ nonisolated final class RecordingSession: @unchecked Sendable {
 
     if writer.status == .writing {
       await writer.finishWriting()
-      if writer.error != nil {
+      if writer.status != .completed || writer.error != nil {
         logWriterIssue("Recording writer finished with error", writer: writer)
       } else {
         DiagnosticLogger.shared.log(.debug, .recording, "Recording writer finished", context: [
@@ -426,8 +426,9 @@ nonisolated final class RecordingSession: @unchecked Sendable {
     } else {
       logWriterIssue("Recording writer not in writing state during finish", writer: writer)
     }
+    return writer.status == .completed && writer.error == nil
   }
-  
+
   /// Reset all state
   func reset() {
     lock.withLock {
