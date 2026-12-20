@@ -253,7 +253,8 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 - Unknown `type.kind` values (written by a newer Snapzy) decode as `.unknown` and the item is skipped, so the rest of the session still loads. Builds before Measure dropped the whole sidecar on an unknown kind, so sessions with measurements need this version or later.
 - Commit-based writes only: save, save-and-close, copy&close, successful drag-to-app, cloud upload/re-upload, inline annotate finish, default-preset auto-apply. NO draft autosave; unsaved windows keep the normal unsaved-change prompt.
 - Restore order: QuickAccess in-memory session cache → sidecar → flattened file.
-- Cleanup paths: QA delete, Annotate delete-image, history delete, clear-history, retention sweep (incl. orphan sidecars), move-on-save (temp→export moves sidecar to new path hash).
+- Cleanup paths: QA delete, Annotate delete-image, history delete, clear-history, retention sweep (incl. orphan sidecars), move-on-save (temp→export moves sidecar to new path hash via atomic `replaceItemAt`).
+- Safe concurrent writes: `writePackage` stages into `.<hash>.<UUID>`, tracks both the staging directory and destination hash in-flight (micro-lock only, never blocking across disk I/O), and commits via `replaceItemAt` (serialized only among concurrent writers). Retention `cleanup` skips in-flight staging directories and active targets, reclaims abandoned non-in-flight staging directories after 24 hours, and preserves non-staging dotfiles such as `.DS_Store`.
 
 ## Drag-to-App
 
