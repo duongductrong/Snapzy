@@ -320,6 +320,7 @@ combine_save_as_edit = true
 auto_expand_canvas = true
 crop_snap_to_edges = true
 highlighter_text_snapping = true
+auto_select_text = true
 measure_unit = "points"
 measure_axis = "both"
 

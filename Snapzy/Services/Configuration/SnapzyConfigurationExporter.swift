@@ -283,6 +283,10 @@ enum SnapzyConfigurationExporter {
       defaults.boolValue(PreferencesKeys.annotateHighlighterTextSnappingEnabled, default: true)
     )
     writer.value(
+      "auto_select_text",
+      defaults.boolValue(PreferencesKeys.annotateAutoSelectTextEnabled, default: true)
+    )
+    writer.value(
       "measure_unit",
       defaults.string(forKey: PreferencesKeys.annotateMeasureUnit).flatMap(MeasureUnit.init(rawValue:))?.rawValue
         ?? MeasureUnit.points.rawValue

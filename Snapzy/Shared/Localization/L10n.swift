@@ -6372,6 +6372,16 @@ nonisolated enum L10n {
       defaultValue: "Extract Text",
       comment: "Context-menu action that extracts text from the underlying annotate image"
     )
+    static let selectText = string(
+      "annotate.select-text",
+      defaultValue: "Select Text",
+      comment: "Toolbar button that makes text on the image directly selectable via OCR"
+    )
+    static let selectAllText = string(
+      "annotate.select-all-text",
+      defaultValue: "Select All",
+      comment: "Context-menu action that selects all recognized OCR text on the image"
+    )
     static let arrange = string(
       "annotate.arrange",
       defaultValue: "Arrange",
@@ -6713,6 +6723,11 @@ nonisolated enum L10n {
       defaultValue: "Snap Highlight to Text",
       comment: "Settings title for snapping the highlighter to detected text lines"
     )
+    static let autoSelectText = string(
+      "annotate.auto-select-text",
+      defaultValue: "Auto-Select Text on Images",
+      comment: "Settings title for automatically warming up OCR so text on images can be selected directly with the Selection tool"
+    )
     static let measureGestureHint = string(
       "annotate.measure-gesture-hint",
       defaultValue: "Click to measure · Drag for a box · ⌘ keeps the box",
@@ -6802,6 +6817,11 @@ nonisolated enum L10n {
       "annotate.highlighter-text-snapping-description",
       defaultValue: "Align highlighter strokes to nearby text lines while dragging. Hold ⌘ to temporarily disable.",
       comment: "Settings description for snapping the highlighter to detected text lines"
+    )
+    static let autoSelectTextDescription = string(
+      "annotate.auto-select-text-description",
+      defaultValue: "Run background OCR so text on images can be selected and copied directly using the Selection tool.",
+      comment: "Settings description for automatically warming up OCR so text on images can be selected directly with the Selection tool"
     )
     static let autoCropToContent = string(
       "annotate.auto-crop-to-content",
