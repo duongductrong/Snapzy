@@ -391,9 +391,10 @@ final class VideoEditorSessionStore {
         )
       } else {
         if FileManager.default.fileExists(atPath: newDirectory.path) {
-          try FileManager.default.removeItem(at: newDirectory)
+          _ = try FileManager.default.replaceItemAt(newDirectory, withItemAt: oldDirectory)
+        } else {
+          try FileManager.default.moveItem(at: oldDirectory, to: newDirectory)
         }
-        try FileManager.default.moveItem(at: oldDirectory, to: newDirectory)
         try Self.writeManifest(
           manifest,
           to: newDirectory.appendingPathComponent("manifest.json")

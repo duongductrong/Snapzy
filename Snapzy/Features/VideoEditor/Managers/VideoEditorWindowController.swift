@@ -1414,10 +1414,12 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   /// Publish the new recipe to the cache only after its manifest is durable.
-  private func persistSessionAfterCommit(
+  func persistSessionAfterCommit(
     for state: VideoEditorState,
-    preparedSource: VideoEditorSessionStore.PreparedSourceSnapshot?
+    preparedSource: VideoEditorSessionStore.PreparedSourceSnapshot?,
+    sessionStore: VideoEditorSessionStore? = nil
   ) async throws {
+    let sessionStore = sessionStore ?? .shared
     guard let sourceSnapshotURL = sessionData?.sourceSnapshotURL ?? preparedSource?.sourceURL else {
       DiagnosticLogger.shared.log(
         .warning,
@@ -1431,7 +1433,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       from: state,
       sourceSnapshotURL: sourceSnapshotURL
     )
-    let didPersist = await VideoEditorSessionStore.shared.persistOffMain(
+    let didPersist = await sessionStore.persistOffMain(
       snapshot,
       for: state.originalURL,
       preparedSourceDirectory: preparedSource?.directoryURL
@@ -1446,38 +1448,30 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       throw VideoEditorSessionStore.StoreError.packageUnavailable
     }
 
-    if preparedSource == nil {
-      if let quickAccessItemID {
-        VideoEditorManager.shared.saveSessionData(snapshot, for: quickAccessItemID)
-      } else {
-        VideoEditorManager.shared.saveSessionData(snapshot, for: state.originalURL)
-      }
-      sessionData = snapshot
-    } else if let reloaded = VideoEditorSessionStore.shared.load(for: state.originalURL) {
-      sessionData = reloaded
-      if let quickAccessItemID {
-        VideoEditorManager.shared.saveSessionData(reloaded, for: quickAccessItemID)
-      } else {
-        VideoEditorManager.shared.saveSessionData(reloaded, for: state.originalURL)
-      }
+    let resolvedSession: VideoEditorSessionData
+    if let reloaded = sessionStore.load(for: state.originalURL) {
+      resolvedSession = reloaded
     } else if preparedSource != nil {
       // The pending source directory has been moved into its stable package.
       // Keep the in-memory fallback usable even if the immediate signature
       // re-read races with a filesystem timestamp update.
-      let committedSourceURL = VideoEditorSessionStore.shared.committedSourceSnapshotURL(
+      let committedSourceURL = sessionStore.committedSourceSnapshotURL(
         for: state.originalURL,
         fileName: sourceSnapshotURL.lastPathComponent
       )
-      let committedSnapshot = VideoEditorSessionData.snapshot(
+      resolvedSession = VideoEditorSessionData.snapshot(
         from: state,
         sourceSnapshotURL: committedSourceURL
       )
-      sessionData = committedSnapshot
-      if let quickAccessItemID {
-        VideoEditorManager.shared.saveSessionData(committedSnapshot, for: quickAccessItemID)
-      } else {
-        VideoEditorManager.shared.saveSessionData(committedSnapshot, for: state.originalURL)
-      }
+    } else {
+      resolvedSession = snapshot
+    }
+
+    sessionData = resolvedSession
+    if let quickAccessItemID {
+      VideoEditorManager.shared.saveSessionData(resolvedSession, for: quickAccessItemID)
+    } else {
+      VideoEditorManager.shared.saveSessionData(resolvedSession, for: state.originalURL)
     }
   }
 
