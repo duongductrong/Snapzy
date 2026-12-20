@@ -11050,13 +11050,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法连接到自定义 OCR 端点：%s"
+            "value": "无法连接到自定义 OCR 端点：%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法連線到自訂 OCR 端點：%s"
+            "value": "無法連線到自訂 OCR 端點：%@"
           }
         }
       }
