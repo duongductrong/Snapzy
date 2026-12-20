@@ -481,6 +481,30 @@ final class CaptureHistoryStore: ObservableObject {
     }
   }
 
+  /// Fetch all distinct referenced file paths in one read so startup/retention
+  /// cleanup avoids per-file scans and fails closed (`nil`) on DB read errors.
+  func referencedFilePaths() -> Set<String>? {
+    guard let dbPool = requireDatabase(for: "fetch capture history file paths") else { return nil }
+
+    do {
+      let paths = try dbPool.read { db in
+        try CaptureHistoryRecord
+          .select(Column("filePath"), as: String.self)
+          .distinct()
+          .fetchAll(db)
+      }
+      return Set(paths)
+    } catch {
+      logger.error("Failed to fetch referenced file paths: \(error.localizedDescription)")
+      DiagnosticLogger.shared.logError(
+        .history,
+        error,
+        "Capture history referenced file paths fetch failed"
+      )
+      return nil
+    }
+  }
+
   // MARK: - Linked .snapzy Project References
 
   /// Fetch the newest history record matching `filePath` (exact or symlink-normalized path).

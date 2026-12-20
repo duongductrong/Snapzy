@@ -26,40 +26,34 @@ final class TempCaptureManager {
   private let preferences: PreferencesProviding
   private let fileAccess: SandboxFileAccessing
   private let defaults: UserDefaults
+  private let referencedHistoryPathsProvider: () -> Set<String>?
+
+  /// Temp directory for unsaved captures (Application Support/Snapzy/Captures/).
+  /// Uses Application Support instead of /tmp/ so macOS won't purge files
+  /// during drag-and-drop — same pattern as CleanShot X.
+  let tempCaptureDirectory: URL
 
   init(
     preferences: PreferencesProviding? = nil,
     fileAccess: SandboxFileAccessing? = nil,
-    defaults: UserDefaults = .standard
+    defaults: UserDefaults = .standard,
+    tempCaptureDirectory: URL? = nil,
+    referencedHistoryPaths: (() -> Set<String>?)? = nil
   ) {
     self.preferences = preferences ?? PreferencesManager.shared
     self.fileAccess = fileAccess ?? SandboxFileAccessManager.shared
     self.defaults = defaults
+    self.referencedHistoryPathsProvider = referencedHistoryPaths ?? {
+      CaptureHistoryStore.shared.referencedFilePaths()
+    }
+    let directory = tempCaptureDirectory ?? Self.tempCaptureRootDirectory()
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    self.tempCaptureDirectory = directory
   }
 
   /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
   /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
   nonisolated deinit {}
-
-  /// Temp directory for unsaved captures (Application Support/Snapzy/Captures/).
-  /// Uses Application Support instead of /tmp/ so macOS won't purge files
-  /// during drag-and-drop — same pattern as CleanShot X.
-  let tempCaptureDirectory: URL = {
-    guard let appSupport = FileManager.default.urls(
-      for: .applicationSupportDirectory, in: .userDomainMask
-    ).first else {
-      // Fallback if Application Support unavailable
-      let fallback = FileManager.default.temporaryDirectory
-        .appendingPathComponent("Snapzy_Captures", isDirectory: true)
-      try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
-      return fallback
-    }
-    let capturesDir = appSupport
-      .appendingPathComponent("Snapzy", isDirectory: true)
-      .appendingPathComponent("Captures", isDirectory: true)
-    try? FileManager.default.createDirectory(at: capturesDir, withIntermediateDirectories: true)
-    return capturesDir
-  }()
 
   /// Per-session writer processing space for recordings. AVAssetWriter can create
   /// sidecar processing files beside the output URL, so recordings always write here first.
@@ -309,6 +303,18 @@ final class TempCaptureManager {
   /// Skips files that have an active history record — the retention service
   /// will delete them when the history record ages out.
   func cleanupOrphanedFiles() {
+    // Fail closed before touching disk: an unavailable DB or failed read must
+    // never be treated as a confirmed miss.
+    guard let referencedHistoryPaths = referencedHistoryPathsProvider() else {
+      logger.warning("Skipping startup temp capture cleanup; history lookup unavailable")
+      DiagnosticLogger.shared.log(
+        .warning,
+        .lifecycle,
+        "Temp capture startup cleanup skipped; history lookup unavailable"
+      )
+      return
+    }
+
     let fm = FileManager.default
 
     guard let enumerator = fm.enumerator(
@@ -320,9 +326,10 @@ final class TempCaptureManager {
       return
     }
 
+    let normalizedReferencedPaths = Set(
+      referencedHistoryPaths.map { URL(fileURLWithPath: $0).standardizedFileURL.path }
+    )
     let historyEnabled = defaults.snapzyHistoryEnabled
-    let historyStore = CaptureHistoryStore.shared
-    let canCheckHistoryRecords = historyStore.isDatabaseAvailable
     var count = 0
     var skipped = 0
     var preservedForRetention = 0
@@ -337,14 +344,10 @@ final class TempCaptureManager {
         continue
       }
 
-      // Skip files referenced by active history records
-      if canCheckHistoryRecords, historyStore.hasRecord(forFilePath: fileURL.path) {
+      // Skip files referenced by active history records (normalize to handle
+      // symlinked prefixes like /var vs /private/var returned by enumerator).
+      if normalizedReferencedPaths.contains(fileURL.standardizedFileURL.path) {
         skipped += 1
-        continue
-      }
-
-      if historyEnabled, !canCheckHistoryRecords {
-        preservedForRetention += 1
         continue
       }
 
