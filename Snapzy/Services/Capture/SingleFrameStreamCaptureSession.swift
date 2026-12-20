@@ -33,7 +33,7 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
   private nonisolated(unsafe) var continuation: CheckedContinuation<CGImage, Error>?
   private nonisolated(unsafe) var stream: SCStream?
   private nonisolated(unsafe) var timeoutTask: Task<Void, Never>?
-  private nonisolated(unsafe) var finished = false
+  private nonisolated(unsafe) var terminalResult: Result<CGImage, Error>?
 
   /// Starts a single-frame capture and returns the first complete frame.
   ///
@@ -71,14 +71,6 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
     guard arm(continuation: continuation, timeout: timeout) else { return }
 
     let stream = SCStream(filter: contentFilter, configuration: configuration, delegate: self)
-    lock.lock()
-    guard !finished else {
-      lock.unlock()
-      return
-    }
-    self.stream = stream
-    lock.unlock()
-
     do {
       try stream.addStreamOutput(
         self,
@@ -89,6 +81,14 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
       finish(.failure(error))
       return
     }
+
+    lock.lock()
+    guard terminalResult == nil else {
+      lock.unlock()
+      return
+    }
+    self.stream = stream
+    lock.unlock()
 
     Task { [weak self] in
       guard let self, !self.hasFinished else { return }
@@ -102,7 +102,7 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
   }
 
   private nonisolated var hasFinished: Bool {
-    lock.withLock { finished }
+    lock.withLock { terminalResult != nil }
   }
 
   /// Installs the continuation and arms the timeout. Nonisolated (lock-guarded) so
@@ -112,9 +112,9 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
   nonisolated func arm(continuation: CheckedContinuation<CGImage, Error>, timeout: TimeInterval) -> Bool {
     lock.lock()
     // An already-cancelled task runs its cancellation handler before begin().
-    guard !finished else {
+    if let terminalResult {
       lock.unlock()
-      continuation.resume(throwing: CaptureError.cancelled)
+      resume(continuation, with: terminalResult)
       return false
     }
     self.continuation = continuation
@@ -138,11 +138,11 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
   /// exactly-once continuation resume, then tears the stream down.
   nonisolated func finish(_ result: Result<CGImage, Error>) {
     lock.lock()
-    guard !finished else {
+    guard terminalResult == nil else {
       lock.unlock()
       return
     }
-    finished = true
+    terminalResult = result
     let continuation = self.continuation
     self.continuation = nil
     let timeoutTask = self.timeoutTask
@@ -152,16 +152,25 @@ final class SingleFrameStreamCaptureSession: NSObject, @unchecked Sendable {
     lock.unlock()
 
     timeoutTask?.cancel()
-    switch result {
-    case .success(let image):
-      continuation?.resume(returning: image)
-    case .failure(let error):
-      continuation?.resume(throwing: error)
+    if let continuation {
+      resume(continuation, with: result)
     }
     if let stream {
       Task {
         try? await stream.stopCapture()
       }
+    }
+  }
+
+  private nonisolated func resume(
+    _ continuation: CheckedContinuation<CGImage, Error>,
+    with result: Result<CGImage, Error>
+  ) {
+    switch result {
+    case .success(let image):
+      continuation.resume(returning: image)
+    case .failure(let error):
+      continuation.resume(throwing: error)
     }
   }
 }
@@ -174,7 +183,7 @@ extension SingleFrameStreamCaptureSession: SCStreamOutput {
     didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
     of type: SCStreamOutputType
   ) {
-    guard type == .screen else { return }
+    guard type == .screen, !hasFinished else { return }
 
     // Check that the sample buffer contains a valid image
     guard let imageBuffer = sampleBuffer.imageBuffer else { return }
