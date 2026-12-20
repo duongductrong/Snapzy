@@ -40,10 +40,28 @@ public enum OutputDestination: Equatable, Sendable {
 }
 
 public struct OutputWriter {
+  typealias ExclusiveMoveOp = (URL, URL) -> Int32
+
   private let fileManager: FileManager
+  private let exclusiveRename: ExclusiveMoveOp
+  private let hardLink: ExclusiveMoveOp
 
   public init(fileManager: FileManager = .default) {
+    self.init(
+      fileManager: fileManager,
+      exclusiveRename: Self.defaultExclusiveRename,
+      hardLink: Self.defaultHardLink
+    )
+  }
+
+  init(
+    fileManager: FileManager = .default,
+    exclusiveRename: @escaping ExclusiveMoveOp = OutputWriter.defaultExclusiveRename,
+    hardLink: @escaping ExclusiveMoveOp = OutputWriter.defaultHardLink
+  ) {
     self.fileManager = fileManager
+    self.exclusiveRename = exclusiveRename
+    self.hardLink = hardLink
   }
 
   public func apply(
@@ -137,6 +155,8 @@ public struct OutputWriter {
     }
     do {
       try place(source, at: target, force: force)
+    } catch let error as POSIXError where error.code == .EEXIST {
+      throw CLIError(.invalidArguments, "\(target.path) already exists", hint: "\(Self.forceHint). \(staged)")
     } catch {
       throw CLIError(.internal, "Could not write \(target.path): \(error.localizedDescription)", hint: staged)
     }
@@ -167,6 +187,11 @@ public struct OutputWriter {
       }
       do {
         try place(source, at: target, force: force)
+      } catch let error as POSIXError where error.code == .EEXIST {
+        let hint = index == 0
+          ? Self.stagedFilesHint(result, prefix: Self.forceHint)
+          : "\(Self.forceHint). Capture locations: " + written.files.map(\.path).joined(separator: ", ")
+        throw CLIError(.invalidArguments, "\(target.path) already exists", hint: hint)
       } catch {
         throw CLIError(
           .internal,
@@ -182,7 +207,9 @@ public struct OutputWriter {
   }
 
   private func sameFile(_ source: URL, _ target: URL) -> Bool {
-    if source.standardizedFileURL == target.standardizedFileURL { return true }
+    if source.standardizedFileURL == target.standardizedFileURL {
+      return fileManager.fileExists(atPath: source.path)
+    }
     guard let first = try? source.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier,
           let second = try? target.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier else {
       return false
@@ -201,9 +228,7 @@ public struct OutputWriter {
       try fileManager.copyItem(at: source, to: temporary)
       if !force {
         // A second process can create the destination while we copy a large recording.
-        guard renamex_np(temporary.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
-          throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
+        try moveExclusive(temporary, to: target)
       } else if fileManager.fileExists(atPath: target.path) {
         _ = try fileManager.replaceItemAt(target, withItemAt: temporary)
       } else {
@@ -212,6 +237,55 @@ public struct OutputWriter {
     } catch {
       try? fileManager.removeItem(at: temporary)
       throw error
+    }
+  }
+
+  private func moveExclusive(_ temporary: URL, to target: URL) throws {
+    let renameErrno = exclusiveRename(temporary, target)
+    if renameErrno == 0 { return }
+    if renameErrno != ENOTSUP {
+      throw POSIXError(POSIXErrorCode(rawValue: renameErrno) ?? .EIO)
+    }
+
+    // Non-APFS volumes (e.g., SMB/NFS/exFAT) may reject RENAME_EXCL with ENOTSUP.
+    // Prefer POSIX atomic hard-link + unlink when supported, then fall back to moveItem.
+    let linkErrno = hardLink(temporary, target)
+    if linkErrno == 0 {
+      try? fileManager.removeItem(at: temporary)
+      return
+    }
+    if linkErrno == EEXIST {
+      throw POSIXError(.EEXIST)
+    }
+    if linkErrno != ENOTSUP, linkErrno != EPERM, linkErrno != EMLINK {
+      throw POSIXError(POSIXErrorCode(rawValue: linkErrno) ?? .EIO)
+    }
+
+    if fileManager.fileExists(atPath: target.path) {
+      throw POSIXError(.EEXIST)
+    }
+    do {
+      try fileManager.moveItem(at: temporary, to: target)
+    } catch let error as CocoaError where error.code == .fileWriteFileExists {
+      throw POSIXError(.EEXIST)
+    }
+  }
+
+  private static func defaultExclusiveRename(_ source: URL, _ target: URL) -> Int32 {
+    source.withUnsafeFileSystemRepresentation { src in
+      target.withUnsafeFileSystemRepresentation { dst in
+        guard let src, let dst else { return EINVAL }
+        return renamex_np(src, dst, UInt32(RENAME_EXCL)) == 0 ? 0 : errno
+      }
+    }
+  }
+
+  private static func defaultHardLink(_ source: URL, _ target: URL) -> Int32 {
+    source.withUnsafeFileSystemRepresentation { src in
+      target.withUnsafeFileSystemRepresentation { dst in
+        guard let src, let dst else { return EINVAL }
+        return link(src, dst) == 0 ? 0 : errno
+      }
     }
   }
 
