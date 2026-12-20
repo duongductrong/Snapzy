@@ -123,6 +123,11 @@ extension AnnotateState {
   /// explicit "Translate with …" after Apple failed).
   func autoTranslate(using endpoint: CustomOCRModel? = nil, region: CGRect? = nil) {
     guard !isAutoTranslateRunning, canAutoTranslate, let image = effectiveSourceImage else { return }
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if isTranslateAreaSelecting {
       endTranslateAreaSelection()
     }
@@ -203,6 +208,11 @@ extension AnnotateState {
   /// Starts Translate Area: the next drag on the canvas picks the area to translate.
   func beginTranslateAreaSelection() {
     guard !isAutoTranslateRunning, canAutoTranslate else { return }
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if editingTextAnnotationId != nil {
       commitTextEditing()
     }

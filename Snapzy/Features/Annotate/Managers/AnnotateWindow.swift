@@ -315,12 +315,23 @@ class AnnotateWindow: NSWindow {
       return true
     }
 
+    if !textInputActive,
+       flags == .command,
+       interactionState?.isInteractiveTextSelectionActive == true || interactionState?.hasInteractiveTextSelection == true,
+       event.keyCode == 0 || event.charactersIgnoringModifiers?.lowercased() == "a" {
+      interactionState?.selectAllInteractiveText()
+      return true
+    }
+
     if let objectShortcut = Self.annotationObjectShortcut(
       for: event,
       isTextInputActive: textInputActive
     ) {
       switch objectShortcut {
       case .copy:
+        if interactionState?.copyInteractiveTextSelection() == true {
+          return true
+        }
         interactionState?.copySelectedAnnotations()
         return true
       case .paste:
@@ -375,6 +386,7 @@ class AnnotateWindow: NSWindow {
   }
 
   override func close() {
+    interactionState?.cancelInteractiveTextWarmUp()
     // Restore cursor if the window is closed during a space-hold pan gesture
     // (e.g., user presses ⌘W while Space is held). The keyUp event that would
     // normally restore the arrow cursor never fires after window closure.
@@ -493,6 +505,9 @@ class AnnotateWindow: NSWindow {
         return
       }
       if isTextInputActive { break }
+      if interactionState?.handleInteractiveTextEscape() == true {
+        return
+      }
       if interactionState?.isAutoTranslateRunning == true {
         interactionState?.cancelAutoTranslate()
         return

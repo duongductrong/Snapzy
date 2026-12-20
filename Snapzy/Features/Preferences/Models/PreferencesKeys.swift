@@ -125,6 +125,7 @@ enum PreferencesKeys {
   static let annotateCropSnapToEdgesEnabled = "annotate.cropSnapToEdgesEnabled"
   static let annotateAutoExpandCanvasEnabled = "annotate.autoExpandCanvasEnabled"
   static let annotateHighlighterTextSnappingEnabled = "annotate.highlighterTextSnappingEnabled"
+  static let annotateAutoSelectTextEnabled = "annotate.autoSelectTextEnabled"
   /// Annotate Measure tool unit (`MeasureUnit` raw value, default points). Edge tolerance is
   /// shared with Screen Ruler (`screenRulerEdgeTolerance`).
   static let annotateMeasureUnit = "annotate.measureUnit"

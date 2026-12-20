@@ -344,6 +344,8 @@ extension PreferencesSearchEntry {
             detail: L10n.AnnotateUI.cropSnapToEdgesDescription, keywords: ["crop", "magnet"]),
       .init(.annotate, section: drawing, title: L10n.AnnotateUI.highlighterTextSnapping,
             detail: L10n.AnnotateUI.highlighterTextSnappingDescription, keywords: ["marker", "align"]),
+      .init(.annotate, section: drawing, title: L10n.AnnotateUI.autoSelectText,
+            detail: L10n.AnnotateUI.autoSelectTextDescription, keywords: ["ocr", "text", "live text", "copy", "select"]),
       .init(.annotate, section: openSave, title: L10n.PreferencesAnnotate.clipboardTitle,
             detail: L10n.PreferencesAnnotate.clipboardDescription, keywords: ["paste", "pasteboard"]),
       .init(.annotate, section: drag, title: L10n.PreferencesAnnotate.closeAfterDragTitle,

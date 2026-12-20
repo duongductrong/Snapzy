@@ -269,9 +269,16 @@ struct AnnotateCanvasView: View {
     }
     .contextMenu {
       Button {
+        state.toggleInteractiveTextSelection()
+      } label: {
+        Label(L10n.AnnotateUI.selectText, systemImage: "text.viewfinder")
+      }
+      .disabled(!state.canUseInteractiveTextSelection)
+
+      Button {
         state.extractText()
       } label: {
-        Label(L10n.AnnotateUI.extractText, systemImage: "text.viewfinder")
+        Label(L10n.AnnotateUI.extractText, systemImage: "doc.text.viewfinder")
       }
       .disabled(!state.canExtractText)
 
