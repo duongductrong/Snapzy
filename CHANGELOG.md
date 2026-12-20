@@ -4,6 +4,19 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.13] - 2026-12-20
+
+### Features
+- refine Screen Memory mode pill with curved Liquid Glass (add6acf5)
+- Added floating OCR text cards and Screen Memory settings (#925) (a6505725)
+
+### Bug Fixes
+- retry Swift package resolution in CI (8230a3a5)
+
+### Contributors
+- @duongductrong
+- @williamcachamwri
+
 ## [2.4.0-beta.12] - 2026-12-19
 
 ### Features
