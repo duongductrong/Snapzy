@@ -398,7 +398,7 @@ final class StaticCanvasLayerView: NSView {
 }
 
 /// NSView subclass handling mouse events and drawing
-final class DrawingCanvasNSView: NSView {
+final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   private static let drawingCommitDragThreshold: CGFloat = 2
   /// Measure: pointer travel (screen points) still read as a click that pins a span.
   private static let measureClickThreshold: CGFloat = 4
@@ -1356,12 +1356,19 @@ final class DrawingCanvasNSView: NSView {
     _ = state.copySelectedAnnotations()
   }
 
-  override func selectAll(_ sender: Any?) {
-    if state.isInteractiveTextSelectionActive || state.hasInteractiveTextSelection {
-      state.selectAllInteractiveText()
-    } else {
-      super.selectAll(sender)
-    }
+  private var canSelectAllInteractiveText: Bool {
+    state.isInteractiveTextSelectionActive || state.hasInteractiveTextSelection
+  }
+
+  /// Never forward to `super`: `NSResponder` declares `selectAll:` but `NSView` does not
+  /// implement it, so the call raises an unrecognized-selector exception.
+  override func selectAll(_: Any?) {
+    guard canSelectAllInteractiveText else { return }
+    state.selectAllInteractiveText()
+  }
+
+  func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    menuItem.action == #selector(selectAll(_:)) ? canSelectAllInteractiveText : true
   }
 
   /// Append an "Arrange" submenu acting on the current selection.
