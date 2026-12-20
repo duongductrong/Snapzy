@@ -172,6 +172,22 @@ nonisolated struct RecordingMetadata: Codable, Equatable {
 
 @MainActor
 enum RecordingMetadataStore {
+  enum StoreError: LocalizedError, Equatable {
+    case indexTooLarge(bytes: Int, limit: Int)
+
+    var errorDescription: String? {
+      switch self {
+      case .indexTooLarge(let bytes, let limit):
+        return "Recording metadata index exceeds size limit (\(bytes) bytes > \(limit) bytes)."
+      }
+    }
+  }
+
+  #if DEBUG
+  static var testAppSupportDirectoryOverride: URL?
+  static var testMaxIndexFileBytesOverride: Int?
+  #endif
+
   private struct StoreLocation {
     let entriesURL: URL
     let indexURL: URL
@@ -273,10 +289,20 @@ enum RecordingMetadataStore {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
     let data = try encoder.encode(normalizedMetadata)
-    try data.write(to: metadataURL, options: .atomic)
 
     upsert(entry: entry, into: &index)
-    try saveIndex(index, to: location)
+    let indexData = try encodedIndexData(index)
+
+    try data.write(to: metadataURL, options: .atomic)
+    do {
+      try indexData.write(to: location.indexURL, options: .atomic)
+    } catch {
+      if existingEntry == nil {
+        try? FileManager.default.removeItem(at: metadataURL)
+      }
+      throw error
+    }
+
     if let legacyLocation = try storeLocation(layout: .legacy, createIfNeeded: false),
        legacyLocation.entriesURL != location.entriesURL,
        var legacyIndex = try? loadIndex(from: legacyLocation) {
@@ -350,55 +376,85 @@ enum RecordingMetadataStore {
   }
 
   static func delete(for videoURL: URL) throws {
+    var firstError: Error?
     for location in try allStoreLocationsForMaintenance() {
-      var index = try loadIndex(from: location)
-      try deleteStoredMetadata(for: videoURL, location: location, index: &index)
+      do {
+        var index = try loadIndex(from: location)
+        try deleteStoredMetadata(for: videoURL, location: location, index: &index)
+      } catch {
+        if firstError == nil { firstError = error }
+      }
     }
 
-    try deleteLegacySidecarIfPresent(for: videoURL)
+    do {
+      try deleteLegacySidecarIfPresent(for: videoURL)
+    } catch {
+      if firstError == nil { firstError = error }
+    }
+
+    if let firstError {
+      throw firstError
+    }
   }
 
   static func performOrphanCleanup(now: Date = Date()) throws {
+    var firstError: Error?
     for location in try allStoreLocationsForMaintenance() {
-      var index = try loadIndex(from: location)
-      var keptEntries: [MetadataIndexEntry] = []
-      var metadataURLsToDelete: [URL] = []
+      do {
+        var index = try loadIndex(from: location)
+        var keptEntries: [MetadataIndexEntry] = []
+        var metadataURLsToDelete: [URL] = []
 
-      for entry in index.entries {
-        let metadataURL = self.metadataURL(for: entry.id, location: location)
+        for entry in index.entries {
+          let metadataURL = self.metadataURL(for: entry.id, location: location)
 
-        guard FileManager.default.fileExists(atPath: metadataURL.path) else {
-          metadataURLsToDelete.append(metadataURL)
+          guard FileManager.default.fileExists(atPath: metadataURL.path) else {
+            metadataURLsToDelete.append(metadataURL)
+            continue
+          }
+
+          switch cleanupDisposition(for: entry, now: now) {
+          case .keep(let updatedEntry):
+            keptEntries.append(updatedEntry)
+          case .delete:
+            metadataURLsToDelete.append(metadataURL)
+          }
+        }
+
+        guard keptEntries != index.entries || !metadataURLsToDelete.isEmpty else {
           continue
         }
 
-        switch cleanupDisposition(for: entry, now: now) {
-        case .keep(let updatedEntry):
-          keptEntries.append(updatedEntry)
-        case .delete:
-          metadataURLsToDelete.append(metadataURL)
+        index.entries = keptEntries
+        try saveIndex(index, to: location)
+
+        for metadataURL in metadataURLsToDelete {
+          deleteMetadataFileAndSidecars(at: metadataURL, location: location)
         }
-      }
-
-      guard keptEntries != index.entries || !metadataURLsToDelete.isEmpty else {
-        continue
-      }
-
-      index.entries = keptEntries
-      try saveIndex(index, to: location)
-
-      for metadataURL in metadataURLsToDelete {
-        deleteMetadataFileAndSidecars(at: metadataURL, location: location)
+      } catch {
+        if firstError == nil { firstError = error }
       }
     }
+
+    if let firstError {
+      throw firstError
+    }
+  }
+
+  private static func resolvedAppSupportDirectory() -> URL? {
+    #if DEBUG
+    if let override = testAppSupportDirectoryOverride {
+      return override
+    }
+    #endif
+    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
   }
 
   private static func storeLocation(
     layout: StoreLayout,
     createIfNeeded: Bool
   ) throws -> StoreLocation? {
-    guard let appSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-    else {
+    guard let appSupportURL = resolvedAppSupportDirectory() else {
       return nil
     }
 
@@ -479,6 +535,14 @@ enum RecordingMetadataStore {
   static let maxMetadataFileBytes: Int = 268_435_456
   private static let maxIndexFileBytes: Int = 16_777_216
 
+  private static var effectiveMaxIndexFileBytes: Int {
+    #if DEBUG
+    return testMaxIndexFileBytesOverride ?? maxIndexFileBytes
+    #else
+    return maxIndexFileBytes
+    #endif
+  }
+
   private static func readBoundedMetadataData(
     from url: URL,
     maxBytes: Int = maxMetadataFileBytes
@@ -505,24 +569,29 @@ enum RecordingMetadataStore {
   // must propagate to writers so a later save cannot replace the catalog.
   private static func readIndex(at url: URL) throws -> MetadataIndex {
     do {
-      let data = try readBoundedMetadataData(from: url, maxBytes: maxIndexFileBytes)
+      let data = try readBoundedMetadataData(from: url, maxBytes: effectiveMaxIndexFileBytes)
       return try JSONDecoder().decode(MetadataIndex.self, from: data)
-    } catch CocoaError.fileReadNoSuchFile {
+    } catch CocoaError.fileReadNoSuchFile, CocoaError.fileNoSuchFile {
       return MetadataIndex()
-    } catch CocoaError.fileNoSuchFile {
-      return MetadataIndex()
+    } catch {
+      recordingMetadataLogger.error("Failed to read metadata index at \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+      throw error
     }
   }
 
-  static func validateIndex(at url: URL) throws {
-    _ = try readIndex(at: url)
-  }
-
-  private static func saveIndex(_ index: MetadataIndex, to location: StoreLocation) throws {
+  private static func encodedIndexData(_ index: MetadataIndex) throws -> Data {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     let data = try encoder.encode(index)
-    guard data.count <= maxIndexFileBytes else { throw CocoaError(.fileWriteOutOfSpace) }
+    let limit = effectiveMaxIndexFileBytes
+    guard data.count <= limit else {
+      throw StoreError.indexTooLarge(bytes: data.count, limit: limit)
+    }
+    return data
+  }
+
+  private static func saveIndex(_ index: MetadataIndex, to location: StoreLocation) throws {
+    let data = try encodedIndexData(index)
     try data.write(to: location.indexURL, options: .atomic)
   }
 
@@ -547,7 +616,11 @@ enum RecordingMetadataStore {
 
     if index.entries[resolved.index] != resolved.entry {
       index.entries[resolved.index] = resolved.entry
-      try saveIndex(index, to: location)
+      do {
+        try saveIndex(index, to: location)
+      } catch {
+        recordingMetadataLogger.error("Failed to refresh metadata index entry for \(videoURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+      }
     }
 
     return metadata
@@ -735,9 +808,16 @@ enum RecordingMetadataStore {
     encoder.outputFormatting = [.sortedKeys]
     let data = try encoder.encode(metadata)
 
-    try data.write(to: metadataURL, options: .atomic)
     upsert(entry: entry, into: &index)
-    try saveIndex(index, to: location)
+    let indexData = try encodedIndexData(index)
+
+    try data.write(to: metadataURL, options: .atomic)
+    do {
+      try indexData.write(to: location.indexURL, options: .atomic)
+    } catch {
+      try? FileManager.default.removeItem(at: metadataURL)
+      throw error
+    }
     try deleteLegacySidecarIfPresent(for: videoURL)
 
     return metadata

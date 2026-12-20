@@ -416,7 +416,7 @@ nonisolated final class RecordingSession: @unchecked Sendable {
 
     if writer.status == .writing {
       await writer.finishWriting()
-      if writer.error != nil {
+      if writer.status != .completed || writer.error != nil {
         logWriterIssue("Recording writer finished with error", writer: writer)
       } else {
         DiagnosticLogger.shared.log(.debug, .recording, "Recording writer finished", context: [
