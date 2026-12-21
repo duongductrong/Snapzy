@@ -288,7 +288,16 @@ final class AppToastManager {
     if panel.isVisible {
       // Already up (or fading out): morph into the new message, and come back if it was leaving.
       pendingEntranceID = nil
-      panel.setFrame(layout.frame, display: true, animate: true)
+      // Animate through the animator proxy, never `setFrame(_:display:animate: true)`:
+      // that one runs a nested run loop inside the caller, and when the caller is
+      // mid-update of another SwiftUI window (deleting from the History panel while
+      // a toast is up) the nested display cycles send that window's hosting view
+      // into an update-constraints loop that AppKit aborts with an exception.
+      NSAnimationContext.runAnimationGroup { context in
+        context.duration = 0.2
+        context.allowsImplicitAnimation = true
+        panel.animator().setFrame(layout.frame, display: true)
+      }
       viewModel.position = position
       viewModel.update(presentation, animated: true)
       viewModel.isShown = true

@@ -108,11 +108,10 @@ extension PostCaptureActionHandler {
   /// inline-annotate session (saved before completion), a video editor
   /// session, the pin entrance origin, and a card already showing the file.
   private func followMove(from oldURL: URL, to newURL: URL, updatingCards: Bool) {
-    _ = AnnotationSessionStore.shared.moveSession(from: oldURL, to: newURL)
-    _ = VideoEditorSessionStore.shared.moveSession(from: oldURL, to: newURL)
-    if let origin = CaptureOriginStore.shared.origin(for: oldURL) {
-      CaptureOriginStore.shared.record(url: newURL, screenRect: origin)
-    }
-    if updatingCards { quickAccess.replaceItemURL(oldURL, with: newURL) }
+    CaptureFileRenameService.followMove(
+      from: oldURL,
+      to: newURL,
+      quickAccess: updatingCards ? quickAccess : nil
+    )
   }
 }

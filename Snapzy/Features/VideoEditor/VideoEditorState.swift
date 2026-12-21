@@ -3275,7 +3275,8 @@ final class VideoEditorState: ObservableObject {
     NSWorkspace.shared.activateFileViewerSelecting([sourceURL])
   }
 
-  /// Rename the source file
+  /// Rename the source file. History, the Quick Access card and session
+  /// sidecars follow the new name (`CaptureFileRenameService`).
   func renameFile(to newName: String) throws {
     DiagnosticLogger.shared.log(
       .info,
@@ -3284,41 +3285,8 @@ final class VideoEditorState: ObservableObject {
       context: ["from": sourceURL.lastPathComponent, "to": newName]
     )
     let oldSourceURL = sourceURL
-    let directory = sourceURL.deletingLastPathComponent()
-    let sourceAccess = SandboxFileAccessManager.shared.beginAccessingURL(oldSourceURL)
-    let directoryAccess = SandboxFileAccessManager.shared.beginAccessingURL(directory)
-    defer {
-      sourceAccess.stop()
-      directoryAccess.stop()
-    }
-
-    let ext = sourceURL.pathExtension
-    let sanitizedName = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    guard !sanitizedName.isEmpty else {
-      throw NSError(domain: "VideoEditor", code: 1, userInfo: [NSLocalizedDescriptionKey: "Filename cannot be empty"])
-    }
-
-    let newURL = directoryAccess.url.appendingPathComponent(sanitizedName).appendingPathExtension(ext)
-
-    guard newURL != sourceURL else { return }
-
-    guard !FileManager.default.fileExists(atPath: newURL.path) else {
-      throw NSError(
-        domain: "VideoEditor",
-        code: 2,
-        userInfo: [NSLocalizedDescriptionKey: "A file with this name already exists"]
-      )
-    }
-
-    try FileManager.default.moveItem(at: sourceAccess.url, to: newURL)
-
-    do {
-      try RecordingMetadataStore.moveAssociation(from: oldSourceURL, to: newURL)
-    } catch {
-      DiagnosticLogger.shared.logError(.editor, error, "Metadata association move failed during rename")
-      print("[RecordingMetadata] Failed to move metadata association during rename: \(error.localizedDescription)")
-    }
+    let newURL = try CaptureFileRenameService.rename(oldSourceURL, to: newName)
+    guard newURL != oldSourceURL else { return }
 
     sourceURL = newURL
     if originalURL == oldSourceURL {
