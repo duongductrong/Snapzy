@@ -69,7 +69,7 @@ final class HistoryFloatingPinTests: XCTestCase {
 
   func testLocalArrowMonitorRoutesAppDispatchedPanelArrow() throws {
     let panel = HistoryFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200))
-    panel.makeKeyAndOrderFront(nil)
+    makeKeyAndWait(panel)
     panel.installLocalArrowEventMonitor()
     defer {
       panel.removeLocalArrowEventMonitor()
@@ -94,7 +94,7 @@ final class HistoryFloatingPinTests: XCTestCase {
 
   func testLocalArrowMonitorRoutesShiftAppDispatchedPanelArrow() throws {
     let panel = HistoryFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200))
-    panel.makeKeyAndOrderFront(nil)
+    makeKeyAndWait(panel)
     panel.installLocalArrowEventMonitor()
     defer {
       panel.removeLocalArrowEventMonitor()
@@ -118,7 +118,7 @@ final class HistoryFloatingPinTests: XCTestCase {
 
   func testLocalArrowMonitorPassesSearchTextInputArrowThrough() throws {
     let panel = HistoryFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200))
-    panel.makeKeyAndOrderFront(nil)
+    makeKeyAndWait(panel)
     let searchField = NSSearchField(frame: NSRect(x: 0, y: 0, width: 160, height: 24))
     searchField.stringValue = "abcdef"
     panel.contentView?.addSubview(searchField)
@@ -148,9 +148,9 @@ final class HistoryFloatingPinTests: XCTestCase {
     let otherWindow = KeyableHistoryTestPanel(contentRect: NSRect(x: 300, y: 300, width: 100, height: 100))
     let otherWindowTextView = ArrowTrackingHistoryTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 30))
     otherWindow.contentView?.addSubview(otherWindowTextView)
-    panel.makeKeyAndOrderFront(nil)
+    makeKeyAndWait(panel)
     panel.installLocalArrowEventMonitor()
-    otherWindow.makeKeyAndOrderFront(nil)
+    makeKeyAndWait(otherWindow)
     defer {
       panel.removeLocalArrowEventMonitor()
       panel.close()
@@ -256,6 +256,24 @@ final class HistoryFloatingPinTests: XCTestCase {
     XCTAssertFalse(unpinTitle.isEmpty)
     XCTAssertTrue(pinTitle.contains("⌘P"))
     XCTAssertTrue(unpinTitle.contains("⌘P"))
+  }
+
+  /// `makeKeyAndOrderFront` only takes effect synchronously when macOS lets the
+  /// test host take focus. While another app holds focus (the user typing
+  /// elsewhere during a long run), key status can be denied or arrive late, so
+  /// ask for activation and wait for the window server before asserting.
+  private func makeKeyAndWait(
+    _ window: NSWindow,
+    timeout: TimeInterval = 2.0
+  ) {
+    NSApp.activate(ignoringOtherApps: true)
+    window.makeKeyAndOrderFront(nil)
+    let deadline = Date().addingTimeInterval(timeout)
+    while !window.isKeyWindow && Date() < deadline {
+      if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
+      window.makeKeyAndOrderFront(nil)
+      RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+    }
   }
 
   private func makeArrowEvent(
