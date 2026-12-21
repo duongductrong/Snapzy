@@ -504,9 +504,8 @@ final class AnnotateState: ObservableObject {
   @Published private(set) var combineDropPreview: CombineDropPreview?
   let combineSnapTolerance: CGFloat = 14
 
-  /// True when this editor session was opened manually (empty window / Combine picker).
-  /// Its sourceURL points at a user-picked file, not a Snapzy capture, so combine saves
-  /// must never silently overwrite it. Set once at window init; not an image property.
+  /// Finder, an empty editor and the Combine picker all start manual sessions.
+  /// Copy must leave the user's source file alone, including after restoring a sidecar.
   var isManualImportSession = false
 
   private var freeCombineBoundsByAnnotationID: [UUID: CGRect] = [:]

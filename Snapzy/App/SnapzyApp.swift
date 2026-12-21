@@ -459,7 +459,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       if SnapzyProjectPackage.isProjectURL(url) {
         VideoEditorManager.shared.openProject(at: url)
       } else {
-        AnnotateManager.shared.openAnnotation(url: url)
+        AnnotateManager.shared.openAnnotation(url: url, isManualImport: true)
       }
     }
   }

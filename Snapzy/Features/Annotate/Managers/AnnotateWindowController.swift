@@ -174,8 +174,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     state.activateCombineMode()
   }
 
-  /// URL-only initializer for post-capture auto-open flow
-  init(url: URL, sessionData: AnnotationSessionData? = nil) {
+  init(url: URL, sessionData: AnnotationSessionData? = nil, isManualImport: Bool = false) {
     self.quickAccessItemId = nil
     self.sourceFileAccess = SandboxFileAccessManager.shared.beginAccessingURL(url)
 
@@ -217,6 +216,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       self.originalImageData = Self.readFileData(from: url)
       self.state = AnnotateState(image: image, url: url)
     }
+    self.state.isManualImportSession = isManualImport
 
     let windowWidth: CGFloat = 1200
     let windowHeight: CGFloat = 768
@@ -1025,7 +1025,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   }
 
   /// Manual combine sessions have `sourceURL` pointing at the first user-picked file.
-  /// Implicit-write paths (copy, drag-out, cloud) must never silently overwrite it with the
+  /// Implicit-write paths (drag-out, cloud) must never silently overwrite it with the
   /// stitched render — they route to explicit or no-write alternatives instead. Scoped to
   /// combine mode so ordinary single-image manual annotate saves still overwrite as expected.
   private var protectsSourceFromImplicitCombineWrite: Bool {
@@ -1184,16 +1184,19 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     }
   }
 
-  /// Copy = render once, copy to clipboard, update thumbnail, close, save in background.
-  /// If previously uploaded to cloud and output changed, gate behind overwrite confirmation.
   private func performCopy() {
     guard state.hasImage else { return }
 
-    // Manual combine session: copy only. Skip the cloud-overwrite gate — its re-upload
-    // path writes the stitched render to sourceURL (the user's picked file). executeCopy()
-    // enforces the same protection (clipboard + close, no write).
-    if protectsSourceFromImplicitCombineWrite {
-      executeCopy()
+    // Copying a user-picked file is a clipboard action. Only an explicit save may
+    // replace it. Return before cloud confirmation, capture caching or file I/O.
+    if state.isManualImportSession {
+      guard let image = AnnotateExporter.renderFinalImage(state: state) else {
+        NSSound.beep()
+        return
+      }
+      ClipboardHelper.copyImage(image)
+      SoundManager.play("Pop")
+      forceClose()
       return
     }
 
@@ -1212,17 +1215,6 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
 
     // Render once, use for everything
     let renderedImage = AnnotateExporter.renderFinalImage(state: state)
-
-    // Manual combine sessions upload a temporary render, so any existing cloud URL may
-    // point at an older stitch. Copy the current render and close without touching source.
-    if protectsSourceFromImplicitCombineWrite {
-      if let renderedImage = renderedImage {
-        ClipboardHelper.copyImage(renderedImage)
-        SoundManager.play("Pop")
-      }
-      forceClose()
-      return
-    }
 
     // Copy to clipboard — cloud link (text) if available, otherwise image
     if let cloudURL = state.cloudURL {
