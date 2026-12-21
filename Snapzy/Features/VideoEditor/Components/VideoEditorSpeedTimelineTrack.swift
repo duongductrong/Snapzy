@@ -46,8 +46,8 @@ struct SpeedTimelineTrack: View, Equatable {
 
   private let trackHeight: CGFloat = 40
   private let blockHeight: CGFloat = 32
-  private let handleWidth: CGFloat = 8
-  private let minVisualBlockWidth: CGFloat = 64
+  /// Floor for the "click to add" ghost only; real blocks draw at true width.
+  private let minPlaceholderWidth: CGFloat = 12
   private let dragModelUpdateInterval: TimeInterval = 1.0 / 30.0
 
   // MARK: - Drag State (Track-Level)
@@ -56,9 +56,12 @@ struct SpeedTimelineTrack: View, Equatable {
   @State private var dragSegmentId: UUID?
   @State private var dragInitialStartTime: TimeInterval = 0
   @State private var dragInitialEndTime: TimeInterval = 0
-  /// Grab offset on the independent structural effect track, captured at drag begin.
-  /// Keeping this in one coordinate system prevents seam/reorder jumps.
+  /// Pointer-to-anchor offset captured at drag begin, so the grabbed start, end
+  /// or body stays under the pointer instead of jumping to it.
   @State private var dragGrabTimelineOffset: TimeInterval = 0
+  /// Free room between enabled neighbours, captured at drag begin. Speeds may not
+  /// overlap, so the block rests against a neighbour instead of shrinking.
+  @State private var dragGaps: [ClosedRange<TimeInterval>] = []
   @State private var dragPreviewSegment: SpeedSegment?
   @State private var lastDragModelUpdateTime: TimeInterval = 0
 
@@ -92,15 +95,7 @@ struct SpeedTimelineTrack: View, Equatable {
     static let none = HoverState(segmentId: nil, edge: nil)
   }
 
-  private struct SegmentLayout {
-    let visualStartX: CGFloat
-    let visualEndX: CGFloat
-    let visualWidth: CGFloat
-
-    var centerX: CGFloat {
-      visualStartX + (visualWidth / 2)
-    }
-  }
+  private typealias SegmentLayout = TimelineSegmentBlockGeometry
 
   // MARK: - Computed Properties
 
@@ -138,9 +133,9 @@ struct SpeedTimelineTrack: View, Equatable {
   }
 
   private var placeholderWidth: CGFloat {
-    guard videoDuration > 0 else { return minVisualBlockWidth }
+    guard videoDuration > 0 else { return minPlaceholderWidth }
     let logicalWidth = (SpeedSegment.defaultDuration / videoDuration) * timelineWidth
-    return min(timelineWidth, max(minVisualBlockWidth, logicalWidth))
+    return min(timelineWidth, max(minPlaceholderWidth, logicalWidth))
   }
 
   private var placeholderX: CGFloat {
@@ -176,12 +171,11 @@ struct SpeedTimelineTrack: View, Equatable {
       // their ranges over active clip material and collapses trim gaps.
       ForEach(visibleSegments) { segment in
         let displaySegment = dragPreviewSegment?.id == segment.id ? (dragPreviewSegment ?? segment) : segment
-        if let span = displaySpan(for: displaySegment) {
-          let paddedLayout = paddedLayout(for: span)
+        if let span = displaySpan(for: displaySegment), let layout = layout(for: span) {
           TimelineSegmentPopoverAnchor(
             layout: TimelineSegmentPopoverAnchorLayout(
-              leading: paddedLayout.visualStartX,
-              segmentWidth: paddedLayout.visualWidth,
+              leading: layout.drawStartX,
+              segmentWidth: layout.drawWidth,
               trackWidth: timelineWidth
             ),
             height: trackHeight,
@@ -195,7 +189,7 @@ struct SpeedTimelineTrack: View, Equatable {
               isHovered: hover.segmentId == segment.id,
               isEdgeHovered: hover.segmentId == segment.id && hover.edge != nil,
               overlapsZoom: overlapsEnabledZoom(displaySegment),
-              blockWidth: paddedLayout.visualWidth
+              blockWidth: layout.drawWidth
             )
             .equatable()
           } popoverContent: {
@@ -255,8 +249,8 @@ struct SpeedTimelineTrack: View, Equatable {
   private func updateHover(at location: CGPoint) {
     guard dragMode == .none else { return }
     if let (segment, layout) = interactionSegment(atX: location.x) {
-      let edge: SegmentEdge? = location.x <= layout.visualStartX + handleWidth ? .start
-        : (location.x >= layout.visualEndX - handleWidth ? .end : nil)
+      let zone = layout.zone(atX: location.x)
+      let edge: SegmentEdge? = zone == .startEdge ? .start : (zone == .endEdge ? .end : nil)
       let hover = HoverState(segmentId: segment.id, edge: edge)
       if hover != resolvedHover { resolvedHover = hover }
       setCursor(edge != nil ? .resizeLeftRight : .pointingHand)
@@ -319,21 +313,26 @@ struct SpeedTimelineTrack: View, Equatable {
     dragInitialEndTime = segment.endTime
     dragPreviewSegment = segment
     lastDragModelUpdateTime = 0
+    // Same neighbour rule as the state's speed clamp: enabled segments only.
+    dragGaps = VideoEditorTimelineSegmentDragResolver.freeGaps(
+      in: 0 ... max(0, videoDuration),
+      occupied: state.speedSegments
+        .filter { $0.id != segment.id && $0.isEnabled }
+        .map { $0.startTime ... $0.endTime }
+    )
 
-    let leftHandleEnd = segmentLayout.visualStartX + handleWidth
-    let rightHandleStart = segmentLayout.visualEndX - handleWidth
-
-    if location.x <= leftHandleEnd {
-      dragMode = .startEdge
-    } else if location.x >= rightHandleStart {
-      dragMode = .endEdge
-    } else {
-      dragMode = .position
-      // Anchor the grab directly on the effect track. No clip/source conversion is
-      // involved, so crossing a seam remains a continuous 1:1 drag.
-      let pointerSequence = sequenceTime(atX: location.x) ?? 0
-      dragGrabTimelineOffset = pointerSequence - segment.startTime
+    switch segmentLayout.zone(atX: location.x) {
+    case .startEdge: dragMode = .startEdge
+    case .endEdge: dragMode = .endEdge
+    default: dragMode = .position
     }
+    // Anchor the grab directly on the effect track. No clip/source conversion is
+    // involved, so crossing a seam remains a continuous 1:1 drag.
+    dragGrabTimelineOffset = VideoEditorTimelineSegmentDragResolver.grabOffset(
+      mode: resolverMode,
+      pointerTime: sequenceTime(atX: location.x) ?? segment.startTime,
+      initial: segment.startTime ... segment.endTime
+    )
 
     state.selectSpeed(id: segment.id)
     state.beginSpeedEdit(id: segment.id)
@@ -355,55 +354,62 @@ struct SpeedTimelineTrack: View, Equatable {
     commitDragPreviewIfNeeded(preview)
   }
 
+  private var resolverMode: VideoEditorTimelineSegmentDragResolver.Mode {
+    switch dragMode {
+    case .startEdge: .startEdge
+    case .endEdge: .endEdge
+    case .position, .none: .move
+    }
+  }
+
   private func previewSegment(from segment: SpeedSegment, anchorTimeline: TimeInterval) -> SpeedSegment {
-    var preview = segment
-    let initialDuration = dragInitialEndTime - dragInitialStartTime
+    guard dragMode != .none else {
+      state.timelineSnapGuide.clear()
+      return segment
+    }
+    let initial = dragInitialStartTime ... dragInitialEndTime
     let pixelsPerSecond = videoDuration > 0 ? timelineWidth / CGFloat(videoDuration) : 0
     let candidates = state.timelineSnapCandidates(excludingSpeedId: segment.id)
     let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
+    let rawAnchor = anchorTimeline - dragGrabTimelineOffset
 
-    switch dragMode {
-    case .none:
-      state.timelineSnapGuide.clear()
-      return preview
-
-    case .position:
-      let rawStart = anchorTimeline - dragGrabTimelineOffset
+    let snappedAnchor: TimeInterval
+    let snapTarget: VideoEditorTimelineSnapper.SnapTarget?
+    if dragMode == .position {
       let snapped = VideoEditorTimelineSnapper.snapRange(
-        start: rawStart,
-        duration: initialDuration,
+        start: rawAnchor,
+        duration: initial.upperBound - initial.lowerBound,
         candidates: candidates,
         pixelsPerSecond: pixelsPerSecond,
         isDisabled: bypassSnap
       )
-      state.timelineSnapGuide.update(snapped.target)
-      preview.startTime = snapped.start
-      preview.duration = initialDuration
-
-    case .startEdge:
+      snapTarget = snapped.target
+      snappedAnchor = snapped.start
+    } else {
       let snapped = VideoEditorTimelineSnapper.snap(
-        time: anchorTimeline,
+        time: rawAnchor,
         candidates: candidates,
         pixelsPerSecond: pixelsPerSecond,
         isDisabled: bypassSnap
       )
-      state.timelineSnapGuide.update(snapped.target)
-      preview.startTime = snapped.time
-      preview.duration = max(SpeedSegment.minDuration, dragInitialEndTime - snapped.time)
-
-    case .endEdge:
-      let snapped = VideoEditorTimelineSnapper.snap(
-        time: anchorTimeline,
-        candidates: candidates,
-        pixelsPerSecond: pixelsPerSecond,
-        isDisabled: bypassSnap
-      )
-      state.timelineSnapGuide.update(snapped.target)
-      preview.startTime = dragInitialStartTime
-      preview.duration = max(SpeedSegment.minDuration, snapped.time - dragInitialStartTime)
+      snapTarget = snapped.target
+      snappedAnchor = snapped.time
     }
 
-    return state.resolvedSpeedSegment(id: segment.id, startTime: preview.startTime, duration: preview.duration) ?? segment
+    let range = VideoEditorTimelineSegmentDragResolver.resolve(
+      mode: resolverMode,
+      time: snappedAnchor,
+      initial: initial,
+      minDuration: SpeedSegment.minDuration,
+      gaps: dragGaps
+    )
+    // Only show the guide when the snap survived clamping.
+    let resolvedAnchor = dragMode == .endEdge ? range.upperBound : range.lowerBound
+    state.timelineSnapGuide.update(abs(resolvedAnchor - snappedAnchor) < 1e-6 ? snapTarget : nil)
+    var preview = segment
+    preview.startTime = range.lowerBound
+    preview.duration = range.upperBound - range.lowerBound
+    return preview
   }
 
   private func commitDragPreviewIfNeeded(_ segment: SpeedSegment, force: Bool = false) {
@@ -429,6 +435,7 @@ struct SpeedTimelineTrack: View, Equatable {
     dragMode = .none
     dragSegmentId = nil
     dragPreviewSegment = nil
+    dragGaps = []
     lastDragModelUpdateTime = 0
     if isHovering { updateHover(at: hoverLocation) }
   }
@@ -524,37 +531,27 @@ struct SpeedTimelineTrack: View, Equatable {
     return start ... end
   }
 
-  /// Padded visual span for drawing: blocks below `minVisualBlockWidth` stretch to
-  /// stay grabbable and the start is clamped inside the track.
-  private func paddedLayout(for span: ClosedRange<TimeInterval>) -> SegmentLayout {
-    guard videoDuration > 0, timelineWidth > 0 else {
-      return SegmentLayout(visualStartX: 0, visualEndX: minVisualBlockWidth, visualWidth: minVisualBlockWidth)
-    }
-    let logicalStartX = (span.lowerBound / videoDuration) * timelineWidth
-    let logicalWidth = ((span.upperBound - span.lowerBound) / videoDuration) * timelineWidth
-    let visualWidth = min(timelineWidth, max(minVisualBlockWidth, logicalWidth))
-    let maxStartX = max(0, timelineWidth - visualWidth)
-    let visualStartX = max(0, min(logicalStartX, maxStartX))
-    return SegmentLayout(visualStartX: visualStartX, visualEndX: visualStartX + visualWidth, visualWidth: visualWidth)
+  /// Block geometry drawn at the segment's true duration.
+  private func layout(for span: ClosedRange<TimeInterval>) -> SegmentLayout? {
+    TimelineSegmentBlockGeometry(span: span, timelineDuration: videoDuration, trackWidth: timelineWidth)
   }
 
   /// Segments with somewhere true to sit — the drawable set.
   private var visibleSegments: [SpeedSegment] {
     state.speedSegments.filter { segment in
-      guard let span = displaySpan(for: segment) else { return false }
+      guard let span = displaySpan(for: segment), let layout = layout(for: span) else { return false }
       if segment.id == dragSegmentId || segment.id == ratePickerSegmentId { return true }
       guard let visibleRange else { return true }
-      let layout = paddedLayout(for: span)
-      return layout.visualEndX >= visibleRange.lowerBound && layout.visualStartX <= visibleRange.upperBound
+      return layout.hitEndX >= visibleRange.lowerBound && layout.hitStartX <= visibleRange.upperBound
     }
   }
 
   /// Hit test under a pointer x. The true span answers first so what a block
-  /// covers in time is what it activates; the padded visual is the fallback for
-  /// narrow blocks, resolved by nearest centre. Dead segments never answer.
+  /// covers in time is what it activates; the grab area around short blocks is
+  /// the fallback, resolved by nearest centre. Dead segments never answer.
   private func interactionSegment(atX x: CGFloat) -> (segment: SpeedSegment, layout: SegmentLayout)? {
     var trueWinner: (segment: SpeedSegment, layout: SegmentLayout)?
-    var paddedWinner: (segment: SpeedSegment, layout: SegmentLayout)?
+    var hitWinner: (segment: SpeedSegment, layout: SegmentLayout)?
     func preferred(_ candidate: (segment: SpeedSegment, layout: SegmentLayout),
                    over winner: (segment: SpeedSegment, layout: SegmentLayout)?) -> Bool {
       guard let winner else { return true }
@@ -564,20 +561,12 @@ struct SpeedTimelineTrack: View, Equatable {
       return abs(candidate.layout.centerX - x) <= abs(winner.layout.centerX - x)
     }
     for segment in state.speedSegments {
-      guard let span = displaySpan(for: segment) else { continue }
-      let startX = (span.lowerBound / videoDuration) * timelineWidth
-      let endX = (span.upperBound / videoDuration) * timelineWidth
-      if endX - startX > 0.01, x >= startX, x <= endX {
-        let candidate = (segment, SegmentLayout(visualStartX: startX, visualEndX: endX, visualWidth: endX - startX))
-        if preferred(candidate, over: trueWinner) { trueWinner = candidate }
-      }
-      let layout = paddedLayout(for: span)
-      if x >= layout.visualStartX, x <= layout.visualEndX {
-        let candidate = (segment, layout)
-        if preferred(candidate, over: paddedWinner) { paddedWinner = candidate }
-      }
+      guard let span = displaySpan(for: segment), let layout = layout(for: span) else { continue }
+      let candidate = (segment, layout)
+      if layout.containsTrueSpan(x: x), preferred(candidate, over: trueWinner) { trueWinner = candidate }
+      if layout.contains(x: x), preferred(candidate, over: hitWinner) { hitWinner = candidate }
     }
-    return trueWinner ?? paddedWinner
+    return trueWinner ?? hitWinner
   }
 
   /// True when the segment's timeline range intersects an enabled zoom range
@@ -650,6 +639,8 @@ struct TimelineSegmentPopoverAnchor<Content: View, PopoverContent: View>: View {
       Spacer(minLength: 0)
     }
     .frame(width: layout.trackWidth, height: height, alignment: .leading)
+    // Segment placement must track the pointer exactly; never tween it.
+    .transaction { $0.animation = nil }
   }
 }
 
@@ -666,46 +657,62 @@ private struct SpeedBlockVisual: View, Equatable {
 
   private let handleWidth: CGFloat = 8
   private let blockHeight: CGFloat = 32
+  /// Below this width the block is a plain bar: no icon, no grips.
+  private let iconContentThreshold: CGFloat = 22
   /// Minimum block width that fits icon + rate label without clipping.
   private let compactContentThreshold: CGFloat = 72
   /// Minimum block width that fits icon + rate label + zoom-overlap cue without clipping.
   private let extendedContentThreshold: CGFloat = 88
+  /// Minimum block width that also fits a trailing duration readout.
+  private let durationContentThreshold: CGFloat = 120
+
+  private var showsHandles: Bool {
+    blockWidth >= handleWidth * 2 + 6
+  }
 
   var body: some View {
     ZStack(alignment: .leading) {
-      TimelineSegmentChrome(
-        height: blockHeight,
-        baseColor: blockFillColor,
-        isHovered: isHovered && !isDragging && !isSelected,
-        isSelected: isSelected,
-        isDragging: isDragging,
-        borderColor: stateBorderColor,
-        borderStyle: StrokeStyle(lineWidth: stateBorderWidth, dash: stateBorderDash),
-        cornerRadius: Radius.tile
-      )
-      .shadow(
-        color: Color.black.opacity(isSelected || isDragging ? 0.35 : 0.22),
-        radius: isSelected || isDragging ? 3 : 2,
-        y: 1
-      )
+      chrome
+        // Only colour/opacity animate. Geometry must track the pointer exactly,
+        // so nothing here may scale or tween the frame.
+        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .animation(.easeOut(duration: 0.12), value: isDragging)
 
       blockContent
 
-      handleIndicator()
-        .accessibilityIdentifier("video-editor.speed-item.\(segment.id.uuidString).start-handle")
-        .offset(x: 0)
+      if showsHandles {
+        handleIndicator()
+          .accessibilityIdentifier("video-editor.speed-item.\(segment.id.uuidString).start-handle")
+          .offset(x: 0)
 
-      handleIndicator()
-        .accessibilityIdentifier("video-editor.speed-item.\(segment.id.uuidString).end-handle")
-        .offset(x: blockWidth - handleWidth)
+        handleIndicator()
+          .accessibilityIdentifier("video-editor.speed-item.\(segment.id.uuidString).end-handle")
+          .offset(x: blockWidth - handleWidth)
+      }
     }
     .frame(width: blockWidth, height: blockHeight)
     .opacity(segment.isEnabled ? 1.0 : 0.5)
-    .scaleEffect(isDragging ? 1.02 : 1.0)
-    .animation(.easeOut(duration: 0.15), value: isDragging)
-    .animation(.easeOut(duration: 0.12), value: isHovered)
+    .transaction { $0.animation = nil }
     .accessibilityIdentifier("video-editor.speed-item.\(segment.id.uuidString)")
     .allowsHitTesting(false)
+  }
+
+  private var chrome: some View {
+    TimelineSegmentChrome(
+      height: blockHeight,
+      baseColor: blockFillColor,
+      isHovered: isHovered && !isDragging && !isSelected,
+      isSelected: isSelected,
+      isDragging: isDragging,
+      borderColor: stateBorderColor,
+      borderStyle: StrokeStyle(lineWidth: stateBorderWidth, dash: stateBorderDash),
+      cornerRadius: Radius.tile
+    )
+    .shadow(
+      color: Color.black.opacity(isSelected || isDragging ? 0.35 : 0.22),
+      radius: isSelected || isDragging ? 3 : 2,
+      y: 1
+    )
   }
 
   private var stateBorderColor: Color {
@@ -737,6 +744,14 @@ private struct SpeedBlockVisual: View, Equatable {
 
         Spacer(minLength: 0)
 
+        if blockWidth >= durationContentThreshold || (isDragging && blockWidth >= extendedContentThreshold) {
+          Text(segment.formattedDuration)
+            .font(.system(size: 9, weight: .medium))
+            .monospacedDigit()
+            .opacity(0.7)
+            .lineLimit(1)
+        }
+
         if overlapsZoom, blockWidth >= extendedContentThreshold {
           Image(systemName: "plus.magnifyingglass")
             .font(.system(size: 8, weight: .medium))
@@ -745,7 +760,7 @@ private struct SpeedBlockVisual: View, Equatable {
       }
       .padding(.horizontal, handleWidth + 4)
       .foregroundColor(.white)
-    } else {
+    } else if blockWidth >= iconContentThreshold {
       HStack {
         Spacer(minLength: 0)
         Image(systemName: segment.rate >= 1.0 ? "hare.fill" : "tortoise.fill")
@@ -753,7 +768,7 @@ private struct SpeedBlockVisual: View, Equatable {
           .foregroundColor(.white)
         Spacer(minLength: 0)
       }
-      .padding(.horizontal, handleWidth + 2)
+      .padding(.horizontal, min(handleWidth + 2, max(0, (blockWidth - 12) / 2)))
     }
   }
 

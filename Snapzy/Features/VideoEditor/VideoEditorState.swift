@@ -3618,8 +3618,10 @@ final class VideoEditorState: ObservableObject {
       }
     }
 
-    guard end - start >= SpeedSegment.minDuration else { return nil }
-    return (start, end - start)
+    // Tolerate float rounding: a drag pinned at the minimum rebuilds `end` as
+    // `start + duration`, which can land a hair under 0.5s.
+    guard end - start >= SpeedSegment.minDuration - 1e-9 else { return nil }
+    return (start, max(SpeedSegment.minDuration, end - start))
   }
 
   /// Add a speed segment centered at a structural timeline time, using the default
