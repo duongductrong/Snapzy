@@ -6,7 +6,7 @@ Floating post-capture card stack: appears after every screenshot/video/GIF when 
 
 - `QuickAccessPanel` — borderless `.nonactivatingPanel` NSPanel at `.floating` level; mouse-passthrough outside the card region (`updatePassthroughRegion`, `ignoresMouseEvents` toggled by hit-test). Registered via `CaptureChromeWindowRegistry.configureAppWindow`: `sharingType` is `.readOnly` (visible to screen recorders and meeting shares) only when "Include Snapzy in screenshots" (`screenshot.includeOwnApp`) or "Include Snapzy in recordings" (`recording.includeOwnApp`) is on, else `.none`; Snapzy screenshots leave it out by window ID unless `screenshot.includeOwnApp` is on (#628); applied once per panel since `show()` builds a fresh one.
 - Show/hide transitions (`QuickAccessPanelController`) cannot wedge: a `show()`/`hide()` landing mid-transition force-closes the superseded panel instead of being dropped, and a watchdog force-completes any transition whose `NSAnimationContext` completion handler is dropped by AppKit (token-guarded, first finish wins). `QuickAccessManager` re-ensures the panel on every added card (`showPanelIfNeeded`), so a desynced panel self-heals on the next capture.
-- `QuickAccessManager` — singleton stack state; `maxVisibleItems = 5`, newest at top; oldest evicted when full.
+- `QuickAccessManager` — singleton stack state; `maxVisibleItems = 5`, newest at top. When full, evict the oldest unselected, uncollapsed card first, then the oldest uncollapsed card, then the oldest card.
 - Mouse monitors suspended during area capture (`suspendForCapture()` → panel + pin windows). Self-heal: `setWindowOpen(isOpen: false)` (editor window closed) reinstalls the panel's monitors — macOS can silently disable the global event tap after a runloop stall, which otherwise leaves hover dead.
 - Slide-in animation: spring 0.4s (`QuickAccessAnimations.panelEnter`, damping 0.75); falls back to fade under reduceMotion. Appear sound via `QuickAccessSound`.
 - Card hide/reappear (editor open/close) is driven by a SINGLE animation source: `QuickAccessStackView.animation(value: visibleItems.count)` — `QuickAccessManager.setWindowOpen` deliberately does NOT wrap its mutation in `withAnimation` (two compounding springs caused reappear jank).
@@ -56,6 +56,14 @@ Context menu → **Run Automation** submenu (placed after Upload, or before the 
 - Rejections show a warning toast. Details: [AUTOMATIONS.md](AUTOMATIONS.md).
 
 ## Gestures
+
+### Drag multiple captures
+
+With drag and drop enabled, **Shift-click** each floating card to include it. Shift-click it again to remove it. An outline and a number show the order in which the files will be sent. The countdown pauses on selected cards. Drag any numbered card in any direction to drop the selection together. Dragging an unselected card sends only that file.
+
+A successful drop dismisses the delivered cards and leaves the files available to the destination. Cancelling keeps the selection for another attempt. If a file is missing, the drag does not start. Dismiss or deselect that card and retry. Hidden and collapsed cards leave the selection. History keeps its own selection gestures.
+
+### Other gestures
 
 `QuickAccessDraggableView`:
 

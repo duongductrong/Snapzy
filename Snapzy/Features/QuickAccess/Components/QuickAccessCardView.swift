@@ -13,6 +13,7 @@ import SwiftUI
 struct QuickAccessCardView: View {
   let item: QuickAccessItem
   let manager: QuickAccessManager
+  let selectionIndex: Int?
   var onHover: ((Bool) -> Void)? = nil
 
   @ObservedObject private var preferencesManager = PreferencesManager.shared
@@ -88,6 +89,23 @@ struct QuickAccessCardView: View {
     }
     .frame(width: scaledWidth, height: scaledHeight)
     .quickAccessCardSurface(cornerRadius: cornerRadius)
+    .overlay(alignment: .top) {
+      if let selectionIndex {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+          .strokeBorder(Color.accentColor, lineWidth: 3)
+          .overlay(alignment: .top) {
+            Text(verbatim: String(selectionIndex + 1))
+              .font(.system(size: 12, weight: .bold, design: .rounded))
+              .foregroundStyle(.white)
+              .frame(width: 20, height: 20)
+              .background(Color.accentColor, in: Circle())
+              .overlay(Circle().strokeBorder(.white, lineWidth: 1))
+              .padding(.top, 5)
+          }
+          .allowsHitTesting(false)
+      }
+    }
+    .accessibilityAddTraits(selectionIndex == nil ? [] : .isSelected)
     .scaleEffect(
       reduceMotion ? 1 : QuickAccessCollapseSwipePolicy.cardScale(progress: collapseSwipeProgress),
       anchor: manager.position.isLeftSide ? .leading : .trailing
@@ -248,8 +266,7 @@ struct QuickAccessCardView: View {
 
   private var dragInteractionBridge: some View {
     QuickAccessDraggableView(
-      fileURL: item.url,
-      thumbnail: item.thumbnail,
+      files: { manager.dragFiles(startingAt: item.id) },
       dismissDirection: dismissDirection,
       dragDropEnabled: manager.dragDropEnabled,
       twoFingerSwipeToDismissEnabled: manager.twoFingerSwipeToDismissEnabled,
@@ -257,13 +274,10 @@ struct QuickAccessCardView: View {
       onDragStarted: {
         isDragging = true
       },
-      onDragEnded: { success in
+      onDragEnded: { droppedIDs in
         isDragging = false
-        if success {
-          // Only remove card from UI — don't delete the file.
-          // Temp files stay available for the receiving app.
-          manager.dismissCard(id: item.id)
-        }
+        // Dismiss only the delivered cards. Keep their files for the receiver.
+        for id in droppedIDs { manager.dismissCard(id: id) }
       },
       onSwipeChanged: { translation in
         guard !reduceMotion else { return }
@@ -283,8 +297,9 @@ struct QuickAccessCardView: View {
         handleSwipeEnded(translation: translation, velocity: velocity)
       },
       swipeSensitivity: CGFloat(manager.swipeSensitivity),
-      dragOnly: false,
+      dragOnly: selectionIndex != nil,
       reservedScrollAxis: nil,
+      onShiftClick: { manager.toggleDragSelection(id: item.id) },
       onVerticalSwipe: collapseSwipeHandler
     )
   }
