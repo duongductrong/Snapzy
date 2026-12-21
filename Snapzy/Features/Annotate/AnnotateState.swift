@@ -264,6 +264,9 @@ final class AnnotateState: ObservableObject {
   /// Debounce before launching background `.utility` OCR warm-up so window open
   /// and rapid selection resizes never compete with first-frame rendering.
   var interactiveTextWarmUpDebounceNanoseconds: UInt64 = 300_000_000
+  /// Stall state that gates background warm-up. Process-wide by default so warm-up
+  /// backs off while any `.accurate` Vision call is stuck; tests inject their own.
+  var interactiveTextStallMonitor: VisionAccurateStallMonitor = .shared
   /// Signals `DrawingCanvasNSView` to refresh hover cursor when background OCR
   /// finishes without triggering a SwiftUI view tree diff.
   let interactiveTextLayoutDidChangeSubject = PassthroughSubject<Void, Never>()
