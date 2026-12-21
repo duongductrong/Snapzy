@@ -250,6 +250,8 @@ final class RecordingFinalizationTests: XCTestCase {
     final class FakeClock: @unchecked Sendable {
       private let lock = NSLock()
       private var now: TimeInterval = 100
+      /// The synthesized main-actor deinit aborts on macOS 13-15 (#668).
+      nonisolated deinit {}
       func read() -> TimeInterval { lock.withLock { now } }
       func advance(by delta: TimeInterval) { lock.withLock { now += delta } }
     }

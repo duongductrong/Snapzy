@@ -327,4 +327,86 @@ final class TempCaptureManagerTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: outsideDir.path))
     try? FileManager.default.removeItem(at: outsideDir)
   }
+
+  // MARK: - cleanupOrphanedFiles
+
+  func testCleanupOrphanedFiles_whenHistoryLookupFails_preservesExpiredTempFiles() throws {
+    let isolatedTempDir = FileManager.default.temporaryDirectory
+      .resolvingSymlinksInPath()
+      .appendingPathComponent("SnapzyTests_IsolatedCaptures_\(UUID().uuidString)", isDirectory: true)
+    testFiles.append(isolatedTempDir)
+
+    for historyEnabled in [true, false] {
+      defaults.set(historyEnabled, forKey: PreferencesKeys.historyEnabled)
+      defaults.set(7, forKey: PreferencesKeys.historyRetentionDays)
+
+      let failingManager = TempCaptureManager(
+        preferences: fakePreferences,
+        fileAccess: fakeFileAccess,
+        defaults: defaults,
+        tempCaptureDirectory: isolatedTempDir,
+        referencedHistoryPaths: { nil }
+      )
+      let expiredFile = isolatedTempDir.appendingPathComponent("expired_\(historyEnabled).png")
+      try Data("stale".utf8).write(to: expiredFile)
+      try FileManager.default.setAttributes(
+        [.modificationDate: Date(timeIntervalSinceNow: -86_400 * 30)],
+        ofItemAtPath: expiredFile.path
+      )
+
+      failingManager.cleanupOrphanedFiles()
+
+      XCTAssertTrue(
+        FileManager.default.fileExists(atPath: expiredFile.path),
+        "Failed history lookup must preserve temp captures (historyEnabled=\(historyEnabled))"
+      )
+    }
+  }
+
+  func testCleanupOrphanedFiles_whenHistoryLookupSucceeds_deletesOnlyUnreferencedExpiredFiles() throws {
+    let isolatedTempDir = FileManager.default.temporaryDirectory
+      .resolvingSymlinksInPath()
+      .appendingPathComponent("SnapzyTests_IsolatedCaptures_\(UUID().uuidString)", isDirectory: true)
+    testFiles.append(isolatedTempDir)
+    try FileManager.default.createDirectory(at: isolatedTempDir, withIntermediateDirectories: true)
+
+    let referencedFile = isolatedTempDir.appendingPathComponent("referenced.png")
+    let protectedFile = isolatedTempDir.appendingPathComponent("protected.png")
+    let recentFile = isolatedTempDir.appendingPathComponent("recent.png")
+    let orphanFile = isolatedTempDir.appendingPathComponent("orphan.png")
+    let expiredDate = Date(timeIntervalSinceNow: -86_400 * 30)
+
+    for url in [referencedFile, protectedFile, recentFile, orphanFile] {
+      try Data("capture".utf8).write(to: url)
+    }
+    for url in [referencedFile, protectedFile, orphanFile] {
+      try FileManager.default.setAttributes([.modificationDate: expiredDate], ofItemAtPath: url.path)
+    }
+
+    defaults.set(true, forKey: PreferencesKeys.historyEnabled)
+    defaults.set(7, forKey: PreferencesKeys.historyRetentionDays)
+
+    XCTAssertTrue(CaptureFileLifetime.shared.retain(protectedFile))
+    defer { CaptureFileLifetime.shared.release(protectedFile) }
+
+    var lookupCount = 0
+    let isolatedManager = TempCaptureManager(
+      preferences: fakePreferences,
+      fileAccess: fakeFileAccess,
+      defaults: defaults,
+      tempCaptureDirectory: isolatedTempDir,
+      referencedHistoryPaths: {
+        lookupCount += 1
+        return [referencedFile.path]
+      }
+    )
+
+    isolatedManager.cleanupOrphanedFiles()
+
+    XCTAssertEqual(lookupCount, 1, "Startup cleanup should batch history lookup into one query")
+    XCTAssertTrue(FileManager.default.fileExists(atPath: referencedFile.path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: protectedFile.path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: recentFile.path))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: orphanFile.path))
+  }
 }

@@ -2023,6 +2023,9 @@ final class VideoEditorState: ObservableObject {
   }
 
   func play() {
+    // GIFs animate on their own without a timeline, and a video has no clips until its
+    // metadata loads. Neither has a transport to start.
+    guard !isGIF, !clips.isEmpty else { return }
     stopReverseShuttleTimer()
     if playbackState.shuttleRate <= 0 {
       playbackState.setShuttleRate(1)
@@ -2622,9 +2625,13 @@ final class VideoEditorState: ObservableObject {
     syncPlayerAudioWithExportSettings(forIncomingClip: clip)
   }
 
-  /// Clamp to the sequence axis.
+  /// Clamp to the sequence axis. `CMTimeClampToRange` returns an invalid time for an empty
+  /// range, whose NaN seconds would trap in `activeTimelineTime`; an empty axis (GIF, or
+  /// metadata not loaded yet) only has zero.
   private func clampTimelineTime(_ time: CMTime) -> CMTime {
-    CMTimeClampToRange(time, range: CMTimeRange(start: .zero, end: timelineDuration))
+    let end = timelineDuration
+    guard time.isNumeric, end.isNumeric, end > .zero else { return .zero }
+    return CMTimeClampToRange(time, range: CMTimeRange(start: .zero, end: end))
   }
 
   /// Snap a structural timeline time to the nearest active clip material. Trimmed

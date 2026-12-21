@@ -55,7 +55,7 @@ flowchart TD
 ## Storage
 
 - Database: GRDB SQLite at `~/Library/Application Support/Snapzy/snapzy.db` via `DatabaseManager` (`Services/Cloud/`). Migrations: `v1_createCloudUploadRecords`, `v2_createCaptureHistoryRecords`. Launch repair/reset recovery archives db files to `DatabaseRecovery-<timestamp>/`.
-- `CaptureHistoryStore` — GRDB `ValueObservation` publishes records; `add` is a no-op when `history.enabled` is off; `updateFilePath` (temp→export move), `markFileChanged`, `hasRecord(forFilePath:)`, `removeByFilePath`.
+- `CaptureHistoryStore` — GRDB `ValueObservation` publishes records; `add` is a no-op when `history.enabled` is off; `updateFilePath` (temp→export move), `markFileChanged`, `hasRecord(forFilePath:)`, `referencesFile(atPath:)` (3-state `Bool?`), `referencedFilePaths()` (batched `Set<String>?` for fail-closed cleanup), `removeByFilePath`.
 - Media files: temp captures live in Application Support temp root; saved captures in the user export folder — history only records paths.
 - Thumbnails: `HistoryThumbnailGenerator` — JPEG, max dimension 208, stored in `HistoryThumbnails/`; `NSCache` memory cache 160 items / 48MB.
 
@@ -70,8 +70,8 @@ flowchart TD
 
 ## Temp File Interplay
 
-- Launch `TempCaptureManager.cleanupOrphanedFiles` skips files referenced by active history records and keeps recent temp files while history is enabled (retention window); retention owns their eventual deletion.
-- Quick Access dismiss deletes the temp file unless a history record exists or the general pasteboard still references it (`ClipboardHelper.isReferencedByGeneralPasteboard`, changeCount-matched); Quick Access delete removes the record first so the temp file actually goes away.
+- Launch `TempCaptureManager.cleanupOrphanedFiles` queries `CaptureHistoryStore.referencedFilePaths()` once (fail-closed: if the DB is unavailable or the read fails, cleanup logs a warning and skips deletion), skips files referenced by active history records (symlink-normalized via `standardizedFileURL.path`) or protected by `CaptureFileLifetime`, and keeps recent temp files while history is enabled (retention window); retention owns their eventual deletion (also using batched fail-closed `referencedFilePaths()`).
+- Quick Access dismiss deletes the temp file only when history is off or `referencesFile(atPath:) == false` (a failed lookup while history is enabled preserves the file) and the general pasteboard no longer references it (`ClipboardHelper.isReferencedByGeneralPasteboard`, changeCount-matched); Quick Access delete removes the record first so the temp file actually goes away.
 
 ## Preferences Surface
 

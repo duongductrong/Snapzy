@@ -285,6 +285,28 @@ final class AnnotateInteractiveTextTests: XCTestCase {
     XCTAssertTrue(state.hasInteractiveTextSelection)
   }
 
+  /// `NSView` does not implement `selectAll:`, so forwarding to `super` raised
+  /// `NSInvalidArgumentException` on ⌘A without an active text selection.
+  @MainActor
+  func testCanvasSelectAllIsDisabledAndHarmlessWithoutTextSelection() {
+    let state = AnnotateState(defaults: UserDefaultsFactory.make(), appliesDefaultCanvasPresetOnNewImages: false)
+    state.loadImage(makeTestImage(), url: nil)
+    let canvas = DrawingCanvasNSView(state: state)
+    let menuItem = NSMenuItem(title: "Select All", action: #selector(NSResponder.selectAll(_:)), keyEquivalent: "a")
+
+    canvas.selectAll(nil)
+    XCTAssertFalse(state.hasInteractiveTextSelection)
+    XCTAssertFalse(canvas.validateMenuItem(menuItem))
+
+    state.setInteractiveTextLayoutForTesting(AnnotateInteractiveTextLayout(lines: [
+      makeHorizontalLine("Preview text", origin: CGPoint(x: 20, y: 100)),
+    ]))
+    state.activateInteractiveTextSelection()
+    XCTAssertTrue(canvas.validateMenuItem(menuItem))
+    canvas.selectAll(nil)
+    XCTAssertEqual(state.selectedInteractiveText(), "Preview text")
+  }
+
   func testCancellationFlagStopsDetectorBeforeVisionRuns() async {
     let flag = InteractiveTextCancellationFlag()
     flag.cancel()

@@ -20406,12 +20406,6 @@
             "value": "백업 삭제 및 대치"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descartar Backup e Substituir"
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
@@ -26458,12 +26452,6 @@
             "value": "이 파일에는 더 최신 버전의 Snapzy에서 생성된 편집 세션이 있습니다. ‘백업 삭제 및 대치’를 선택하면 보존된 세션 백업이 영구 삭제되고 파일을 덮어씁니다."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este arquivo possui uma sessão editável criada por uma versão mais recente do Snapzy. Escolher “Descartar Backup e Substituir” exclui permanentemente esse backup de sessão e substitui o arquivo."
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
@@ -27316,12 +27304,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "기존 편집 세션을 읽을 수 없어 렌더링 전 원본 백업을 격리했습니다. ‘백업 삭제 및 대치’를 선택하면 보존된 백업이 영구 삭제되고 파일을 덮어씁니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível ler uma sessão editável existente e o backup original não renderizado foi colocado em quarentena. Escolher “Descartar Backup e Substituir” exclui permanentemente esse backup preservado e substitui o arquivo."
           }
         },
         "ru": {
@@ -31650,12 +31632,6 @@
             "value": "%lld pt"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld pt"
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
@@ -31719,12 +31695,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "줄바꿈 %lld%%"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quebra %lld%%"
           }
         },
         "ru": {
@@ -32796,12 +32766,6 @@
             "value": "텍스트 크기 조절"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redimensionar tamanho do texto"
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
@@ -33657,12 +33621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "텍스트 줄바꿈 너비 조절"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustar largura de quebra de texto"
           }
         },
         "ru": {

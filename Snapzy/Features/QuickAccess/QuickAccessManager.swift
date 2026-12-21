@@ -593,13 +593,17 @@ final class QuickAccessManager: ObservableObject {
       // Skip deletion if history is enabled and the file has a history record —
       // the retention service will clean it up when the record ages out.
       let historyEnabled = UserDefaults.standard.snapzyHistoryEnabled
-      let hasHistoryRecord = historyEnabled && CaptureHistoryStore.shared.hasRecord(forFilePath: url.path)
+      let historyReference: Bool? = historyEnabled
+        ? CaptureHistoryStore.shared.referencesFile(atPath: url.path)
+        : false
 
-      if hasHistoryRecord {
+      if historyReference != false {
         DiagnosticLogger.shared.log(
           .info,
           .action,
-          "Quick access item dismissed; temp file preserved for history",
+          historyReference == true
+            ? "Quick access item dismissed; temp file preserved for history"
+            : "Quick access item dismissed; temp file preserved because history lookup failed",
           context: ["fileName": url.lastPathComponent]
         )
       } else if ClipboardHelper.isReferencedByGeneralPasteboard(url) {
