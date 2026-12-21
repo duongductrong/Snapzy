@@ -38,6 +38,20 @@ final class VideoEditorManager {
       || emptyWindowController != nil
   }
 
+  /// Whether an open video editor window is editing `url` as its source file.
+  func isEditingFile(_ url: URL) -> Bool {
+    let path = url.standardizedFileURL.path
+    let controllers = Array(windowControllers.values)
+      + Array(urlWindowControllers.values)
+      + Array(projectWindowControllers.values)
+    return urlWindowControllers.keys.contains { $0.standardizedFileURL.path == path }
+      || controllers.contains { controller in
+        guard let state = controller.editorState else { return false }
+        return state.sourceURL.standardizedFileURL.path == path
+          || state.originalURL.standardizedFileURL.path == path
+      }
+  }
+
   /// Switch to regular app mode (visible in Dock + Cmd+Tab)
   private func becomeRegularApp() {
     if NSApp.activationPolicy() != .regular {
@@ -358,21 +372,7 @@ final class VideoEditorManager {
       sessionData: sessionData
     )
     urlWindowControllers[sessionKey] = controller
-
-    // Remove from tracking when window closes
-    if let window = controller.window {
-      let observer = NotificationCenter.default.addObserver(
-        forName: NSWindow.willCloseNotification,
-        object: window,
-        queue: .main
-      ) { [weak self] _ in
-        MainActor.assumeIsolated {
-          self?.cleanupURLWindow(for: sessionKey)
-          self?.becomeAccessoryAppIfNeeded()
-        }
-      }
-      urlObservers[sessionKey] = observer
-    }
+    observeURLWindowClose(controller, key: sessionKey)
 
     controller.showWindow()
   }
@@ -442,6 +442,37 @@ final class VideoEditorManager {
     } else {
       openEditor(for: url, originalURL: originalURL)
     }
+  }
+
+  /// Remove from tracking when the window closes.
+  private func observeURLWindowClose(_ controller: VideoEditorWindowController, key: URL) {
+    guard let window = controller.window else { return }
+    let observer = NotificationCenter.default.addObserver(
+      forName: NSWindow.willCloseNotification,
+      object: window,
+      queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        self?.cleanupURLWindow(for: key)
+        self?.becomeAccessoryAppIfNeeded()
+      }
+    }
+    urlObservers[key] = observer
+  }
+
+  /// Re-keys plain-URL window tracking after the source file was renamed, so
+  /// reopening the new name reuses the window and closing it cleans up.
+  func sourceFileDidMove(from oldURL: URL, to newURL: URL) {
+    let oldKey = oldURL.standardizedFileURL
+    let newKey = newURL.standardizedFileURL
+    guard oldKey != newKey else { return }
+    if let sessionData = urlSessionCache.removeValue(forKey: oldKey) {
+      urlSessionCache[newKey] = sessionData
+    }
+    guard let controller = urlWindowControllers[oldKey], urlWindowControllers[newKey] == nil else { return }
+    cleanupURLWindow(for: oldKey)
+    urlWindowControllers[newKey] = controller
+    observeURLWindowClose(controller, key: newKey)
   }
 
   private func cleanupURLWindow(for url: URL) {

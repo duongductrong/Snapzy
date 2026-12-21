@@ -47,6 +47,12 @@ struct HistoryContextMenu: View {
     }
     .disabled(!record.fileExists)
 
+    Button(L10n.CaptureRename.menuItem) {
+      // After the menu closes, so the dialog is not opened mid menu tracking.
+      DispatchQueue.main.async { CaptureFileRenamePrompt.run(for: record.fileURL) }
+    }
+    .disabled(!record.fileExists)
+
     if !hasLinkedVideoProject {
       Button(L10n.Common.edit) {
         HistoryWindowController.shared.openItem(record)
