@@ -53,7 +53,7 @@ final class AnnotateExporter {
       return false
     }
 
-    guard let data = imageData(from: image, for: url.pathExtension) else { return false }
+    guard let data = fileData(from: image, for: url) else { return false }
 
     do {
       try SandboxFileAccessManager.shared.withScopedAccess(to: url.deletingLastPathComponent()) {
@@ -76,7 +76,7 @@ final class AnnotateExporter {
     guard let image = image, let sourceURL = state.sourceURL else { return false }
     DiagnosticLogger.shared.log(.info, .annotate, "Background save", context: ["file": sourceURL.lastPathComponent])
 
-    guard let data = imageData(from: image, for: sourceURL.pathExtension) else { return false }
+    guard let data = fileData(from: image, for: sourceURL) else { return false }
 
     do {
       try SandboxFileAccessManager.shared.withScopedAccess(to: sourceURL.deletingLastPathComponent()) {
@@ -96,7 +96,7 @@ final class AnnotateExporter {
   nonisolated static func saveToFileOffMain(image: NSImage, sourceURL: URL) async -> Bool {
     DiagnosticLogger.shared.log(.info, .annotate, "Background save", context: ["file": sourceURL.lastPathComponent])
 
-    guard let data = imageData(from: image, for: sourceURL.pathExtension) else { return false }
+    guard let data = fileData(from: image, for: sourceURL) else { return false }
 
     do {
       try await MainActor.run {
@@ -234,6 +234,13 @@ final class AnnotateExporter {
     )?.retagging(with: colorSpace) else { return nil }
     bitmapRep.size = size
     return bitmapRep
+  }
+
+  /// File writes must honor the destination extension. In particular, a flattened
+  /// render cannot replace a GIF animation or a multi-page TIFF with a single PNG.
+  nonisolated private static func fileData(from image: NSImage, for url: URL) -> Data? {
+    guard ImageEncoderSupport.canEncode(fileExtension: url.pathExtension) else { return nil }
+    return imageData(from: image, for: url.pathExtension)
   }
 
   /// Convert NSImage to Data for any supported format (PNG, JPEG, WebP, HEIC, AVIF).

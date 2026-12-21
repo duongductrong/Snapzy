@@ -582,12 +582,12 @@ struct AnnotateBottomBarView: View {
     let sessionSnapshot = AnnotateManager.shared.makeSessionData(for: state)
     let renderedImage = AnnotateExporter.renderFinalImage(state: state)
 
-    // Step 2: Decide the upload target. Manual combine sessions must NOT overwrite the
-    // user's picked source file with the stitched render, so upload a temporary rendered
-    // copy instead and leave the source untouched.
-    let isProtectedManualCombine = state.isCombineMode && state.isManualImportSession
+    // Upload the rendered PNG when the source must stay intact. Uploading the
+    // original after a rejected write would omit the user's annotations.
+    let usesTemporaryRender = (state.isCombineMode && state.isManualImportSession)
+      || !ImageEncoderSupport.canEncode(fileExtension: sourceURL.pathExtension)
     let uploadURL: URL
-    if isProtectedManualCombine {
+    if usesTemporaryRender {
       guard let renderedImage, let tempURL = writeRenderedImageToTemporaryFile(renderedImage) else {
         DiagnosticLogger.shared.log(.error, .cloud, "Annotate cloud upload skipped; temp render failed")
         cloudUploadError = L10n.AnnotateUI.saveFailedMessage
@@ -625,10 +625,10 @@ struct AnnotateBottomBarView: View {
     let oldCloudKey = state.cloudKey  // Save old key for cleanup after successful upload
 
     Task {
-      // Remove the temporary rendered file (manual combine) once the upload finishes,
+      // Remove the temporary rendered file once the upload finishes,
       // whether it succeeds or fails.
       defer {
-        if isProtectedManualCombine {
+        if usesTemporaryRender {
           try? FileManager.default.removeItem(at: uploadURL)
         }
       }
