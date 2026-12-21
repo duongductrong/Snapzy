@@ -1139,7 +1139,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "應用保存的樣式預設"
+            "value": "套用儲存的樣式預設"
           }
         }
       }
@@ -6186,7 +6186,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將其拖動到另一個應用程序以共享帶注釋的圖像"
+            "value": "將其拖移至其他 App，即可分享已加入註解的影像"
           }
         }
       }
@@ -6257,7 +6257,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將圖像拖放到此處"
+            "value": "將影像拖移至此處"
           }
         }
       }
@@ -7180,7 +7180,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用蜂窩狀六邊形像素化遮蓋敏感細節"
+            "value": "使用蜂巢狀六邊形像素化效果遮蓋敏感資訊"
           }
         }
       }
@@ -7464,7 +7464,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "拖曳時將螢光標示對齊附近的文字行。按住 ⌘ 可暫時停用。"
+            "value": "拖移時，螢光標示會自動對齊附近的文字行。按住 ⌘ 鍵可暫時停用此功能。"
           }
         }
       }
@@ -7535,7 +7535,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此圖片已移除背景並保留透明區域。儲存為 JPEG 會將透明區域填滿為不透明背景。請使用 PNG 或 WebP 保留透明背景。"
+            "value": "此影像已移除背景，並保留透明區域。若儲存為 JPEG，透明區域將填入不透明背景。若要保留透明背景，請使用 PNG 或 WebP 格式。"
           }
         }
       }
@@ -7961,7 +7961,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "載入圖片"
+            "value": "載入影像"
           }
         }
       }
@@ -8032,7 +8032,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在加載壁紙..."
+            "value": "正在載入桌布..."
           }
         }
       }
@@ -8174,7 +8174,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "樣機展示"
+            "value": "裝置外觀預覽"
           }
         }
       }
@@ -8316,7 +8316,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "移動選取範圍（空白鍵 + 拖曳滑鼠）"
+            "value": "移動選取範圍（按住空白鍵並拖移滑鼠）"
           }
         }
       }
@@ -8600,7 +8600,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這張圖片之前已經上傳到雲端。重新上傳將用您的更改替換現有檔案。"
+            "value": "此影像先前已上傳至雲端。重新上傳後，將以目前的更改取代雲端中的現有檔案。"
           }
         }
       }
@@ -8671,7 +8671,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這張圖片之前已經上傳到雲端。保存將用您的更改替換雲檔案。"
+            "value": "此影像先前已上傳至雲端。儲存後，將以目前的更改取代雲端中的現有檔案。"
           }
         }
       }
@@ -8742,7 +8742,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "覆蓋雲檔案？"
+            "value": "取代雲端檔案？"
           }
         }
       }
@@ -9168,7 +9168,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "您最多可以保存 20 個預設。刪除一個以添加新預設。"
+            "value": "您最多可儲存 20 個預設項目。若要新增預設項目，請先刪除一個現有項目。"
           }
         }
       }
@@ -9594,7 +9594,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "刪除自定義壁紙"
+            "value": "刪除自訂桌布"
           }
         }
       }
@@ -9665,7 +9665,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要 macOS 14+"
+            "value": "需要 macOS 14 或更高版本"
           }
         }
       }
@@ -16369,7 +16369,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "取消固定窗口"
+            "value": "取消固定視窗"
           }
         }
       }
@@ -16440,7 +16440,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "您有未保存的更改。您想在關閉前保存嗎？"
+            "value": "您有尚未儲存的更改。要在關閉前儲存嗎？"
           }
         }
       }
@@ -16653,7 +16653,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將“%@”替換為當前設置？"
+            "value": "將“%@”替換為目前設定？"
           }
         }
       }
@@ -16795,7 +16795,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用當前值更新選定的預設"
+            "value": "使用目前值更新選定的預設"
           }
         }
       }
@@ -17079,7 +17079,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用裝飾性半透明和紙膠帶遮蓋敏感細節"
+            "value": "使用裝飾性半透明和紙膠帶遮住敏感細節"
           }
         }
       }
