@@ -49,7 +49,13 @@ struct HistoryContextMenu: View {
 
     Button(L10n.CaptureRename.menuItem) {
       // After the menu closes, so the dialog is not opened mid menu tracking.
-      DispatchQueue.main.async { CaptureFileRenamePrompt.run(for: record.fileURL) }
+      // As a modal interaction, so the floating panel stays open (and gets focus
+      // back) while the dialog takes key focus.
+      DispatchQueue.main.async {
+        _ = HistoryFloatingManager.shared.performModalInteraction {
+          CaptureFileRenamePrompt.run(for: record.fileURL)
+        }
+      }
     }
     .disabled(!record.fileExists)
 
