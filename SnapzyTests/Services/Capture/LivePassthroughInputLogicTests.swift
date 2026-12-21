@@ -35,6 +35,43 @@ final class LivePassthroughInputLogicTests: XCTestCase {
     XCTAssertEqual(negativeX, CGPoint(x: -512, y: 0))
   }
 
+  // MARK: - Display Boundaries
+
+  private func hit(_ point: CGPoint, in frames: [CGRect]) -> CGRect? {
+    LivePassthroughInputLogic.window(at: point) { probe in
+      frames.first { $0.contains(probe) }
+    }
+  }
+
+  func testWindowAtPoint_acceptsQuartzTopEdgeAndTopLeftCorner() {
+    let screen = CGRect(x: 0, y: 0, width: 2560, height: 1440)
+    for x in [screen.minX, screen.midX, screen.maxX.nextDown] {
+      let point = LivePassthroughInputLogic.appKitScreenPoint(
+        fromQuartzGlobalPoint: CGPoint(x: x, y: 0),
+        mainScreenHeight: screen.height
+      )
+      XCTAssertEqual(hit(point, in: [screen]), screen)
+    }
+  }
+
+  func testWindowAtPoint_prefersDisplayContainingSharedEdgeInEitherOrder() {
+    let lower = CGRect(x: -500, y: -800, width: 1000, height: 800)
+    let upper = CGRect(x: 0, y: 0, width: 1200, height: 900)
+    for frames in [[lower, upper], [upper, lower]] {
+      XCTAssertEqual(hit(CGPoint(x: 100, y: 0), in: frames), upper)
+      XCTAssertEqual(hit(CGPoint(x: -100, y: 0), in: frames), lower)
+    }
+  }
+
+  func testWindowAtPoint_rejectsPointsBeyondDisplayAndInsideGaps() {
+    let left = CGRect(x: -1100, y: 200, width: 1000, height: 800)
+    let right = CGRect(x: 0, y: 0, width: 1200, height: 900)
+    let frames = [left, right]
+    XCTAssertNil(hit(CGPoint(x: left.midX, y: left.maxY.nextUp), in: frames))
+    XCTAssertNil(hit(CGPoint(x: -50, y: left.maxY), in: frames))
+    XCTAssertNil(hit(CGPoint(x: right.maxX, y: right.maxY), in: frames))
+  }
+
   // MARK: - Hover Coalescing Gate
 
   func testShouldProcessHover_firstPoint_processes() {
