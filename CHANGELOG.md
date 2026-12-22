@@ -4,6 +4,39 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.14] - 2026-12-22
+
+### Features
+- rename captures from History, Quick Access and the Video Editor (#949) (4eb68d4a)
+- Added WeChat-style interactive OCR text selection in Annotate (#942) (f2fc7404)
+
+### Bug Fixes
+- make OCR warm-up and History arrow-routing tests deterministic on CI (#953) (550e485f)
+- wait for key window before History panel arrow routing asserts (#951) (d2352df0)
+- make zoom and speed timeline drags smooth and show true durations (0ed8d948)
+- stop the Video Editor showing raw string keys in Portuguese (Brazil) (9b50b4f7)
+- prevent a crash when a custom OCR endpoint is unreachable in Chinese (b2a3a7fc)
+- stop Select All from raising an exception in Annotate (2b4a7cda)
+- stop the editor crashing when Space is pressed on a GIF (f5f7e321)
+- protect pending annotation sessions during cleanup (#933) (40dd292e)
+- keep temporary captures when a history lookup fails (#932) (8e1e0bee)
+- handle cancellation before the first frame wait starts (#931) (dc7b126d)
+- preserve concurrent CLI output and report partial deliveries (#930) (a9163c8d)
+- verify the upload destination and keep failed deletes in history (#934) (b28dc522)
+- bound recording finalization and preserve unreadable metadata indexes (#935) (b4bae15c)
+- preserve video and GIF originals until the edit session is saved (#936) (4f28bd1b)
+
+### Chore
+- ci: forward CI flag to the XCTest host so skipIfRunningInCI skips (#952) (24e423bf)
+- chore: optimize Traditional Chinese localization in Capture (#929) (554e59dc)
+- chore: optimize Traditional Chinese localization in Annotate (#928) (55a616ac)
+- chore: optimize Traditional Chinese localization in InfoPlist (#927) (0d7c6d09)
+
+### Contributors
+- @duongductrong
+- @jay900604
+- @williamcachamwri
+
 ## [2.4.0-beta.13] - 2026-12-20
 
 ### Features
