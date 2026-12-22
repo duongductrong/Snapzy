@@ -17,7 +17,7 @@ Floating post-capture card stack: appears after every screenshot/video/GIF when 
 
 - 180×112 pt base (`QuickAccessLayout.cardWidth/cardHeight`), scaled by overlay scale; 8pt spacing, stack scale/opacity falloff per card.
 - `QuickAccessCardView` — thumbnail (`QuickAccessThumbnailGenerator`), duration badge for videos, pin indicator, progress overlays (`QuickAccessProgressView`): GIF conversion spinner/ring/check/fail and cloud upload states.
-- Hover → dim + up to 2 center text buttons + up to 4 corner icon buttons (staggered reveal). Double-click opens the editor; right-click context menu mirrors actions, destructive group last.
+- Hover → dim + up to 2 center text buttons + up to 4 corner icon buttons (staggered reveal). Double-click opens the editor; right-click context menu mirrors actions plus a fixed **Rename…** entry just above the destructive group (not a slot action; see [HISTORY.md](HISTORY.md#rename)), destructive group last.
 - Assigned-but-unavailable actions (already-uploaded cloud, screenshot-only on video) stay visible disabled.
 
 ## Actions

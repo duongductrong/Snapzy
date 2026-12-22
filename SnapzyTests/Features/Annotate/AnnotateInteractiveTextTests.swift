@@ -232,6 +232,10 @@ final class AnnotateInteractiveTextTests: XCTestCase {
     defer { defaults.removePersistentDomain(forName: suiteName) }
 
     let state = AnnotateState(defaults: defaults, appliesDefaultCanvasPresetOnNewImages: false)
+    // A private monitor keeps a stalled Vision call from an earlier test in this
+    // process from suppressing the warm-up asserted below.
+    state.interactiveTextStallMonitor = VisionAccurateStallMonitor()
+    defer { state.cancelInteractiveTextWarmUp() }
     XCTAssertTrue(state.isAutoSelectTextEnabled)
 
     state.loadImage(makeTestImage(), url: nil)
@@ -283,6 +287,27 @@ final class AnnotateInteractiveTextTests: XCTestCase {
     XCTAssertTrue(state.isInteractiveTextSelectionActive)
     state.selectAllInteractiveText()
     XCTAssertTrue(state.hasInteractiveTextSelection)
+  }
+
+  /// The warm-up guard must read the state's own monitor, never the process-wide one,
+  /// so other tests' slow Vision calls cannot change whether warm-up is scheduled.
+  @MainActor
+  func testWarmUpSkipsWhileInjectedStallMonitorIsStalled() async {
+    let monitor = VisionAccurateStallMonitor()
+    let hang = Task<Void, Error> { try await Task.sleep(nanoseconds: 60_000_000_000) }
+    defer { hang.cancel() }
+    _ = await monitor.result(of: hang, within: 0)
+    XCTAssertTrue(monitor.isStalled)
+
+    let state = AnnotateState(defaults: UserDefaultsFactory.make(), appliesDefaultCanvasPresetOnNewImages: false)
+    state.interactiveTextStallMonitor = monitor
+    defer { state.cancelInteractiveTextWarmUp() }
+    state.loadImage(makeTestImage(), url: nil)
+    XCTAssertNil(state.interactiveTextWarmUpTask)
+
+    state.interactiveTextStallMonitor = VisionAccurateStallMonitor()
+    state.scheduleInteractiveTextWarmUpIfNeeded()
+    XCTAssertNotNil(state.interactiveTextWarmUpTask)
   }
 
   /// `NSView` does not implement `selectAll:`, so forwarding to `super` raised

@@ -6,6 +6,40 @@
     <description>Snapzy application updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.0-beta.15</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400015</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.15</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 22 Dec 2026 09:59:24 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>Speed up area capture while hiding desktop icons or widgets (b548a9c8)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.15/Snapzy-v2.4.0-beta.15.dmg"
+        sparkle:edSignature="U7CYBSVg2U/KoXywqWXh9kdun1aQoIlltZzfHeKk2Lxkx0kj4d1l/UyBSJkeMg0MbM7VqWnqANXBvd5dOITmDg=="
+        length="68474912"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>Version 2.4.0-beta.14</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400014</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.14</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 22 Dec 2026 03:49:52 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>✨ Features</h3><ul><li>rename captures from History, Quick Access and the Video Editor (4eb68d4a)</li><li>Added WeChat-style interactive OCR text selection in Annotate (f2fc7404)</li></ul><h3>🐛 Bug Fixes</h3><ul><li>make OCR warm-up and History arrow-routing tests deterministic on CI (550e485f)</li><li>wait for key window before History panel arrow routing asserts (d2352df0)</li><li>make zoom and speed timeline drags smooth and show true durations (0ed8d948)</li><li>stop the Video Editor showing raw string keys in Portuguese (Brazil) (9b50b4f7)</li><li>prevent a crash when a custom OCR endpoint is unreachable in Chinese (b2a3a7fc)</li><li>stop Select All from raising an exception in Annotate (2b4a7cda)</li><li>stop the editor crashing when Space is pressed on a GIF (f5f7e321)</li><li>protect pending annotation sessions during cleanup (40dd292e)</li><li>keep temporary captures when a history lookup fails (8e1e0bee)</li><li>handle cancellation before the first frame wait starts (dc7b126d)</li><li>preserve concurrent CLI output and report partial deliveries (a9163c8d)</li><li>verify the upload destination and keep failed deletes in history (b28dc522)</li><li>bound recording finalization and preserve unreadable metadata indexes (b4bae15c)</li><li>preserve video and GIF originals until the edit session is saved (4f28bd1b)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.14/Snapzy-v2.4.0-beta.14.dmg"
+        sparkle:edSignature="OHQnvk5zSEe7bkL3YyzqqJZiO5xnSoz+A8aHF+4kEZpYG7fEaW8orprvnf7LGHNdh5000PcEWi903NUK7C5aAw=="
+        length="68483142"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.4.0-beta.13</title>
       <sparkle:channel>beta</sparkle:channel>
       <sparkle:version>20400013</sparkle:version>

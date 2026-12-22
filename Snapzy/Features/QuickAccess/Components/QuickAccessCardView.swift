@@ -751,6 +751,19 @@ struct QuickAccessCardView: View {
       entries.insert(automationsEntry, at: destructiveIndex ?? entries.endIndex)
     }
 
+    // Rename is always offered (not a configurable slot action), just above Delete.
+    let fileURL = item.url
+    let destructiveIndex = entries.firstIndex { if case .separator = $0 { return true } else { return false } }
+    entries.insert(
+      .action(
+        title: L10n.CaptureRename.menuItem,
+        systemImage: "character.cursor.ibeam",
+        isEnabled: FileManager.default.fileExists(atPath: fileURL.path),
+        action: { DispatchQueue.main.async { CaptureFileRenamePrompt.run(for: fileURL) } }
+      ),
+      at: destructiveIndex ?? entries.endIndex
+    )
+
     return entries
   }
 

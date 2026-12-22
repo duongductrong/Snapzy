@@ -179,6 +179,8 @@ XCODEBUILD_CMD=(
 )
 
 if [[ -n "${CI:-}" || -n "${GITHUB_ACTIONS:-}" ]]; then
+  # Forward the CI flag to the XCTest host so skipIfRunningInCI() trips (see man xcodebuild).
+  export TEST_RUNNER_CI=1
   XCODEBUILD_CMD+=(
     CODE_SIGN_IDENTITY=
     CODE_SIGNING_REQUIRED=NO

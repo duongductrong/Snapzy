@@ -3369,72 +3369,37 @@ final class AreaSelectionOverlayView: NSView {
     delegate?.overlayView(self, manualSelectionChangedTo: currentMousePosition)
   }
 
-  /// Max long-edge of the cached backdrop bitmap. The cache only feeds the 5×5 average-luminance
-  /// sample grid, so a tiny image is plenty; this avoids a ~59 MB main-thread raster + copy on
-  /// 5K Retina displays.
-  private static let backdropPixelCacheMaxLongEdge: CGFloat = 512
-
   private func cacheBackdropPixels(from cgImage: CGImage, scale: CGFloat) {
     let startedAt = Date()
-    let sourceWidth = cgImage.width
-    let sourceHeight = cgImage.height
-    guard sourceWidth > 0, sourceHeight > 0 else {
+    guard let cache = AreaSelectionBackdropPixelCache.build(from: cgImage) else {
       backdropWidth = 0
       backdropHeight = 0
       backdropScale = scale
       backdropPixelDataArray = nil
-      return
-    }
-
-    let downscale = min(1, Self.backdropPixelCacheMaxLongEdge / CGFloat(max(sourceWidth, sourceHeight)))
-    let width = max(1, Int((CGFloat(sourceWidth) * downscale).rounded()))
-    let height = max(1, Int((CGFloat(sourceHeight) * downscale).rounded()))
-    backdropWidth = width
-    backdropHeight = height
-    backdropScale = scale
-
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    guard let context = CGContext(
-      data: nil,
-      width: width,
-      height: height,
-      bitsPerComponent: 8,
-      bytesPerRow: width * 4,
-      space: colorSpace,
-      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-    ) else {
-      backdropPixelDataArray = nil
       DiagnosticLogger.shared.log(
         .error,
         .capture,
-        "Failed to create CGContext for backdrop pixel caching",
-        context: ["width": "\(width)", "height": "\(height)"]
+        "Failed to build backdrop pixel cache",
+        context: ["sourceWidth": "\(cgImage.width)", "sourceHeight": "\(cgImage.height)"]
       )
       return
     }
-
-    context.interpolationQuality = .medium
-    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-    if let dataPtr = context.data {
-      let totalBytes = width * height * 4
-      let bufferPointer = UnsafeBufferPointer(start: dataPtr.assumingMemoryBound(to: UInt8.self), count: totalBytes)
-      backdropPixelDataArray = Array(bufferPointer)
-    } else {
-      backdropPixelDataArray = nil
-    }
+    backdropPixelDataArray = cache.pixels
+    backdropWidth = cache.width
+    backdropHeight = cache.height
+    backdropScale = scale
 
     DiagnosticLogger.shared.log(
       .debug,
       .capture,
       "cacheBackdropPixels completed",
       context: [
-        "width": "\(width)",
-        "height": "\(height)",
-        "sourceWidth": "\(sourceWidth)",
-        "sourceHeight": "\(sourceHeight)",
+        "width": "\(cache.width)",
+        "height": "\(cache.height)",
+        "sourceWidth": "\(cgImage.width)",
+        "sourceHeight": "\(cgImage.height)",
         "scale": "\(scale)",
-        "cachedBytes": "\(backdropPixelDataArray?.count ?? 0)",
+        "cachedBytes": "\(cache.pixels.count)",
         "duration_ms": "\(Date().timeIntervalSince(startedAt) * 1000)",
       ]
     )

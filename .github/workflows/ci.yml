@@ -79,6 +79,10 @@ jobs:
         # single hung test and name it instead of stalling the whole job.
         timeout-minutes: 25
         env:
+          # xcodebuild does not forward the runner's CI / GITHUB_ACTIONS to the XCTest host;
+          # TEST_RUNNER_<VAR> is passed through with the prefix stripped (man xcodebuild), so
+          # the host sees CI=1 and `skipIfRunningInCI()` skips with its reason.
+          TEST_RUNNER_CI: "1"
           # The following tests crash on GitHub Actions macOS runners (Swift concurrency /
           # headless CGS), so they are skipped in CI and run locally instead.
           # The timeline suites also abort intermittently on the headless runner with a
@@ -192,6 +196,10 @@ jobs:
             exit 1
           fi
 
+          echo "::group::Skipped tests (skipIfRunningInCI and other XCTSkip)"
+          bash scripts/print-skipped-tests-from-xcresult.sh build/ci-test.xcresult || \
+            grep -E "Test [Cc]ase '.*' skipped" build/ci-test.log || echo "(none)"
+          echo "::endgroup::"
           tail -20 build/ci-test.log
 
       - name: Collect crash reports

@@ -313,7 +313,7 @@ final class MemoryCaptureOverlayController {
 
     Task.detached(priority: .userInitiated) {
       let cropped: CGImage? = {
-        if let fullDisplay = WindowListDisplaySnapshot.captureDisplay(displayID, excluding: excludedIDs) {
+        if let fullDisplay = WindowListDisplaySnapshot.captureDisplay(displayID, excluding: excludedIDs, hiding: .none) {
           let scaleX = CGFloat(fullDisplay.width) / max(screenFrame.width, 1)
           let scaleY = CGFloat(fullDisplay.height) / max(screenFrame.height, 1)
           let localX = globalRect.minX - screenFrame.minX

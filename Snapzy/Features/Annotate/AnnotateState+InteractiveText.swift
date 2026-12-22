@@ -206,7 +206,7 @@ extension AnnotateState {
           !isAutoTranslateRunning,
           !isSensitiveRedactionScanning,
           !isOCRProcessing,
-          !VisionAccurateStallMonitor.shared.isStalled,
+          !interactiveTextStallMonitor.isStalled,
           let image = effectiveSourceImage else { return }
 
     let imageID = ObjectIdentifier(image)
@@ -231,7 +231,7 @@ extension AnnotateState {
             !self.isAutoTranslateRunning,
             !self.isSensitiveRedactionScanning,
             !self.isOCRProcessing,
-            !VisionAccurateStallMonitor.shared.isStalled,
+            !self.interactiveTextStallMonitor.isStalled,
             let currentImage = self.effectiveSourceImage,
             ObjectIdentifier(currentImage) == imageID else {
         self.clearWarmUpHandleIfMatching(cancelFlag)
@@ -255,9 +255,9 @@ extension AnnotateState {
           cancellationFlag: cancelFlag
         )
       }
-      // Report cold Neural Engine compiles (>2 s) to the shared stall monitor so global
+      // Report cold Neural Engine compiles (>2 s) to the stall monitor (shared in the app) so global
       // capture OCR escapes to the fast helper instead of queuing behind this warm-up.
-      let timedResult = await VisionAccurateStallMonitor.shared.result(
+      let timedResult = await self.interactiveTextStallMonitor.result(
         of: detectTask,
         within: OCRService.Tuning().accurateDeadline
       )
