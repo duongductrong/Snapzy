@@ -374,22 +374,15 @@ final class ScreenCaptureManager: ObservableObject {
 
   func captureFastDisplaySnapshot(
     displayID: CGDirectDisplayID,
-    showCursor: Bool,
-    excludeDesktopIcons: Bool,
-    excludeDesktopWidgets: Bool,
-    excludeOwnApplication: Bool = false,
-    allowFastPathWhenOwnApplicationHidden: Bool = false
+    hiding filter: DesktopElementFilter
   ) -> FrozenDisplaySnapshot? {
-    guard !excludeOwnApplication || allowFastPathWhenOwnApplicationHidden else { return nil }
-    guard !showCursor else { return nil }
-    guard !excludeDesktopIcons else { return nil }
-    guard !excludeDesktopWidgets else { return nil }
     guard let screen = NSScreen.screens.first(where: { $0.displayID == displayID }) else {
       return nil
     }
     guard let image = WindowListDisplaySnapshot.captureDisplay(
       displayID,
-      excluding: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs()
+      excluding: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs(),
+      hiding: filter
     ) else {
       return nil
     }
@@ -412,14 +405,21 @@ final class ScreenCaptureManager: ObservableObject {
   /// Off-main-thread variant — caller must resolve NSScreen data and
   /// `CaptureChromeWindowRegistry.screenshotExcludedWindowIDs()` on main thread first,
   /// then pass as value types so the Core Graphics capture can run on a background thread.
+  /// Pass `buildsPixelCache` when the snapshot backs the area selection overlay.
   nonisolated func captureFastDisplaySnapshotOffMain(
     displayID: CGDirectDisplayID,
     screenFrame: CGRect,
     backingScaleFactor: CGFloat,
     colorSpaceName: CFString?,
-    excludedWindowIDs: Set<CGWindowID>
+    excludedWindowIDs: Set<CGWindowID>,
+    hiding filter: DesktopElementFilter,
+    buildsPixelCache: Bool
   ) -> FrozenDisplaySnapshot? {
-    guard let image = WindowListDisplaySnapshot.captureDisplay(displayID, excluding: excludedWindowIDs) else {
+    guard let image = WindowListDisplaySnapshot.captureDisplay(
+      displayID,
+      excluding: excludedWindowIDs,
+      hiding: filter
+    ) else {
       return nil
     }
 
@@ -434,7 +434,8 @@ final class ScreenCaptureManager: ObservableObject {
       screenFrame: screenFrame,
       scaleFactor: scaleFactor,
       colorSpaceName: colorSpaceName,
-      image: image
+      image: image,
+      pixelCache: buildsPixelCache ? AreaSelectionBackdropPixelCache.build(from: image) : nil
     )
   }
 
@@ -902,6 +903,8 @@ final class ScreenCaptureManager: ObservableObject {
     }
   }
 
+  /// Fullscreen keeps using ScreenCaptureKit while desktop elements are hidden: Core Graphics
+  /// was not measurably faster there, since nothing on screen waits for the image.
   private func canUseFastDisplayCapturePath(
     showCursor: Bool,
     excludeDesktopIcons: Bool,
@@ -1045,7 +1048,8 @@ final class ScreenCaptureManager: ObservableObject {
         group.addTask {
           guard let image = WindowListDisplaySnapshot.captureDisplay(
             request.displayID,
-            excluding: excludedWindowIDs
+            excluding: excludedWindowIDs,
+            hiding: .none
           ) else {
             return .failure(request.displayID, .captureFailed(L10n.ScreenCapture.unableToCaptureSelectedArea))
           }
