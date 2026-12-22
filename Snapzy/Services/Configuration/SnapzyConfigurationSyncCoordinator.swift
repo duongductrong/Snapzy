@@ -40,12 +40,15 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
   private let syncManagedConfigIfSafeInBackground: @MainActor () async throws -> SnapzyConfigurationSyncResult
   private let syncCurrentSettings: @MainActor (URL?, String?) throws -> URL
   private let currentSettingsSignature: @MainActor () -> String
+  private let defaultsSnapshot: @MainActor () -> NSDictionary?
   private var defaultsObserver: NSObjectProtocol?
   private var debounceTask: Task<Void, Never>?
   private var isStarted = false
   private var activeSyncCount = 0
   private var needsFollowUpSync = false
   private var lastAttemptedSettingsSignature: String?
+  /// The app's stored defaults as the latest sync read them; see `defaultsUnchangedSinceLastSync`.
+  private var lastSyncedDefaultsSnapshot: NSDictionary?
   private var nextSyncSequence = 0
   private var latestStatusSequence = 0
 
@@ -71,6 +74,9 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     self.currentSettingsSignature = {
       SnapzyConfigurationAutoImporter.contentSignature(for: service.exportTOML())
     }
+    self.defaultsSnapshot = {
+      Self.persistentDefaultsSnapshot()
+    }
   }
 
   convenience init(
@@ -90,7 +96,8 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     syncManagedConfigIfSafe: @escaping @MainActor () throws -> SnapzyConfigurationSyncResult,
     syncManagedConfigIfSafeInBackground: (@MainActor () async throws -> SnapzyConfigurationSyncResult)? = nil,
     syncCurrentSettingsAfterConfirmation: @escaping @MainActor (URL?, String?) throws -> URL,
-    currentSettingsSignature: @escaping @MainActor () -> String = { "" }
+    currentSettingsSignature: @escaping @MainActor () -> String = { "" },
+    defaultsSnapshot: @escaping @MainActor () -> NSDictionary? = { nil }
   ) {
     self.notificationCenter = notificationCenter
     self.debounceInterval = debounceInterval
@@ -104,6 +111,34 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     }
     self.syncCurrentSettings = syncCurrentSettingsAfterConfirmation
     self.currentSettingsSignature = currentSettingsSignature
+    self.defaultsSnapshot = defaultsSnapshot
+  }
+
+  /// Defaults the sync writes for its own bookkeeping, plus ephemeral runtime keys
+  /// that are never exported to `config.toml`. Changes to these alone must not trigger a
+  /// main-thread TOML export during capture/recording flows.
+  static let syncBookkeepingDefaultsKeys: Set<String> = [
+    PreferencesKeys.configurationLastAppliedSignature,
+    PreferencesKeys.screenshotLastAreaRect,
+    PreferencesKeys.recordingLastAreaRect,
+    PreferencesKeys.recordingHoverBarFrameOrigin,
+    CaptureSaveAsPrompter.lastDirectoryKey(.screenshot),
+    CaptureSaveAsPrompter.lastDirectoryKey(.recording),
+  ]
+
+  /// The app's persistent defaults without the sync's own bookkeeping keys, or
+  /// `nil` when the domain can't be read.
+  static func persistentDefaultsSnapshot(
+    defaults: UserDefaults = .standard,
+    domainName: String? = Bundle.main.bundleIdentifier
+  ) -> NSDictionary? {
+    guard let domainName, var values = defaults.persistentDomain(forName: domainName) else {
+      return nil
+    }
+    for key in syncBookkeepingDefaultsKeys {
+      values.removeValue(forKey: key)
+    }
+    return values as NSDictionary
   }
 
   func start() {
@@ -128,6 +163,7 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     }
     defaultsObserver = nil
     isStarted = false
+    lastSyncedDefaultsSnapshot = nil
     activeSyncCount = 0
     needsFollowUpSync = false
     nextSyncSequence += 1
@@ -152,12 +188,27 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
       try? await Task.sleep(nanoseconds: delay)
       guard let self, !Task.isCancelled else { return }
       self.debounceTask = nil
-      // A capture session is presenting: postpone rather than stall the selection
-      // drag on a full main-thread TOML export + signature (~6-18ms per capture).
+      // A capture/framing/recording session is active: postpone rather than stall drags
+      // on a full main-thread TOML export + synchronous SMAppService query (~6-128ms).
       // The re-armed debounce fires once the flow settles, so the sync is delayed,
       // never lost (and `flushPendingSync` still covers app terminate).
-      if AreaSelectionController.shared.isPresenting {
+      if AreaSelectionController.shared.isPresenting
+          || AllInOneCaptureController.shared.isActive
+          || RecordingCoordinator.shared.isActive
+          || ScrollingCaptureCoordinator.shared.isActive {
         self.scheduleSync(reason: reason)
+        return
+      }
+      // A sync writes its own bookkeeping default (the applied signature), and
+      // that write posts the same notification. Skip before exporting when no
+      // stored default changed since the last sync: otherwise an export that
+      // differs run to run re-triggers itself forever (issue #867: a write
+      // every ~2s while idle, each with two main-thread exports and a
+      // synchronous SMAppService query).
+      if reason == .defaultsChanged, self.defaultsUnchangedSinceLastSync() {
+        if self.status == .scheduled {
+          self.status = .idle
+        }
         return
       }
       // The unchanged-signature skip runs here — once after edits settle, never
@@ -284,7 +335,14 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     return false
   }
 
+  private func defaultsUnchangedSinceLastSync() -> Bool {
+    guard let lastSyncedDefaultsSnapshot, let current = defaultsSnapshot() else { return false }
+    return current.isEqual(lastSyncedDefaultsSnapshot)
+  }
+
   private func beginSync() -> Int {
+    // Read before the export, so a change made while syncing still differs.
+    lastSyncedDefaultsSnapshot = defaultsSnapshot()
     activeSyncCount += 1
     nextSyncSequence += 1
     status = .syncing

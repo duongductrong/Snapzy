@@ -15,6 +15,8 @@ nonisolated struct FrozenDisplaySnapshot {
   let scaleFactor: CGFloat
   let colorSpaceName: CFString?
   let image: CGImage
+  /// Built with the snapshot, off the main thread, when it is about to back the selection overlay.
+  var pixelCache: AreaSelectionBackdropPixelCache?
 
   var pixelScaleFactor: CGFloat {
     let widthScale = screenFrame.width > 0 ? CGFloat(image.width) / screenFrame.width : 0
@@ -84,7 +86,8 @@ nonisolated final class FrozenAreaCaptureSession {
       result[displayID] = AreaSelectionBackdrop(
         displayID: displayID,
         image: snapshot.image,
-        scaleFactor: snapshot.pixelScaleFactor
+        scaleFactor: snapshot.pixelScaleFactor,
+        pixelCache: snapshot.pixelCache
       )
     }
     return result
@@ -114,7 +117,8 @@ nonisolated final class FrozenAreaCaptureSession {
     return AreaSelectionBackdrop(
       displayID: displayID,
       image: snapshot.image,
-      scaleFactor: snapshot.pixelScaleFactor
+      scaleFactor: snapshot.pixelScaleFactor,
+      pixelCache: snapshot.pixelCache
     )
   }
 

@@ -25,7 +25,7 @@ Scrolling captures pass the routing into `saveProcessedImage(context:)`, so the 
 
 Since milestone 6 the after-capture matrix is stored as two editable **system automations** ("Default after screenshot" / "Default after recording", `AutomationStore.defaultAutomation(for:)`). `PostCaptureActionHandler` no longer decides what happens: its `.standard` branch (`handleScreenshotCapture`, `handleScreenshotCaptures`, `handleVideoCapture`) calls `runDefaultAutomation`, which runs the automation through `AutomationRunner.runDefault` with a `StandardCaptureRunEnvironment`. Model, store, mapping and UI: [`AUTOMATIONS.md`](AUTOMATIONS.md#default-automations-after-capture-milestone-6).
 
-- **Simple mode** (what the matrix can show): steps are exactly copy file → Show Quick Access → Open Annotate for the enabled cells, Save is a flag on the source. The matrix UI edits it, one cell at a time. Anything else (other steps, order, disabled steps) is a **custom pipeline**, edited with Settings → Capture → After Capture → **Customize Pipeline…** or Settings → Automations → Default after capture; the matrix then keeps only its Save cell for that type, and **Reset to Simple** rebuilds the matrix form.
+- **Simple mode** (what the matrix can show): steps are exactly copy file → Show Quick Access → Open Annotate for the enabled cells; Save (`saveToExportDirectory`) and **Ask Where to Save** (`askSaveLocation`) are mutually exclusive flags on the source. The matrix UI edits it, one cell at a time. Anything else (other steps, order, disabled steps) is a **custom pipeline**, edited with Settings → Capture → After Capture → **Customize Pipeline…** or Settings → Automations → Default after capture; the matrix then keeps only its Save and Ask Where to Save rows editable for that type, and **Reset to Simple** rebuilds the matrix form while preserving `askSaveLocation`.
 - **Needs review**: an imported custom default pipeline flagged for review runs only its simple matrix form until it is reviewed in the editor.
 - **Runtime flags** (capture path, not settings): `pinToScreen` (inline annotate Pin) inserts a `pin` step before Open Annotate; `skipQuickAccess` (GIF flow, recording toolbars that already added a card) drops Show Quick Access. Both apply to simple and custom pipelines.
 - **Quiet runs**: while the default is simple, the run shows no progress HUD and writes an Activity-log row only on failure (it runs for every capture). A custom pipeline behaves like any automation run (HUD after 1.5 s, logged), invocation `afterCapture`.
@@ -48,6 +48,8 @@ The default run must equal the legacy matrix handler. Locked by `AutomationSyste
 | `copyFile` | ON | ON | Copies file/image to the pasteboard |
 | `openAnnotate` | OFF (screenshot only) | n/a | Auto-opens the Annotate editor |
 
+- **Ask Where to Save** (per capture type, default OFF) sits directly under **Save** in the matrix UI (`PreferencesAfterCaptureAskSaveLocationRow.swift`) but is intentionally **not** an `AfterCaptureAction` case: it is stored on the default automation's `AutomationCaptureSpec.askSaveLocation` (`AutomationStore.isAskSaveLocationEnabled(for:)` / `setAskSaveLocation(_:for:)`). Keeping it off `AfterCaptureAction` preserves backward-compatible `afterCaptureActions` JSON on downgrade and leaves `AutomationSystemDefault.project` and the 16-combination parity suite untouched.
+- **Exclusivity invariant**: `askSaveLocation` and `saveToExportDirectory` are mutually exclusive per capture type (`askSaveLocation == true ⇒ saveToExportDirectory == false`), enforced in `AutomationCaptureSpec` (`init` prefers `askSaveLocation`; setting either to `true` clears the other; turning one off never turns the other on). While Ask is on, the mirrored `afterCaptureActions[.save]` is `false`, so `TempCaptureManager.resolveSaveDirectory` and `makeRecordingSavePlan` automatically write the capture to temp, and an older build on downgrade behaves as temp + Quick Access Save.
 - The matrix is stored as `[AfterCaptureAction: [CaptureType: Bool]]` JSON-encoded in `UserDefaults` under the `afterCaptureActions` key via `PreferencesManager`; unset entries fall back to the defaults above. Since M6 the default automations (`automations.systemDefaults`) are the source of truth and mirror into this key on every change (`adoptDefaultAutomationMatrix`); `PreferencesManager.setAction` writes through `AutomationStore.setDefaultMatrixAction`. See [`PREFERENCES.md`](PREFERENCES.md).
 - `AfterCaptureAction.uploadToCloud` was **removed** at commit `dd4ccd5` (with its TOML key `upload_to_cloud`). Cloud upload is now manual-only: Quick Access cards, Annotate, Video Editor, and History surfaces, gated on `CloudManager.isConfigured` plus the `uploadToCloud` Quick Access action configuration. Nothing in `PostCaptureActionHandler` auto-uploads (a custom default pipeline may add an Upload step on purpose). See [`CLOUD.md`](CLOUD.md) and [`CONFIGURATION.md`](CONFIGURATION.md).
 
@@ -64,7 +66,14 @@ flowchart TD
     E --> G
     F --> G
 
-    G --> R["AutomationRunner.runDefault(default automation, pinToScreen, skipQuickAccess)"]
+    G --> ASK{"Ask Where to Save on & temp file?"}
+    ASK -->|Yes| PROMPT["CaptureSaveAsPrompter (Save panel / batch folder)"]
+    PROMPT -->|Confirm| MOVE["TempCaptureManager.moveTempCapture → final URL"]
+    PROMPT -->|Cancel / move error| KEEP["Keep temp URL"]
+    ASK -->|No| R
+    MOVE --> R
+    KEEP --> R
+    R["AutomationRunner.runDefault(default automation, pinToScreen, skipQuickAccess)"]
     R --> H["ScreenshotPresetAutoApplier.applyDefaultPresetIfNeeded (screenshots)"]
     H --> I{"Copy file step?"}
     I -->|Yes| J["ClipboardHelper.copyImage / copyMediaFile (FIRST in simple mode)"]
@@ -83,7 +92,21 @@ flowchart TD
 
 ## Execution Order
 
-`AutomationRunner.runDefault` runs on the main actor; `PostCaptureActionHandler.runDefaultAutomation` wraps it:
+`AutomationRunner.runDefault` runs on the main actor; `PostCaptureActionHandler.runDefaultAutomation` wraps it.
+
+### Ask Where to Save (before the default automation)
+
+In `.standard` routing (`handleScreenshotCapture`, `handleScreenshotCaptures`, `handleVideoCapture`), before `runDefaultAutomation` starts, `PostCaptureActionHandler.resolveAskedDestinations(_:automation:type:updatingCards:)` (`PostCaptureActionHandler+AskSaveLocation.swift`) checks whether the default automation's capture spec has `askSaveLocation == true` and every input URL is still a temp file:
+
+- **Single capture**: `CaptureSaveAsPrompter.chooseDestination(for:type:)` activates Snapzy (`NSApp.activate(ignoringOtherApps: true)` so the menu-bar app brings the panel forward) and presents an `NSSavePanel` prefilled with the generated basename, `allowedContentTypes` fixed to the file's `UTType` (move only, no re-encode), `canCreateDirectories = true`, and `directoryURL` set to the last directory used for that capture type (`afterCapture.saveAs.lastDirectory.<type>`, falling back to `SandboxFileAccessManager.resolvedExportDirectoryURL()` if missing or unmounted). Collisions use the native Replace confirmation.
+- **Batch capture** (multi-display fullscreen): `CaptureSaveAsPrompter.chooseFolder(forCount:type:)` presents one `NSOpenPanel` (directories only, "Save Here"), keeps each capture's generated name, and dedupes collisions with `CaptureOutputNaming.makeUniqueFileURL` (never overwrites in a batch).
+- **One panel at a time**: `CaptureSaveAsPrompter` serializes prompts on the main actor through a FIFO task chain (`tail`). A second capture finishing while a panel is open waits for the current panel to close before showing its own and running its pipeline.
+- **Move and sidecar continuity**: before moving, `AutomationFileOriginTracker.shared.markWritten` records the chosen destination so folder-watch automations ignore Snapzy's own move. `TempCaptureManager.moveTempCapture(_:to:replacingExisting:)` moves the file (with `replacingExisting: true` for single captures, using `replaceItemAt` so a failure leaves the existing file intact), moves the recording metadata sidecar, and prunes emptied temp directories. `followMove` then moves any pre-existing `AnnotationSessionStore` (inline annotate) and `VideoEditorSessionStore` sessions, copies the `CaptureOriginStore` pin origin, and — when `skipQuickAccess` is `true` (GIF / studio recording flows whose card already exists) — updates the card via `QuickAccessManager.replaceItemURL(_:with:)`.
+- **Order change while Ask is on**: clipboard copy (along with preset auto-apply, Quick Access, Annotate, History, and `captureSaved` event triggers) runs **after** the Save panel resolves on the final URL — copying beforehand would leave a temp file URL on the pasteboard that the move invalidates. While Ask is off, clipboard copy still runs immediately first.
+- **Cancel, temp destination, or failure**: cancelling the panel (Esc / Cancel) keeps the temp file and runs the default automation unchanged (Quick Access card still offers **Save**), so a capture is never lost. Choosing a folder inside the temp captures directory refuses the move (keeping the original temp file; a different path inside temp shows the failure toast, while the exact same path is a no-op). A move error keeps the temp file, logs the error, shows a toast, and continues the pipeline on the temp URL.
+- **Paths that never prompt**: `.automation(runID)` captures (including Shortcuts `RunAutomationIntent` and `snapzy automation run`) ignore `askSaveLocation`; CLI captures are headless and never reach `PostCaptureActionHandler`; the legacy `executeActions` test fallback never prompts. URL scheme captures (`snapzy://capture/...`, e.g. Raycast) use interactive `.standard` routing and prompt like hotkeys.
+
+### Default automation run
 
 1. **Scoped file access** — `SandboxFileAccessing.beginAccessingURL(url)` wraps the whole sequence (security-scoped bookmark access for files outside the container); missing files bail out with a diagnostic log.
 2. **Parity log** — `logParity` (see above).
@@ -106,7 +129,8 @@ Batch variant `handleScreenshotCaptures(urls:)`: filters missing files, delegate
   - **Recordings**: the AVAssetWriter always writes into a per-session `Captures/RecordingProcessing/<UUID>/` directory first (`TempCaptureManager.makeRecordingSavePlan`); after the writer finishes, the final video moves to the export directory (Save ON) or the temp capture root (Save OFF) and the processing directory plus writer sidecars are deleted. A failed final move falls back to a unique name in the temp root (`makeRecoveredRecordingURL`).
 - **Export directory**: `SandboxFileAccessManager.resolvedExportDirectoryURL()` resolves the stored security-scoped bookmark (removing invalid bookmarks), falling back to a default location; first-use flows prompt through `ensureExportDirectoryForOperation(promptMessage:)`. See [`PREFERENCES.md`](PREFERENCES.md).
 - **Temp directory**: `~/Library/Application Support/Snapzy/Captures/` — Application Support, deliberately not `/tmp`, so macOS never purges temp files mid drag-and-drop and paste-time reads stay valid.
-- **Saving a temp capture later** (Quick Access Save action): `TempCaptureManager.saveToExportLocation(tempURL:)` moves the file into the export directory **preserving its relative path** (naming-template subfolders survive), moves the recording metadata sidecar for videos, and prunes emptied temp subdirectories.
+- **Moving a temp capture** (`TempCaptureManager.moveTempCapture(_:to:replacingExisting:)`): creates intermediate destination directories, swaps atomically via `FileManager.replaceItemAt` when `replacingExisting` is `true` and a file already exists (leaving the existing file intact on failure) or calls `moveItem` otherwise, moves the recording metadata sidecar for videos, and prunes emptied temp subdirectories.
+- **Saving a temp capture later** (Quick Access Save action): `TempCaptureManager.saveToExportLocation(tempURL:)` resolves the destination inside the export directory **preserving its relative path** (naming-template subfolders survive) and delegates to `moveTempCapture(_:to:)`.
 - **Editor commit vs promotion**: Video Editor Save never performs the later temp promotion. When `after capture → save = false`, it replaces the edited recording/GIF at the existing temp URL, keeps the Quick Access card and history path, and returns control to the card. The card’s Save action remains the only temp-to-export promotion. When `save = true`, the editor’s Replace Original branch updates the existing export destination in place.
 - **Video Editor session continuity**: A successful video editor commit also stores the cut/trim, zoom, speed, background/audio settings, and recording metadata beside a private source snapshot. The session package follows a temp capture when Quick Access later promotes it to the export destination, so reopening does not start from the already-rendered output.
 - **Deletion**: `deleteTempFile(at:)` removes the file plus its recording metadata sidecar and prunes empty directories.
@@ -155,12 +179,14 @@ Batch variant `handleScreenshotCaptures(urls:)`: filters missing files, delegate
 
 | File | Responsibility |
 | --- | --- |
-| `Snapzy/Services/Capture/PostCaptureActionHandler.swift` | `.standard` routing: runs the default automation, parity diagnostics, batch handling; legacy `executeActions` fallback / reference |
-| `Snapzy/Features/Automations/Models/AutomationSystemDefaults.swift` | Matrix ↔ default-automation mapping, projection, runtime flags (`pinToScreen`, `skipQuickAccess`), legacy effects |
+| `Snapzy/Services/Capture/PostCaptureActionHandler.swift` | `.standard` routing: runs Ask Where to Save + default automation, parity diagnostics, batch handling; legacy `executeActions` fallback / reference |
+| `Snapzy/Services/Capture/PostCaptureActionHandler+AskSaveLocation.swift` | Pre-automation Save As prompt, `moveTempCapture` move, session/origin/card continuity, cancel and error fallback |
+| `Snapzy/Services/Capture/CaptureSaveAsPrompter.swift` | `CaptureSaveAsPrompting` + main-actor FIFO `NSSavePanel` / batch `NSOpenPanel` prompter and per-type last-folder persistence |
+| `Snapzy/Features/Automations/Models/AutomationSystemDefaults.swift` | Matrix ↔ default-automation mapping, projection, `settingAskSaveLocation`, runtime flags (`pinToScreen`, `skipQuickAccess`), legacy effects |
 | `Snapzy/Features/Automations/Engine/StandardCaptureRunEnvironment.swift` | Run environment for the default automation (Quick Access manager, preset applier, Pin / Annotate on the run's card) |
 | `Snapzy/Features/Automations/Engine/AutomationRunner.swift` | `runDefault`: quiet standard-capture run, invocation `afterCapture` |
-| `Snapzy/Features/Automations/Services/AutomationStore.swift` | `systemAutomations`, migration from the matrix, mirror back into `PreferencesManager` |
-| `Snapzy/Services/Capture/TempCaptureManager.swift` | Save-vs-temp destination, recording save plan, temp lifecycle, orphan cleanup |
+| `Snapzy/Features/Automations/Services/AutomationStore.swift` | `systemAutomations`, migration from the matrix, `isAskSaveLocationEnabled` / `setAskSaveLocation`, mirror back into `PreferencesManager` |
+| `Snapzy/Services/Capture/TempCaptureManager.swift` | Save-vs-temp destination, recording save plan, `moveTempCapture` + `saveToExportLocation`, temp lifecycle, orphan cleanup |
 | `Snapzy/Services/Capture/ScreenCaptureManager.swift` | `captureCompletedPublisher`, `ImageFormat`, file writing, native output scale |
 | `Snapzy/Services/Capture/CaptureOutputNaming.swift` | Naming templates, context tokens, sanitization, unique dedupe |
 | `Snapzy/Services/Capture/ScreenshotPresetAutoApplier.swift` | Default Annotate canvas preset bake-in during routing |

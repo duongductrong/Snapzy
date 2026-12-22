@@ -126,20 +126,20 @@ final class MenuBarCustomizationStoreTests: XCTestCase {
   func testStore_moveItemHandlesHiddenItemsInIndexMath() {
     let defaults = makeIsolatedDefaults()
     let store = makeStore(defaults: defaults)
-    store.setHidden(.captureAreaAnnotate, hidden: true)  // index 1 in capture group
+    store.setHidden(.captureArea, hidden: true)  // index 1 in capture group
 
-    // Move captureArea (index 0) past captureFullscreen — indices address the
+    // Move allInOne (index 0) past captureAreaAnnotate — indices address the
     // full group list including the hidden row, matching the settings UI.
     store.moveItem(from: IndexSet(integer: 0), to: 3, in: .capture)
 
     let captureOrder = store.orderedItems(for: .capture)
     XCTAssertEqual(
       captureOrder,
-      [.captureAreaAnnotate, .captureApplication, .captureArea, .captureFullscreen,
+      [.captureArea, .captureAreaAnnotate, .allInOne, .captureApplication, .captureFullscreen,
        .captureActiveWindow, .scrollingCapture, .captureOCR, .captureTranslate, .captureSmartElement,
-       .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .automations]
+       .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .screenMemory, .automations]
     )
-    XCTAssertTrue(store.isHidden(.captureAreaAnnotate))
+    XCTAssertTrue(store.isHidden(.captureArea))
   }
 
   func testStore_resetToDefaultsRestoresOrderVisibilityAndIcon() {

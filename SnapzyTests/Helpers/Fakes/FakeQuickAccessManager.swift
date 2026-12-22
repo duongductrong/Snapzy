@@ -17,8 +17,12 @@ final class FakeQuickAccessManager: QuickAccessManaging {
   private(set) var createdVideoItems: [QuickAccessItem] = []
   private(set) var pinnedScreenshotIDs: [UUID] = []
   private(set) var pinnedScreenshotURLs: [URL] = []
+  private(set) var replacedURLs: [(old: URL, new: URL)] = []
   var onAddScreenshot: ((URL) -> Void)?
   var onAddVideo: ((URL) -> Void)?
+
+  /// Explicit and nonisolated: avoids back-deployed isolated deinit abort on macOS 13-15 (#668).
+  nonisolated deinit {}
 
   @discardableResult
   func addScreenshot(url: URL) async -> QuickAccessItem? {
@@ -52,5 +56,9 @@ final class FakeQuickAccessManager: QuickAccessManaging {
     let item = QuickAccessItem(url: url, thumbnail: NSImage(size: NSSize(width: 1, height: 1)))
     createdScreenshotItems.append(item)
     return item
+  }
+
+  func replaceItemURL(_ oldURL: URL, with newURL: URL) {
+    replacedURLs.append((oldURL, newURL))
   }
 }

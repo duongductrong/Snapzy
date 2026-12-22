@@ -30,6 +30,7 @@ struct ScrollAccuracyBenchmarkCase {
   var pattern: ScrollAccuracyPattern = .uniqueRows
   var repeatPeriod: Int = 48
   var frameExpectations: [ScrollAccuracyFrameExpectation]? = nil
+  /// A missing array supplies true travel. A nil entry explicitly omits the prior.
   var expectedDeltas: [Int?]? = nil
   var verifyEncodedRows: Bool = false
   var allowIgnoredFrames: Bool = false
@@ -56,6 +57,8 @@ struct ScrollAccuracyBenchmarkResult {
   let expectedHeight: Int
   let metrics: ScrollAccuracyMetrics
   let averageConfidence: Double
+  let seamCount: Int
+  let wrongAppendCount: Int
   let passed: Bool
 }
 
@@ -102,24 +105,40 @@ enum ScrollAccuracyFixture {
       }
 
       if y >= benchmark.viewportHeight - benchmark.footerHeight {
-        return staticPixel(x: x, y: y, salt: 91)
+        return footerPixel(x: x, viewportRow: y, offset: offset)
       }
 
       return contentPixel(x: x, logicalY: offset + y - benchmark.headerHeight, pattern: benchmark)
     }
   }
 
+  /// Build from the known page and the intended final viewport. Never use the
+  /// stitcher's accepted offset, detected chrome, or tail position as the oracle.
   static func expectedImage(for benchmark: ScrollAccuracyBenchmarkCase, finalOffset: Int? = nil) -> CGImage? {
-    let expectedHeight = benchmark.movingViewportHeight + (finalOffset ?? benchmark.offsets.last ?? 0)
-    guard expectedHeight <= benchmark.contentHeight else { return nil }
-    return makeImage(width: benchmark.width, height: expectedHeight) { x, y in
-      contentPixel(x: x, logicalY: y, pattern: benchmark)
+    let offset = finalOffset ?? benchmark.offsets.last ?? 0
+    guard benchmark.movingViewportHeight + offset <= benchmark.contentHeight else { return nil }
+    let height = benchmark.viewportHeight + offset
+    return makeImage(width: benchmark.width, height: height) { x, y in
+      if y < benchmark.headerHeight {
+        return staticPixel(x: x, y: y, salt: 17)
+      }
+      if y >= height - benchmark.footerHeight {
+        return footerPixel(x: x, viewportRow: y - offset, offset: offset)
+      }
+      return contentPixel(x: x, logicalY: y - benchmark.headerHeight, pattern: benchmark)
     }
   }
 
-  static func seamRows(for benchmark: ScrollAccuracyBenchmarkCase) -> [Int] {
-    guard benchmark.offsets.count > 1 else { return [] }
-    return benchmark.offsets.dropLast().map { benchmark.movingViewportHeight + $0 }
+  // A changing corner identifies the final footer without moving the chrome.
+  private static func footerPixel(x: Int, viewportRow: Int, offset: Int) -> (UInt8, UInt8, UInt8) {
+    x < 8 ? encodedRowPixel(logicalY: offset) : staticPixel(x: x, y: viewportRow, salt: 91)
+  }
+
+  static func rowMarkerFixture(_ rows: [Int]) -> ScrollAccuracyRGBA? {
+    guard let image = makeImage(width: 100, height: rows.count, pixel: { _, row in
+      encodedRowPixel(logicalY: rows[row])
+    }) else { return nil }
+    return ScrollAccuracyRGBA(cgImage: image)
   }
 
   private static func makeImage(

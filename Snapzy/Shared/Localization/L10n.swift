@@ -37,6 +37,7 @@ nonisolated enum L10n {
     ("history-background-style.", "Settings"),
     ("history-panel-position.", "Settings"),
     ("after-capture.", "Capture"),
+    ("all-in-one.", "Capture"),
     ("capture-kind.", "Capture"),
     ("capture-storage.", "Capture"),
     ("file-access.", "Permissions"),
@@ -44,6 +45,7 @@ nonisolated enum L10n {
     ("ocr.", "Capture"),
     ("translate.", "Capture"),
     ("screen-capture.", "Capture"),
+    ("screen-memory.", "ScreenMemory"),
     ("scrolling-capture.", "Capture"),
     ("scrolling-capture-status.", "Capture"),
     ("gif.", "Recording"),
@@ -3945,6 +3947,16 @@ nonisolated enum L10n {
       defaultValue: "Display controls on screen during recording. When hidden, use the menu bar icon to stop.",
       comment: "Capture preferences setting description"
     )
+    static let hideAreaToolbarWhileDraggingTitle = string(
+      "preferences-capture.hide-area-toolbar-while-dragging-title",
+      defaultValue: "Hide Toolbar While Moving Area",
+      comment: "Capture preferences setting title"
+    )
+    static let hideAreaToolbarWhileDraggingDescription = string(
+      "preferences-capture.hide-area-toolbar-while-dragging-description",
+      defaultValue: "Temporarily hide the floating toolbar while dragging or resizing a selection area. When off, the toolbar follows the area.",
+      comment: "Capture preferences setting description"
+    )
     static let menuBarTimeTitle = string(
       "preferences-capture.menu-bar-time-title",
       defaultValue: "Show Timer in Menu Bar",
@@ -5063,6 +5075,19 @@ nonisolated enum L10n {
       defaultValue: "Copy link",
       comment: "Tooltip for copying a cloud upload link"
     )
+    static let removeFromHistory = string(
+      "preferences-cloud-history.remove-from-history",
+      defaultValue: "Remove from History",
+      comment: "Context menu action to remove a cloud upload record from local history without deleting the remote file"
+    )
+    static func webOnlyUploadsKept(_ count: Int) -> String {
+      format(
+        "preferences-cloud-history.web-only-uploads-kept",
+        defaultValue: "%d upload(s) with web-only deletion were kept in history to preserve their delete links. Use Clear History Only to remove them.",
+        comment: "Notice shown after bulk cloud delete when web-only uploads remain in history. %d is the number of kept uploads.",
+        count
+      )
+    }
   }
 
   enum Microphone {
@@ -5485,6 +5510,11 @@ nonisolated enum L10n {
       "cloud-operation.google-drive-auth-expired",
       defaultValue: "Google Drive sign-in expired or was revoked. Reconnect Google Drive in Preferences -> Cloud.",
       comment: "Error shown when Google rejects the saved Google Drive sign-in and the user must reconnect"
+    )
+    static let unverifiableUploadDestination = string(
+      "cloud-operation.unverifiable-upload-destination",
+      defaultValue: "The original upload destination could not be verified. Check your cloud settings, delete the file directly with the provider, or remove it from history.",
+      comment: "Error shown when deleting a cloud upload whose original bucket or account does not match the active cloud settings"
     )
     static func uploadFailed(_ code: Int, message: String) -> String {
       format(
@@ -6360,6 +6390,16 @@ nonisolated enum L10n {
       defaultValue: "Extract Text",
       comment: "Context-menu action that extracts text from the underlying annotate image"
     )
+    static let selectText = string(
+      "annotate.select-text",
+      defaultValue: "Select Text",
+      comment: "Toolbar button that makes text on the image directly selectable via OCR"
+    )
+    static let selectAllText = string(
+      "annotate.select-all-text",
+      defaultValue: "Select All",
+      comment: "Context-menu action that selects all recognized OCR text on the image"
+    )
     static let arrange = string(
       "annotate.arrange",
       defaultValue: "Arrange",
@@ -6701,6 +6741,11 @@ nonisolated enum L10n {
       defaultValue: "Snap Highlight to Text",
       comment: "Settings title for snapping the highlighter to detected text lines"
     )
+    static let autoSelectText = string(
+      "annotate.auto-select-text",
+      defaultValue: "Auto-Select Text on Images",
+      comment: "Settings title for automatically warming up OCR so text on images can be selected directly with the Selection tool"
+    )
     static let measureGestureHint = string(
       "annotate.measure-gesture-hint",
       defaultValue: "Click to measure · Drag for a box · ⌘ keeps the box",
@@ -6790,6 +6835,11 @@ nonisolated enum L10n {
       "annotate.highlighter-text-snapping-description",
       defaultValue: "Align highlighter strokes to nearby text lines while dragging. Hold ⌘ to temporarily disable.",
       comment: "Settings description for snapping the highlighter to detected text lines"
+    )
+    static let autoSelectTextDescription = string(
+      "annotate.auto-select-text-description",
+      defaultValue: "Run background OCR so text on images can be selected and copied directly using the Selection tool.",
+      comment: "Settings description for automatically warming up OCR so text on images can be selected directly with the Selection tool"
     )
     static let autoCropToContent = string(
       "annotate.auto-crop-to-content",
@@ -8356,6 +8406,21 @@ nonisolated enum L10n {
   }
 
   enum ScrollingCapture {
+    static let discardConfirmTitle = string(
+      "scrolling-capture.discard-confirm-title",
+      defaultValue: "Discard capture?",
+      comment: "Question shown in the scrolling capture HUD before throwing away the stitched capture"
+    )
+    static let discardConfirmButton = string(
+      "scrolling-capture.discard-confirm-button",
+      defaultValue: "Discard",
+      comment: "Scrolling capture HUD button that throws away the stitched capture"
+    )
+    static let keepCapturing = string(
+      "scrolling-capture.keep-capturing",
+      defaultValue: "Keep Capturing",
+      comment: "Scrolling capture HUD button that dismisses the discard question and continues"
+    )
     static let autoScroll = string(
       "scrolling-capture.auto-scroll",
       defaultValue: "Auto Scroll",
@@ -8761,6 +8826,56 @@ nonisolated enum L10n {
   }
 
   enum RecordingToolbar {
+    static let tileClose = string(
+      "recording-toolbar.tile-close",
+      defaultValue: "Close",
+      comment: "Short tile label for the cancel button in the pre-record toolbar"
+    )
+    static let tileScreenshot = string(
+      "recording-toolbar.tile-screenshot",
+      defaultValue: "Screenshot",
+      comment: "Short tile label for the capture screenshot button in the pre-record toolbar"
+    )
+    static let tileFullscreen = string(
+      "recording-toolbar.tile-fullscreen",
+      defaultValue: "Screen",
+      comment: "Short tile label for the full screen recording mode"
+    )
+    static let tileArea = string(
+      "recording-toolbar.tile-area",
+      defaultValue: "Area",
+      comment: "Short tile label for the area recording mode"
+    )
+    static let tileWindow = string(
+      "recording-toolbar.tile-window",
+      defaultValue: "Window",
+      comment: "Short tile label for the application window recording mode"
+    )
+    static let tileCamera = string(
+      "recording-toolbar.tile-camera",
+      defaultValue: "Camera",
+      comment: "Short tile label for the camera menu in the pre-record toolbar"
+    )
+    static let tileMicrophone = string(
+      "recording-toolbar.tile-microphone",
+      defaultValue: "Mic",
+      comment: "Short tile label for the microphone menu in the pre-record toolbar"
+    )
+    static let tileSystemAudio = string(
+      "recording-toolbar.tile-system-audio",
+      defaultValue: "Audio",
+      comment: "Short tile label for the system audio toggle in the pre-record toolbar"
+    )
+    static let displayStyleTitle = string(
+      "recording-toolbar.display-style-title",
+      defaultValue: "Toolbar Style",
+      comment: "Preferences title for the pre-record toolbar display style"
+    )
+    static let displayStyleDescription = string(
+      "recording-toolbar.display-style-description",
+      defaultValue: "How controls appear in the toolbar shown before recording starts.",
+      comment: "Preferences description for the pre-record toolbar display style"
+    )
     static let options = string(
       "recording-toolbar.options",
       defaultValue: "Options",
@@ -9290,6 +9405,83 @@ nonisolated enum L10n {
       "after-capture.open-annotate-description",
       defaultValue: "Open annotate editor after capture",
       comment: "After capture action description"
+    )
+
+    // MARK: Ask where to save (#822)
+
+    static let askSaveLocationAction = string(
+      "after-capture.ask-save-location-action",
+      defaultValue: "Ask Where to Save",
+      comment: "After capture action title: show a Save panel for a name and folder after each capture"
+    )
+    static let askSaveLocationDescription = string(
+      "after-capture.ask-save-location-description",
+      defaultValue: "Choose a name and folder after each capture",
+      comment: "After capture action description for Ask Where to Save"
+    )
+    static let savePanelMessageScreenshot = string(
+      "after-capture.save-panel-message-screenshot",
+      defaultValue: "Choose a name and folder for this screenshot.",
+      comment: "Message in the Save panel shown after a screenshot when Ask Where to Save is on"
+    )
+    static let savePanelMessageRecording = string(
+      "after-capture.save-panel-message-recording",
+      defaultValue: "Choose a name and folder for this recording.",
+      comment: "Message in the Save panel shown after a recording when Ask Where to Save is on"
+    )
+    static func folderPanelMessage(_ count: Int) -> String {
+      format(
+        "after-capture.folder-panel-message",
+        defaultValue: "Choose a folder for %lld screenshots.",
+        comment: "Message in the folder panel shown after a multi-display screenshot when Ask Where to Save is on. %lld is the number of screenshots.",
+        count
+      )
+    }
+    static let folderPanelPrompt = string(
+      "after-capture.folder-panel-prompt",
+      defaultValue: "Save Here",
+      comment: "Confirm button of the folder panel for several screenshots"
+    )
+    static func turnOffSaveTitle(_ captureKind: String) -> String {
+      format(
+        "after-capture.turn-off-save-title",
+        defaultValue: "Turn Off Save for %@?",
+        comment: "Confirm title when turning on Ask Where to Save while Save is on. %@ is the capture kind (Screenshot / Recording).",
+        captureKind
+      )
+    }
+    static func turnOffAskTitle(_ captureKind: String) -> String {
+      format(
+        "after-capture.turn-off-ask-title",
+        defaultValue: "Turn Off Ask Where to Save for %@?",
+        comment: "Confirm title when turning on Save while Ask Where to Save is on. %@ is the capture kind (Screenshot / Recording).",
+        captureKind
+      )
+    }
+    static let turnOnAskMessage = string(
+      "after-capture.turn-on-ask-message",
+      defaultValue: "Save and Ask Where to Save can't both be on. Snapzy will ask for a name and folder after each capture instead of saving to the export location.",
+      comment: "Confirm message when turning on Ask Where to Save while Save is on"
+    )
+    static let turnOnSaveMessage = string(
+      "after-capture.turn-on-save-message",
+      defaultValue: "Save and Ask Where to Save can't both be on. Snapzy will save each capture to the export location without asking.",
+      comment: "Confirm message when turning on Save while Ask Where to Save is on"
+    )
+    static let turnOnAskConfirm = string(
+      "after-capture.turn-on-ask-confirm",
+      defaultValue: "Turn On Ask Where to Save",
+      comment: "Confirm button: turn on Ask Where to Save (turns Save off)"
+    )
+    static let turnOnSaveConfirm = string(
+      "after-capture.turn-on-save-confirm",
+      defaultValue: "Turn On Save",
+      comment: "Confirm button: turn on Save (turns Ask Where to Save off)"
+    )
+    static let saveAsMoveFailed = string(
+      "after-capture.save-as-move-failed",
+      defaultValue: "Couldn't save to the chosen folder. The capture was kept in temporary storage.",
+      comment: "Toast when moving a capture to the folder picked in the Save panel fails"
     )
 
     static func accessibilityLabel(_ action: String, captureKind: String) -> String {
@@ -10628,11 +10820,6 @@ nonisolated enum L10n {
       "scrolling-capture-status.finalizing-height-limit-reached",
       defaultValue: "Height limit reached. Snapzy is saving the current stitched result.",
       comment: "Status shown while finalizing after the scrolling capture reaches the height limit"
-    )
-    static let readyHintToast = string(
-      "scrolling-capture-status.ready-hint-toast",
-      defaultValue: "Select only the moving content, press Start Capture, then keep scrolling in one direction at a steady pace.",
-      comment: "Toast shown when a scrolling capture session first appears"
     )
   }
 

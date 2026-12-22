@@ -41,9 +41,13 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       refreshPanelInteractionMetrics()
       invalidateHoverIfItemGone()
+      pruneDragSelection()
       syncEdgePeeks()
     }
   }
+
+  /// Click order is also the pasteboard order, independent of stack reordering.
+  @Published private(set) var dragSelection: [UUID] = []
 
   @Published var position: QuickAccessPosition = .bottomRight {
     didSet {
@@ -72,6 +76,7 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       UserDefaults.standard.set(hideCardWhenWindowOpen, forKey: Keys.hideCardWhenWindowOpen)
       refreshPanelInteractionMetrics()
+      pruneDragSelection()
     }
   }
 
@@ -106,6 +111,7 @@ final class QuickAccessManager: ObservableObject {
   @Published var dragDropEnabled: Bool = true {
     didSet {
       UserDefaults.standard.set(dragDropEnabled, forKey: Keys.dragDropEnabled)
+      pruneDragSelection()
     }
   }
 
@@ -509,14 +515,50 @@ final class QuickAccessManager: ObservableObject {
     return item
   }
 
+  // MARK: - Quick Access drag selection
+
+  func toggleDragSelection(id: UUID) {
+    guard dragDropEnabled, let item = items.first(where: { $0.id == id }),
+          item.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen) else { return }
+
+    if let index = dragSelection.firstIndex(of: id) {
+      dragSelection.remove(at: index)
+      if !pauseCountdownOnHover || hoveredItemID != id { resumeCountdown(for: id) }
+    } else {
+      dragSelection.append(id)
+      pauseCountdown(for: id)
+    }
+  }
+
+  private func pruneDragSelection() {
+    guard !dragSelection.isEmpty else { return }
+    let removed = dragSelection.filter { id in
+      !dragDropEnabled || !items.contains {
+        $0.id == id && $0.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen)
+      }
+    }
+    guard !removed.isEmpty else { return }
+    dragSelection.removeAll { removed.contains($0) }
+    for id in removed { resumeCountdown(for: id) }
+  }
+
+  func dragFiles(startingAt id: UUID) -> [QuickAccessDragFile] {
+    let ids = dragSelection.contains(id) ? dragSelection : [id]
+    return ids.compactMap { id in
+      guard let item = items.first(where: { $0.id == id }),
+            item.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen) else { return nil }
+      return QuickAccessDragFile(id: id, url: item.url, thumbnail: item.thumbnail)
+    }
+  }
+
   /// Drops the oldest card to make room for a new one. Frees its in-memory
   /// editor caches like `removeItem(id:)`, but keeps the file: a new capture
   /// must never delete an older unsaved one (launch-time cleanup reclaims it).
   private func trimOldestItemIfNeeded(logMessage: String) {
-    // Prefer evicting a card still in the stack: a collapsed card was parked
-    // on purpose (#591). Falls back to the oldest when every card is collapsed.
+    // Prefer an unselected visible card before disturbing a selection or a parked card.
     guard items.count >= maxVisibleItems,
-          let oldest = items.last(where: { !$0.isCollapsed }) ?? items.last else { return }
+          let oldest = items.last(where: { !$0.isCollapsed && !dragSelection.contains($0.id) })
+            ?? items.last(where: { !$0.isCollapsed }) ?? items.last else { return }
     cancelDismissTimer(for: oldest.id)
     pinWindowManager.close(id: oldest.id)
     activityHoldItemIds.remove(oldest.id)
@@ -597,13 +639,17 @@ final class QuickAccessManager: ObservableObject {
       // Skip deletion if history is enabled and the file has a history record —
       // the retention service will clean it up when the record ages out.
       let historyEnabled = UserDefaults.standard.snapzyHistoryEnabled
-      let hasHistoryRecord = historyEnabled && CaptureHistoryStore.shared.hasRecord(forFilePath: url.path)
+      let historyReference: Bool? = historyEnabled
+        ? CaptureHistoryStore.shared.referencesFile(atPath: url.path)
+        : false
 
-      if hasHistoryRecord {
+      if historyReference != false {
         DiagnosticLogger.shared.log(
           .info,
           .action,
-          "Quick access item dismissed; temp file preserved for history",
+          historyReference == true
+            ? "Quick access item dismissed; temp file preserved for history"
+            : "Quick access item dismissed; temp file preserved because history lookup failed",
           context: ["fileName": url.lastPathComponent]
         )
       } else if ClipboardHelper.isReferencedByGeneralPasteboard(url) {
@@ -724,6 +770,17 @@ final class QuickAccessManager: ObservableObject {
       context: ["fileName": url.lastPathComponent, "itemId": item.id.uuidString]
     )
     return item
+  }
+
+  /// Memory owns this managed capture. Notify it only when the transient window
+  /// actually closes, including programmatic close and the end of exit animation.
+  func pinManagedScreenshot(url: URL, onClose: @escaping () -> Void) async -> Bool {
+    let result = await ThumbnailGenerator.generate(from: url)
+    guard !Task.isCancelled, FileManager.default.fileExists(atPath: url.path) else { return false }
+    let item = QuickAccessItem(
+      url: url, thumbnail: result.thumbnail ?? ThumbnailGenerator.placeholderThumbnail()
+    )
+    return pinWindowManager.show(item: item, onClose: onClose, onUserClose: { _ in })
   }
 
   func setWindowOpen(id: UUID, isOpen: Bool) {
@@ -884,6 +941,11 @@ final class QuickAccessManager: ObservableObject {
     } else {
       pauseCountdownForActivity(id)
     }
+  }
+
+  func replaceItemURL(_ oldURL: URL, with newURL: URL) {
+    guard let existing = item(matching: oldURL) else { return }
+    updateItemURL(id: existing.id, newURL: newURL)
   }
 
   /// Replace item URL and thumbnail after processing (e.g. GIF conversion)
@@ -1511,6 +1573,10 @@ final class QuickAccessManager: ObservableObject {
     )
   }
 
+  func referencesCaptureFile(_ url: URL) -> Bool {
+    item(matching: url) != nil
+  }
+
   private func item(matching url: URL) -> QuickAccessItem? {
     let standardizedURL = url.standardizedFileURL
     return items.first { $0.url.standardizedFileURL == standardizedURL }
@@ -1596,8 +1662,9 @@ final class QuickAccessManager: ObservableObject {
     dismissTimers[id]?.resume()
   }
 
-  private func isItemCountdownHeld(_ id: UUID) -> Bool {
-    activityHoldItemIds.contains(id) || isItemPausedByEditing(id) || isItemCollapsed(id)
+  func isItemCountdownHeld(_ id: UUID) -> Bool {
+    dragSelection.contains(id) || activityHoldItemIds.contains(id)
+      || isItemPausedByEditing(id) || isItemCollapsed(id)
   }
 
   private func isItemCollapsed(_ id: UUID) -> Bool {

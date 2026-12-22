@@ -753,7 +753,8 @@ final class AreaSelectionController: NSObject {
               displayID: targetDisplayID,
               image: cgImage,
               scaleFactor: backingScale,
-              isVisible: false
+              isVisible: false,
+              pixelCache: AreaSelectionBackdropPixelCache.build(from: cgImage)
             )
           }.value
 
@@ -1384,7 +1385,8 @@ final class AreaSelectionController: NSObject {
               displayID: displayID,
               image: cgImage,
               scaleFactor: backingScale,
-              isVisible: false
+              isVisible: false,
+              pixelCache: AreaSelectionBackdropPixelCache.build(from: cgImage)
             )
           }.value
 
@@ -1837,8 +1839,7 @@ final class AreaSelectionController: NSObject {
   /// is still coalesced down to one update per frame. Only passive hover UI is gated;
   /// the selection rect during a drag renders per event.
   private static var livePassthroughHoverMinInterval: TimeInterval {
-    let fps = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
-    return 1.0 / Double(max(fps, 1))
+    AreaSelectionDisplayFrameInterval.current
   }
 
   /// Minimum spacing between overlay-event-driven inactive session recoveries. The
@@ -2069,9 +2070,44 @@ final class AreaSelectionController: NSObject {
     guard manualSelectionStartPoint != nil else { return }
     guard applyManualSelectionPointerSample(screenPoint) else { return }
 
+    // Model stays per-event (newest pointer sample wins, so releases/geometry are exact),
+    // but the full-overlay render is coalesced to one pass per display frame. A drag event
+    // can arrive from up to three sources (event tap + local monitor + global monitor),
+    // each committing a CATransaction that synchronously waits on WindowServer — a
+    // per-event cadence starves the main thread and reads as a trailing crosshair.
     requestDisplayActivationForManualSelection()
-    renderManualSelectionIfNeeded()
+    renderManualSelectionCoalesced()
     reassertManualSelectionCursor()
+  }
+
+  /// Per-frame ceiling for manual-selection renders during a drag. Matches the hover
+  /// gate's policy: the display cannot show more than one overlay update per frame.
+  private static var manualSelectionRenderMinInterval: TimeInterval {
+    AreaSelectionDisplayFrameInterval.current
+  }
+
+  private var lastManualSelectionRenderUptime: TimeInterval = 0
+  private var manualSelectionRenderFlushScheduled = false
+
+  private func renderManualSelectionCoalesced() {
+    let now = ProcessInfo.processInfo.systemUptime
+    if now - lastManualSelectionRenderUptime >= Self.manualSelectionRenderMinInterval {
+      lastManualSelectionRenderUptime = now
+      renderManualSelectionIfNeeded()
+      return
+    }
+    guard !manualSelectionRenderFlushScheduled else { return }
+    manualSelectionRenderFlushScheduled = true
+    let delay = max(0, Self.manualSelectionRenderMinInterval - (now - lastManualSelectionRenderUptime))
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      guard let self else { return }
+      self.manualSelectionRenderFlushScheduled = false
+      // The drag may have ended (or been aborted) while the flush was queued — a stale
+      // pass would redraw a selection that no longer exists.
+      guard self.manualSelectionStartPoint != nil else { return }
+      self.lastManualSelectionRenderUptime = ProcessInfo.processInfo.systemUptime
+      self.renderManualSelectionIfNeeded()
+    }
   }
 
   @discardableResult
@@ -2251,6 +2287,10 @@ final class AreaSelectionController: NSObject {
   }
 
   #if DEBUG
+    /// Full-overlay manual-selection render passes since the counter was last reset.
+    /// Read by the drag cadence benchmark.
+    var testManualSelectionRenderPassCount = 0
+
     /// Test-only entry point for a drag/up the manual-selection monitors would receive.
     /// Unit tests cannot post real events to the monitors.
     func testHandleManualSelectionMonitorEvent(_ event: NSEvent) {
@@ -2323,6 +2363,9 @@ final class AreaSelectionController: NSObject {
   }
 
   private func renderManualSelectionIfNeeded() {
+    #if DEBUG
+      testManualSelectionRenderPassCount += 1
+    #endif
     let rect = manualSelectionRect
     let currentPoint = manualSelectionCurrentPoint
     for (_, window) in windowPool {
@@ -3323,72 +3366,37 @@ final class AreaSelectionOverlayView: NSView {
     delegate?.overlayView(self, manualSelectionChangedTo: currentMousePosition)
   }
 
-  /// Max long-edge of the cached backdrop bitmap. The cache only feeds the 5×5 average-luminance
-  /// sample grid, so a tiny image is plenty; this avoids a ~59 MB main-thread raster + copy on
-  /// 5K Retina displays.
-  private static let backdropPixelCacheMaxLongEdge: CGFloat = 512
-
   private func cacheBackdropPixels(from cgImage: CGImage, scale: CGFloat) {
     let startedAt = Date()
-    let sourceWidth = cgImage.width
-    let sourceHeight = cgImage.height
-    guard sourceWidth > 0, sourceHeight > 0 else {
+    guard let cache = AreaSelectionBackdropPixelCache.build(from: cgImage) else {
       backdropWidth = 0
       backdropHeight = 0
       backdropScale = scale
       backdropPixelDataArray = nil
-      return
-    }
-
-    let downscale = min(1, Self.backdropPixelCacheMaxLongEdge / CGFloat(max(sourceWidth, sourceHeight)))
-    let width = max(1, Int((CGFloat(sourceWidth) * downscale).rounded()))
-    let height = max(1, Int((CGFloat(sourceHeight) * downscale).rounded()))
-    backdropWidth = width
-    backdropHeight = height
-    backdropScale = scale
-
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    guard let context = CGContext(
-      data: nil,
-      width: width,
-      height: height,
-      bitsPerComponent: 8,
-      bytesPerRow: width * 4,
-      space: colorSpace,
-      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-    ) else {
-      backdropPixelDataArray = nil
       DiagnosticLogger.shared.log(
         .error,
         .capture,
-        "Failed to create CGContext for backdrop pixel caching",
-        context: ["width": "\(width)", "height": "\(height)"]
+        "Failed to build backdrop pixel cache",
+        context: ["sourceWidth": "\(cgImage.width)", "sourceHeight": "\(cgImage.height)"]
       )
       return
     }
-
-    context.interpolationQuality = .medium
-    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-    if let dataPtr = context.data {
-      let totalBytes = width * height * 4
-      let bufferPointer = UnsafeBufferPointer(start: dataPtr.assumingMemoryBound(to: UInt8.self), count: totalBytes)
-      backdropPixelDataArray = Array(bufferPointer)
-    } else {
-      backdropPixelDataArray = nil
-    }
+    backdropPixelDataArray = cache.pixels
+    backdropWidth = cache.width
+    backdropHeight = cache.height
+    backdropScale = scale
 
     DiagnosticLogger.shared.log(
       .debug,
       .capture,
       "cacheBackdropPixels completed",
       context: [
-        "width": "\(width)",
-        "height": "\(height)",
-        "sourceWidth": "\(sourceWidth)",
-        "sourceHeight": "\(sourceHeight)",
+        "width": "\(cache.width)",
+        "height": "\(cache.height)",
+        "sourceWidth": "\(cgImage.width)",
+        "sourceHeight": "\(cgImage.height)",
         "scale": "\(scale)",
-        "cachedBytes": "\(backdropPixelDataArray?.count ?? 0)",
+        "cachedBytes": "\(cache.pixels.count)",
         "duration_ms": "\(Date().timeIntervalSince(startedAt) * 1000)",
       ]
     )
@@ -3530,7 +3538,14 @@ final class AreaSelectionOverlayView: NSView {
     CATransaction.commit()
 
     currentBackdropImage = backdrop.image
-    cacheBackdropPixels(from: backdrop.image, scale: backdrop.scaleFactor)
+    if let precomputed = backdrop.pixelCache {
+      backdropPixelDataArray = precomputed.pixels
+      backdropWidth = precomputed.width
+      backdropHeight = precomputed.height
+      backdropScale = backdrop.scaleFactor
+    } else {
+      cacheBackdropPixels(from: backdrop.image, scale: backdrop.scaleFactor)
+    }
     if magnifier.zoom > 1.0 {
       updateMagnifier(at: currentMousePosition)
     }
@@ -3576,19 +3591,79 @@ final class AreaSelectionOverlayView: NSView {
 
   // MARK: - Magnifying Glass Zoom Implementation
 
+  /// Coalesces magnifier updates to the display's refresh rate, mirroring the hover gate
+  /// above. `magnifier.update` re-renders several layers (CATextLayer rasterization, path
+  /// rebuilds, backdrop texture crop) and commits synchronously in whatever event context
+  /// fired it — including the CGEventTap callback — so a per-pointer-event cadence
+  /// (60–120 Hz plus coalesced monitor/tap events) starves the main thread and WindowServer.
+  /// One update per frame the display can actually show is the ceiling that matters.
+  private static var magnifierUpdateMinInterval: TimeInterval {
+    AreaSelectionDisplayFrameInterval.current
+  }
+
+  private var lastMagnifierUpdateUptime: TimeInterval = 0
+  private var pendingMagnifierPoint: CGPoint?
+  private var magnifierFlushScheduled = false
+
   private func updateMagnifier(at point: CGPoint) {
     // The magnifier describes a point; whole-display mode picks a display.
     guard isMouseOver, interactionMode != .fullDisplay else {
+      pendingMagnifierPoint = nil
       magnifier.removeLayers()
       return
     }
-    magnifier.update(
-      at: point,
-      bounds: bounds,
-      backdropImage: currentBackdropImage,
-      contentsScale: screenScaleFactor,
-      in: layer ?? CALayer()
-    )
+
+    #if DEBUG
+    // Unit tests drive every input path synchronously and assert on layer state
+    // immediately; deferred frame-rate updates would land after their assertions.
+    if !testMagnifierCoalescingEnabled {
+      pendingMagnifierPoint = nil
+      magnifier.update(
+        at: point,
+        bounds: bounds,
+        backdropImage: currentBackdropImage,
+        contentsScale: screenScaleFactor,
+        in: layer ?? CALayer()
+      )
+      return
+    }
+    #endif
+
+    // An update for this exact point is already queued — nothing newer to show.
+    if pendingMagnifierPoint == point { return }
+
+    let now = ProcessInfo.processInfo.systemUptime
+    if now - lastMagnifierUpdateUptime >= Self.magnifierUpdateMinInterval {
+      lastMagnifierUpdateUptime = now
+      pendingMagnifierPoint = nil
+      magnifier.update(
+        at: point,
+        bounds: bounds,
+        backdropImage: currentBackdropImage,
+        contentsScale: screenScaleFactor,
+        in: layer ?? CALayer()
+      )
+    } else {
+      // Too soon: park the newest point and flush it once the frame interval elapses.
+      // Overwriting (rather than ignoring) keeps the flush on its original deadline so
+      // coalescing can never accumulate delay.
+      pendingMagnifierPoint = point
+      scheduleMagnifierFlush()
+    }
+  }
+
+  private func scheduleMagnifierFlush() {
+    guard !magnifierFlushScheduled else { return }
+    magnifierFlushScheduled = true
+    let elapsed = ProcessInfo.processInfo.systemUptime - lastMagnifierUpdateUptime
+    let delay = max(0, Self.magnifierUpdateMinInterval - elapsed)
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      guard let self else { return }
+      self.magnifierFlushScheduled = false
+      guard let point = self.pendingMagnifierPoint else { return }
+      self.pendingMagnifierPoint = nil
+      self.updateMagnifier(at: point)
+    }
   }
 
   override func scrollWheel(with event: NSEvent) {
@@ -3629,6 +3704,11 @@ final class AreaSelectionOverlayView: NSView {
     var testBackdropPixelDataArray: [UInt8]? {
       backdropPixelDataArray
     }
+
+    /// When false, `updateMagnifier` renders synchronously instead of coalescing
+    /// to display rate. Unit tests disable this so every input path (scroll wheel,
+    /// mouseMoved, test hooks) asserts against immediately-applied layer state.
+    var testMagnifierCoalescingEnabled = true
 
     var testMagnifierZoom: CGFloat {
       get { magnifier.zoom }
@@ -3980,6 +4060,9 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   func hideMagnifier() {
+    // Drop any coalesced pending update so a deferred flush can't resurrect the
+    // magnifier right after it was hidden.
+    pendingMagnifierPoint = nil
     magnifier.removeLayers()
   }
 

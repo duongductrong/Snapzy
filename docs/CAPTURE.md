@@ -36,6 +36,7 @@ flowchart TD
 
 | Mode | Default trigger | Coordinating types | Output |
 | --- | --- | --- | --- |
+| All-in-One | `⌥⇧A` | `AllInOneCaptureController` + `RecordingRegionOverlayWindow` + `AllInOneActionBarWindow` | Frames an editable area, window, or display first in a Twin-Pod Liquid Glass dock with inline `W × H` & ratio pod, then hands off to Screenshot, Record Video/GIF, Scrolling Capture, OCR, Translate, Annotate, Cutout, Delayed, Copy, or Pin |
 | Fullscreen | `⇧⌘3` | `ScreenCaptureViewModel.captureFullscreen()` → `ScreenCaptureManager.captureAllDisplays(targetDisplayIDs:)` | Image file per active display |
 | Area (manual region) | `⇧⌘4` | `startAreaCapture(.manualRegion)` → `AreaSelectionController` + `FrozenAreaCaptureSession` or live path | Cropped image file |
 | Application window | Menu / shortcut / `snapzy://capture/application` | Same overlay, `.applicationWindow` mode → `ScreenCaptureManager.captureWindow(target:)` | Normal window or an already open, menu-bar-anchored third-party popover; window image incl. shadow (macOS 14+) |
@@ -43,6 +44,7 @@ flowchart TD
 | Area + inline annotate | `⇧⌘7` | `InlineAreaAnnotateCoordinator` (see [`ANNOTATE.md`](ANNOTATE.md)) | Annotated image file |
 | Scrolling | `⇧⌘6` | `ScrollingCaptureCoordinator` (see [`SCROLLING_CAPTURE.md`](SCROLLING_CAPTURE.md)) | Stitched long image |
 | OCR text | `⇧⌘2` | `OCRService` + `QRCodeService` | Clipboard text only (no file) |
+| Screen Memory | `⌥⇧S` / Capture → Screen Memory | `ScreenMemoryCoordinator` + `MemoryCaptureOverlayController` | Editable floating OCR text card or Quick Access image pin; images can enter History |
 | Snip to Translate | `⌥⇧2` / `snapzy://capture/translate` | Same OCR flow → `TranslationCardManager` (see [Snip to Translate](#snip-to-translate)) | Floating translation card, after a click when recognition was slow (no file, clipboard untouched) |
 | Object cutout | `⇧⌘1` (macOS 14+) | `ForegroundCutoutService` | Transparent PNG |
 | Smart element | `⌥⇧4` | `SmartElementCaptureController` + AX services | Cropped image file |
@@ -140,6 +142,20 @@ flowchart TD
 - `WindowSelectionQueryService` also resolves the exact `SCWindow` at capture time and propagates `ownerPID` into `WindowCaptureTarget` for capture metadata (drives `{appName}` output naming).
 
 
+### All-in-One framing drags
+
+Moving or resizing the framed area in All-in-One must cost about as much as moving the plain region overlay. The Liquid Glass HUD shows the scope, `W × H` and the window title, never the origin, so a drag must not re-render it (#900).
+
+- `AllInOneSessionState.target` is **not** `@Published`. `updateTarget(_:)` publishes the whole HUD (`objectWillChange`) only when the scope or window identity changes. Size goes to `AllInOneLiveDimensions`, which only the `AllInOneLiveDimensionText` readouts observe, so a resize re-renders those texts and nothing else. Every change, origin-only moves included, fires `targetDidChange` for AppKit consumers such as `AllInOneActionBarWindow`.
+- New HUD views must not read live geometry (`state.rect`, `state.target`, `displayDimensions`) in `body`: they would go stale. Read it in action callbacks, or observe `liveDimensions` from a small leaf view.
+- Overlay drag callbacks go through `AllInOneLiveRegionUpdateCoalescer`, which applies at most once per display frame (macOS 14+ `NSView` display link):
+  - The first update of a frame applies immediately, so no latency is added.
+  - Later updates in the same frame collapse into the next tick.
+  - If the link stops ticking for 50 ms, it applies directly.
+  - On macOS 13 it throttles to 60 Hz.
+- Gesture end (`overlayDidFinishMoving` / `overlayDidFinishResizing`) and reselect flush the pending rect before committing. Direct geometry changes (`updateFramedTarget`) discard it, so a late tick cannot undo them. The link is invalidated when the region overlays close.
+- To measure drags, see [Benchmark All-in-One drags](DEVELOPMENT.md#benchmark-all-in-one-drags).
+
 ### Capture chrome visibility
 
 Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party ones such as QuickTime, OBS, Zoom), like CleanShot X, but never in Snapzy's screenshots.
@@ -147,7 +163,8 @@ Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party 
 - `CaptureChromeWindowRegistry` (`Snapzy/Services/Capture/CaptureChromeWindowRegistry.swift`) is the single list of Snapzy windows captures must handle. Roles: `.captureOverlay` (area selection pool, smart element, color picker, scrolling HUD/preview/region, delayed-capture countdown), `.recordingControls` (recording toolbar, recording region overlay), `.appWindow` (Quick Access, toasts).
 - `configure(_:role:)` sets `sharingType = .readOnly` (visible to every ScreenCaptureKit client) and registers the window. `configureAppWindow(_:)` makes app windows `.readOnly` only when `screenshot.includeOwnApp` or `recording.includeOwnApp` is on, else `.none`.
 - Snapzy screenshots exclude `screenshotExcludedWindowIDs()` (all roles; app windows only when `screenshot.includeOwnApp` is off):
-  - Core Graphics fast paths go through `WindowListDisplaySnapshot` (`Snapzy/Services/Capture/WindowListDisplaySnapshot.swift`). When no excluded window is on screen it runs the original `CGDisplayCreateImage` / `CGWindowListCreateImage(.optionOnScreenOnly)` call unchanged; otherwise it composites every other on-screen window with `CGWindowListCreateImageFromArray` (same cost, pixel-identical elsewhere; Quick Look previews render the same). Overlays are never ordered out for a snapshot — `orderOut` is asynchronous and the overlay still bakes in.
+  - Core Graphics fast paths go through `WindowListDisplaySnapshot` (`Snapzy/Services/Capture/WindowListDisplaySnapshot.swift`). When no excluded window is on screen it runs the original `CGDisplayCreateImage` / `CGWindowListCreateImage(.optionOnScreenOnly)` call unchanged; otherwise it composites every other on-screen window with `CGWindowListCreateImageFromArray` (pixel-identical elsewhere; Quick Look previews render the same). Such an image reads the screen on its first draw, not when it is created, so `WindowListDisplaySnapshot` draws one pixel right away to fix it to the moment of the grab. Overlays are never ordered out for a snapshot — `orderOut` is asynchronous and the overlay still bakes in.
+  - **Hide desktop icons / widgets** uses the same compositing in area capture (frozen, live, Area Annotate, Capture Text, translate, object cutout): `DesktopElementFilter` leaves out Finder's desktop window (layer below 0) and every widget-process window. When those windows cannot be identified (Finder relaunching, unreadable window list) the snapshot is nil and the flow falls back to ScreenCaptureKit, never to an unfiltered image. Fullscreen stays on ScreenCaptureKit while either option is on. The hidden default `hideDesktop.usesScreenCaptureKit` forces ScreenCaptureKit while either option is on.
   - ScreenCaptureKit (`ScreenCaptureManager.buildFilter`): own-app exclusion already drops chrome; when Snapzy is included and chrome is visible, the filter excludes Snapzy and excepts its non-chrome windows (SCK cannot exclude an app and windows at once). Color picker and scrolling capture exclude their own windows / Snapzy as before.
 - Snapzy recordings: with own app excluded (default), `ScreenRecordingManager.makeContentFilter` excepts `.captureOverlay` windows. Hidden pooled overlays are listed by `SCShareableContent` and excepted at stream start, so they appear from the first frame; overlays registered mid-recording trigger one coalesced `updateContentFilter`. With own app included, `RecordingCoordinator` excludes the `.recordingControls` windows.
 - No preference hides capture chrome from third-party recorders or meeting screen shares.
@@ -172,6 +189,12 @@ Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party 
 - Every OCR action reports exactly one result to the user, controlled by `ocrSuccessNotificationEnabled` (persisted key `ocr.successNotificationEnabled`, **default on**). With it on, `OCRResultNotifier` posts a native macOS notification through `SystemNotificationService` (`UserNotifications`): `Text has been copied` + a single-line preview of the recognized text (`OCRNotificationContent.preview`, 200 grapheme clusters max, whitespace collapsed, `…` suffix), `No Text Detected`, or `OCR Failed` (with the try-again / reopen hint as its body for an engine failure). A copied result puts the full untruncated text on the clipboard. A held late result posts no notification: the pending prompt is its report.
 - Notifications carry no sound (`content.sound = nil`) because Snapzy already plays `QuickAccessSound.complete` / `.failed`; identifiers are fresh UUIDs so consecutive captures never coalesce, and the `UNUserNotificationCenterDelegate` returns `[.banner, .list]` so the banner shows even when Snapzy is frontmost.
 - Onboarding asks for notification permission up front via an optional row on the permissions step, so most users are already authorized before their first OCR. Otherwise authorization is requested lazily on the first OCR notification and at most once per launch. Explicit user actions (the onboarding row, the "Allow" button in Preferences → Capture → OCR) bypass that once-per-launch gate. When the preference is off, authorization is denied, or delivery throws, `OCRResultNotifier` falls back to the previous in-app `AppToastManager` toast — OCR itself never depends on notifications being available.
+
+### Screen Memory
+
+Press `⌥⇧S` and select a region in Text or Image mode. Text mode opens an editable floating OCR card with copy, translate, resize and close actions. Drag the handle or blank middle of the header to move it, including when another app is active; dragging in the editor selects text. Text cards stay in memory: closing a card discards its text.
+
+Image mode saves a managed PNG through the background screenshot writer and opens an existing [Quick Access pin window](QUICK_ACCESS.md#pin-windows). Images enter History only when the global History setting is enabled. This direct pin flow does not run the default after-capture automation. Starting a scrolling Memory capture checks for an existing scrolling session again at handoff, preserving any unfinished capture.
 
 ### Snip to Translate
 
@@ -199,7 +222,8 @@ Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party 
 
 - Smart Element Capture is standalone. It starts from the menu, an optional user-bound global shortcut (default `Option+Shift+4`), or `snapzy://capture/smart-element`; it does not run inside the `Cmd+Shift+4` area overlay and does not freeze the desktop before hover.
 - Smart Element Capture requires Accessibility permission. Startup gates through `AXIsProcessTrustedWithOptions`; without permission, Snapzy does not show the standalone overlay.
-- During a Smart Element session, `SmartElementCaptureController` owns one live overlay panel per screen. `SmartElementWindowOwnerResolver` finds the topmost non-Snapzy window under the cursor, `SmartElementQueryService` uses the window PID with `AXUIElementCopyElementAtPosition`, and `AXElementInspector` normalizes AX bounds into AppKit bottom-left coordinates for highlight rendering. To ensure 60fps overlay performance, the AX queries run on a background queue with a throttle, preventing main thread blocking.
+- During a Smart Element session, `SmartElementCaptureController` owns one live overlay panel per screen. `SmartElementWindowOwnerResolver` finds the topmost non-Snapzy window under the cursor, `SmartElementQueryService` uses the window PID with `AXUIElementCopyElementAtPosition` on a serial background queue (with epoch gating so cancelled sessions cannot publish late highlights), and `AXElementInspector` normalizes AX bounds into AppKit bottom-left coordinates on the main thread for highlight rendering.
+- Scrolling up while hovering walks lazily up the accessible parent hierarchy (`SmartElementSelection`, caching visited levels and allowing enlargement up to the containing `AXWindow` while skipping duplicate, non-containing, or oversized ancestors); scrolling down steps back toward the original element. Moving to a different element, committing, or cancelling resets the selection. Trackpad input accumulates precise deltas per gesture (resetting on gesture boundaries and ignoring momentum and horizontal-dominant swipes), and the highlight border and dimming cutout animate together over 160 ms unless Reduce Motion is enabled.
 - Clicking inside the highlighted rect commits through `ScreenCaptureViewModel.captureSmartElement(rect:)`, which reuses the screenshot save and post-capture pipeline. Clicking outside the highlight or pressing `Escape` cancels without writing a capture.
 - Known limitation: Chromium-based apps (Chrome, Slack, Claude desktop, Electron) may expose only `AXWebArea` for web content unless launched with `--force-renderer-accessibility` (Chromium) or `app.setAccessibilitySupportEnabled(true)` (Electron). Inside such apps the highlight may snap to the whole web view rather than individual DOM elements.
 
@@ -236,14 +260,14 @@ Snapzy's capture UI shows up in screen recordings (Snapzy's own and third-party 
 | `Snapzy/Services/Capture/FrozenAreaCaptureSession.swift` | Frozen display snapshots used by area screenshot selection |
 | `Snapzy/Services/Capture/WindowSelectionQueryService.swift` | App-window candidate list and exact `SCWindow` resolution |
 | `Snapzy/Services/Capture/ActiveWindowResolver.swift` | AX focused-window resolution for active-window capture |
-| `Snapzy/Services/Capture/SmartElement/` | Standalone Smart Element overlay session, query service seams, capture performer |
+| `Snapzy/Services/Capture/SmartElement/` | Standalone Smart Element overlay session, lazy ancestor selection (`SmartElementSelection`), query service seams, capture performer |
 | `Snapzy/Services/Capture/AXElementInspector.swift` | AX role allow/deny lists, parent-chain walk to the meaningful element, coordinate flip |
 | `Snapzy/Services/Media/OCRService.swift` | OCR routing via `OCRModelResolver` + Vision orchestration: normalization, multi-profile passes, recovery paths, scoring |
 | `Snapzy/Services/Media/OCR/` | `OCRProvider` engines (built-in Vision and remote OpenAI-compatible), custom endpoint persistence, OCR profiles and result normalization |
 | `Snapzy/Services/Media/OCR/OCREngineFailure.swift` | Engine-failure classification and slow / failed recognition diagnostics |
 | `Snapzy/Services/Media/QRCodeService.swift` | Local QR payload detection for OCR capture |
 | `Snapzy/Services/Media/ForegroundCutoutService.swift` | Vision subject-mask cutout + safe auto-crop policy |
-| `Snapzy/Services/Wallpaper/DesktopIconManager.swift` | SCK content-filter exclusion to hide desktop icons/widgets at capture |
+| `Snapzy/Services/Wallpaper/DesktopIconManager.swift` | Hide desktop icons/widgets at capture: SCK content-filter exclusion, and the `DesktopElementFilter` for Core Graphics fast paths |
 | `Snapzy/Services/Capture/TempCaptureManager.swift` | Save-vs-temp destination logic and temp capture lifecycle |
 | `Snapzy/Services/Capture/PostCaptureActionHandler.swift` | Runs the default after-capture automation (see [`POST_CAPTURE.md`](POST_CAPTURE.md)) |
 | `Snapzy/Services/Capture/HeadlessCapture/` | Headless capture for the `snapzy` CLI: service, target resolver, staging, post-processor, app-name matching |

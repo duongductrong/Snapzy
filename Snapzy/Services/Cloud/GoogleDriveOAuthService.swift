@@ -163,12 +163,12 @@ nonisolated final class GoogleDriveOAuthService: @unchecked Sendable {
     )
   }
 
-  /// Fetches the user email for display in UI
-  func fetchUserEmail(accessToken: String) async throws -> String {
+  /// Fetches the user email for display in UI and account destination verification.
+  func fetchUserEmail(accessToken: String, session: URLSession = .shared) async throws -> String {
     var request = URLRequest(url: URL(string: "https://www.googleapis.com/oauth2/v2/userinfo")!)
     request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
 
-    let (data, response) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await session.data(for: request)
     guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
       throw CloudError.invalidResponse
     }

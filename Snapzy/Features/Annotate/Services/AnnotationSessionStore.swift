@@ -10,9 +10,22 @@ import Foundation
 
 @MainActor
 final class AnnotationSessionStore {
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   static let shared = AnnotationSessionStore()
 
+  nonisolated static let stalePendingPackageMaxAge: TimeInterval = 24 * 60 * 60
+
   private let fileManager: FileManager
+  // Tracks active staging directories and destination hashes so cleanup skips
+  // live background saves without holding a lock across disk I/O.
+  private nonisolated let inFlightLock = NSLock()
+  private nonisolated(unsafe) var inFlightPendingNames: Set<String> = []
+  private nonisolated(unsafe) var inFlightTargetCounts: [String: Int] = [:]
+  // Serializes only the final directory swap between concurrent writers.
+  private nonisolated let swapLock = NSLock()
   private nonisolated let rootDirectory: URL
 
   init(
@@ -155,9 +168,10 @@ final class AnnotationSessionStore {
     do {
       try ensureRootDirectory()
       if fileManager.fileExists(atPath: newDirectory.path) {
-        try fileManager.removeItem(at: newDirectory)
+        _ = try fileManager.replaceItemAt(newDirectory, withItemAt: oldDirectory)
+      } else {
+        try fileManager.moveItem(at: oldDirectory, to: newDirectory)
       }
-      try fileManager.moveItem(at: oldDirectory, to: newDirectory)
       try writeManifest(manifest, to: newDirectory.appendingPathComponent("manifest.json"))
       return true
     } catch {
@@ -177,14 +191,30 @@ final class AnnotationSessionStore {
     }
   }
 
-  func cleanup(keepingScreenshotFilePaths paths: Set<String>) {
+  func cleanup(keepingScreenshotFilePaths paths: Set<String>, now: Date = Date()) {
     guard let contents = try? fileManager.contentsOfDirectory(
       at: rootDirectory,
-      includingPropertiesForKeys: [.isDirectoryKey]
+      includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey]
     ) else { return }
 
     let activePaths = Set(paths.map(Self.normalizedPath(forPath:)))
     for directory in contents {
+      let name = directory.lastPathComponent
+      if name.hasPrefix(".") {
+        // A staging directory has no manifest until all assets have landed.
+        if isPendingInFlight(name) {
+          continue
+        }
+        if Self.isStagingDirectoryName(name),
+           let modified = Self.itemModificationDate(at: directory),
+           now.timeIntervalSince(modified) >= Self.stalePendingPackageMaxAge {
+          try? fileManager.removeItem(at: directory)
+        }
+        continue
+      }
+      if isTargetInFlight(name) {
+        continue
+      }
       let manifestURL = directory.appendingPathComponent("manifest.json")
       guard let manifest = readManifest(at: manifestURL) else {
         try? fileManager.removeItem(at: directory)
@@ -270,17 +300,63 @@ final class AnnotationSessionStore {
     return try? decoder.decode(PersistedAnnotationSession.self, from: data)
   }
 
+  nonisolated func beginInFlightWrite(pendingName: String, targetHash: String) {
+    inFlightLock.withLock {
+      inFlightPendingNames.insert(pendingName)
+      inFlightTargetCounts[targetHash, default: 0] += 1
+    }
+  }
+
+  nonisolated func endInFlightWrite(pendingName: String, targetHash: String) {
+    inFlightLock.withLock {
+      inFlightPendingNames.remove(pendingName)
+      if let count = inFlightTargetCounts[targetHash], count > 1 {
+        inFlightTargetCounts[targetHash] = count - 1
+      } else {
+        inFlightTargetCounts.removeValue(forKey: targetHash)
+      }
+    }
+  }
+
+  private nonisolated func isPendingInFlight(_ name: String) -> Bool {
+    inFlightLock.withLock { inFlightPendingNames.contains(name) }
+  }
+
+  private nonisolated func isTargetInFlight(_ pathHash: String) -> Bool {
+    inFlightLock.withLock { (inFlightTargetCounts[pathHash] ?? 0) > 0 }
+  }
+
+  private nonisolated static func isStagingDirectoryName(_ name: String) -> Bool {
+    guard name.hasPrefix(".") else { return false }
+    let parts = name.dropFirst().split(separator: ".", omittingEmptySubsequences: false)
+    return parts.count == 2
+      && parts[0].count == 64
+      && parts[0].allSatisfy(\.isHexDigit)
+      && UUID(uuidString: String(parts[1])) != nil
+  }
+
+  private nonisolated static func itemModificationDate(at url: URL) -> Date? {
+    if let cached = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate {
+      return cached
+    }
+    return (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+  }
+
   private nonisolated func writePackage(
     manifest: PersistedAnnotationSession,
     sessionData: AnnotationSessionData,
     to directory: URL
   ) throws {
     try ensureRootDirectory()
+    let targetHash = directory.lastPathComponent
+    let tempName = ".\(targetHash).\(UUID().uuidString)"
     let tempDirectory = rootDirectory.appendingPathComponent(
-      ".\(directory.lastPathComponent).\(UUID().uuidString)",
+      tempName,
       isDirectory: true
     )
     let assetsDirectory = tempDirectory.appendingPathComponent("assets", isDirectory: true)
+    beginInFlightWrite(pendingName: tempName, targetHash: targetHash)
+    defer { endInFlightWrite(pendingName: tempName, targetHash: targetHash) }
     try FileManager.default.createDirectory(at: assetsDirectory, withIntermediateDirectories: true)
     do {
       try sessionData.originalImageData.write(
@@ -296,10 +372,13 @@ final class AnnotationSessionStore {
         try data.write(to: assetsDirectory.appendingPathComponent(fileName), options: .atomic)
       }
       try writeManifest(manifest, to: tempDirectory.appendingPathComponent("manifest.json"))
-      if FileManager.default.fileExists(atPath: directory.path) {
-        try FileManager.default.removeItem(at: directory)
+      try swapLock.withLock {
+        if FileManager.default.fileExists(atPath: directory.path) {
+          _ = try FileManager.default.replaceItemAt(directory, withItemAt: tempDirectory)
+        } else {
+          try FileManager.default.moveItem(at: tempDirectory, to: directory)
+        }
       }
-      try FileManager.default.moveItem(at: tempDirectory, to: directory)
     } catch {
       try? FileManager.default.removeItem(at: tempDirectory)
       throw error

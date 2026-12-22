@@ -30,7 +30,11 @@ nonisolated final class RecordingCameraWriter: NSObject, AVCaptureVideoDataOutpu
   private var writer: AVAssetWriter?
   private var input: AVAssetWriterInput?
   private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
+  /// Last frame written to the movie (where the held last frame starts).
   private var lastTime: CMTime?
+  /// Last frame the camera delivered, written or not. Gaps follow arrivals: a frame the
+  /// encoder skips under backpressure is not a camera dropout.
+  private var lastArrival: CMTime?
   private var naturalSize: CGSize = .zero
   private var gaps: [RecordingTimeRange] = []
   private var isFinished = false
@@ -62,12 +66,14 @@ nonisolated final class RecordingCameraWriter: NSObject, AVCaptureVideoDataOutpu
         didFail = true
         return
       }
-      guard let input, let adaptor, input.isReadyForMoreMediaData else { return }
-      if let lastTime, time <= lastTime { return }
-      let previous = lastTime?.seconds ?? 0
+      guard let input, let adaptor else { return }
+      if let lastArrival, time <= lastArrival { return }
+      let previous = lastArrival?.seconds ?? 0
       if time.seconds - previous > Self.gapThreshold {
         gaps.append(RecordingTimeRange(start: previous, end: time.seconds))
       }
+      lastArrival = time
+      guard input.isReadyForMoreMediaData else { return }
       if adaptor.append(pixelBuffer, withPresentationTime: time) {
         lastTime = time
       }
@@ -77,9 +83,9 @@ nonisolated final class RecordingCameraWriter: NSObject, AVCaptureVideoDataOutpu
   /// Ends the movie at `duration` (the screen recording's length; the last frame holds).
   func finish(duration: TimeInterval) async -> Result? {
     output.setSampleBufferDelegate(nil, queue: nil)
-    let (writer, input, lastTime, naturalSize, gaps) = lock.withLock {
+    let (writer, input, lastTime, lastArrival, naturalSize, gaps) = lock.withLock {
       isFinished = true
-      return (self.writer, self.input, self.lastTime, self.naturalSize, self.gaps)
+      return (self.writer, self.input, self.lastTime, self.lastArrival, self.naturalSize, self.gaps)
     }
     guard let writer, let input, let lastTime, writer.status == .writing else {
       self.writer?.cancelWriting()
@@ -98,8 +104,9 @@ nonisolated final class RecordingCameraWriter: NSObject, AVCaptureVideoDataOutpu
       return nil
     }
     var allGaps = gaps
-    if duration - lastTime.seconds > Self.gapThreshold {
-      allGaps.append(RecordingTimeRange(start: lastTime.seconds, end: duration))
+    let lastSeen = (lastArrival ?? lastTime).seconds
+    if duration - lastSeen > Self.gapThreshold {
+      allGaps.append(RecordingTimeRange(start: lastSeen, end: duration))
     }
     return Result(url: outputURL, naturalSize: naturalSize, gaps: allGaps)
   }

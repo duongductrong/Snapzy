@@ -148,6 +148,88 @@ final class AnnotationSessionStoreTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarDirectory(for: inactiveURL).path))
   }
 
+  func testCleanupSkipsPendingAssetsAndReclaimsAbandonedWrites() throws {
+    let hash = String(repeating: "a", count: 64)
+    let pending = sessionsDirectory.appendingPathComponent(".\(hash).\(UUID().uuidString)")
+    let dsStore = sessionsDirectory.appendingPathComponent(".DS_Store")
+    let fm = FileManager.default
+    try fm.createDirectory(at: pending.appendingPathComponent("assets"), withIntermediateDirectories: true)
+    try Data("finder".utf8).write(to: dsStore)
+    try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -172_800)], ofItemAtPath: dsStore.path)
+
+    store.cleanup(keepingScreenshotFilePaths: [])
+    XCTAssertTrue(fm.fileExists(atPath: pending.path))
+    XCTAssertTrue(fm.fileExists(atPath: dsStore.path))
+
+    try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -172_800)], ofItemAtPath: pending.path)
+    store.cleanup(keepingScreenshotFilePaths: [])
+    XCTAssertFalse(fm.fileExists(atPath: pending.path))
+    XCTAssertTrue(fm.fileExists(atPath: dsStore.path), "Non-staging dotfiles must never be removed")
+  }
+
+  func testCleanupPreservesInFlightPendingAndTargetEvenWhenStaleOrOrphaned() throws {
+    let source = try writeSourceImage(named: "inflight.png")
+    let unrelated = try writeSourceImage(named: "orphan.png")
+    let session = try makeSessionData()
+    XCTAssertTrue(store.persist(session, for: source))
+    XCTAssertTrue(store.persist(session, for: unrelated))
+
+    let targetHash = AnnotationSessionStore.pathHash(for: AnnotationSessionStore.normalizedPath(for: source))
+    let pendingName = ".\(targetHash).\(UUID().uuidString)"
+    let pending = sessionsDirectory.appendingPathComponent(pendingName)
+    let fm = FileManager.default
+    try fm.createDirectory(at: pending.appendingPathComponent("assets"), withIntermediateDirectories: true)
+    try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -172_800)], ofItemAtPath: pending.path)
+
+    store.beginInFlightWrite(pendingName: pendingName, targetHash: targetHash)
+    defer { store.endInFlightWrite(pendingName: pendingName, targetHash: targetHash) }
+
+    // Empty active list: unrelated orphan is still reclaimed while in-flight pending & target stay protected.
+    store.cleanup(keepingScreenshotFilePaths: [])
+    XCTAssertTrue(fm.fileExists(atPath: pending.path))
+    XCTAssertTrue(fm.fileExists(atPath: sidecarDirectory(for: source).path))
+    XCTAssertFalse(fm.fileExists(atPath: sidecarDirectory(for: unrelated).path))
+  }
+
+  func testReplacingExistingSessionLeavesAReadablePackage() throws {
+    let source = try writeSourceImage(named: "replace.png")
+    for _ in 0 ..< 2 {
+      let session = try makeSessionData()
+      XCTAssertTrue(store.persist(session, for: source))
+      XCTAssertNotNil(store.load(for: source))
+    }
+  }
+
+  func testConcurrentPersistOffMainAndCleanupPreservesSession() async throws {
+    let source = try writeSourceImage(named: "concurrent.png")
+    let inactive = try writeSourceImage(named: "concurrent-orphan.png")
+    let initial = try makeSessionData()
+    XCTAssertTrue(store.persist(initial, for: source))
+    XCTAssertTrue(store.persist(initial, for: inactive))
+
+    let storeRef = store!
+    let updated = try makeSessionData()
+    let saveTask = Task.detached(priority: .userInitiated) {
+      var allSucceeded = true
+      for _ in 0 ..< 8 {
+        if await !storeRef.persistOffMain(updated, for: source) {
+          allSucceeded = false
+        }
+      }
+      return allSucceeded
+    }
+
+    for _ in 0 ..< 16 {
+      store.cleanup(keepingScreenshotFilePaths: [source.path])
+      await Task.yield()
+    }
+
+    let succeeded = await saveTask.value
+    XCTAssertTrue(succeeded)
+    XCTAssertNotNil(store.load(for: source))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarDirectory(for: inactive).path))
+  }
+
   // MARK: - Helpers
 
   private func writeSourceImage(named fileName: String) throws -> URL {

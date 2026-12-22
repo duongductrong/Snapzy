@@ -7,48 +7,47 @@
 
 import AppKit
 
-/// Per-gesture decision logic for pin-window background dragging.
-///
-/// The policy is native-first: every eligible drag starts as `.tracking`,
-/// events keep flowing to AppKit untouched, and only when the frame stays put
-/// past a small movement threshold does the decider step in. It first asks
-/// the window server to run the drag (`performDrag(with:)`), which keeps
-/// cross-display moves, Spaces and menu-bar constraints native. If the frame
-/// still stays put, the manual path takes ownership for the rest of the
-/// gesture. If the system moves the frame before the manual path owns it,
-/// the gesture is ceded back so exactly one mode owns it.
+#if DEBUG
+  struct PinDragPlacementTrace: Codable {
+    var requested: NSRect
+    var actual: NSRect
+    var constraintInput: NSRect?
+    var constrained: NSRect?
+    var constraintScreenFrame: NSRect?
+    var constraintVisibleFrame: NSRect?
+    var screenName: String?
+    var backingScale: CGFloat?
+    var rawErrorPt: Double
+    /// Remaining distance after the actual AppKit constraint, including point rounding.
+    var unexplainedErrorPt: Double
+  }
+
+  private struct PinDragConstraintTrace {
+    var requested: NSRect
+    var resolved: NSRect
+    var screenFrame: NSRect?
+    var visibleFrame: NSRect?
+    var name: String?
+    var scale: CGFloat?
+  }
+#endif
+
+/// One application-owned gesture, using a fixed screen-space grab offset.
+/// Native dragging is disabled for the background, so ownership never changes
+/// mid-drag and movement starts on the first event past the click threshold.
 struct PinWindowDragDecider: Equatable {
   enum Mode: Equatable {
     case idle
     case tracking(startScreenPoint: NSPoint, grabOffset: NSPoint, initialFrameOrigin: NSPoint)
-    case systemDragRequested(requestTimestamp: TimeInterval, grabOffset: NSPoint, frameOrigin: NSPoint)
     case manual(grabOffset: NSPoint)
-    case native
   }
 
   enum Action: Equatable {
-    /// Let AppKit handle the event untouched.
     case forward
-    /// Hand the gesture to the window server via `performDrag(with:)`.
-    case beginSystemDrag
-    /// Move the window to this screen origin and consume the event.
     case move(to: NSPoint)
   }
 
   static let movementThreshold: CGFloat = 4
-
-  /// How long the frame may stay put after the system-drag request before
-  /// the manual path takes over. Dragged events are coalesced, so distance
-  /// alone would fall back before the window server reports the first move
-  /// of a drag it accepted, and the two would fight over the frame.
-  static let systemDragFallbackDelay: TimeInterval = 0.1
-
-  /// How far the frame may deviate from the recorded origin before it counts
-  /// as "the system moved the window". Live drags can be subject to
-  /// point/pixel snapping, so exact equality would false-trigger the
-  /// native-first backoff.
-  static let systemMoveTolerance: CGFloat = 2
-
   private(set) var mode: Mode = .idle
 
   var isManual: Bool {
@@ -56,102 +55,41 @@ struct PinWindowDragDecider: Equatable {
     return false
   }
 
-  /// Whether this window moves the frame itself (or may start to), so its
-  /// event handling must stay attached to the gesture. A drag the window
-  /// server owns follows the cursor on its own and may never send a mouse-up.
   var isWindowDriven: Bool {
-    switch mode {
-    case .tracking, .manual:
-      return true
-    case .idle, .systemDragRequested, .native:
-      return false
-    }
+    ownsGesture
   }
 
-  /// Whether the decider took the gesture away from the click path, so the
-  /// trailing mouse-up must not reach the content underneath.
   var ownsGesture: Bool {
-    switch mode {
-    case .systemDragRequested, .manual:
-      return true
-    case .idle, .tracking, .native:
-      return false
-    }
+    mode != .idle
   }
 
-  /// Starts tracking a new eligible background drag. Always resets first so
-  /// stale state can never leak into the next gesture.
   mutating func begin(startScreenPoint: NSPoint, grabOffset: NSPoint, initialFrameOrigin: NSPoint) {
-    mode = .tracking(
-      startScreenPoint: startScreenPoint,
-      grabOffset: grabOffset,
-      initialFrameOrigin: initialFrameOrigin
-    )
+    mode = .tracking(startScreenPoint: startScreenPoint, grabOffset: grabOffset, initialFrameOrigin: initialFrameOrigin)
   }
 
-  /// Evaluates a drag update and returns what the window should do with it.
-  /// `timestamp` is the event's system-uptime timestamp.
   mutating func dragged(
     screenPoint: NSPoint,
-    currentFrameOrigin: NSPoint,
-    timestamp: TimeInterval
+    currentFrameOrigin _: NSPoint,
+    timestamp _: TimeInterval
   ) -> Action {
+    let offset: NSPoint
     switch mode {
-    case .idle, .native:
+    case .idle:
       return .forward
-    case let .tracking(start, offset, initialOrigin):
-      // The system moved the frame: native background dragging owns this
-      // gesture.
-      guard !frameMoved(currentFrameOrigin, from: initialOrigin) else {
-        mode = .native
+    case let .tracking(start, grabOffset, _):
+      guard hypot(screenPoint.x - start.x, screenPoint.y - start.y) >= Self.movementThreshold else {
         return .forward
       }
-      guard distance(from: start, to: screenPoint) >= Self.movementThreshold else {
-        return .forward
-      }
-      mode = .systemDragRequested(
-        requestTimestamp: timestamp,
-        grabOffset: offset,
-        frameOrigin: currentFrameOrigin
-      )
-      return .beginSystemDrag
-    case let .systemDragRequested(requestTimestamp, offset, origin):
-      // The frame moved: the window server accepted the drag.
-      guard !frameMoved(currentFrameOrigin, from: origin) else {
-        mode = .native
-        return .forward
-      }
-      guard timestamp - requestTimestamp >= Self.systemDragFallbackDelay else {
-        return .forward
-      }
-      return applyingManualMove(screenPoint: screenPoint, grabOffset: offset)
-    case let .manual(offset):
-      // Once manual, keep ownership until mouse-up. Native dragging already
-      // had its chance while tracking; a frame the system adjusted mid-drag
-      // (crossing displays, backing-scale changes) must not strand the
-      // gesture with nobody moving the window.
-      return applyingManualMove(screenPoint: screenPoint, grabOffset: offset)
+      offset = grabOffset
+    case let .manual(grabOffset):
+      offset = grabOffset
     }
+    mode = .manual(grabOffset: offset)
+    return .move(to: NSPoint(x: screenPoint.x - offset.x, y: screenPoint.y - offset.y))
   }
 
-  /// Ends the gesture: mouse-up, cancellation, or the left button found
-  /// released mid-gesture.
   mutating func end() {
     mode = .idle
-  }
-
-  private func distance(from start: NSPoint, to end: NSPoint) -> CGFloat {
-    hypot(end.x - start.x, end.y - start.y)
-  }
-
-  private func frameMoved(_ origin: NSPoint, from reference: NSPoint) -> Bool {
-    abs(origin.x - reference.x) > Self.systemMoveTolerance
-      || abs(origin.y - reference.y) > Self.systemMoveTolerance
-  }
-
-  private mutating func applyingManualMove(screenPoint: NSPoint, grabOffset: NSPoint) -> Action {
-    mode = .manual(grabOffset: grabOffset)
-    return .move(to: NSPoint(x: screenPoint.x - grabOffset.x, y: screenPoint.y - grabOffset.y))
   }
 }
 
@@ -160,11 +98,14 @@ final class QuickAccessPinWindow: NSPanel {
   private static let pinnedWindowLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2)
 
   var onEscapeRequested: (() -> Void)?
+  var onClosed: (() -> Void)?
 
   /// While a flight runs, the window is a transparent frame around content that is being scaled along
   /// its path. It must not take the mouse, become key, or light hover chrome from a cursor that is
   /// nowhere near where the pin will end up.
-  var isInFlight = false
+  var isInFlight = false {
+    didSet { if isInFlight { endBackgroundDrag() } }
+  }
 
   private weak var pinState: QuickAccessPinWindowState?
   private var localMouseMonitor: Any?
@@ -172,12 +113,25 @@ final class QuickAccessPinWindow: NSPanel {
   private var localKeyMonitor: Any?
   private var globalKeyMonitor: Any?
 
-  // Native-first background drag ownership: the manual path in
-  // `PinWindowDragDecider` only takes over when the native path does not
-  // move the frame.
   private var backgroundDrag = PinWindowDragDecider()
-  // `performDrag(with:)` expects the gesture's original mouse-down.
-  private var backgroundDragMouseDown: NSEvent?
+  #if DEBUG
+    private var dragEventCount = 0
+    private var dragMaxEventAge: Double = 0
+    private var dragMaxFrameTime: Double = 0
+    private var dragTotalFrameTime: Double = 0
+    private var dragMaxOriginError: Double = 0
+    private var dragLastUpdate: Double = 0
+    private var dragMaxUpdateGap: Double = 0
+    private var dragConstraints: [PinDragConstraintTrace] = []
+    private var dragWorstPlacement: PinDragPlacementTrace?
+    private var dragMaxUnexplainedError: Double = 0
+    private var dragConstrainedMoves = 0
+    private(set) var lastDragPlacement: PinDragPlacementTrace?
+  #endif
+  private weak static var dragOwner: QuickAccessPinWindow?
+  // Injectable input snapshots let integration tests exercise the real event path.
+  var mouseLocationProvider: () -> NSPoint = { NSEvent.mouseLocation }
+  var leftMousePressedProvider: () -> Bool = { NSEvent.pressedMouseButtons & 0x1 != 0 }
 
   init(contentRect: NSRect, state: QuickAccessPinWindowState) {
     pinState = state
@@ -192,8 +146,26 @@ final class QuickAccessPinWindow: NSPanel {
     QuickAccessPinPinchEventTap.shared.register(self)
   }
 
-  override var canBecomeKey: Bool { true }
-  override var canBecomeMain: Bool { false }
+  override var canBecomeKey: Bool {
+    true
+  }
+
+  override var canBecomeMain: Bool {
+    false
+  }
+
+  #if DEBUG
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+      let result = super.constrainFrameRect(frameRect, to: screen)
+      if backgroundDrag.ownsGesture, dragConstraints.count < 8 {
+        dragConstraints.append(PinDragConstraintTrace(
+          requested: frameRect, resolved: result, screenFrame: screen?.frame,
+          visibleFrame: screen?.visibleFrame, name: screen?.localizedName, scale: screen?.backingScaleFactor
+        ))
+      }
+      return result
+    }
+  #endif
 
   override func keyDown(with event: NSEvent) {
     if handleEscapeIfNeeded(event) {
@@ -216,15 +188,16 @@ final class QuickAccessPinWindow: NSPanel {
       super.sendEvent(event)
     case .leftMouseDown:
       beginBackgroundDragIfEligible(with: event)
-      super.sendEvent(event)
+      if !backgroundDrag.ownsGesture { super.sendEvent(event) }
     case .leftMouseDragged where continueBackgroundDrag(with: event):
       return
     case .leftMouseUp:
-      // The decider consumed the gesture: swallow the mouse-up so the click
-      // underneath does not fire (same behavior as a native window drag).
       let ownedGesture = backgroundDrag.ownsGesture
-      backgroundDrag.end()
-      backgroundDragMouseDown = nil
+      if backgroundDrag.isManual, pinState?.isLocked == false {
+        applyBackgroundDrag(at: mouseLocationProvider(), timestamp: event.timestamp)
+      }
+      endBackgroundDrag()
+      updateMousePassthrough()
       if ownedGesture {
         return
       }
@@ -232,16 +205,6 @@ final class QuickAccessPinWindow: NSPanel {
     default:
       super.sendEvent(event)
     }
-  }
-
-  override func resignKey() {
-    // Key status can move mid-gesture (the hover path keying another window,
-    // or the system reassigning displays). Keep a live drag alive; the
-    // pressed-button check in `continueBackgroundDrag` ends it once released.
-    if !isBackgroundDragInProgress {
-      backgroundDrag.end()
-    }
-    super.resignKey()
   }
 
   @discardableResult
@@ -321,6 +284,7 @@ final class QuickAccessPinWindow: NSPanel {
   private var isMouseMonitorsSuspended = false
 
   override func close() {
+    endBackgroundDrag()
     if !isMouseMonitorsSuspended {
       removeMouseMonitorsOnly()
     }
@@ -335,14 +299,18 @@ final class QuickAccessPinWindow: NSPanel {
     isMouseMonitorsSuspended = false
     QuickAccessPinPinchEventTap.shared.unregister(self)
     super.close()
+    let completion = onClosed
+    onClosed = nil
+    completion?()
   }
 
   func updateMousePassthrough() {
-    updateMousePassthrough(at: NSEvent.mouseLocation)
+    updateMousePassthrough(at: mouseLocationProvider())
   }
 
   func updateMousePassthrough(at mouseLocation: NSPoint) {
     if isInFlight {
+      endBackgroundDrag()
       ignoresMouseEvents = true
       return
     }
@@ -352,15 +320,19 @@ final class QuickAccessPinWindow: NSPanel {
       return
     }
 
+    if pinState.isLocked { endBackgroundDrag() }
+    if let owner = Self.dragOwner {
+      if owner.leftMousePressedProvider() {
+        // All pins defer hover and key changes until the captured gesture ends.
+        return
+      }
+      owner.endBackgroundDrag()
+    }
     let isInside = frame.contains(mouseLocation)
-    pinState.isMouseInside = isInside
+    if pinState.isMouseInside != isInside { pinState.isMouseInside = isInside }
 
     guard pinState.isLocked else {
       ignoresMouseEvents = false
-      // The local monitor runs before the window moves for this event, so the
-      // cursor can briefly sit outside the frame. Handing key status away then
-      // would interrupt the drag.
-      guard !isBackgroundDragInProgress else { return }
       if isInside {
         if !isKeyWindow {
           makeKey()
@@ -384,7 +356,9 @@ final class QuickAccessPinWindow: NSPanel {
     isOpaque = false
     backgroundColor = .clear
     hasShadow = true
-    isMovableByWindowBackground = true
+    // Keep display-reconfiguration behavior, but background events are owned
+    // entirely by sendEvent rather than AppKit's native move machinery.
+    isMovableByWindowBackground = false
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     acceptsMouseMovedEvents = true
     ignoresMouseEvents = false
@@ -462,6 +436,7 @@ final class QuickAccessPinWindow: NSPanel {
   }
 
   func suspendMouseMonitors() {
+    endBackgroundDrag()
     guard !isMouseMonitorsSuspended else { return }
     isMouseMonitorsSuspended = true
     removeMouseMonitorsOnly()
@@ -476,59 +451,114 @@ final class QuickAccessPinWindow: NSPanel {
   // MARK: - Background Drag Ownership
 
   private func beginBackgroundDragIfEligible(with event: NSEvent) {
-    // A fresh mouse-down always resets first, so stale state from a missed
-    // mouse-up or a cancelled gesture can never leak into this one.
-    backgroundDrag.end()
-    backgroundDragMouseDown = nil
-    guard let pinState, !pinState.isLocked else { return }
+    Self.dragOwner?.endBackgroundDrag()
+    endBackgroundDrag()
+    guard !isInFlight, !isMouseMonitorsSuspended, let pinState, !pinState.isLocked else { return }
     guard !isOverInteractiveControl(event) else { return }
 
-    backgroundDragMouseDown = event
+    let point = mouseLocationProvider()
     backgroundDrag.begin(
-      startScreenPoint: NSEvent.mouseLocation,
-      grabOffset: event.locationInWindow,
+      startScreenPoint: point,
+      grabOffset: NSPoint(x: point.x - frame.minX, y: point.y - frame.minY),
       initialFrameOrigin: frame.origin
     )
+    Self.dragOwner = self
+    #if DEBUG
+      dragEventCount = 0
+      dragMaxEventAge = 0
+      dragMaxFrameTime = 0
+      dragTotalFrameTime = 0
+      dragMaxOriginError = 0
+      dragLastUpdate = 0
+      dragMaxUpdateGap = 0
+      dragWorstPlacement = nil
+      dragMaxUnexplainedError = 0
+      dragConstrainedMoves = 0
+      lastDragPlacement = nil
+    #endif
   }
 
-  private var isBackgroundDragInProgress: Bool {
-    backgroundDrag.isWindowDriven && NSEvent.pressedMouseButtons & 0x1 != 0
+  private func endBackgroundDrag() {
+    #if DEBUG
+      if dragEventCount > 0 {
+        let worst = dragWorstPlacement.flatMap { try? JSONEncoder().encode($0) }
+          .flatMap { String(data: $0, encoding: .utf8) } ?? "none"
+        DiagnosticLogger.shared.log(.info, .ui, "Pin drag performance", context: [
+          "pid": "\(ProcessInfo.processInfo.processIdentifier)",
+          "window": "\(windowNumber)",
+          "events": "\(dragEventCount)",
+          "maxEventAgeMs": String(format: "%.2f", dragMaxEventAge * 1000),
+          "maxFrameMs": String(format: "%.2f", dragMaxFrameTime * 1000),
+          "meanFrameMs": String(format: "%.2f", dragTotalFrameTime * 1000 / Double(dragEventCount)),
+          "maxOriginErrorPt": String(format: "%.2f", dragMaxOriginError),
+          "maxUpdateGapMs": String(format: "%.2f", dragMaxUpdateGap * 1000),
+          "constrainedMoves": "\(dragConstrainedMoves)",
+          "maxUnexplainedErrorPt": String(format: "%.3f", dragMaxUnexplainedError),
+          "worstPlacement": worst,
+        ])
+        dragEventCount = 0
+      }
+    #endif
+    backgroundDrag.end()
+    if Self.dragOwner === self { Self.dragOwner = nil }
   }
 
   private func continueBackgroundDrag(with event: NSEvent) -> Bool {
-    // Missed mouse-up (the window resigned key or the event was lost
-    // mid-gesture): the left button is no longer pressed, so the gesture is
-    // over.
-    guard NSEvent.pressedMouseButtons & 0x1 != 0 else {
-      logDragTransition("missedMouseUp", from: backgroundDrag.mode, to: .idle)
-      backgroundDrag.end()
-      return false
+    guard backgroundDrag.ownsGesture else { return false }
+    guard leftMousePressedProvider(), !isInFlight, pinState?.isLocked == false else {
+      endBackgroundDrag()
+      return true
     }
+    applyBackgroundDrag(at: mouseLocationProvider(), timestamp: event.timestamp)
+    return true
+  }
 
-    let modeBefore = backgroundDrag.mode
-    let frameBefore = frame.origin
-    let action = backgroundDrag.dragged(
-      screenPoint: NSEvent.mouseLocation,
-      currentFrameOrigin: frame.origin,
-      timestamp: event.timestamp
-    )
-    logDragTransition("dragged", from: modeBefore, to: backgroundDrag.mode, context: [
-      "frame": "\(frameBefore)",
-      "action": "\(action)",
-    ])
-
-    switch action {
-    case .forward:
-      // While tracking we deliberately forward events untouched so AppKit
-      // keeps its chance to own the gesture.
-      return false
-    case .beginSystemDrag:
-      // Returns right away; the window server drives the drag if it accepts.
-      performDrag(with: backgroundDragMouseDown ?? event)
-      return true
-    case let .move(target):
+  private func applyBackgroundDrag(at point: NSPoint, timestamp: TimeInterval) {
+    #if DEBUG
+      let now = ProcessInfo.processInfo.systemUptime
+      dragMaxEventAge = max(dragMaxEventAge, now - timestamp)
+      if dragLastUpdate > 0 { dragMaxUpdateGap = max(dragMaxUpdateGap, now - dragLastUpdate) }
+      dragLastUpdate = now
+    #endif
+    let before = backgroundDrag.mode
+    let action = backgroundDrag.dragged(screenPoint: point, currentFrameOrigin: frame.origin, timestamp: timestamp)
+    if before != backgroundDrag.mode {
+      logDragTransition("dragged", from: before, to: backgroundDrag.mode)
+    }
+    if case let .move(target) = action {
+      #if DEBUG
+        let started = DispatchTime.now().uptimeNanoseconds
+        let requested = NSRect(origin: target, size: frame.size)
+        dragConstraints.removeAll(keepingCapacity: true)
+      #endif
       setFrameOrigin(target)
-      return true
+      #if DEBUG
+        let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000_000
+        dragEventCount += 1
+        dragMaxFrameTime = max(dragMaxFrameTime, elapsed)
+        dragTotalFrameTime += elapsed
+        dragMaxOriginError = max(dragMaxOriginError, hypot(frame.minX - target.x, frame.minY - target.y))
+        // AppKit can quantize the requested origin before consulting its
+        // constraint hook. Match that input within point rounding, preserving
+        // it in the trace rather than losing the observed constraint.
+        let constraint = dragConstraints.last {
+          $0.requested.size == requested.size
+            && hypot($0.requested.minX - requested.minX, $0.requested.minY - requested.minY) <= 1.5
+        }
+        let expected = constraint?.resolved ?? requested
+        let placement = PinDragPlacementTrace(
+          requested: requested, actual: frame, constraintInput: constraint?.requested,
+          constrained: constraint?.resolved,
+          constraintScreenFrame: constraint?.screenFrame, constraintVisibleFrame: constraint?.visibleFrame,
+          screenName: constraint?.name, backingScale: constraint?.scale,
+          rawErrorPt: hypot(frame.minX - target.x, frame.minY - target.y),
+          unexplainedErrorPt: hypot(frame.minX - expected.minX, frame.minY - expected.minY)
+        )
+        lastDragPlacement = placement
+        if placement.rawErrorPt >= (dragWorstPlacement?.rawErrorPt ?? -1) { dragWorstPlacement = placement }
+        dragMaxUnexplainedError = max(dragMaxUnexplainedError, placement.unexplainedErrorPt)
+        if let constraint, constraint.resolved != constraint.requested { dragConstrainedMoves += 1 }
+      #endif
     }
   }
 
@@ -595,5 +625,4 @@ final class QuickAccessPinWindow: NSPanel {
     onEscapeRequested?()
     return true
   }
-
 }

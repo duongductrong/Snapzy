@@ -6,7 +6,7 @@ Floating post-capture card stack: appears after every screenshot/video/GIF when 
 
 - `QuickAccessPanel` — borderless `.nonactivatingPanel` NSPanel at `.floating` level; mouse-passthrough outside the card region (`updatePassthroughRegion`, `ignoresMouseEvents` toggled by hit-test). Registered via `CaptureChromeWindowRegistry.configureAppWindow`: `sharingType` is `.readOnly` (visible to screen recorders and meeting shares) only when "Include Snapzy in screenshots" (`screenshot.includeOwnApp`) or "Include Snapzy in recordings" (`recording.includeOwnApp`) is on, else `.none`; Snapzy screenshots leave it out by window ID unless `screenshot.includeOwnApp` is on (#628); applied once per panel since `show()` builds a fresh one.
 - Show/hide transitions (`QuickAccessPanelController`) cannot wedge: a `show()`/`hide()` landing mid-transition force-closes the superseded panel instead of being dropped, and a watchdog force-completes any transition whose `NSAnimationContext` completion handler is dropped by AppKit (token-guarded, first finish wins). `QuickAccessManager` re-ensures the panel on every added card (`showPanelIfNeeded`), so a desynced panel self-heals on the next capture.
-- `QuickAccessManager` — singleton stack state; `maxVisibleItems = 5`, newest at top; oldest evicted when full.
+- `QuickAccessManager` — singleton stack state; `maxVisibleItems = 5`, newest at top. When full, evict the oldest unselected, uncollapsed card first, then the oldest uncollapsed card, then the oldest card.
 - Mouse monitors suspended during area capture (`suspendForCapture()` → panel + pin windows). Self-heal: `setWindowOpen(isOpen: false)` (editor window closed) reinstalls the panel's monitors — macOS can silently disable the global event tap after a runloop stall, which otherwise leaves hover dead.
 - Slide-in animation: spring 0.4s (`QuickAccessAnimations.panelEnter`, damping 0.75); falls back to fade under reduceMotion. Appear sound via `QuickAccessSound`.
 - Card hide/reappear (editor open/close) is driven by a SINGLE animation source: `QuickAccessStackView.animation(value: visibleItems.count)` — `QuickAccessManager.setWindowOpen` deliberately does NOT wrap its mutation in `withAnimation` (two compounding springs caused reappear jank).
@@ -17,7 +17,7 @@ Floating post-capture card stack: appears after every screenshot/video/GIF when 
 
 - 180×112 pt base (`QuickAccessLayout.cardWidth/cardHeight`), scaled by overlay scale; 8pt spacing, stack scale/opacity falloff per card.
 - `QuickAccessCardView` — thumbnail (`QuickAccessThumbnailGenerator`), duration badge for videos, pin indicator, progress overlays (`QuickAccessProgressView`): GIF conversion spinner/ring/check/fail and cloud upload states.
-- Hover → dim + up to 2 center text buttons + up to 4 corner icon buttons (staggered reveal). Double-click opens the editor; right-click context menu mirrors actions, destructive group last.
+- Hover → dim + up to 2 center text buttons + up to 4 corner icon buttons (staggered reveal). Double-click opens the editor; right-click context menu mirrors actions plus a fixed **Rename…** entry just above the destructive group (not a slot action; see [HISTORY.md](HISTORY.md#rename)), destructive group last.
 - Assigned-but-unavailable actions (already-uploaded cloud, screenshot-only on video) stay visible disabled.
 
 ## Actions
@@ -29,7 +29,7 @@ Default slots (`QuickAccessActionSlot.defaultAssignments`): centerTop copy, cent
 | Action | Behavior |
 | --- | --- |
 | `copy` | Runs the `copyFile` automation step (or copies the cloud link as text when the card has one) through `QuickAccessActionPerformer`, then dismisses; temp file kept on disk for paste-time reads (orphans cleaned next launch) |
-| `saveOrOpen` | Temp: `TempCaptureManager.saveToExportLocation` move + history path update + annotation/video-editor sidecar move, then reveal in Finder unless Open in Finder After Saving is off (`quickAccess.openInFinderAfterSave`). Saved: reveal in Finder |
+| `saveOrOpen` | Temp: `TempCaptureManager.saveToExportLocation` (via `moveTempCapture`) move + history path update + annotation/video-editor sidecar move, then reveal in Finder unless Open in Finder After Saving is off (`quickAccess.openInFinderAfterSave`). Saved: reveal in Finder |
 | `dismiss` | Card removed; temp file deleted unless a history record exists or the general pasteboard still references the file (#234 paste-integrity guard) |
 | `delete` | Removes history record + annotation sidecar, deletes temp or trashes saved file, deletes recording metadata for videos |
 | `edit` | Opens Annotate (screenshots) or Video Editor (video/GIF); pauses countdown. Video Editor restores its persisted cut/zoom/speed recipe when available. Editor Save commits to the current file and leaves a temporary card available for this card's later Save action |
@@ -56,6 +56,14 @@ Context menu → **Run Automation** submenu (placed after Upload, or before the 
 - Rejections show a warning toast. Details: [AUTOMATIONS.md](AUTOMATIONS.md).
 
 ## Gestures
+
+### Drag multiple captures
+
+With drag and drop enabled, **Shift-click** each floating card to include it. Shift-click it again to remove it. An outline and a number show the order in which the files will be sent. The countdown pauses on selected cards. Drag any numbered card in any direction to drop the selection together. Dragging an unselected card sends only that file.
+
+A successful drop dismisses the delivered cards and leaves the files available to the destination. Drop targets inside Snapzy that take only some of the files (an empty Annotate canvas, Mockup, the empty Video Editor) report which ones through `QuickAccessFileDrag.reportAccepted`, so the other cards stay selected. Other apps cannot report this, so an accepted drop dismisses every dragged card. Cancelling keeps the selection for another attempt. If a file is missing, the drag does not start. Dismiss or deselect that card and retry. Hidden and collapsed cards leave the selection. History keeps its own selection gestures.
+
+### Other gestures
 
 `QuickAccessDraggableView`:
 
@@ -89,9 +97,13 @@ A card can be tucked into the screen edge and stay an active item while it is ou
 - Window follows image: the initial image keeps its aspect ratio and fits within 80% of the screen’s visible area. At 40% zoom, the window keeps a 240×180 minimum interactive frame and centers the image at its selected magnification, so exact pointer anchoring gives way to centering while the image is smaller than that minimum frame. Pinch and vertical scrolling zoom at the pointer and resize the window around that focal point; horizontal scrolling does not zoom. Images remain within the window, so image panning is unnecessary.
 - Fixed viewport: the initial image is scaled to at most 80% of the screen width and the viewport height is capped at 80% of the visible screen. Unmodified precise two-finger scrolling pans only when the image overflows. Coarse and non-⌘-modified scrolling do not manipulate the image; ⌘-scroll zooms in both modes. Pan is clamped to image bounds, centering axes where the image is smaller.
 - Lock mode: click-through except the unlock button; image fades to 0.18 on hover. Locked pins reject zoom and pan. A normal one-finger background drag moves the unlocked window; Esc closes an unlocked pin.
+- Background dragging has one application-owned down/drag/up sequence, starts immediately past 4pt, and keeps a fixed screen-space grab offset across displays. Native background dragging is disabled; there is no timed native-to-manual fallback. Controls and the file drag-out handle retain their own events. While a pin owns the gesture, all pins defer hover/key-window changes; release, cancellation, flight, close, and capture monitor suspension clear ownership. Hover publishes only when its value changes, and viewport updates do not reassign an unchanged image for drawing.
+- Debug drag summaries distinguish the requested origin, AppKit's actual `constrainFrameRect` result, and the final frame. Large raw differences at a screen's top edge can be constraints; the remaining difference must be checked separately for tracking drift.
 - The Quick Access preferences compare both modes with a synchronized SwiftUI illustration of a fictional long page. The page is drawn from shapes and contains no bundled screenshot or photo.
 - Drag-out handle (`QuickAccessPinDragHandleView`) re-exports the current rendered image to `Captures/PinDrags/` — saved edits included even while file write is in flight.
 - Closing unpins the QA item and restarts its countdown. Transient `pinScreenshot(url:)` supports pinning arbitrary files.
+- Screen Memory's Image mode opens these pin windows directly, even when the Quick Access stack is disabled. Its PNGs live in managed `Captures/` storage and enter History only when the global History setting is enabled; Text cards are separate, ephemeral cards (see [Screen Memory](CAPTURE.md#screen-memory)).
+- Managed image pins hold a file reference through closing, including the exit animation, so retention and cache cleanup leave the active file intact. After the last pin releases it, an owned temporary image is reclaimed when no History or clipboard reference requires it; cleanup defers if the History reference state cannot be determined. Pinning an existing external file does not transfer ownership or delete that file on close.
 
 ## Flow In
 
@@ -111,6 +123,7 @@ flowchart TD
 ```
 
 - See [POST_CAPTURE.md](POST_CAPTURE.md) for the routing matrix, [RECORDING.md](RECORDING.md) for the GIF swap, [HISTORY.md](HISTORY.md) for restore.
+- **Ask Where to Save**: for normal captures, `PostCaptureActionHandler` prompts and moves the temp file before the default automation runs, so the Quick Access card is created directly for the saved URL (cancelling or a move failure keeps the temp file and shows the card's Save button). For flows that already created a card before `handleVideoCapture(url:skipQuickAccess: true)` runs (GIF conversion, studio recordings), `RecordingCoordinator` holds the card's non-idle processing state until post-capture routing completes (so auto-dismiss and card actions cannot race with the Save panel), and a confirmed move calls `QuickAccessManager.replaceItemURL(_:with:)` (delegating to `updateItemURL(id:newURL:)`) so the existing card points at the moved file without adding a second card.
 - Clipboard copy runs before Quick Access work so pasteboard updates stay immediate. Exception: the re-copy after an EDITED save runs off-main (decode/encode in background, serialized) and lands ~100-300ms after the window closes — keeps the card reappear stall-free.
 - Save/copy/drag of a pinned screenshot pushes the new render into the open pin window as soon as the background render completes (~50-100ms after save-and-close). The instant 200px anti-flash thumbnail is card-only and is never sent to the pin window (pin sizing derives from the full-res image).
 

@@ -19,6 +19,7 @@ final class CaptureHistoryRetentionService {
   var userDefaults: UserDefaults = .standard
   var annotationSessionStore: AnnotationSessionStore = .shared
   var videoEditorSessionStore: VideoEditorSessionStore = .shared
+  var referencedHistoryPathsProvider: (() -> Set<String>?)?
 
   private init() {}
 
@@ -160,15 +161,29 @@ final class CaptureHistoryRetentionService {
   }
 
   /// Delete temp files only if they are no longer referenced by any history record
-  private func deleteUnreferencedTempFiles(paths: [String]) {
-    let store = CaptureHistoryStore.shared
-    guard store.isDatabaseAvailable else { return }
+  func deleteUnreferencedTempFiles(paths: [String]) {
+    guard !paths.isEmpty else { return }
+    let lookup = referencedHistoryPathsProvider ?? { CaptureHistoryStore.shared.referencedFilePaths() }
+    guard let referencedPaths = lookup() else {
+      logger.warning("Skipping retention temp file cleanup; history lookup unavailable")
+      DiagnosticLogger.shared.log(
+        .warning,
+        .history,
+        "Capture history retention temp file cleanup skipped; history lookup unavailable"
+      )
+      return
+    }
 
+    let normalizedReferencedPaths = Set(
+      referencedPaths.map { URL(fileURLWithPath: $0).standardizedFileURL.path }
+    )
     let fm = FileManager.default
 
     for path in paths {
+      let fileURL = URL(fileURLWithPath: path)
+      guard !CaptureFileLifetime.shared.isProtected(fileURL) else { continue }
       // Only delete if no other history record references this file
-      guard !store.hasRecord(forFilePath: path) else { continue }
+      guard !normalizedReferencedPaths.contains(fileURL.standardizedFileURL.path) else { continue }
       guard fm.fileExists(atPath: path) else { continue }
 
       do {

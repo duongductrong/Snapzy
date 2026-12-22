@@ -28,8 +28,8 @@ struct ZoomTimelineTrack: View, Equatable {
 
   private let trackHeight: CGFloat = 40
   private let blockHeight: CGFloat = 32
-  private let handleWidth: CGFloat = 8
-  private let minVisualBlockWidth: CGFloat = 64
+  /// Floor for the "click to add" ghost only; real blocks draw at true width.
+  private let minPlaceholderWidth: CGFloat = 12
   private let dragModelUpdateInterval: TimeInterval = 1.0 / 30.0
 
   // MARK: - Drag State (Track-Level)
@@ -38,9 +38,11 @@ struct ZoomTimelineTrack: View, Equatable {
   @State private var dragSegmentId: UUID?
   @State private var dragInitialStartTime: TimeInterval = 0
   @State private var dragInitialEndTime: TimeInterval = 0
-  /// Grab offset on the independent structural effect track, captured at drag begin.
-  /// Keeping this in one coordinate system prevents seam/reorder jumps.
+  /// Pointer-to-anchor offset captured at drag begin, so the grabbed start, end
+  /// or body stays under the pointer instead of jumping to it.
   @State private var dragGrabTimelineOffset: TimeInterval = 0
+  /// Room the dragged block may occupy. Zooms may overlap, so this is the whole track.
+  @State private var dragGaps: [ClosedRange<TimeInterval>] = []
   @State private var dragPreviewSegment: ZoomSegment?
   @State private var lastDragModelUpdateTime: TimeInterval = 0
 
@@ -70,15 +72,7 @@ struct ZoomTimelineTrack: View, Equatable {
     static let none = HoverState(segmentId: nil, edge: nil)
   }
 
-  private struct SegmentLayout {
-    let visualStartX: CGFloat
-    let visualEndX: CGFloat
-    let visualWidth: CGFloat
-
-    var centerX: CGFloat {
-      visualStartX + (visualWidth / 2)
-    }
-  }
+  private typealias SegmentLayout = TimelineSegmentBlockGeometry
 
   // MARK: - Computed Properties
 
@@ -118,9 +112,9 @@ struct ZoomTimelineTrack: View, Equatable {
   }
 
   private var placeholderWidth: CGFloat {
-    guard videoDuration > 0 else { return minVisualBlockWidth }
+    guard videoDuration > 0 else { return minPlaceholderWidth }
     let logicalWidth = (ZoomSegment.defaultDuration / videoDuration) * timelineWidth
-    return min(timelineWidth, max(minVisualBlockWidth, logicalWidth))
+    return min(timelineWidth, max(minPlaceholderWidth, logicalWidth))
   }
 
   private var placeholderX: CGFloat {
@@ -159,16 +153,15 @@ struct ZoomTimelineTrack: View, Equatable {
       // their ranges over active clip material and collapses trim gaps.
       ForEach(visibleSegments) { segment in
         let displaySegment = dragPreviewSegment?.id == segment.id ? dragPreviewSegment ?? segment : segment
-        if let span = displaySpan(for: displaySegment) {
-          let paddedLayout = paddedLayout(for: span)
+        if let span = displaySpan(for: displaySegment), let layout = layout(for: span) {
           ZoomBlockVisual(
             segment: displaySegment,
             isSelected: state.selectedZoomId == segment.id,
             isDragging: dragSegmentId == segment.id,
             isHovered: hover.segmentId == segment.id,
             isEdgeHovered: hover.segmentId == segment.id && hover.edge != nil,
-            blockX: paddedLayout.visualStartX,
-            blockWidth: paddedLayout.visualWidth
+            blockX: layout.drawStartX,
+            blockWidth: layout.drawWidth
           )
           .equatable()
         }
@@ -227,8 +220,8 @@ struct ZoomTimelineTrack: View, Equatable {
   private func updateHover(at location: CGPoint) {
     guard dragMode == .none else { return }
     if let (segment, layout) = interactionSegment(atX: location.x) {
-      let edge: SegmentEdge? = location.x <= layout.visualStartX + handleWidth ? .start
-        : (location.x >= layout.visualEndX - handleWidth ? .end : nil)
+      let zone = layout.zone(atX: location.x)
+      let edge: SegmentEdge? = zone == .startEdge ? .start : (zone == .endEdge ? .end : nil)
       let hover = HoverState(segmentId: segment.id, edge: edge)
       if hover != resolvedHover {
         resolvedHover = hover
@@ -287,21 +280,20 @@ struct ZoomTimelineTrack: View, Equatable {
     dragInitialEndTime = segment.endTime
     dragPreviewSegment = segment
     lastDragModelUpdateTime = 0
+    dragGaps = [0 ... max(0, videoDuration)]
 
-    let leftHandleEnd = segmentLayout.visualStartX + handleWidth
-    let rightHandleStart = segmentLayout.visualEndX - handleWidth
-
-    if location.x <= leftHandleEnd {
-      dragMode = .startEdge
-    } else if location.x >= rightHandleStart {
-      dragMode = .endEdge
-    } else {
-      dragMode = .position
-      // Anchor the grab directly on the effect track. No clip/source conversion is
-      // involved, so crossing a seam remains a continuous 1:1 drag.
-      let pointerSequence = sequenceTime(atX: location.x) ?? 0
-      dragGrabTimelineOffset = pointerSequence - segment.startTime
+    switch segmentLayout.zone(atX: location.x) {
+    case .startEdge: dragMode = .startEdge
+    case .endEdge: dragMode = .endEdge
+    default: dragMode = .position
     }
+    // Anchor the grab directly on the effect track. No clip/source conversion is
+    // involved, so crossing a seam remains a continuous 1:1 drag.
+    dragGrabTimelineOffset = VideoEditorTimelineSegmentDragResolver.grabOffset(
+      mode: resolverMode,
+      pointerTime: sequenceTime(atX: location.x) ?? segment.startTime,
+      initial: segment.startTime ... segment.endTime
+    )
 
     // Select the segment being dragged
     state.selectZoom(id: segment.id)
@@ -324,29 +316,62 @@ struct ZoomTimelineTrack: View, Equatable {
     commitDragPreviewIfNeeded(previewSegment)
   }
 
-  private func previewSegment(from segment: ZoomSegment, anchorTimeline: TimeInterval) -> ZoomSegment {
-    var preview = segment
-    let initialDuration = dragInitialEndTime - dragInitialStartTime
-
+  private var resolverMode: VideoEditorTimelineSegmentDragResolver.Mode {
     switch dragMode {
-    case .none:
-      return preview
+    case .startEdge: .startEdge
+    case .endEdge: .endEdge
+    case .position, .none: .move
+    }
+  }
 
-    case .position:
-      preview.startTime = anchorTimeline - dragGrabTimelineOffset
-      preview.duration = initialDuration
+  private func previewSegment(from segment: ZoomSegment, anchorTimeline: TimeInterval) -> ZoomSegment {
+    guard dragMode != .none else {
+      state.timelineSnapGuide.clear()
+      return segment
+    }
+    let initial = dragInitialStartTime ... dragInitialEndTime
+    let pixelsPerSecond = videoDuration > 0 ? timelineWidth / CGFloat(videoDuration) : 0
+    let candidates = state.timelineSnapCandidates(excludingZoomId: segment.id)
+    let bypassSnap = !state.isSnappingEnabled || VideoEditorTimelineSnapGuideState.isBypassKeyPressed
+    let rawAnchor = anchorTimeline - dragGrabTimelineOffset
 
-    case .startEdge:
-      preview.startTime = anchorTimeline
-      preview.duration = max(ZoomSegment.minDuration, dragInitialEndTime - anchorTimeline)
-
-    case .endEdge:
-      preview.startTime = dragInitialStartTime
-      preview.duration = max(ZoomSegment.minDuration, anchorTimeline - dragInitialStartTime)
+    let snappedAnchor: TimeInterval
+    let snapTarget: VideoEditorTimelineSnapper.SnapTarget?
+    if dragMode == .position {
+      let snapped = VideoEditorTimelineSnapper.snapRange(
+        start: rawAnchor,
+        duration: initial.upperBound - initial.lowerBound,
+        candidates: candidates,
+        pixelsPerSecond: pixelsPerSecond,
+        isDisabled: bypassSnap
+      )
+      snapTarget = snapped.target
+      snappedAnchor = snapped.start
+    } else {
+      let snapped = VideoEditorTimelineSnapper.snap(
+        time: rawAnchor,
+        candidates: candidates,
+        pixelsPerSecond: pixelsPerSecond,
+        isDisabled: bypassSnap
+      )
+      snapTarget = snapped.target
+      snappedAnchor = snapped.time
     }
 
-    return state
-      .resolvedZoomSegment(id: segment.id, startTime: preview.startTime, duration: preview.duration) ?? segment
+    let range = VideoEditorTimelineSegmentDragResolver.resolve(
+      mode: resolverMode,
+      time: snappedAnchor,
+      initial: initial,
+      minDuration: ZoomSegment.minDuration,
+      gaps: dragGaps
+    )
+    // Only show the guide when the snap survived clamping.
+    let resolvedAnchor = dragMode == .endEdge ? range.upperBound : range.lowerBound
+    state.timelineSnapGuide.update(abs(resolvedAnchor - snappedAnchor) < 1e-6 ? snapTarget : nil)
+    var preview = segment
+    preview.startTime = range.lowerBound
+    preview.duration = range.upperBound - range.lowerBound
+    return preview
   }
 
   private func commitDragPreviewIfNeeded(_ segment: ZoomSegment, force: Bool = false) {
@@ -369,9 +394,11 @@ struct ZoomTimelineTrack: View, Equatable {
     }
 
     state.endZoomEdit(id: id)
+    state.timelineSnapGuide.clear()
     dragMode = .none
     dragSegmentId = nil
     dragPreviewSegment = nil
+    dragGaps = []
     lastDragModelUpdateTime = 0
     if isHovering {
       updateHover(at: hoverLocation)
@@ -477,48 +504,29 @@ struct ZoomTimelineTrack: View, Equatable {
     return start ... end
   }
 
-  /// Padded visual span for drawing: blocks below `minVisualBlockWidth` stretch to
-  /// stay grabbable and the start is clamped inside the track.
-  private func paddedLayout(for span: ClosedRange<TimeInterval>) -> SegmentLayout {
-    guard videoDuration > 0, timelineWidth > 0 else {
-      return SegmentLayout(
-        visualStartX: 0,
-        visualEndX: minVisualBlockWidth,
-        visualWidth: minVisualBlockWidth
-      )
-    }
-    let logicalStartX = (span.lowerBound / videoDuration) * timelineWidth
-    let logicalWidth = ((span.upperBound - span.lowerBound) / videoDuration) * timelineWidth
-    let visualWidth = min(timelineWidth, max(minVisualBlockWidth, logicalWidth))
-    let maxStartX = max(0, timelineWidth - visualWidth)
-    let visualStartX = max(0, min(logicalStartX, maxStartX))
-
-    return SegmentLayout(
-      visualStartX: visualStartX,
-      visualEndX: visualStartX + visualWidth,
-      visualWidth: visualWidth
-    )
+  /// Block geometry drawn at the segment's true duration.
+  private func layout(for span: ClosedRange<TimeInterval>) -> SegmentLayout? {
+    TimelineSegmentBlockGeometry(span: span, timelineDuration: videoDuration, trackWidth: timelineWidth)
   }
 
   /// Segments with somewhere true to sit — the drawable set.
   private var visibleSegments: [ZoomSegment] {
     state.zoomSegments.filter { segment in
-      guard let span = displaySpan(for: segment) else { return false }
+      guard let span = displaySpan(for: segment), let layout = layout(for: span) else { return false }
       if segment.id == dragSegmentId || segment.id == state.selectedZoomId {
         return true
       }
       guard let visibleRange else { return true }
-      let layout = paddedLayout(for: span)
-      return layout.visualEndX >= visibleRange.lowerBound && layout.visualStartX <= visibleRange.upperBound
+      return layout.hitEndX >= visibleRange.lowerBound && layout.hitStartX <= visibleRange.upperBound
     }
   }
 
   /// Hit test under a pointer x. The true span answers first so what a block
-  /// covers in time is what it activates; the padded visual is the fallback for
-  /// narrow blocks, resolved by nearest centre. Dead segments never answer.
+  /// covers in time is what it activates; the grab area around short blocks is
+  /// the fallback, resolved by nearest centre. Dead segments never answer.
   private func interactionSegment(atX x: CGFloat) -> (segment: ZoomSegment, layout: SegmentLayout)? {
     var trueWinner: (segment: ZoomSegment, layout: SegmentLayout)?
-    var paddedWinner: (segment: ZoomSegment, layout: SegmentLayout)?
+    var hitWinner: (segment: ZoomSegment, layout: SegmentLayout)?
     func preferred(_ candidate: (segment: ZoomSegment, layout: SegmentLayout),
                    over winner: (segment: ZoomSegment, layout: SegmentLayout)?) -> Bool {
       guard let winner else { return true }
@@ -532,24 +540,16 @@ struct ZoomTimelineTrack: View, Equatable {
       return abs(candidate.layout.centerX - x) <= abs(winner.layout.centerX - x)
     }
     for segment in state.zoomSegments {
-      guard let span = displaySpan(for: segment) else { continue }
-      let startX = (span.lowerBound / videoDuration) * timelineWidth
-      let endX = (span.upperBound / videoDuration) * timelineWidth
-      if endX - startX > 0.01, x >= startX, x <= endX {
-        let candidate = (segment, SegmentLayout(visualStartX: startX, visualEndX: endX, visualWidth: endX - startX))
-        if preferred(candidate, over: trueWinner) {
-          trueWinner = candidate
-        }
+      guard let span = displaySpan(for: segment), let layout = layout(for: span) else { continue }
+      let candidate = (segment, layout)
+      if layout.containsTrueSpan(x: x), preferred(candidate, over: trueWinner) {
+        trueWinner = candidate
       }
-      let layout = paddedLayout(for: span)
-      if x >= layout.visualStartX, x <= layout.visualEndX {
-        let candidate = (segment, layout)
-        if preferred(candidate, over: paddedWinner) {
-          paddedWinner = candidate
-        }
+      if layout.contains(x: x), preferred(candidate, over: hitWinner) {
+        hitWinner = candidate
       }
     }
-    return trueWinner ?? paddedWinner
+    return trueWinner ?? hitWinner
   }
 }
 
@@ -567,47 +567,63 @@ private struct ZoomBlockVisual: View, Equatable {
 
   private let handleWidth: CGFloat = 8
   private let blockHeight: CGFloat = 32
+  /// Below this width the block is a plain bar: no icon, no grips.
+  private let iconContentThreshold: CGFloat = 22
   /// Minimum block width that fits icon + zoom level without clipping.
   private let compactContentThreshold: CGFloat = 64
-  /// Minimum block width that fits icon + zoom level + type badge without clipping.
+  /// Minimum block width that fits icon + zoom level + type (duration while dragging).
   private let extendedContentThreshold: CGFloat = 110
+  /// Minimum block width that also fits a trailing duration readout.
+  private let durationContentThreshold: CGFloat = 160
+
+  private var showsHandles: Bool {
+    blockWidth >= handleWidth * 2 + 6
+  }
 
   var body: some View {
     ZStack(alignment: .leading) {
-      TimelineSegmentChrome(
-        height: blockHeight,
-        baseColor: blockFillColor,
-        isHovered: isHovered && !isDragging && !isSelected,
-        isSelected: isSelected,
-        isDragging: isDragging,
-        borderColor: stateBorderColor,
-        borderStyle: StrokeStyle(lineWidth: isSelected ? 1.5 : 1),
-        cornerRadius: Radius.tile
-      )
-      .shadow(
-        color: Color.black.opacity(isSelected || isDragging ? 0.35 : 0.22),
-        radius: isSelected || isDragging ? 3 : 2,
-        y: 1
-      )
+      chrome
+        // Only colour/opacity animate. Geometry must track the pointer exactly,
+        // so nothing here may scale or tween the frame.
+        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .animation(.easeOut(duration: 0.12), value: isDragging)
 
       blockContent
 
-      handleIndicator()
-        .accessibilityIdentifier("video-editor.zoom-item.\(segment.id.uuidString).start-handle")
-        .offset(x: 0)
+      if showsHandles {
+        handleIndicator()
+          .accessibilityIdentifier("video-editor.zoom-item.\(segment.id.uuidString).start-handle")
+          .offset(x: 0)
 
-      handleIndicator()
-        .accessibilityIdentifier("video-editor.zoom-item.\(segment.id.uuidString).end-handle")
-        .offset(x: blockWidth - handleWidth)
+        handleIndicator()
+          .accessibilityIdentifier("video-editor.zoom-item.\(segment.id.uuidString).end-handle")
+          .offset(x: blockWidth - handleWidth)
+      }
     }
     .frame(width: blockWidth, height: blockHeight)
     .offset(x: blockX)
     .opacity(segment.isEnabled ? 1.0 : 0.5)
-    .scaleEffect(isDragging ? 1.02 : 1.0)
-    .animation(.easeOut(duration: 0.15), value: isDragging)
-    .animation(.easeOut(duration: 0.12), value: isHovered)
+    .transaction { $0.animation = nil }
     .accessibilityIdentifier("video-editor.zoom-item.\(segment.id.uuidString)")
     .allowsHitTesting(false) // Parent handles all gestures
+  }
+
+  private var chrome: some View {
+    TimelineSegmentChrome(
+      height: blockHeight,
+      baseColor: blockFillColor,
+      isHovered: isHovered && !isDragging && !isSelected,
+      isSelected: isSelected,
+      isDragging: isDragging,
+      borderColor: stateBorderColor,
+      borderStyle: StrokeStyle(lineWidth: isSelected ? 1.5 : 1),
+      cornerRadius: Radius.tile
+    )
+    .shadow(
+      color: Color.black.opacity(isSelected || isDragging ? 0.35 : 0.22),
+      radius: isSelected || isDragging ? 3 : 2,
+      y: 1
+    )
   }
 
   private var stateBorderColor: Color {
@@ -635,17 +651,28 @@ private struct ZoomBlockVisual: View, Equatable {
           .minimumScaleFactor(0.75)
 
         if blockWidth >= extendedContentThreshold {
-          Text(segment.zoomType.displayName)
+          // Mid-size blocks swap the type for the live duration while resizing.
+          Text(isDragging && blockWidth < durationContentThreshold
+            ? segment.formattedDuration : segment.zoomType.displayName)
             .font(.system(size: 9, weight: .medium))
+            .monospacedDigit()
             .opacity(0.76)
             .lineLimit(1)
         }
 
         Spacer(minLength: 0)
+
+        if blockWidth >= durationContentThreshold {
+          Text(segment.formattedDuration)
+            .font(.system(size: 9, weight: .medium))
+            .monospacedDigit()
+            .opacity(0.6)
+            .lineLimit(1)
+        }
       }
       .padding(.horizontal, handleWidth + 4)
       .foregroundColor(.white)
-    } else {
+    } else if blockWidth >= iconContentThreshold {
       HStack {
         Spacer(minLength: 0)
         Image(systemName: segment.isAutoMode ? "scope" : "plus.magnifyingglass")
@@ -653,7 +680,7 @@ private struct ZoomBlockVisual: View, Equatable {
           .foregroundColor(.white)
         Spacer(minLength: 0)
       }
-      .padding(.horizontal, handleWidth + 2)
+      .padding(.horizontal, min(handleWidth + 2, max(0, (blockWidth - 12) / 2)))
     }
   }
 

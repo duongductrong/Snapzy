@@ -86,6 +86,8 @@ struct MockupCanvasView: View {
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }
+        // Only the first file is used.
+        QuickAccessFileDrag.current?.reportAccepted([0])
 
         if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
             provider.loadObject(ofClass: NSImage.self) { image, _ in

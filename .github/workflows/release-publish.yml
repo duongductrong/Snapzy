@@ -3,7 +3,7 @@ name: Release Publish
 on:
   pull_request:
     types: [closed]
-    branches: [master, beta]
+    branches: [master, 'stable/*']
   # Recovery path: re-publish an already merged release PR with the current
   # workflow file. "Re-run jobs" replays the workflow as it was at merge time,
   # so fixes to this file never reach a re-run.
@@ -15,30 +15,30 @@ on:
         type: string
 
 concurrency:
-  group: release-publish
+  # Only serialize actual release publishes; non-release PR closes skip immediately
+  # without queuing behind an in-progress publish run.
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/v'))) && 'release-publish' || format('release-publish-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
-  publish:
+  resolve:
     # Only run when a release PR is merged (not just closed), or on manual dispatch
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.merged == true &&
       startsWith(github.event.pull_request.head.ref, 'release/v'))
-    runs-on: macos-15
-    # The universal Release archive alone takes ~46-50 min on a healthy runner and
-    # stretched to 73 min under macOS runner capacity pressure (v2.3.0), killing
-    # the job mid-notarization. Leave enough headroom for slow runners.
-    timeout-minutes: 150
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: write
-    env:
-      HAS_DEVELOPER_ID_CERT: ${{ secrets.DEVELOPER_ID_P12 != '' && secrets.DEVELOPER_ID_PASSWORD != '' && 'true' || 'false' }}
-      HAS_SELF_SIGNED_CERT: ${{ secrets.SELF_SIGNED_CERT_P12 != '' && secrets.SELF_SIGNED_CERT_PASSWORD != '' && 'true' || 'false' }}
-      HAS_NOTARIZATION_CREDENTIALS: ${{ secrets.APPLE_ID != '' && secrets.APPLE_ID_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' && 'true' || 'false' }}
-      HAS_SPARKLE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY != '' && 'true' || 'false' }}
-      ALLOW_ADHOC_RELEASE: ${{ (vars.ALLOW_ADHOC_RELEASE == 'true' || secrets.ALLOW_ADHOC_RELEASE == 'true') && 'true' || 'false' }}
-      ALLOW_SIGNING_IDENTITY_CHANGE: ${{ (vars.ALLOW_SIGNING_IDENTITY_CHANGE == 'true' || secrets.ALLOW_SIGNING_IDENTITY_CHANGE == 'true') && 'true' || 'false' }}
+      contents: read
+    outputs:
+      head_ref: ${{ steps.pr.outputs.head_ref }}
+      base_ref: ${{ steps.pr.outputs.base_ref }}
+      merge_sha: ${{ steps.pr.outputs.merge_sha }}
+      version: ${{ steps.version.outputs.version }}
+      is_beta: ${{ steps.version.outputs.is_beta }}
+      target_branch: ${{ steps.version.outputs.target_branch }}
+      build_number: ${{ steps.build.outputs.number }}
 
     steps:
       - name: Resolve release PR
@@ -67,13 +67,10 @@ jobs:
             HEAD_REF=$(echo "$PR_JSON" | jq -r '.head.ref')
             BASE_REF=$(echo "$PR_JSON" | jq -r '.base.ref')
             MERGE_SHA=$(echo "$PR_JSON" | jq -r '.merge_commit_sha')
-            case "$BASE_REF" in
-              master|beta) ;;
-              *)
-                echo "::error::PR #$INPUT_PR targets '$BASE_REF', expected master or beta"
-                exit 1
-                ;;
-            esac
+            if [ "$BASE_REF" != "master" ] && ! [[ "$BASE_REF" =~ ^stable/[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::PR #$INPUT_PR targets '$BASE_REF', expected master or stable/X.Y"
+              exit 1
+            fi
           else
             HEAD_REF="$EVENT_HEAD_REF"
             BASE_REF="$EVENT_BASE_REF"
@@ -118,35 +115,34 @@ jobs:
           echo "is_beta=$IS_BETA" >> "$GITHUB_OUTPUT"
           echo "target_branch=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
 
-          case "$TARGET_BRANCH:$IS_BETA" in
-            master:false|master:true|beta:true)
-              ;;
-            *)
-              echo "::error::Release channel does not match target branch: v${VERSION} -> ${TARGET_BRANCH}"
+          if [ "$TARGET_BRANCH" = "master" ]; then
+            : # master allows both stable (promotion/release) and beta channels
+          elif [[ "$TARGET_BRANCH" =~ ^stable/([0-9]+\.[0-9]+)$ ]]; then
+            EXPECTED_LINE="${BASH_REMATCH[1]}"
+            if [ "$IS_BETA" = "true" ]; then
+              echo "::error::Maintenance branch '${TARGET_BRANCH}' cannot publish beta release v${VERSION}"
               exit 1
-              ;;
-          esac
+            fi
+            if [[ "$VERSION" != "${EXPECTED_LINE}."* ]]; then
+              echo "::error::Release v${VERSION} does not match maintenance branch '${TARGET_BRANCH}' (expected ${EXPECTED_LINE}.*)"
+              exit 1
+            fi
+          else
+            echo "::error::Release channel does not match target branch: v${VERSION} -> ${TARGET_BRANCH}"
+            exit 1
+          fi
 
           echo "Release version: v${VERSION} (${TARGET_BRANCH} channel)"
 
-      - name: Checkout
+      - name: Checkout merge commit
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           ref: ${{ steps.pr.outputs.merge_sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract changelog
-        id: changelog
-        run: |
-          mkdir -p build
-          # Extract the latest version entry from CHANGELOG.md
-          awk '/^## \[/{if(found) exit; found=1; next} found' CHANGELOG.md > build/changelog.md
-          echo "changelog_path=build/changelog.md" >> "$GITHUB_OUTPUT"
-          echo "--- Changelog content ---"
-          cat build/changelog.md
-
       - name: Validate build number against live appcast
+        id: build
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -156,12 +152,38 @@ jobs:
             echo "::error::Could not extract CURRENT_PROJECT_VERSION from Snapzy.xcodeproj/project.pbxproj"
             exit 1
           fi
-          git fetch origin master --no-tags
+          echo "number=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Build number: $BUILD"
+
+          git fetch --depth=1 origin master --no-tags
           LIVE_APPCAST="$(mktemp)"
           trap 'rm -f "$LIVE_APPCAST"' EXIT
           git show origin/master:appcast.xml > "$LIVE_APPCAST"
           chmod +x scripts/validate-build-number.sh
           ./scripts/validate-build-number.sh "$VERSION" "$BUILD" "$LIVE_APPCAST"
+
+  # Build arm64 and x86_64 slices in parallel on separate macos-15 runners.
+  # Compiling both architectures simultaneously on a single 7 GB RAM runner
+  # triggers severe swap thrashing (68-95 min); splitting them cuts build
+  # wall-clock time to ~15-24 min while keeping identical Universal output.
+  build:
+    needs: resolve
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [arm64, x86_64]
+
+    steps:
+      - name: Checkout merge commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          ref: ${{ needs.resolve.outputs.merge_sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -174,47 +196,329 @@ jobs:
         # "... already exists in file system".
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
-      - name: Build archive
+      - name: Build single-arch archive (${{ matrix.arch }})
+        env:
+          BUILD_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
           mkdir -p build
 
-          if ! xcodebuild archive \
+          start=$(date +%s)
+          set +e
+          xcodebuild archive \
             -project Snapzy.xcodeproj \
             -scheme Snapzy \
             -configuration Release \
-            -archivePath build/Snapzy.xcarchive \
+            -archivePath "build/Snapzy-${BUILD_ARCH}.xcarchive" \
             -derivedDataPath build/DerivedData \
+            -showBuildTimingSummary \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
+            ARCHS="$BUILD_ARCH" \
             ONLY_ACTIVE_ARCH=NO \
-            > build/archive.log 2>&1; then
+            > build/archive.log 2>&1
+          status=$?
+          set -e
+          elapsed=$(( $(date +%s) - start ))
+
+          if [ "$status" -eq 0 ]; then result="success"; else result="failed ($status)"; fi
+          bash scripts/summarize-xcode-build-timing.sh \
+            build/archive.log \
+            "Release Archive (${BUILD_ARCH})" \
+            "$elapsed" \
+            "$result"
+
+          if [ "$status" -ne 0 ]; then
             tail -100 build/archive.log
             exit 1
           fi
 
           tail -20 build/archive.log
 
-          if [ ! -d "build/Snapzy.xcarchive" ]; then
-            echo "::error::Archive not found at build/Snapzy.xcarchive"
+          ARCHIVE_PATH="build/Snapzy-${BUILD_ARCH}.xcarchive"
+          if [ ! -d "${ARCHIVE_PATH}/Products/Applications/Snapzy.app" ] || [ ! -d "${ARCHIVE_PATH}/dSYMs" ]; then
+            echo "::error::Archive missing Snapzy.app or dSYMs at ${ARCHIVE_PATH}"
             exit 1
           fi
 
-      # Release-only crash class (#725): optimized builds call macOS 15+ Swift
-      # runtime symbols without a fallback, so the app dies at launch on 13/14.
-      - name: Guard Swift runtime imports for deployment target
+      # Release-only crash class (#725): fail fast on either slice before packaging.
+      - name: Verify slice architecture and guard Swift runtime imports
+        env:
+          BUILD_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          bash scripts/check-runtime-weak-imports.sh build/Snapzy.xcarchive/Products/Applications/Snapzy.app
+          APP_PATH="build/Snapzy-${BUILD_ARCH}.xcarchive/Products/Applications/Snapzy.app"
+          APP_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")
+
+          for bin in "$APP_PATH/Contents/MacOS/$APP_EXEC" "$APP_PATH/Contents/Helpers/snapzy"; do
+            if [ ! -x "$bin" ]; then
+              echo "::error::Missing executable in ${BUILD_ARCH} slice: $bin"
+              exit 1
+            fi
+            archs=$(lipo -archs "$bin" | xargs)
+            echo "$bin: $archs"
+            if [ "$archs" != "$BUILD_ARCH" ]; then
+              echo "::error::$bin expected arch '$BUILD_ARCH', got '$archs'"
+              exit 1
+            fi
+          done
+
+          bash scripts/check-runtime-weak-imports.sh "$APP_PATH"
+
+      - name: Package slice tarball and manifest
+        env:
+          BUILD_ARCH: ${{ matrix.arch }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          BUILD_NUMBER: ${{ needs.resolve.outputs.build_number }}
+          MERGE_SHA: ${{ needs.resolve.outputs.merge_sha }}
+          TARGET_BRANCH: ${{ needs.resolve.outputs.target_branch }}
+          IS_BETA: ${{ needs.resolve.outputs.is_beta }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          ARCHIVE_PATH="build/Snapzy-${BUILD_ARCH}.xcarchive"
+          STAGE_DIR="build/slice-stage"
+          rm -rf "$STAGE_DIR"
+          mkdir -p "$STAGE_DIR"
+
+          ditto "${ARCHIVE_PATH}/Products/Applications/Snapzy.app" "${STAGE_DIR}/Snapzy.app"
+          ditto "${ARCHIVE_PATH}/dSYMs" "${STAGE_DIR}/dSYMs"
+
+          # Bundle Sparkle's sign_update from the exact resolved Sparkle package
+          # on the arm64 slice so package-and-publish needs no network or rebuild.
+          if [ "$BUILD_ARCH" = "arm64" ]; then
+            SIGN_UPDATE=""
+            SIGN_UPDATE_ALT=$(find build/DerivedData/SourcePackages/artifacts -name "sign_update" -type f ! -path "*/old_dsa_scripts/*" 2>/dev/null | head -1)
+            if [ -n "$SIGN_UPDATE_ALT" ]; then
+              chmod +x "$SIGN_UPDATE_ALT" 2>/dev/null || true
+              if [ -x "$SIGN_UPDATE_ALT" ]; then
+                SIGN_UPDATE="$SIGN_UPDATE_ALT"
+                echo "Bundling pre-built sign_update from: $SIGN_UPDATE"
+              fi
+            fi
+
+            if [ -z "$SIGN_UPDATE" ]; then
+              SPARKLE_SRC="build/DerivedData/SourcePackages/checkouts/Sparkle"
+              if [ -d "$SPARKLE_SRC/sign_update" ]; then
+                echo "Pre-built sign_update not found; building from Sparkle checkout..."
+                swift build --package-path "$SPARKLE_SRC/sign_update" -c release
+                BIN_PATH=$(swift build --package-path "$SPARKLE_SRC/sign_update" -c release --show-bin-path)
+                SIGN_UPDATE="${BIN_PATH}/sign_update"
+              fi
+            fi
+
+            if [ -z "$SIGN_UPDATE" ] || [ ! -x "$SIGN_UPDATE" ]; then
+              echo "::error::Could not locate or build Sparkle sign_update tool"
+              exit 1
+            fi
+
+            mkdir -p "${STAGE_DIR}/tools"
+            ditto "$SIGN_UPDATE" "${STAGE_DIR}/tools/sign_update"
+            chmod +x "${STAGE_DIR}/tools/sign_update"
+          fi
+
+          TAR_FILE="slice-${BUILD_ARCH}.tar.gz"
+          COPYFILE_DISABLE=1 tar -czf "build/${TAR_FILE}" -C "$STAGE_DIR" .
+          TAR_SHA256=$(shasum -a 256 "build/${TAR_FILE}" | awk '{print $1}')
+          export TAR_FILE TAR_SHA256
+
+          python3 - <<'PY'
+          import json, os
+          manifest = {
+              "arch": os.environ["BUILD_ARCH"],
+              "version": os.environ["VERSION"],
+              "build_number": os.environ["BUILD_NUMBER"],
+              "merge_sha": os.environ["MERGE_SHA"],
+              "target_branch": os.environ["TARGET_BRANCH"],
+              "is_beta": os.environ["IS_BETA"] == "true",
+              "tar_file": os.environ["TAR_FILE"],
+              "tar_sha256": os.environ["TAR_SHA256"],
+              "run_id": os.environ["RUN_ID"],
+              "run_attempt": os.environ["RUN_ATTEMPT"],
+          }
+          out_path = f"build/slice-{os.environ['BUILD_ARCH']}.manifest.json"
+          with open(out_path, "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+
+          ls -lh "build/${TAR_FILE}"
+          cat "build/slice-${BUILD_ARCH}.manifest.json"
+
+      - name: Upload slice artifact (${{ matrix.arch }})
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-slice-${{ matrix.arch }}-${{ github.run_id }}
+          path: |
+            build/slice-${{ matrix.arch }}.tar.gz
+            build/slice-${{ matrix.arch }}.manifest.json
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+
+  package-and-publish:
+    needs: [resolve, build]
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      HAS_DEVELOPER_ID_CERT: ${{ secrets.DEVELOPER_ID_P12 != '' && secrets.DEVELOPER_ID_PASSWORD != '' && 'true' || 'false' }}
+      HAS_SELF_SIGNED_CERT: ${{ secrets.SELF_SIGNED_CERT_P12 != '' && secrets.SELF_SIGNED_CERT_PASSWORD != '' && 'true' || 'false' }}
+      HAS_NOTARIZATION_CREDENTIALS: ${{ secrets.APPLE_ID != '' && secrets.APPLE_ID_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' && 'true' || 'false' }}
+      HAS_SPARKLE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY != '' && 'true' || 'false' }}
+      ALLOW_ADHOC_RELEASE: ${{ (vars.ALLOW_ADHOC_RELEASE == 'true' || secrets.ALLOW_ADHOC_RELEASE == 'true') && 'true' || 'false' }}
+      ALLOW_SIGNING_IDENTITY_CHANGE: ${{ (vars.ALLOW_SIGNING_IDENTITY_CHANGE == 'true' || secrets.ALLOW_SIGNING_IDENTITY_CHANGE == 'true') && 'true' || 'false' }}
+
+    steps:
+      - name: Checkout merge commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.resolve.outputs.merge_sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract changelog
+        id: changelog
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          # Extract the latest version entry from CHANGELOG.md
+          awk '/^## \[/{if(found) exit; found=1; next} found' CHANGELOG.md > build/changelog.md
+          echo "changelog_path=build/changelog.md" >> "$GITHUB_OUTPUT"
+          echo "--- Changelog content ---"
+          cat build/changelog.md
+
+      - name: Download arm64 slice artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: release-slice-arm64-${{ github.run_id }}
+          path: build/downloaded-slices/arm64
+
+      - name: Download x86_64 slice artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: release-slice-x86_64-${{ github.run_id }}
+          path: build/downloaded-slices/x86_64
+
+      - name: Verify slice manifests and extract tarballs
+        env:
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+          EXPECTED_BUILD: ${{ needs.resolve.outputs.build_number }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.merge_sha }}
+          EXPECTED_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          for arch in arm64 x86_64; do
+            dl_dir="build/downloaded-slices/${arch}"
+            manifest="${dl_dir}/slice-${arch}.manifest.json"
+            tarball="${dl_dir}/slice-${arch}.tar.gz"
+            dest="build/slices/${arch}"
+
+            if [ ! -f "$manifest" ] || [ ! -f "$tarball" ]; then
+              echo "::error::Missing manifest or tarball for ${arch} in ${dl_dir}"
+              exit 1
+            fi
+
+            python3 - "$manifest" "$tarball" "$arch" "$EXPECTED_VERSION" "$EXPECTED_BUILD" "$EXPECTED_SHA" "$EXPECTED_RUN_ID" <<'PY'
+          import hashlib, json, sys, tarfile
+
+          manifest_path, tar_path, arch, exp_ver, exp_bld, exp_sha, exp_run = sys.argv[1:8]
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              m = json.load(f)
+
+          checks = [
+              ("arch", m.get("arch"), arch),
+              ("version", m.get("version"), exp_ver),
+              ("build_number", m.get("build_number"), exp_bld),
+              ("merge_sha", m.get("merge_sha"), exp_sha),
+              ("run_id", str(m.get("run_id")), str(exp_run)),
+          ]
+          for field, got, want in checks:
+              if got != want:
+                  print(f"::error::Manifest mismatch ({arch}) for {field}: got '{got}', expected '{want}'", file=sys.stderr)
+                  sys.exit(1)
+
+          h = hashlib.sha256()
+          with open(tar_path, "rb") as f:
+              for chunk in iter(lambda: f.read(65536), b""):
+                  h.update(chunk)
+          actual_sha = h.hexdigest()
+          if actual_sha != m.get("tar_sha256"):
+              print(f"::error::Tarball SHA-256 mismatch ({arch}): got {actual_sha}, expected {m.get('tar_sha256')}", file=sys.stderr)
+              sys.exit(1)
+
+          with tarfile.open(tar_path, "r:gz") as tf:
+              for member in tf.getmembers():
+                  name = member.name
+                  if name.startswith("/") or ".." in name.split("/"):
+                      print(f"::error::Unsafe path in tarball ({arch}): {name}", file=sys.stderr)
+                      sys.exit(1)
+                  if member.issym() and member.linkname.startswith("/"):
+                      print(f"::error::Absolute symlink target in tarball ({arch}): {name} -> {member.linkname}", file=sys.stderr)
+                      sys.exit(1)
+
+          print(f"Verified {arch} slice tarball ({actual_sha[:12]}...)")
+          PY
+
+            rm -rf "$dest"
+            mkdir -p "$dest"
+            tar -xzf "$tarball" -C "$dest"
+          done
+
+          # Free downloaded tarballs immediately to conserve runner SSD space (14 GB)
+          rm -rf build/downloaded-slices
+
+      - name: Merge universal app bundle and dSYMs
+        run: |
+          set -euo pipefail
+          chmod +x scripts/merge-universal-archive.sh
+          ./scripts/merge-universal-archive.sh \
+            build/slices/arm64 \
+            build/slices/x86_64 \
+            build/Snapzy.app \
+            build/dSYMs
+
+          if [ ! -x "build/slices/arm64/tools/sign_update" ]; then
+            echo "::error::Bundled Sparkle sign_update tool missing from arm64 slice"
+            exit 1
+          fi
+          mkdir -p build/tools
+          ditto build/slices/arm64/tools/sign_update build/tools/sign_update
+          chmod +x build/tools/sign_update
+
+          # Remove extracted single-arch slices now that Universal bundle & dSYMs are built
+          rm -rf build/slices
+
+      # Release-only crash class (#725): verify merged Universal binary (both slices)
+      # plus live native execution of the embedded CLI helper.
+      - name: Guard Swift runtime imports and verify CLI on merged bundle
+        run: |
+          set -euo pipefail
+          bash scripts/check-runtime-weak-imports.sh build/Snapzy.app
+
+          CLI_HELPER="build/Snapzy.app/Contents/Helpers/snapzy"
+          set +e
+          SNAPZY_SOCKET="$RUNNER_TEMP/snapzy-release.sock" "$CLI_HELPER" version --no-launch
+          CLI_EXIT=$?
+          set -e
+          if [ "$CLI_EXIT" -ne 5 ]; then
+            echo "::error::Merged snapzy CLI version --no-launch exited $CLI_EXIT, expected 5"
+            exit 1
+          fi
+          echo "Merged Universal snapzy CLI verified (exit 5 as expected)"
 
       - name: Upload dSYMs
         uses: actions/upload-artifact@v7
         with:
-          name: Snapzy-v${{ steps.version.outputs.version }}-dSYMs
-          path: build/Snapzy.xcarchive/dSYMs
-          if-no-files-found: warn
+          name: Snapzy-v${{ needs.resolve.outputs.version }}-dSYMs
+          path: build/dSYMs
+          if-no-files-found: error
           retention-days: 90
+          overwrite: true
 
       - name: Guard release signing strategy
         run: |
@@ -277,21 +581,15 @@ jobs:
           echo "Available signing identities:"
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
 
-      - name: Export app
+      - name: Sign app bundle
         run: |
           set -euo pipefail
-          ARCHIVE_PATH="build/Snapzy.xcarchive"
-
-          if [ ! -d "$ARCHIVE_PATH" ]; then
-            echo "::error::Archive not found at $ARCHIVE_PATH. Check the Build archive step output."
+          APP_PATH="build/Snapzy.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::Merged app bundle not found at $APP_PATH"
             exit 1
           fi
 
-          # Always extract from archive manually — xcodebuild -exportArchive
-          # with automatic signing doesn't work in headless CI.
-          ditto "$ARCHIVE_PATH/Products/Applications/Snapzy.app" build/Snapzy.app
-
-          APP_PATH="build/Snapzy.app"
           SPARKLE_FRAMEWORK="$APP_PATH/Contents/Frameworks/Sparkle.framework"
 
           # Determine signing identity and timestamp flag
@@ -438,7 +736,7 @@ jobs:
           MOUNT_POINT=$(mktemp -d /tmp/snapzy-previous-release.XXXXXX)
           cleanup() {
             hdiutil detach "$MOUNT_POINT" -quiet >/dev/null 2>&1 || true
-            rm -rf "$MOUNT_POINT"
+            rm -rf "$MOUNT_POINT" build/previous-release
           }
           trap cleanup EXIT
 
@@ -487,7 +785,7 @@ jobs:
             exit 1
           fi
 
-          DMG_NAME="Snapzy-v${{ steps.version.outputs.version }}.dmg"
+          DMG_NAME="Snapzy-v${{ needs.resolve.outputs.version }}.dmg"
 
           create-dmg \
             --volname "Snapzy" \
@@ -576,9 +874,58 @@ jobs:
           retry_stapler validate
           echo "DMG notarized and stapled successfully"
 
+      - name: Verify final mounted DMG
+        env:
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+          EXPECTED_BUILD: ${{ needs.resolve.outputs.build_number }}
+        run: |
+          set -euo pipefail
+          MOUNT_POINT=$(mktemp -d /tmp/snapzy-final-dmg.XXXXXX)
+          cleanup() {
+            hdiutil detach "$MOUNT_POINT" -quiet >/dev/null 2>&1 || true
+            rm -rf "$MOUNT_POINT"
+          }
+          trap cleanup EXIT
+
+          hdiutil attach "${{ env.dmg_path }}" -mountpoint "$MOUNT_POINT" -readonly -nobrowse -quiet
+          MOUNTED_APP="${MOUNT_POINT}/Snapzy.app"
+          if [ ! -d "$MOUNTED_APP" ]; then
+            echo "::error::Final DMG does not contain Snapzy.app at root"
+            exit 1
+          fi
+
+          codesign --verify --deep --strict --verbose=2 "$MOUNTED_APP"
+
+          PLIST="${MOUNTED_APP}/Contents/Info.plist"
+          GOT_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")
+          GOT_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
+          APP_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PLIST")
+
+          if [ "$GOT_VERSION" != "$EXPECTED_VERSION" ] || [ "$GOT_BUILD" != "$EXPECTED_BUILD" ]; then
+            echo "::error::Mounted DMG metadata mismatch: got v${GOT_VERSION} (${GOT_BUILD}), expected v${EXPECTED_VERSION} (${EXPECTED_BUILD})"
+            exit 1
+          fi
+
+          for bin in "${MOUNTED_APP}/Contents/MacOS/${APP_EXEC}" "${MOUNTED_APP}/Contents/Helpers/snapzy"; do
+            archs=$(lipo -archs "$bin" | xargs)
+            for want in arm64 x86_64; do
+              if ! grep -qw "$want" <<<"$archs"; then
+                echo "::error::Mounted DMG binary ${bin} missing ${want} (has: ${archs})"
+                exit 1
+              fi
+            done
+          done
+
+          if [ "${HAS_DEVELOPER_ID_CERT}" = "true" ] && [ "${HAS_NOTARIZATION_CREDENTIALS}" = "true" ]; then
+            spctl --assess --type open --context context:primary-signature --verbose=4 "${{ env.dmg_path }}" || \
+              echo "::warning::spctl DMG assessment returned non-zero (codesign --verify and stapler validate already succeeded)"
+          fi
+          echo "Final mounted DMG verified: v${GOT_VERSION} (${GOT_BUILD}), universal [arm64, x86_64]"
+
       - name: Compute SHA256
         id: sha256
         run: |
+          set -euo pipefail
           SHA=$(shasum -a 256 "${{ env.dmg_path }}" | awk '{print $1}')
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "SHA-256: $SHA"
@@ -607,120 +954,38 @@ jobs:
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Snapzy-v${{ steps.version.outputs.version }}
+          name: Snapzy-v${{ needs.resolve.outputs.version }}
           path: ${{ env.dmg_path }}
+          overwrite: true
 
-      # v3 creates a draft release first, uploads assets, then publishes it.
-      # If the asset upload hits a transient GitHub error (e.g. HTTP 500
-      # "Unicorn" page on uploads.github.com), the job fails and leaves the
-      # orphan draft in place; a retry (or job re-run) reuses that draft and
-      # uploads into it before publishing.
-      - name: Create GitHub Release
-        id: create_release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          target_commitish: ${{ steps.pr.outputs.merge_sha }}
-          name: v${{ steps.version.outputs.version }}
-          body_path: ${{ steps.changelog.outputs.changelog_path }}
-          draft: false
-          prerelease: ${{ steps.version.outputs.is_beta == 'true' }}
-          files: ${{ env.dmg_path }}
-          generate_release_notes: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Wait before release retry
-        if: failure() && steps.create_release.conclusion == 'failure'
-        run: sleep 60
-
-      - name: Retry GitHub Release on transient upload failure
-        if: failure() && steps.create_release.conclusion == 'failure'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          target_commitish: ${{ steps.pr.outputs.merge_sha }}
-          name: v${{ steps.version.outputs.version }}
-          body_path: ${{ steps.changelog.outputs.changelog_path }}
-          draft: false
-          prerelease: ${{ steps.version.outputs.is_beta == 'true' }}
-          files: ${{ env.dmg_path }}
-          generate_release_notes: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract build number
-        id: build
-        run: |
-          BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' Snapzy.xcodeproj/project.pbxproj | sed 's/.*= //' | sed 's/;.*//' | tr -d ' ')
-          echo "number=$BUILD" >> "$GITHUB_OUTPUT"
-          echo "Build number: $BUILD"
-
+      # Sign DMG with Sparkle EdDSA BEFORE publishing the GitHub Release so a
+      # missing key or sign_update failure never leaves a live release without
+      # a matching appcast entry.
       - name: Sign DMG with Sparkle EdDSA key
         id: sparkle_sign
-        if: env.HAS_SPARKLE_KEY == 'true'
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           set +e  # Disable exit-on-error; we handle failures manually
 
-          # Write private key to temp file
+          if [ "${HAS_SPARKLE_KEY}" != "true" ]; then
+            echo "::error::SPARKLE_PRIVATE_KEY secret is not configured — refusing to publish. The app sets SUPublicEDKey, so an appcast item without an EdDSA signature would be rejected by all clients."
+            exit 1
+          fi
+
           PRIVATE_KEY_FILE="$RUNNER_TEMP/sparkle_private_key.pem"
           echo "$SPARKLE_PRIVATE_KEY" > "$PRIVATE_KEY_FILE"
 
-          SIGN_UPDATE=""
+          SIGN_UPDATE="build/tools/sign_update"
           SIGNATURE=""
 
-          # Diagnostic: show what Sparkle checkout contains
-          SPARKLE_SRC="build/DerivedData/SourcePackages/checkouts/Sparkle"
-          echo "--- Sparkle checkout contents ---"
-          ls -la "$SPARKLE_SRC/" 2>/dev/null || echo "Sparkle checkout dir not found"
-
-          # Strategy 1: Build sign_update from Sparkle SPM checkout
-          if [ -d "$SPARKLE_SRC/sign_update" ]; then
-            echo "Found sign_update source, building..."
-            if swift build --package-path "$SPARKLE_SRC/sign_update" -c release; then
-              BIN_PATH=$(swift build --package-path "$SPARKLE_SRC/sign_update" -c release --show-bin-path 2>/dev/null)
-              SIGN_UPDATE="$BIN_PATH/sign_update"
-              echo "Built sign_update at: $SIGN_UPDATE"
-            else
-              echo "::warning::swift build for sign_update failed"
-            fi
-          else
-            echo "::notice::sign_update source dir not found at $SPARKLE_SRC/sign_update"
-          fi
-
-          # Strategy 2: Find pre-built sign_update in SPM artifacts
-          if [ -z "$SIGN_UPDATE" ] || [ ! -x "$SIGN_UPDATE" ]; then
-            echo "Searching for pre-built sign_update in artifacts..."
-            SIGN_UPDATE_ALT=$(find build/DerivedData/SourcePackages/artifacts -name "sign_update" -type f 2>/dev/null | head -1)
-            if [ -n "$SIGN_UPDATE_ALT" ]; then
-              chmod +x "$SIGN_UPDATE_ALT" 2>/dev/null || true
-              if [ -x "$SIGN_UPDATE_ALT" ]; then
-                SIGN_UPDATE="$SIGN_UPDATE_ALT"
-                echo "Found pre-built sign_update at: $SIGN_UPDATE"
-              fi
-            fi
-          fi
-
-          # Strategy 3: Find generate_appcast which can also sign
-          if [ -z "$SIGN_UPDATE" ] || [ ! -x "$SIGN_UPDATE" ]; then
-            echo "Searching for generate_appcast binary..."
-            GEN_APPCAST=$(find build/DerivedData/SourcePackages/artifacts -name "generate_appcast" -type f 2>/dev/null | head -1)
-            if [ -n "$GEN_APPCAST" ] && [ -x "$GEN_APPCAST" ]; then
-              echo "Found generate_appcast at: $GEN_APPCAST"
-              # generate_appcast doesn't sign individual files the same way; skip
-            fi
-          fi
-
-          # Sign the DMG
-          if [ -n "$SIGN_UPDATE" ] && [ -x "$SIGN_UPDATE" ]; then
-            echo "Signing DMG with: $SIGN_UPDATE"
+          if [ -x "$SIGN_UPDATE" ]; then
+            echo "Signing DMG with bundled sign_update: $SIGN_UPDATE"
             SIGN_OUTPUT=$("$SIGN_UPDATE" "${{ env.dmg_path }}" --ed-key-file "$PRIVATE_KEY_FILE" 2>&1) || true
             echo "sign_update output: $SIGN_OUTPUT"
             SIGNATURE=$(echo "$SIGN_OUTPUT" | grep "sparkle:edSignature=" | cut -d'"' -f2)
           else
-            echo "::warning::Could not find or build sign_update binary, skipping signature"
+            echo "::error::Bundled sign_update binary not found or not executable at $SIGN_UPDATE"
           fi
 
           echo "signature=$SIGNATURE" >> "$GITHUB_OUTPUT"
@@ -788,14 +1053,54 @@ jobs:
           printf '%s' "$NOTES_HTML" > "$RELEASE_NOTES_PATH"
           echo "release_notes_path=$RELEASE_NOTES_PATH" >> "$GITHUB_OUTPUT"
 
+      # v3 creates a draft release first, uploads assets, then publishes it.
+      # If the asset upload hits a transient GitHub error (e.g. HTTP 500
+      # "Unicorn" page on uploads.github.com), the job fails and leaves the
+      # orphan draft in place; a retry (or job re-run) reuses that draft and
+      # uploads into it before publishing.
+      - name: Create GitHub Release
+        id: create_release
+        continue-on-error: true
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.resolve.outputs.version }}
+          target_commitish: ${{ needs.resolve.outputs.merge_sha }}
+          name: v${{ needs.resolve.outputs.version }}
+          body_path: ${{ steps.changelog.outputs.changelog_path }}
+          draft: false
+          prerelease: ${{ needs.resolve.outputs.is_beta == 'true' }}
+          files: ${{ env.dmg_path }}
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Wait before release retry
+        if: steps.create_release.outcome == 'failure'
+        run: sleep 60
+
+      - name: Retry GitHub Release on transient upload failure
+        if: steps.create_release.outcome == 'failure'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.resolve.outputs.version }}
+          target_commitish: ${{ needs.resolve.outputs.merge_sha }}
+          name: v${{ needs.resolve.outputs.version }}
+          body_path: ${{ steps.changelog.outputs.changelog_path }}
+          draft: false
+          prerelease: ${{ needs.resolve.outputs.is_beta == 'true' }}
+          files: ${{ env.dmg_path }}
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Update appcast.xml
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-          BUILD_NUMBER: ${{ steps.build.outputs.number }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          BUILD_NUMBER: ${{ needs.resolve.outputs.build_number }}
           ED_SIGNATURE: ${{ steps.sparkle_sign.outputs.signature }}
           RELEASE_NOTES_PATH: ${{ steps.release_notes.outputs.release_notes_path }}
-          CHANNEL: ${{ steps.version.outputs.is_beta == 'true' && 'beta' || '' }}
-          TARGET_BRANCH: ${{ steps.version.outputs.target_branch }}
+          CHANNEL: ${{ needs.resolve.outputs.is_beta == 'true' && 'beta' || '' }}
+          TARGET_BRANCH: ${{ needs.resolve.outputs.target_branch }}
         run: |
           set -euo pipefail
           DMG_PATH="${dmg_path:?dmg_path is not set}"
@@ -803,8 +1108,9 @@ jobs:
             echo "::error::ED_SIGNATURE is empty — refusing to publish. The app sets SUPublicEDKey, so an appcast item without an EdDSA signature would be rejected by all clients."
             exit 1
           fi
-          if [ "$TARGET_BRANCH" = "beta" ]; then
+          if [ "$TARGET_BRANCH" != "master" ]; then
             # appcast.xml is served from master for both stable and opted-in beta clients.
+            # Seed from origin/master so releases on stable/X.Y preserve all active beta items.
             git fetch origin master --no-tags
             git show origin/master:appcast.xml > appcast.xml
           fi
@@ -821,9 +1127,9 @@ jobs:
 
       # Homebrew cask and README track stable releases only — skipped for beta
       - name: Update Homebrew cask
-        if: steps.version.outputs.is_beta != 'true'
+        if: needs.resolve.outputs.is_beta != 'true'
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          VERSION="${{ needs.resolve.outputs.version }}"
           SHA="${{ steps.sha256.outputs.sha256 }}"
           sed -i '' "s/version \".*\"/version \"${VERSION}\"/" Casks/snapzy.rb
           sed -i '' "s/sha256 \".*\"/sha256 \"${SHA}\"/" Casks/snapzy.rb
@@ -836,79 +1142,140 @@ jobs:
           fi
 
       - name: Update README install version
-        if: steps.version.outputs.is_beta != 'true'
+        if: needs.resolve.outputs.is_beta != 'true'
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          VERSION="${{ needs.resolve.outputs.version }}"
           sed -i '' "s|/Snapzy/v[0-9][0-9.]*\/install.sh|/Snapzy/v${VERSION}/install.sh|g" README.md
 
       - name: Update docs version stamps
+        if: needs.resolve.outputs.is_beta != 'true'
         run: |
           chmod +x scripts/update-docs-version-stamps.sh
           ./scripts/update-docs-version-stamps.sh \
-            "${{ steps.version.outputs.version }}" \
-            "${{ steps.build.outputs.number }}"
+            "${{ needs.resolve.outputs.version }}" \
+            "${{ needs.resolve.outputs.build_number }}"
 
       - name: Commit release metadata
         env:
-          TARGET_BRANCH: ${{ steps.version.outputs.target_branch }}
-          MERGE_SHA: ${{ steps.pr.outputs.merge_sha }}
-          IS_BETA: ${{ steps.version.outputs.is_beta }}
-          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_BRANCH: ${{ needs.resolve.outputs.target_branch }}
+          MERGE_SHA: ${{ needs.resolve.outputs.merge_sha }}
+          IS_BETA: ${{ needs.resolve.outputs.is_beta }}
+          VERSION: ${{ needs.resolve.outputs.version }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # The build ran from the exact release merge commit. Attach the
-          # metadata commit to the current tip of the PR target branch, which
-          # may have moved past the merge commit (e.g. a manual re-publish).
-          git fetch origin "$TARGET_BRANCH"
-          STASHED=false
-          if [ -n "$(git status --porcelain -- appcast.xml Casks/snapzy.rb README.md docs)" ]; then
-            git stash push --include-untracked -- appcast.xml Casks/snapzy.rb README.md docs
-            STASHED=true
+          # Snapshot the modified metadata files into a temp dir so we can cleanly
+          # re-apply on top of origin/$TARGET_BRANCH (with push retry if concurrent
+          # non-release commits land while the build was running).
+          META_TMP=$(mktemp -d)
+          trap 'rm -rf "$META_TMP"' EXIT
+          for f in appcast.xml Casks/snapzy.rb README.md; do
+            if [ -f "$f" ] && [ -n "$(git status --porcelain -- "$f")" ]; then
+              mkdir -p "$META_TMP/$(dirname "$f")"
+              cp "$f" "$META_TMP/$f"
+            fi
+          done
+          if [ "$IS_BETA" != "true" ]; then
+            for f in docs/*.md; do
+              if [ -f "$f" ] && [ -n "$(git status --porcelain -- "$f")" ]; then
+                mkdir -p "$META_TMP/$(dirname "$f")"
+                cp "$f" "$META_TMP/$f"
+              fi
+            done
           fi
-          git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
-          if ! git merge-base --is-ancestor "$MERGE_SHA" HEAD; then
-            echo "::error::$TARGET_BRANCH no longer contains release commit $MERGE_SHA"
-            exit 1
-          fi
-          if [ "$STASHED" = "true" ]; then
-            git stash pop
-          fi
-          git add appcast.xml Casks/snapzy.rb README.md docs/*.md
-          if git diff --cached --quiet; then
-            echo "No appcast/cask/readme/docs changes to commit"
-          else
+
+          for attempt in 1 2 3; do
+            git reset --hard >/dev/null
+            git fetch origin "$TARGET_BRANCH" --no-tags
+            git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
+            if ! git merge-base --is-ancestor "$MERGE_SHA" HEAD; then
+              echo "::error::$TARGET_BRANCH no longer contains release commit $MERGE_SHA"
+              exit 1
+            fi
+            # Copy snapshotted metadata files onto latest tip
+            (cd "$META_TMP" && find . -type f) | while IFS= read -r rel; do
+              rel="${rel#./}"
+              cp "$META_TMP/$rel" "$rel"
+            done
+            git add appcast.xml Casks/snapzy.rb README.md docs/*.md
+            if git diff --cached --quiet; then
+              echo "No appcast/cask/readme/docs changes to commit"
+              break
+            fi
             if [ "$IS_BETA" = "true" ]; then
-              git commit -m "chore: update appcast and docs for v${VERSION}"
+              git commit -m "chore: update appcast for v${VERSION}"
             else
               git commit -m "chore: update appcast, cask, readme, and docs for v${VERSION}"
             fi
-            git push origin "HEAD:$TARGET_BRANCH"
-          fi
+            if git push origin "HEAD:$TARGET_BRANCH"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Failed to push release metadata to $TARGET_BRANCH after 3 attempts"
+              exit 1
+            fi
+            echo "::warning::Push to $TARGET_BRANCH raced with another commit (attempt $attempt/3); retrying..."
+            sleep $((attempt * 5))
+          done
 
-      - name: Sync beta appcast to stable feed
-        if: steps.version.outputs.is_beta == 'true' && steps.version.outputs.target_branch != 'master'
+      - name: Sync stable release metadata to master
+        if: needs.resolve.outputs.target_branch != 'master'
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          TARGET_BRANCH: ${{ needs.resolve.outputs.target_branch }}
+          SHA256: ${{ steps.sha256.outputs.sha256 }}
           APPCAST_SOURCE: ${{ github.workspace }}/appcast.xml
         run: |
           set -euo pipefail
-          git fetch origin master --no-tags
-          METADATA_WORKTREE="$RUNNER_TEMP/snapzy-master-metadata"
-          cleanup() {
-            git worktree remove --force "$METADATA_WORKTREE" >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
-
-          git worktree add --detach "$METADATA_WORKTREE" origin/master
-          cp "$APPCAST_SOURCE" "$METADATA_WORKTREE/appcast.xml"
-          git -C "$METADATA_WORKTREE" config user.name "github-actions[bot]"
-          git -C "$METADATA_WORKTREE" config user.email "github-actions[bot]@users.noreply.github.com"
-          git -C "$METADATA_WORKTREE" add appcast.xml
-          if git -C "$METADATA_WORKTREE" diff --cached --quiet; then
-            echo "Canonical master appcast is already current"
-          else
-            git -C "$METADATA_WORKTREE" commit -m "chore: publish beta appcast for v${VERSION}"
-            git -C "$METADATA_WORKTREE" push origin "HEAD:master"
+          HAS_CLI_HELPER="false"
+          if [ -x "build/Snapzy.app/Contents/Helpers/snapzy" ]; then
+            HAS_CLI_HELPER="true"
           fi
+          chmod +x scripts/sync-stable-metadata-to-master.sh
+          ./scripts/sync-stable-metadata-to-master.sh \
+            --version "$VERSION" \
+            --target-branch "$TARGET_BRANCH" \
+            --appcast "$APPCAST_SOURCE" \
+            --sha256 "$SHA256" \
+            --source-changelog "CHANGELOG.md" \
+            --has-cli-helper "$HAS_CLI_HELPER"
+
+      - name: Write release receipt
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+          BUILD_NUMBER: ${{ needs.resolve.outputs.build_number }}
+          IS_BETA: ${{ needs.resolve.outputs.is_beta }}
+          TARGET_BRANCH: ${{ needs.resolve.outputs.target_branch }}
+          MERGE_SHA: ${{ needs.resolve.outputs.merge_sha }}
+          DMG_NAME: ${{ env.dmg_name }}
+          SHA256: ${{ steps.sha256.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          python3 - <<'PY'
+          import json, os
+          receipt = {
+              "tag": f"v{os.environ['VERSION']}",
+              "version": os.environ["VERSION"],
+              "build_number": os.environ["BUILD_NUMBER"],
+              "is_beta": os.environ["IS_BETA"] == "true",
+              "target_branch": os.environ["TARGET_BRANCH"],
+              "merge_sha": os.environ["MERGE_SHA"],
+              "dmg_name": os.environ["DMG_NAME"],
+              "sha256": os.environ["SHA256"],
+          }
+          with open("build/release-receipt.json", "w", encoding="utf-8") as f:
+              json.dump(receipt, f, indent=2)
+              f.write("\n")
+          PY
+          cat build/release-receipt.json
+
+      - name: Upload release receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-receipt
+          path: build/release-receipt.json
+          retention-days: 3
+          overwrite: true
+          if-no-files-found: error

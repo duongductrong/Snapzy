@@ -12,11 +12,28 @@ import Foundation
 extension PreferencesSearchEntry {
   /// Every searchable setting, in page order. Built on demand so it follows the app language.
   static func catalog() -> [PreferencesSearchEntry] {
-    general + menuBar + capture + annotate + ai + translate + quickAccess + history + shortcuts
+    general + menuBar + capture + annotate + ai + translate + quickAccess + screenMemory + history + shortcuts
       + permissions + commandLine + cloud + advanced + about
   }
 
   // MARK: - General
+
+  private static var screenMemory: [PreferencesSearchEntry] {
+    let capture = L10n.ScreenMemory.settingsSectionCapture
+    let cards = L10n.ScreenMemory.settingsSectionCards
+    return [
+      .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsDefaultModeTitle,
+            detail: L10n.ScreenMemory.settingsDefaultModeDescription, keywords: ["memory", "image", "text", "ocr"]),
+      .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsPillSideTitle,
+            detail: L10n.ScreenMemory.settingsPillSideDescription, keywords: ["pill", "crosshair", "left", "right"]),
+      .init(.screenMemory, section: capture, title: L10n.ScreenMemory.settingsShortcutTitle,
+            detail: L10n.ScreenMemory.settingsShortcutDescription, keywords: ["hotkey", "keyboard"]),
+      .init(.screenMemory, section: cards, title: L10n.ScreenMemory.settingsDefaultPaletteTitle,
+            detail: L10n.ScreenMemory.settingsDefaultPaletteDescription, keywords: ["color", "theme", "glass", "mint", "paper"]),
+      .init(.screenMemory, section: cards, title: L10n.ScreenMemory.settingsDefaultOpacityTitle,
+            detail: L10n.ScreenMemory.settingsDefaultOpacityDescription, keywords: ["transparency", "alpha", "floating"]),
+    ]
+  }
 
   private static var general: [PreferencesSearchEntry] {
     let startup = L10n.PreferencesGeneral.startupSection
@@ -98,6 +115,41 @@ extension PreferencesSearchEntry {
       + captureScreenshot.map { $0.inPane("screenshot") }
       + captureRecording.map { $0.inPane("recording") }
       + captureOCR.map { $0.inPane("ocr") }
+      + captureAllInOne.map { $0.inPane("allInOne") }
+  }
+
+  private static var captureAllInOne: [PreferencesSearchEntry] {
+    let appearance = L10n.AllInOne.settingsAppearanceSection
+    let actions = L10n.AllInOne.settingsActionsSection
+    let behavior = L10n.AllInOne.settingsBehaviorSection
+    return [
+      .init(.capture, section: appearance, title: L10n.AllInOne.settingsDisplayStyle,
+            detail: L10n.AllInOne.settingsDisplayStyleDescription,
+            keywords: ["all-in-one", "all in one", "hud", "toolbar", "icons", "keycap"]),
+      .init(.capture, section: appearance, title: L10n.AllInOne.settingsShowScopeSwitcher,
+            detail: L10n.AllInOne.settingsShowScopeSwitcherDesc,
+            keywords: ["all-in-one", "area", "window", "fullscreen"]),
+      .init(.capture, section: appearance, title: L10n.AllInOne.settingsShowPrecisionPill,
+            detail: L10n.AllInOne.settingsShowPrecisionPillDesc,
+            keywords: ["all-in-one", "dimensions", "aspect ratio", "size"]),
+      .init(.capture, section: appearance, title: L10n.AllInOne.settingsShowOverflowMenu,
+            detail: L10n.AllInOne.settingsShowOverflowMenuDesc,
+            keywords: ["all-in-one", "more", "hidden actions"]),
+      .init(.capture, section: actions, title: actions,
+            detail: L10n.AllInOne.settingsActionsDescription,
+            keywords: ["all-in-one", "reorder", "customize", "actions", "accelerator"], anchored: false),
+      .init(.capture, section: behavior, title: L10n.AllInOne.settingsEntryMode,
+            detail: L10n.AllInOne.settingsEntryModeDesc,
+            keywords: ["all-in-one", "restore", "last area"]),
+      .init(.capture, section: behavior, title: L10n.AllInOne.settingsRecordBehavior,
+            detail: L10n.AllInOne.settingsRecordBehaviorDesc,
+            keywords: ["all-in-one", "record", "gif", "immediate"]),
+      .init(.capture, section: behavior, title: L10n.AllInOne.settingsDoubleClick,
+            detail: L10n.AllInOne.settingsDoubleClickDesc,
+            keywords: ["all-in-one", "double click", "copy"]),
+      .init(.capture, section: behavior, title: L10n.AllInOne.settingsReturnAction,
+            keywords: ["all-in-one", "return", "enter"]),
+    ]
   }
 
   private static var captureGeneral: [PreferencesSearchEntry] {
@@ -146,6 +198,9 @@ extension PreferencesSearchEntry {
             detail: L10n.AfterCapture.copyFileDescription, keywords: ["clipboard", "post capture"], anchored: false),
       .init(.capture, section: afterCapture, title: AfterCaptureAction.save.displayName,
             detail: L10n.AfterCapture.saveDescription, keywords: ["auto", "disk", "post capture"], anchored: false),
+      .init(.capture, section: afterCapture, title: L10n.AfterCapture.askSaveLocationAction,
+            detail: L10n.AfterCapture.askSaveLocationDescription,
+            keywords: ["save as", "folder", "name", "rename", "location", "post capture"], anchored: false),
       .init(.capture, section: afterCapture, title: AfterCaptureAction.openAnnotate.displayName,
             detail: L10n.AfterCapture.openAnnotateDescription, keywords: ["markup", "post capture"], anchored: false),
       .init(.capture, section: afterCapture, title: L10n.Automations.systemDefaultCustomize,
@@ -213,6 +268,12 @@ extension PreferencesSearchEntry {
             keywords: ["frame", "outline", "region", "recording"]),
       .init(.capture, section: behavior, title: L10n.PreferencesCapture.rememberLastAreaTitle,
             detail: L10n.PreferencesCapture.rememberLastAreaDescription, keywords: ["previous region", "selection"]),
+      .init(.capture, section: controls, title: L10n.RecordingToolbar.displayStyleTitle,
+            detail: L10n.RecordingToolbar.displayStyleDescription,
+            keywords: ["toolbar", "tiles", "pills", "icons", "keycap", "style"]),
+      .init(.capture, section: controls, title: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingTitle,
+            detail: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingDescription,
+            keywords: ["toolbar", "drag", "move", "follow", "hide", "all-in-one", "recording", "performance"]),
       .init(.capture, section: controls, title: L10n.PreferencesCapture.hoverBarVisibleTitle,
             detail: L10n.PreferencesCapture.hoverBarVisibleDescription, keywords: ["toolbar", "hover bar"]),
       .init(.capture, section: controls, title: L10n.PreferencesCapture.menuBarTimeTitle,
@@ -283,6 +344,8 @@ extension PreferencesSearchEntry {
             detail: L10n.AnnotateUI.cropSnapToEdgesDescription, keywords: ["crop", "magnet"]),
       .init(.annotate, section: drawing, title: L10n.AnnotateUI.highlighterTextSnapping,
             detail: L10n.AnnotateUI.highlighterTextSnappingDescription, keywords: ["marker", "align"]),
+      .init(.annotate, section: drawing, title: L10n.AnnotateUI.autoSelectText,
+            detail: L10n.AnnotateUI.autoSelectTextDescription, keywords: ["ocr", "text", "live text", "copy", "select"]),
       .init(.annotate, section: openSave, title: L10n.PreferencesAnnotate.clipboardTitle,
             detail: L10n.PreferencesAnnotate.clipboardDescription, keywords: ["paste", "pasteboard"]),
       .init(.annotate, section: drag, title: L10n.PreferencesAnnotate.closeAfterDragTitle,

@@ -25,7 +25,7 @@ struct QuickAccessStackView: View {
         QuickAccessCardView(
           item: item,
           manager: manager,
-          onHover: nil
+          selectionIndex: manager.dragSelection.firstIndex(of: item.id)
         )
         .id(item.id)
         .transition(cardTransition(for: item))

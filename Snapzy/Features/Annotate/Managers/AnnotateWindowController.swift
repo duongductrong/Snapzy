@@ -42,6 +42,9 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   private var sourceFileAccess: SandboxFileAccessManager.ScopedAccess?
   private let state: AnnotateState
   private let quickAccessItemId: UUID?
+
+  /// The file this window saves back to.
+  var editedFileURL: URL? { state.sourceURL }
   private var cancellables = Set<AnyCancellable>()
 
   /// Compressed PNG data of the original source image (before annotations are baked).

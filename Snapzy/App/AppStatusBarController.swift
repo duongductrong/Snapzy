@@ -632,6 +632,18 @@ final class AppStatusBarController: ObservableObject {
     shortcutManager: KeyboardShortcutManager
   ) -> NSMenuItem {
     switch kind {
+    case .allInOne:
+      let item = NSMenuItem(
+        title: L10n.AllInOne.captureTitle,
+        action: #selector(captureAllInOneAction),
+        keyEquivalent: ""
+      )
+      applyConfiguredShortcut(item, for: .allInOne, using: shortcutManager)
+      item.target = self
+      item.image = MenuBarItemImage.symbol("viewfinder")
+      item.isEnabled = viewModel.hasPermission
+      return item
+
     case .captureArea:
       let item = NSMenuItem(
         title: L10n.Actions.captureArea,
@@ -922,6 +934,9 @@ final class AppStatusBarController: ObservableObject {
       item.isEnabled = true
       return item
 
+    case .screenMemory:
+      return makeScreenMemoryMenuItem(viewModel: viewModel, shortcutManager: shortcutManager)
+
     case .automations:
       return makeAutomationsMenuItem(viewModel: viewModel)
     }
@@ -965,6 +980,76 @@ final class AppStatusBarController: ObservableObject {
     return item
   }
 
+  /// "Screen Memory" submenu: capture OCR text card or Quick Access pin, scrolling capture, and visibility toggle.
+  private func makeScreenMemoryMenuItem(
+    viewModel: ScreenCaptureViewModel,
+    shortcutManager: KeyboardShortcutManager
+  ) -> NSMenuItem {
+    let item = NSMenuItem(title: L10n.ScreenMemory.title, action: nil, keyEquivalent: "")
+    item.image = MenuBarItemImage.symbol("rectangle.stack")
+    item.isEnabled = true
+
+    let submenu = NSMenu()
+    submenu.autoenablesItems = false
+
+    let captureItem = NSMenuItem(
+      title: L10n.ScreenMemory.menuCapture,
+      action: #selector(screenMemoryCaptureAction),
+      keyEquivalent: ""
+    )
+    applyConfiguredShortcut(captureItem, for: .screenMemory, using: shortcutManager)
+    captureItem.target = self
+    captureItem.image = MenuBarItemImage.symbol("viewfinder")
+    captureItem.isEnabled = viewModel.hasPermission
+    submenu.addItem(captureItem)
+
+    let scrollingItem = NSMenuItem(
+      title: L10n.ScreenMemory.menuScrolling,
+      action: #selector(screenMemoryScrollingAction),
+      keyEquivalent: ""
+    )
+    scrollingItem.target = self
+    scrollingItem.image = MenuBarItemImage.symbol("arrow.up.and.down")
+    scrollingItem.isEnabled = viewModel.hasPermission && !ScrollingCaptureCoordinator.shared.isActive
+    submenu.addItem(scrollingItem)
+
+    if ScreenMemoryCoordinator.shared.hasActiveCards {
+      submenu.addItem(NSMenuItem.separator())
+      let isHidden = ScreenMemoryCoordinator.shared.areCardsHidden
+      let toggleItem = NSMenuItem(
+        title: isHidden ? L10n.ScreenMemory.menuShowAll : L10n.ScreenMemory.menuHideAll,
+        action: #selector(screenMemoryToggleVisibilityAction),
+        keyEquivalent: ""
+      )
+      toggleItem.target = self
+      toggleItem.image = MenuBarItemImage.symbol(isHidden ? "eye" : "eye.slash")
+      toggleItem.isEnabled = true
+      submenu.addItem(toggleItem)
+    }
+
+    item.submenu = submenu
+    return item
+  }
+
+  @objc private func screenMemoryCaptureAction() {
+    logMenuAction("screenMemoryCapture")
+    DispatchQueue.main.async { [weak self] in
+      self?.viewModel?.startScreenMemoryCapture()
+    }
+  }
+
+  @objc private func screenMemoryScrollingAction() {
+    logMenuAction("screenMemoryScrolling")
+    DispatchQueue.main.async { [weak self] in
+      self?.viewModel?.startScreenMemoryCapture(scrolling: true)
+    }
+  }
+
+  @objc private func screenMemoryToggleVisibilityAction() {
+    logMenuAction("screenMemoryToggleVisibility")
+    ScreenMemoryCoordinator.shared.toggleCardsVisibility()
+  }
+
   @objc private func runAutomationMenuAction(_ sender: NSMenuItem) {
     guard let id = sender.representedObject as? UUID else { return }
     // Start after menu tracking ends so the capture overlay doesn't fight the menu.
@@ -989,6 +1074,11 @@ final class AppStatusBarController: ObservableObject {
   @objc private func togglePauseRecordingAction() {
     logMenuAction("togglePauseRecording", context: ["state": "\(recorder.state)"])
     recorder.togglePause()
+  }
+
+  @objc private func captureAllInOneAction() {
+    logMenuAction("captureAllInOne")
+    viewModel?.startAllInOneCapture()
   }
 
   @objc private func captureAreaAction() {
@@ -1151,6 +1241,17 @@ final class AppStatusBarController: ObservableObject {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
       NotificationCenter.default.post(name: .showOnboarding, object: nil)
     }
+  }
+
+  func openCaptureAllInOnePreferences() {
+    let entry = PreferencesSearchEntry(
+      .capture,
+      section: L10n.AllInOne.title,
+      title: L10n.AllInOne.title,
+      anchored: false
+    ).inPane("allInOne")
+    PreferencesNavigationState.shared.reveal(entry)
+    presentPreferencesWindow(tab: .capture)
   }
 
   func openPreferencesWindow(tab: PreferencesTab? = nil) {

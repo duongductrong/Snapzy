@@ -145,6 +145,12 @@ final class AreaSelectionMagnifier {
   /// Hex value of the pixel under the cursor as of the last `update(at:...)` call.
   private(set) var lastHexColor: String?
 
+  /// Last values actually pushed into the panel's text layers. CATextLayer re-rasterizes
+  /// on every `string` assignment, and `update(at:)` runs per pointer event — assigning
+  /// identical strings each tick is wasted main-thread rasterization.
+  private var lastAppliedHexDisplay: String?
+  private var lastAppliedCoordinateDisplay: String?
+
   // Disables default layer animations
   private let disabledActions: [String: CAAction] = [
     kCAOnOrderIn: NSNull(),
@@ -362,6 +368,8 @@ final class AreaSelectionMagnifier {
     CATransaction.commit()
 
     lastHexColor = nil
+    lastAppliedHexDisplay = nil
+    lastAppliedCoordinateDisplay = nil
   }
 
   func handleScroll(delta: CGFloat, hasPreciseScrollingDeltas: Bool) -> Bool {
@@ -473,14 +481,22 @@ final class AreaSelectionMagnifier {
     let hex = hexColor(at: point, bounds: bounds, image: backdropImage)
     lastHexColor = hex
 
+    // Re-render the color row only when the sampled hex actually changes: assigning
+    // `string` re-rasterizes the CATextLayer, and this runs on every pointer event.
     let hexDisplay = hex ?? "--------"
-    colorText.string = hexDisplay
-    swatch.backgroundColor = (hex.flatMap(NSColor.init(magnifierHex:)) ?? NSColor.black).cgColor
+    if hexDisplay != lastAppliedHexDisplay {
+      lastAppliedHexDisplay = hexDisplay
+      colorText.string = hexDisplay
+      swatch.backgroundColor = (hex.flatMap(NSColor.init(magnifierHex:)) ?? NSColor.black).cgColor
+    }
 
     if let coordText = coordinateTextLayer {
-      let localX = Int(point.x)
-      let localY = Int(bounds.height - point.y)
-      coordText.string = "\(localX), \(localY)"
+      // Same rationale: the coordinates row only changes when the integer point moves.
+      let coordDisplay = "\(Int(point.x)), \(Int(bounds.height - point.y))"
+      if coordDisplay != lastAppliedCoordinateDisplay {
+        lastAppliedCoordinateDisplay = coordDisplay
+        coordText.string = coordDisplay
+      }
     }
 
     if showsColorPanel {

@@ -164,6 +164,7 @@ enum ShortcutOverlayContentBuilder {
         isEnabled: manager.isShortcutEnabled(for: .area),
         display: areaConfig.map { .keycaps($0.displayParts) } ?? .text(L10n.Common.none)
       ),
+      globalItem(kind: .allInOne, icon: "viewfinder", manager: manager),
       globalItem(kind: .repeatArea, icon: "arrow.clockwise", manager: manager),
       globalItem(kind: .delayedCapture, icon: "timer", manager: manager),
       globalItem(kind: .delayedFullscreen, icon: "display", manager: manager),
@@ -176,6 +177,7 @@ enum ShortcutOverlayContentBuilder {
     items.append(globalItem(kind: .ocr, icon: "text.viewfinder", manager: manager))
     items.append(globalItem(kind: .translate, icon: "translate", manager: manager))
     items.append(globalItem(kind: .smartElement, icon: "dot.viewfinder", manager: manager))
+    items.append(globalItem(kind: .screenMemory, icon: "rectangle.stack", manager: manager))
     return items
   }
 

@@ -26,36 +26,34 @@ final class TempCaptureManager {
   private let preferences: PreferencesProviding
   private let fileAccess: SandboxFileAccessing
   private let defaults: UserDefaults
-
-  init(
-    preferences: PreferencesProviding? = nil,
-    fileAccess: SandboxFileAccessing? = nil,
-    defaults: UserDefaults = .standard
-  ) {
-    self.preferences = preferences ?? PreferencesManager.shared
-    self.fileAccess = fileAccess ?? SandboxFileAccessManager.shared
-    self.defaults = defaults
-  }
+  private let referencedHistoryPathsProvider: () -> Set<String>?
 
   /// Temp directory for unsaved captures (Application Support/Snapzy/Captures/).
   /// Uses Application Support instead of /tmp/ so macOS won't purge files
   /// during drag-and-drop — same pattern as CleanShot X.
-  let tempCaptureDirectory: URL = {
-    guard let appSupport = FileManager.default.urls(
-      for: .applicationSupportDirectory, in: .userDomainMask
-    ).first else {
-      // Fallback if Application Support unavailable
-      let fallback = FileManager.default.temporaryDirectory
-        .appendingPathComponent("Snapzy_Captures", isDirectory: true)
-      try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
-      return fallback
+  let tempCaptureDirectory: URL
+
+  init(
+    preferences: PreferencesProviding? = nil,
+    fileAccess: SandboxFileAccessing? = nil,
+    defaults: UserDefaults = .standard,
+    tempCaptureDirectory: URL? = nil,
+    referencedHistoryPaths: (() -> Set<String>?)? = nil
+  ) {
+    self.preferences = preferences ?? PreferencesManager.shared
+    self.fileAccess = fileAccess ?? SandboxFileAccessManager.shared
+    self.defaults = defaults
+    self.referencedHistoryPathsProvider = referencedHistoryPaths ?? {
+      CaptureHistoryStore.shared.referencedFilePaths()
     }
-    let capturesDir = appSupport
-      .appendingPathComponent("Snapzy", isDirectory: true)
-      .appendingPathComponent("Captures", isDirectory: true)
-    try? FileManager.default.createDirectory(at: capturesDir, withIntermediateDirectories: true)
-    return capturesDir
-  }()
+    let directory = tempCaptureDirectory ?? Self.tempCaptureRootDirectory()
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    self.tempCaptureDirectory = directory
+  }
+
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
 
   /// Per-session writer processing space for recordings. AVAssetWriter can create
   /// sidecar processing files beside the output URL, so recordings always write here first.
@@ -203,19 +201,7 @@ final class TempCaptureManager {
     let destinationURL = exportAccess.url.appendingPathComponent(relativePath)
 
     do {
-      // Create export directory if needed
-      try FileManager.default.createDirectory(
-        at: destinationURL.deletingLastPathComponent(),
-        withIntermediateDirectories: true
-      )
-
-      // Move file from temp to export
-      try FileManager.default.moveItem(at: tempURL, to: destinationURL)
-
-      // Also move recording metadata if it exists (for video files)
-      moveRecordingMetadataIfNeeded(from: tempURL, to: destinationURL)
-      pruneEmptyTempDirectories(startingAt: tempURL.deletingLastPathComponent())
-
+      try moveTempCapture(tempURL, to: destinationURL)
       logger.info("Saved temp file to export: \(destinationURL.lastPathComponent)")
       DiagnosticLogger.shared.log(
         .info,
@@ -236,9 +222,40 @@ final class TempCaptureManager {
     }
   }
 
+  /// Moves a temp capture to `destinationURL` (export folder, or a folder the
+  /// user picked in the after-capture Save panel): creates the folder, moves
+  /// the file and its recording metadata sidecar, prunes emptied temp folders.
+  /// `replacingExisting` replaces a file already at the destination (the Save
+  /// panel already asked) in one step, so a failure leaves that file intact;
+  /// otherwise an existing file makes it throw.
+  func moveTempCapture(_ tempURL: URL, to destinationURL: URL, replacingExisting: Bool = false) throws {
+    let fileManager = FileManager.default
+    try fileManager.createDirectory(
+      at: destinationURL.deletingLastPathComponent(),
+      withIntermediateDirectories: true
+    )
+    if replacingExisting, fileManager.fileExists(atPath: destinationURL.path) {
+      _ = try fileManager.replaceItemAt(
+        destinationURL,
+        withItemAt: tempURL,
+        options: .usingNewMetadataOnly
+      )
+    } else {
+      try fileManager.moveItem(at: tempURL, to: destinationURL)
+    }
+    moveRecordingMetadataIfNeeded(from: tempURL, to: destinationURL)
+    pruneEmptyTempDirectories(startingAt: tempURL.deletingLastPathComponent())
+  }
+
   /// Delete a temp file
   func deleteTempFile(at url: URL) {
     guard isTempFile(url) else { return }
+    if CaptureFileLifetime.shared.isProtected(url) {
+      CaptureFileLifetime.shared.whenUnprotected(url) { [weak self] in
+        self?.deleteTempFile(at: url)
+      }
+      return
+    }
 
     do {
       try FileManager.default.removeItem(at: url)
@@ -263,6 +280,18 @@ final class TempCaptureManager {
     }
   }
 
+  /// Closing the last pin can make a file eligible after History evicted it.
+  /// Saved external images and files with an uncertain History lookup are preserved.
+  func deleteIfUnreferenced(_ url: URL) {
+    guard isTempFile(url), !CaptureFileLifetime.shared.isProtected(url),
+          !QuickAccessManager.shared.referencesCaptureFile(url),
+          !ClipboardHelper.isReferencedByGeneralPasteboard(url),
+          CaptureHistoryStore.shared.referencesFile(atPath: url.path) == false,
+          FileManager.default.fileExists(atPath: url.path) else { return }
+    AnnotationSessionStore.shared.deleteSession(for: url)
+    deleteTempFile(at: url)
+  }
+
   /// Check if a URL is in the temp capture directory
   func isTempFile(_ url: URL) -> Bool {
     let tempPath = tempCaptureDirectory.standardizedFileURL.path
@@ -274,6 +303,18 @@ final class TempCaptureManager {
   /// Skips files that have an active history record — the retention service
   /// will delete them when the history record ages out.
   func cleanupOrphanedFiles() {
+    // Fail closed before touching disk: an unavailable DB or failed read must
+    // never be treated as a confirmed miss.
+    guard let referencedHistoryPaths = referencedHistoryPathsProvider() else {
+      logger.warning("Skipping startup temp capture cleanup; history lookup unavailable")
+      DiagnosticLogger.shared.log(
+        .warning,
+        .lifecycle,
+        "Temp capture startup cleanup skipped; history lookup unavailable"
+      )
+      return
+    }
+
     let fm = FileManager.default
 
     guard let enumerator = fm.enumerator(
@@ -285,15 +326,17 @@ final class TempCaptureManager {
       return
     }
 
+    let normalizedReferencedPaths = Set(
+      referencedHistoryPaths.map { URL(fileURLWithPath: $0).standardizedFileURL.path }
+    )
     let historyEnabled = defaults.snapzyHistoryEnabled
-    let historyStore = CaptureHistoryStore.shared
-    let canCheckHistoryRecords = historyStore.isDatabaseAvailable
     var count = 0
     var skipped = 0
     var preservedForRetention = 0
     var directoriesToPrune: [URL] = []
 
     for case let fileURL as URL in enumerator {
+      if CaptureFileLifetime.shared.isProtected(fileURL) { continue }
       guard
         let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey]),
         values.isRegularFile == true
@@ -301,14 +344,10 @@ final class TempCaptureManager {
         continue
       }
 
-      // Skip files referenced by active history records
-      if canCheckHistoryRecords, historyStore.hasRecord(forFilePath: fileURL.path) {
+      // Skip files referenced by active history records (normalize to handle
+      // symlinked prefixes like /var vs /private/var returned by enumerator).
+      if normalizedReferencedPaths.contains(fileURL.standardizedFileURL.path) {
         skipped += 1
-        continue
-      }
-
-      if historyEnabled, !canCheckHistoryRecords {
-        preservedForRetention += 1
         continue
       }
 
@@ -474,3 +513,13 @@ final class TempCaptureManager {
     return referenceDate >= cutoff
   }
 }
+
+/// What the after-capture "Ask where to save" step needs from the temp store
+/// (a seam for tests, which must not touch the real captures folder).
+@MainActor
+protocol TempCaptureMoving: AnyObject {
+  func isTempFile(_ url: URL) -> Bool
+  func moveTempCapture(_ tempURL: URL, to destinationURL: URL, replacingExisting: Bool) throws
+}
+
+extension TempCaptureManager: TempCaptureMoving {}

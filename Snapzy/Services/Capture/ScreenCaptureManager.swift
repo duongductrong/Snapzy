@@ -374,22 +374,15 @@ final class ScreenCaptureManager: ObservableObject {
 
   func captureFastDisplaySnapshot(
     displayID: CGDirectDisplayID,
-    showCursor: Bool,
-    excludeDesktopIcons: Bool,
-    excludeDesktopWidgets: Bool,
-    excludeOwnApplication: Bool = false,
-    allowFastPathWhenOwnApplicationHidden: Bool = false
+    hiding filter: DesktopElementFilter
   ) -> FrozenDisplaySnapshot? {
-    guard !excludeOwnApplication || allowFastPathWhenOwnApplicationHidden else { return nil }
-    guard !showCursor else { return nil }
-    guard !excludeDesktopIcons else { return nil }
-    guard !excludeDesktopWidgets else { return nil }
     guard let screen = NSScreen.screens.first(where: { $0.displayID == displayID }) else {
       return nil
     }
     guard let image = WindowListDisplaySnapshot.captureDisplay(
       displayID,
-      excluding: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs()
+      excluding: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs(),
+      hiding: filter
     ) else {
       return nil
     }
@@ -412,14 +405,21 @@ final class ScreenCaptureManager: ObservableObject {
   /// Off-main-thread variant — caller must resolve NSScreen data and
   /// `CaptureChromeWindowRegistry.screenshotExcludedWindowIDs()` on main thread first,
   /// then pass as value types so the Core Graphics capture can run on a background thread.
+  /// Pass `buildsPixelCache` when the snapshot backs the area selection overlay.
   nonisolated func captureFastDisplaySnapshotOffMain(
     displayID: CGDirectDisplayID,
     screenFrame: CGRect,
     backingScaleFactor: CGFloat,
     colorSpaceName: CFString?,
-    excludedWindowIDs: Set<CGWindowID>
+    excludedWindowIDs: Set<CGWindowID>,
+    hiding filter: DesktopElementFilter,
+    buildsPixelCache: Bool
   ) -> FrozenDisplaySnapshot? {
-    guard let image = WindowListDisplaySnapshot.captureDisplay(displayID, excluding: excludedWindowIDs) else {
+    guard let image = WindowListDisplaySnapshot.captureDisplay(
+      displayID,
+      excluding: excludedWindowIDs,
+      hiding: filter
+    ) else {
       return nil
     }
 
@@ -434,7 +434,8 @@ final class ScreenCaptureManager: ObservableObject {
       screenFrame: screenFrame,
       scaleFactor: scaleFactor,
       colorSpaceName: colorSpaceName,
-      image: image
+      image: image,
+      pixelCache: buildsPixelCache ? AreaSelectionBackdropPixelCache.build(from: image) : nil
     )
   }
 
@@ -902,6 +903,8 @@ final class ScreenCaptureManager: ObservableObject {
     }
   }
 
+  /// Fullscreen keeps using ScreenCaptureKit while desktop elements are hidden: Core Graphics
+  /// was not measurably faster there, since nothing on screen waits for the image.
   private func canUseFastDisplayCapturePath(
     showCursor: Bool,
     excludeDesktopIcons: Bool,
@@ -1045,7 +1048,8 @@ final class ScreenCaptureManager: ObservableObject {
         group.addTask {
           guard let image = WindowListDisplaySnapshot.captureDisplay(
             request.displayID,
-            excluding: excludedWindowIDs
+            excluding: excludedWindowIDs,
+            hiding: .none
           ) else {
             return .failure(request.displayID, .captureFailed(L10n.ScreenCapture.unableToCaptureSelectedArea))
           }
@@ -1483,16 +1487,24 @@ final class ScreenCaptureManager: ObservableObject {
         return .failure(.saveFailed(L10n.ScreenCapture.failedToCreateImageFromFrame))
       }
 
+      // Encode under a hidden name, mark it, then rename it into place: Finder and
+      // folder watchers only ever see a complete, already-marked screenshot.
+      let temporaryURL = ScreenshotMarker.temporaryURL(for: fileURL)
+      var published = false
+      defer {
+        if !published { try? FileManager.default.removeItem(at: temporaryURL) }
+      }
+
       if isWebP {
         // WebP: use WebPEncoder (cwebp CLI) since ImageIO doesn't support WebP encoding
-        guard WebPEncoderService.write(image, to: fileURL) else {
+        guard WebPEncoderService.write(image, to: temporaryURL) else {
           return .failure(.saveFailed(L10n.ScreenCapture.webpEncodingFailed))
         }
       } else {
         // PNG/JPEG/HEIC/AVIF: use CGImageDestination
         guard
           let destination = CGImageDestinationCreateWithURL(
-            fileURL as CFURL,
+            temporaryURL as CFURL,
             utType,
             1,
             nil
@@ -1509,12 +1521,29 @@ final class ScreenCaptureManager: ObservableObject {
       }
 
       // Verify file is fully written
-      let verified = await Self.verifyFileWritten(at: fileURL)
-      if verified {
-        return .success(fileURL)
-      } else {
+      guard await Self.verifyFileWritten(at: temporaryURL) else {
         return .failure(.saveFailed(L10n.ScreenCapture.fileWriteVerificationFailed(fileURL.lastPathComponent)))
       }
+      ScreenshotMarker.mark(at: temporaryURL)
+
+      // Never overwrite: if another file took the name meanwhile, pick the next free one.
+      var finalURL = fileURL
+      for _ in 0..<8 {
+        do {
+          try ScreenshotMarker.moveIntoPlace(temporaryURL, at: finalURL, overwriting: false)
+          published = true
+          return .success(finalURL)
+        } catch POSIXError.EEXIST {
+          finalURL = CaptureOutputNaming.makeUniqueFileURL(
+            in: scopedDirectory,
+            baseName: baseName,
+            fileExtension: fileExtension
+          )
+        } catch {
+          return .failure(.saveFailed(L10n.ScreenCapture.failedToWriteImageToDisk))
+        }
+      }
+      return .failure(.saveFailed(L10n.ScreenCapture.failedToWriteImageToDisk))
     }.value
 
     switch writeResult {
@@ -1993,7 +2022,8 @@ final class ScreenCaptureManager: ObservableObject {
   func makeAreaStreamConfiguration(
     from context: PreparedAreaCaptureContext,
     maximumFrameRate: Int = 30,
-    showsCursor: Bool = false
+    showsCursor: Bool = false,
+    queueDepth: Int? = nil
   ) -> SCStreamConfiguration {
     let configuration = SCStreamConfiguration()
     configuration.width = context.outputWidth
@@ -2001,7 +2031,7 @@ final class ScreenCaptureManager: ObservableObject {
     configuration.pixelFormat = kCVPixelFormatType_32BGRA
     configuration.showsCursor = showsCursor
     configuration.sourceRect = context.sourceRect
-    configuration.queueDepth = maximumFrameRate >= 60 ? 3 : 2
+    configuration.queueDepth = queueDepth ?? (maximumFrameRate >= 60 ? 3 : 2)
     configuration.minimumFrameInterval = CMTime(
       value: 1,
       timescale: CMTimeScale(max(1, maximumFrameRate))

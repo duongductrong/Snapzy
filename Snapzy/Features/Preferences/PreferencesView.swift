@@ -110,6 +110,8 @@ struct PreferencesView: View {
         LazyView(TranslateSettingsView())
       case .quickAccess:
         LazyView(QuickAccessSettingsView())
+      case .screenMemory:
+        LazyView(ScreenMemorySettingsView())
       case .history:
         LazyView(HistorySettingsView())
       case .shortcuts:

@@ -381,6 +381,8 @@ private extension KeyboardShortcutManager {
     case .history: setHistoryShortcut(config)
     case .pickColor: setPickColorShortcut(config)
     case .measureScreen: setMeasureScreenShortcut(config)
+    case .allInOne: setAllInOneShortcut(config)
+    case .screenMemory: setScreenMemoryShortcut(config)
     }
   }
 }
