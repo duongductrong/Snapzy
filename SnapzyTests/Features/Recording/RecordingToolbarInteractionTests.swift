@@ -101,6 +101,57 @@ final class RecordingToolbarInteractionTests: XCTestCase {
     XCTAssertFalse(didRecord)
   }
 
+  func testDevicePopover_rowSelectsDevice() throws {
+    try skipIfRunningInCI("Requires an onscreen hosting window and synthetic mouse events")
+    var selected: [String] = []
+    var toggles: [Bool] = []
+    let host = NSHostingView(
+      rootView: RecordingToolbarDevicePopover(
+        title: "Microphone",
+        isOn: false,
+        selectedDeviceID: "a",
+        loadDevices: {
+          [
+            RecordingToolbarDeviceItem(id: "a", title: "A", systemImage: "mic.fill"),
+            RecordingToolbarDeviceItem(id: "b", title: "B", systemImage: "mic.fill"),
+          ]
+        },
+        onToggle: { toggles.append($0) },
+        onSelect: { selected.append($0) },
+        settings: { EmptyView() }
+      )
+    )
+    let window = NSWindow(
+      contentRect: NSRect(x: 300, y: 400, width: 292, height: 140),
+      styleMask: [.borderless],
+      backing: .buffered,
+      defer: false
+    )
+    window.isReleasedWhenClosed = false
+    window.contentView = host
+    window.orderFrontRegardless()
+    window.makeKey()
+    defer { window.close() }
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+    window.setContentSize(host.fittingSize)
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+
+    // Rows are 34pt tall, stacked up from the 12pt bottom padding; "B" is the last one.
+    try click(at: CGPoint(x: 200, y: 12 + 17), in: window)
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+    XCTAssertEqual(selected, ["b"])
+    XCTAssertEqual(toggles, [])
+  }
+
+  func testCameraSettings_keepPopoverHeightWhenCameraTurnsOff() {
+    let state = RecordingToolbarState()
+    let heights = [true, false].map { isOn -> CGFloat in
+      state.captureCamera = isOn
+      return NSHostingView(rootView: RecordingToolbarCameraSettings(state: state).frame(width: 268)).fittingSize.height
+    }
+    XCTAssertEqual(heights[0], heights[1])
+  }
+
   private func click(at location: CGPoint, in window: NSWindow) throws {
     try window.sendEvent(XCTUnwrap(mouseEvent(.leftMouseDown, at: location, window: window)))
     try window.sendEvent(XCTUnwrap(mouseEvent(.leftMouseUp, at: location, window: window)))
