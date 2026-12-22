@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.15] - 2026-12-22
+
+### Features
+- Speed up area capture while hiding desktop icons or widgets (#955) (b548a9c8)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.14] - 2026-12-22
 
 ### Features
