@@ -571,6 +571,6 @@ found and fixed:
 
 - `ToolbarButton` / `BottomBarButton` now dim their own glyph when disabled, so call sites no longer
   wrap them in `.opacity()`.
-- `RecordButtonWithBadge` dimmed the whole button while preparing to record; that moved onto the
+- The Record button (now `ToolbarRecordSplitButton`) dimmed the whole button while preparing to record; that moved onto the
   label.
 - The History selection bar faded in with `.opacity.combined(with: .scale)`; it is scale-only now.

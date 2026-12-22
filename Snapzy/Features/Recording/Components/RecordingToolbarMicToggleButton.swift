@@ -2,8 +2,7 @@
 //  ToolbarMicToggleButton.swift
 //  Snapzy
 //
-//  Microphone input menu button for the recording toolbar
-//  Styled to match Apple's native macOS recording toolbar
+//  Microphone tile and popover for the recording toolbar
 //
 
 import AVFoundation
@@ -12,6 +11,7 @@ import SwiftUI
 struct ToolbarMicToggleButton: View {
   @ObservedObject var state: RecordingToolbarState
   @State private var isHovered = false
+  @State private var showPopover = false
   @State private var showPermissionDeniedAlert = false
 
   private var systemName: String {
@@ -27,33 +27,29 @@ struct ToolbarMicToggleButton: View {
   }
 
   var body: some View {
-    Menu {
-      Button {
-        selectNoMicrophone()
-      } label: {
-        menuItemLabel(
-          title: L10n.Microphone.doNotUse,
-          isSelected: !state.captureMicrophone
-        )
-      }
-
-      Divider()
-
-      ForEach(microphoneMenuDevices) { device in
-        Button {
-          selectMicrophoneDevice(device)
-        } label: {
-          menuItemLabel(
-            title: device.displayName,
-            isSelected: state.captureMicrophone && state.microphoneDeviceID == device.id
-          )
-        }
-      }
+    Button {
+      showPopover.toggle()
     } label: {
-      micButtonLabel
+      ToolbarIconButtonLabel(
+        systemName: systemName,
+        title: L10n.RecordingToolbar.tileMicrophone,
+        showsDropdownArrow: true,
+        isActive: showPopover,
+        isHovered: isHovered || showPopover
+      )
     }
-    .menuIndicator(.hidden)
-    .recordingToolbarMenuStyle()
+    .buttonStyle(.plain)
+    .popover(isPresented: $showPopover, arrowEdge: .bottom) {
+      RecordingToolbarDevicePopover(
+        title: L10n.RecordingToolbar.microphoneInput,
+        isOn: state.captureMicrophone,
+        selectedDeviceID: state.microphoneDeviceID,
+        loadDevices: { Self.deviceItems() },
+        onToggle: { $0 ? turnOnLastMicrophone() : selectNoMicrophone() },
+        onSelect: selectMicrophoneDevice,
+        settings: { EmptyView() }
+      )
+    }
     .onHover { isHovered = $0 }
     .help(tooltipText)
     .accessibilityLabel(accessibilityLabel)
@@ -68,36 +64,29 @@ struct ToolbarMicToggleButton: View {
     }
   }
 
-  private var microphoneMenuDevices: [RecordingMicrophoneDevice] {
-    RecordingMicrophoneDeviceProvider.availableDevices(
-      selectedDeviceID: state.microphoneDeviceID
-    )
-    .filter { !$0.isUnavailable }
-  }
-
-  private var micButtonLabel: some View {
-    ToolbarIconButtonLabel(
-      systemName: systemName,
-      title: L10n.RecordingToolbar.tileMicrophone,
-      showsDropdownArrow: true,
-      isHovered: isHovered
-    )
-  }
-
-  @ViewBuilder
-  private func menuItemLabel(title: String, isSelected: Bool) -> some View {
-    if isSelected {
-      Label(title, systemImage: "checkmark")
-    } else {
-      Text(title)
+  private static func deviceItems() -> [RecordingToolbarDeviceItem] {
+    let captureDevices = RecordingMicrophoneDeviceProvider.captureDevices()
+    return RecordingMicrophoneDeviceProvider.availableDevices().map { device in
+      RecordingToolbarDeviceItem(
+        id: device.id,
+        title: device.displayName,
+        systemImage: RecordingCaptureDeviceIcon.microphone(captureDevices.first { $0.uniqueID == device.id })
+      )
     }
+  }
+
+  /// Turns the remembered microphone back on, or the system default when it is no longer connected.
+  private func turnOnLastMicrophone() {
+    let isConnected = RecordingMicrophoneDeviceProvider.availableDevices()
+      .contains { $0.id == state.microphoneDeviceID }
+    selectMicrophoneDevice(isConnected ? state.microphoneDeviceID : RecordingMicrophoneDevice.systemDefaultID)
   }
 
   private func selectNoMicrophone() {
     state.captureMicrophone = false
   }
 
-  private func selectMicrophoneDevice(_ device: RecordingMicrophoneDevice) {
+  private func selectMicrophoneDevice(_ deviceID: String) {
     let status = AVCaptureDevice.authorizationStatus(for: .audio)
 
     switch status {
@@ -106,25 +95,31 @@ struct ToolbarMicToggleButton: View {
         let granted = await AVCaptureDevice.requestAccess(for: .audio)
         await MainActor.run {
           if granted {
-            enableMicrophone(device)
+            enableMicrophone(deviceID)
           } else {
-            showPermissionDeniedAlert = true
+            presentPermissionDeniedAlert()
           }
         }
       }
     case .authorized:
-      enableMicrophone(device)
+      enableMicrophone(deviceID)
     case .denied, .restricted:
-      showPermissionDeniedAlert = true
+      presentPermissionDeniedAlert()
     @unknown default:
-      enableMicrophone(device)
+      enableMicrophone(deviceID)
     }
   }
 
-  private func enableMicrophone(_ device: RecordingMicrophoneDevice) {
-    state.microphoneDeviceID = device.id
+  private func enableMicrophone(_ deviceID: String) {
+    state.microphoneDeviceID = deviceID
     state.captureMicrophone = true
-    UserDefaults.standard.set(device.id, forKey: PreferencesKeys.recordingMicrophoneDeviceID)
+    UserDefaults.standard.set(deviceID, forKey: PreferencesKeys.recordingMicrophoneDeviceID)
+  }
+
+  /// The alert cannot present from under an open popover, so close that first.
+  private func presentPermissionDeniedAlert() {
+    showPopover = false
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showPermissionDeniedAlert = true }
   }
 
   private func openMicrophoneSettings() {
