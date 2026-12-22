@@ -744,7 +744,7 @@ struct AnnotateCanvasView: View {
   /// goes there and later ones chain after it along the same edge, in drop order.
   private func handleDrop(providers: [NSItemProvider], target: CombineDropTarget?) -> Bool {
     let batch = AnnotateDropBatch()
-    var acceptedCount = 0
+    var acceptedIndexes = IndexSet()
     for (index, provider) in providers.enumerated() {
       batch.pending += 1
       let didAccept = AnnotateImageDropLoader.load(from: provider) { droppedImage in
@@ -753,7 +753,7 @@ struct AnnotateCanvasView: View {
         }
       }
       if didAccept {
-        acceptedCount += 1
+        acceptedIndexes.insert(index)
         // Without a positional target keep the original one-image-per-drop behaviour.
         if target == nil { break }
       } else {
@@ -761,10 +761,11 @@ struct AnnotateCanvasView: View {
       }
     }
 
-    guard acceptedCount > 0 else {
+    guard !acceptedIndexes.isEmpty else {
       showError("Unsupported file type")
       return false
     }
+    QuickAccessFileDrag.current?.reportAccepted(acceptedIndexes)
 
     batch.onComplete = { images, didFail in
       let placement = AnnotateDropPlacement(target: target)

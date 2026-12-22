@@ -41,9 +41,13 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       refreshPanelInteractionMetrics()
       invalidateHoverIfItemGone()
+      pruneDragSelection()
       syncEdgePeeks()
     }
   }
+
+  /// Click order is also the pasteboard order, independent of stack reordering.
+  @Published private(set) var dragSelection: [UUID] = []
 
   @Published var position: QuickAccessPosition = .bottomRight {
     didSet {
@@ -72,6 +76,7 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       UserDefaults.standard.set(hideCardWhenWindowOpen, forKey: Keys.hideCardWhenWindowOpen)
       refreshPanelInteractionMetrics()
+      pruneDragSelection()
     }
   }
 
@@ -102,6 +107,7 @@ final class QuickAccessManager: ObservableObject {
   @Published var dragDropEnabled: Bool = true {
     didSet {
       UserDefaults.standard.set(dragDropEnabled, forKey: Keys.dragDropEnabled)
+      pruneDragSelection()
     }
   }
 
@@ -505,14 +511,50 @@ final class QuickAccessManager: ObservableObject {
     return item
   }
 
+  // MARK: - Quick Access drag selection
+
+  func toggleDragSelection(id: UUID) {
+    guard dragDropEnabled, let item = items.first(where: { $0.id == id }),
+          item.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen) else { return }
+
+    if let index = dragSelection.firstIndex(of: id) {
+      dragSelection.remove(at: index)
+      if !pauseCountdownOnHover || hoveredItemID != id { resumeCountdown(for: id) }
+    } else {
+      dragSelection.append(id)
+      pauseCountdown(for: id)
+    }
+  }
+
+  private func pruneDragSelection() {
+    guard !dragSelection.isEmpty else { return }
+    let removed = dragSelection.filter { id in
+      !dragDropEnabled || !items.contains {
+        $0.id == id && $0.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen)
+      }
+    }
+    guard !removed.isEmpty else { return }
+    dragSelection.removeAll { removed.contains($0) }
+    for id in removed { resumeCountdown(for: id) }
+  }
+
+  func dragFiles(startingAt id: UUID) -> [QuickAccessDragFile] {
+    let ids = dragSelection.contains(id) ? dragSelection : [id]
+    return ids.compactMap { id in
+      guard let item = items.first(where: { $0.id == id }),
+            item.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen) else { return nil }
+      return QuickAccessDragFile(id: id, url: item.url, thumbnail: item.thumbnail)
+    }
+  }
+
   /// Drops the oldest card to make room for a new one. Frees its in-memory
   /// editor caches like `removeItem(id:)`, but keeps the file: a new capture
   /// must never delete an older unsaved one (launch-time cleanup reclaims it).
   private func trimOldestItemIfNeeded(logMessage: String) {
-    // Prefer evicting a card still in the stack: a collapsed card was parked
-    // on purpose (#591). Falls back to the oldest when every card is collapsed.
+    // Prefer an unselected visible card before disturbing a selection or a parked card.
     guard items.count >= maxVisibleItems,
-          let oldest = items.last(where: { !$0.isCollapsed }) ?? items.last else { return }
+          let oldest = items.last(where: { !$0.isCollapsed && !dragSelection.contains($0.id) })
+            ?? items.last(where: { !$0.isCollapsed }) ?? items.last else { return }
     cancelDismissTimer(for: oldest.id)
     pinWindowManager.close(id: oldest.id)
     activityHoldItemIds.remove(oldest.id)
@@ -1613,8 +1655,9 @@ final class QuickAccessManager: ObservableObject {
     dismissTimers[id]?.resume()
   }
 
-  private func isItemCountdownHeld(_ id: UUID) -> Bool {
-    activityHoldItemIds.contains(id) || isItemPausedByEditing(id) || isItemCollapsed(id)
+  func isItemCountdownHeld(_ id: UUID) -> Bool {
+    dragSelection.contains(id) || activityHoldItemIds.contains(id)
+      || isItemPausedByEditing(id) || isItemCollapsed(id)
   }
 
   private func isItemCollapsed(_ id: UUID) -> Bool {
