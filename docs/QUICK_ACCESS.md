@@ -61,7 +61,7 @@ Context menu → **Run Automation** submenu (placed after Upload, or before the 
 
 With drag and drop enabled, **Shift-click** each floating card to include it. Shift-click it again to remove it. An outline and a number show the order in which the files will be sent. The countdown pauses on selected cards. Drag any numbered card in any direction to drop the selection together. Dragging an unselected card sends only that file.
 
-A successful drop dismisses the delivered cards and leaves the files available to the destination. Cancelling keeps the selection for another attempt. If a file is missing, the drag does not start. Dismiss or deselect that card and retry. Hidden and collapsed cards leave the selection. History keeps its own selection gestures.
+A successful drop dismisses the delivered cards and leaves the files available to the destination. Drop targets inside Snapzy that take only some of the files (an empty Annotate canvas, Mockup, the empty Video Editor) report which ones through `QuickAccessFileDrag.reportAccepted`, so the other cards stay selected. Other apps cannot report this, so an accepted drop dismisses every dragged card. Cancelling keeps the selection for another attempt. If a file is missing, the drag does not start. Dismiss or deselect that card and retry. Hidden and collapsed cards leave the selection. History keeps its own selection gestures.
 
 ### Other gestures
 

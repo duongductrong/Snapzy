@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import SwiftUI
 import XCTest
 @testable import Snapzy
 
@@ -139,6 +140,97 @@ final class QuickAccessMultiDragTests: XCTestCase {
     }
   }
 
+  func testPartialDeliveryDismissesOnlyAcceptedCards() async throws {
+    try await withCards(count: 3) { manager, cards in
+      let ids = [cards[1].id, cards[2].id, cards[0].id]
+      for id in ids { manager.toggleDragSelection(id: id) }
+
+      var drag = QuickAccessFileDrag(files: manager.dragFiles(startingAt: ids[0]), at: .zero)
+      XCTAssertTrue(QuickAccessFileDrag.current === drag)
+      XCTAssertEqual(drag?.droppedIDs(for: .copy), ids) // Other apps report nothing.
+      QuickAccessFileDrag.current?.reportAccepted([1])
+      XCTAssertEqual(drag?.droppedIDs(for: []), [])
+      let dropped = try XCTUnwrap(drag?.droppedIDs(for: .copy))
+      XCTAssertEqual(dropped, [ids[1]])
+
+      for id in dropped { manager.dismissCard(id: id) }
+      XCTAssertEqual(manager.dragSelection, [ids[0], ids[2]])
+      XCTAssertTrue([ids[0], ids[2]].allSatisfy { id in manager.items.contains { $0.id == id } })
+
+      drag = nil
+      XCTAssertNil(QuickAccessFileDrag.current)
+    }
+  }
+
+  /// Drops three dragged files on the view through its real AppKit drop handling and returns
+  /// the pasteboard positions Quick Access would dismiss once AppKit ends the session.
+  private func droppedPositions(on makeView: (NSWindow) -> some View) throws -> [Int] {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let image = NSImage(size: NSSize(width: 40, height: 30), flipped: false) { rect in
+      NSColor.systemBlue.setFill()
+      rect.fill()
+      return true
+    }
+    let data = try XCTUnwrap(image.tiffRepresentation)
+    let files = try (0 ..< 3).map { index in
+      let url = directory.appendingPathComponent("capture \(index).tiff")
+      try data.write(to: url)
+      return QuickAccessDragFile(id: UUID(), url: url, thumbnail: image)
+    }
+
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+      styleMask: [.titled], backing: .buffered, defer: false
+    )
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let host = NSHostingView(rootView: makeView(window))
+    window.contentView = host
+    window.layoutIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+
+    let drag = try XCTUnwrap(QuickAccessFileDrag(files: files, at: .zero))
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    XCTAssertTrue(board.writeObjects(files.map { $0.url as NSURL }))
+    let info = FakeDraggingInfo(window: window, pasteboard: board, itemCount: files.count)
+
+    let targets = registeredDropViews(in: host)
+    let target = try XCTUnwrap(
+      targets.first { $0.draggingEntered(info) == .copy },
+      "No drop target among \(targets.map { type(of: $0) })"
+    )
+    XCTAssertEqual(target.draggingUpdated(info), .copy)
+    XCTAssertTrue(target.prepareForDragOperation(info))
+    XCTAssertTrue(target.performDragOperation(info))
+    // Read at once: the source is told the session ended right after the drop is performed.
+    let dropped = drag.droppedIDs(for: .copy)
+    target.concludeDragOperation(info)
+    return files.indices.filter { dropped.contains(files[$0].id) }
+  }
+
+  private func registeredDropViews(in view: NSView) -> [NSView] {
+    view.subviews.flatMap { registeredDropViews(in: $0) } + (view.registeredDraggedTypes.isEmpty ? [] : [view])
+  }
+
+  func testSnapzyDropTargetsReportTheFilesTheyTake() throws {
+    let empty = AnnotateState()
+    XCTAssertEqual(try droppedPositions { AnnotateCanvasView(state: empty, eventRouter: .init(window: $0)) }, [0])
+    XCTAssertEqual(try droppedPositions { _ in MockupCanvasView(state: MockupState()) }, [0])
+    XCTAssertEqual(try droppedPositions { _ in VideoEditorEmptyStateView { _, _ in } }, [0])
+
+    // A canvas that already has an image combines every dropped file.
+    let state = AnnotateState()
+    state.loadImage(NSImage(size: NSSize(width: 400, height: 300), flipped: false) { rect in
+      NSColor.white.setFill()
+      rect.fill()
+      return true
+    })
+    XCTAssertEqual(try droppedPositions { AnnotateCanvasView(state: state, eventRouter: .init(window: $0)) }, [0, 1, 2])
+  }
+
   func testMissingFileRejectsWholeBatch() throws {
     let image = NSImage(size: NSSize(width: 16, height: 16))
     let url = try XCTUnwrap(Bundle.main.executableURL)
@@ -150,4 +242,35 @@ final class QuickAccessMultiDragTests: XCTestCase {
     XCTAssertNil(QuickAccessFileDrag(files: [], at: .zero))
     XCTAssertNil(QuickAccessFileDrag(files: [existing, missing], at: .zero))
   }
+}
+
+private final class FakeDraggingInfo: NSObject, NSDraggingInfo {
+  let draggingDestinationWindow: NSWindow?
+  let draggingPasteboard: NSPasteboard
+  let draggingSourceOperationMask: NSDragOperation = .copy
+  let draggingLocation = NSPoint(x: 400, y: 300)
+  let draggedImageLocation = NSPoint(x: 400, y: 300)
+  let draggedImage: NSImage? = nil
+  let draggingSource: Any? = nil
+  let draggingSequenceNumber = 950
+  var draggingFormation: NSDraggingFormation = .default
+  var animatesToDestination = false
+  var numberOfValidItemsForDrop: Int
+  let springLoadingHighlight: NSSpringLoadingHighlight = .none
+
+  init(window: NSWindow, pasteboard: NSPasteboard, itemCount: Int) {
+    draggingDestinationWindow = window
+    draggingPasteboard = pasteboard
+    numberOfValidItemsForDrop = itemCount
+  }
+
+  func slideDraggedImage(to _: NSPoint) {}
+  func resetSpringLoading() {}
+  func enumerateDraggingItems(
+    options _: NSDraggingItemEnumerationOptions,
+    for _: NSView?,
+    classes _: [AnyClass],
+    searchOptions _: [NSPasteboard.ReadingOptionKey: Any],
+    using _: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void
+  ) {}
 }
