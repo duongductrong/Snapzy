@@ -35,6 +35,8 @@ enum PreferencesKeys {
   static let configurationAccessOnboardingPrompted = "configuration.accessOnboardingPrompted"
   static let hideDesktopIcons = "hideDesktopIcons"
   static let hideDesktopWidgets = "hideDesktopWidgets"
+  /// Hidden escape hatch, no UI: capture with ScreenCaptureKit while icons or widgets are hidden.
+  static let hideDesktopUsesScreenCaptureKit = "hideDesktop.usesScreenCaptureKit"
   static let wallpaperDirectoryBookmark = "wallpaper.directoryBookmark"
   static let customWallpaperBookmarks = "wallpaper.customBookmarks"
 
