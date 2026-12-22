@@ -45,6 +45,7 @@ final class CursorBubbleController {
     } else {
       CaptureChromeWindowRegistry.configureAppWindow(panel)
       panel.alphaValue = 1
+      panel.applyCaptureWindowLevel(offset: CaptureWindowLevel.modalOffset)
       panel.orderFrontRegardless()
       model.present(reduceMotion: Self.reduceMotion)
     }
@@ -58,9 +59,9 @@ final class CursorBubbleController {
   private func resolvePanel() -> NSPanel {
     if let panel { return panel }
     let panel = AppToastManager.makeToastPanel(contentRect: .zero)
-    // Glass draws its own shadow; sit above capture overlays (`.screenSaver`).
+    // Glass draws its own shadow; sit above capture overlays.
     panel.hasShadow = false
-    panel.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
+    panel.applyCaptureWindowLevel(offset: CaptureWindowLevel.modalOffset)
     panel.contentView = NSHostingView(rootView: CursorBubbleView(model: model))
     self.panel = panel
     return panel

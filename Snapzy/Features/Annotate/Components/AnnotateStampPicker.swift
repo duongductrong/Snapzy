@@ -378,7 +378,9 @@ struct AnnotateStampPickerPopover: View {
   }
 
   private func chooseImage() {
-    let level = openPanelLevel
+    let level = openPanelLevel == nil
+      ? nil
+      : CaptureWindowLevel.current(offset: CaptureWindowLevel.modalOffset)
     dismiss()
     // Let the popover close before the modal open panel takes over.
     DispatchQueue.main.async {

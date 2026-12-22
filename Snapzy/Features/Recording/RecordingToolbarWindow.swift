@@ -405,14 +405,19 @@ final class RecordingToolbarWindow: NSWindow {
     isOpaque = false
     backgroundColor = .clear
     CaptureChromeWindowRegistry.configure(self, role: .recordingControls)
-    // Use popUpMenu level to ensure toolbar is above the region overlay (.floating)
-    level = .popUpMenu
+    // Keep the toolbar above the region overlay and other app windows.
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     hasShadow = true
     isReleasedWhenClosed = false
 
     // Apply theme appearance at window level (mirrors AnnotateWindow.applyTheme)
     appearance = ThemeManager.shared.nsAppearance
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
+    super.orderFrontRegardless()
   }
 
   func showPreRecordToolbar() {

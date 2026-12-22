@@ -133,6 +133,7 @@ final class CaptureDelayCountdownController {
     } else {
       panel.setContentSize(size)
     }
+    panel.applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
     panel.orderFrontRegardless()
   }
 
@@ -149,8 +150,8 @@ final class CaptureDelayCountdownController {
       defer: true
     )
     panel.isFloatingPanel = true
-    // Above menus, so the countdown stays visible over an open menu.
-    panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
+    // Above menus and other app windows, so the countdown stays visible.
+    panel.applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
     panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     panel.isOpaque = false
     panel.backgroundColor = .clear

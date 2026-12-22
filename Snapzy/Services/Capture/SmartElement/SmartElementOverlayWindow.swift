@@ -24,7 +24,7 @@ final class SmartElementOverlayWindow: NSPanel, SmartElementOverlayWindowProvidi
       defer: false
     )
 
-    level = .screenSaver
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     backgroundColor = NSColor(white: 0, alpha: 0.005)
     isOpaque = false
     hasShadow = false
@@ -46,6 +46,11 @@ final class SmartElementOverlayWindow: NSPanel, SmartElementOverlayWindowProvidi
     setAccessibilityHidden(true)
     setAccessibilityRole(.unknown)
     orderOut(nil)
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    super.orderFrontRegardless()
   }
 
   var displayID: CGDirectDisplayID? {

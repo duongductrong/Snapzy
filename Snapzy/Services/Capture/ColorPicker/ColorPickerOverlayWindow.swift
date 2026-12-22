@@ -32,7 +32,7 @@ final class ColorPickerOverlayWindow: NSPanel {
       defer: false
     )
 
-    level = .screenSaver
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     isOpaque = false
     // Nearly clear: the live screen shows through, but the panel still takes the clicks.
     backgroundColor = NSColor(white: 0, alpha: 0.005)
@@ -56,6 +56,11 @@ final class ColorPickerOverlayWindow: NSPanel {
   /// picked from keeps its active look (and its active colors).
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    super.orderFrontRegardless()
+  }
 }
 
 final class ColorPickerOverlayView: NSView {

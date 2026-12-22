@@ -37,9 +37,14 @@ final class MouseClickHighlightWindow: NSWindow {
     backgroundColor = .clear
     hasShadow = false
     isReleasedWhenClosed = false
-    level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     ignoresMouseEvents = true
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
+    super.orderFrontRegardless()
   }
 
   // MARK: - Public

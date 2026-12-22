@@ -313,7 +313,7 @@ flowchart TD
 
 `⌘K`, `⇧⌘T`, `⌥⌘T` are the Annotate action shortcuts (Settings → Shortcuts), so a rebinding applies here too. `Esc` unwinds one layer at a time: AI run → translation → area pick → prompt → dock tools → cancel the capture. `Enter`/`⌘S` do nothing while a run or translation works.
 
-- `InlineAreaAnnotateSession` owns the selecting→annotating state machine; panels at `.screenSaver` level with `canJoinAllSpaces` work across Spaces.
+- `InlineAreaAnnotateSession` owns the selecting→annotating state machine; panels use `CaptureWindowLevel` with `canJoinAllSpaces` so they stay above other app windows and work across Spaces. Opening Settings temporarily drops the panel to `.normal`, then restores the capture level.
 - Move/resize refreshes the cropped source via `replaceSourceImagePreservingAnnotations(_:annotationOffset:)`; cross-display crops use `FrozenAreaCaptureSession.cropCompositeImage`.
 - Chrome (`InlineAreaPanelChrome`): capsule panels on an in-window HUD blur with a specular hairline — a backdrop, not Liquid Glass, like the Annotate window's toolbar backdrop. The glass is on the controls: tools, undo/redo and the rail use the shared `ToolbarButton` (bare at rest, neutral glass on hover and on the selected tool; Done is accent-tinted glass), property pickers use `liquidGlassControl(activeGlassTint: nil)`, each row in a `liquidGlassGroup`. Do not put `.glassEffect` on the panels: glass on glass renders as a flat dark slab and drops the tint. Toolbar width is derived from its items (`InlineAreaLayout.toolbarPreferredWidth`).
 - Action rail: Done (accent) / Copy / Pin-to-Screen / hairline / Cancel. Pin runs the normal post-capture pipeline once, then opens the saved image in a pin window.

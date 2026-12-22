@@ -152,9 +152,9 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     )
 
     isFloatingPanel = true
-    // Keep the preview above the interactive region overlay (.floating)
-    // while still leaving the HUD on top at .popUpMenu.
-    level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+    // Keep the preview above the interactive region overlay
+    // while still leaving the HUD on top.
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
     isOpaque = false
     backgroundColor = .clear
     CaptureChromeWindowRegistry.configure(self, role: .captureOverlay)
@@ -181,6 +181,11 @@ final class ScrollingCapturePreviewWindow: NSPanel {
       }
 
     applyLayoutIfNeeded()
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
+    super.orderFrontRegardless()
   }
 
   override func orderOut(_ sender: Any?) {
