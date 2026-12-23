@@ -19,7 +19,8 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
 
   @Published private var waveforms: [Key: VideoEditorAudioWaveform] = [:]
 
-  private var inFlightTokens: [Key: UUID] = [:]
+  private var inFlightTokens: [Key: VideoEditorLoadingToken] = [:]
+  private var isClosed = false
 
   /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
   nonisolated deinit {}
@@ -30,16 +31,17 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
 
   /// Decode and cache a downsampled waveform for `url` unless already cached or in progress.
   func ensureLoaded(for url: URL, track: Int? = nil) {
+    guard !isClosed else { return }
     let key = Key(url: url, track: track)
     guard waveforms[key] == nil, inFlightTokens[key] == nil else { return }
-    let token = UUID()
+    let token = VideoEditorLoadingToken()
     inFlightTokens[key] = token
 
     Task { [weak self] in
-      let extracted = await Self.extractWaveform(for: url, track: track)
+      let extracted = await Self.extractWaveform(for: url, track: track, token: token)
       guard let self else { return }
       // Respect cache invalidation & prevent ABA stale writes if `forget(url:)` + reload raced.
-      guard inFlightTokens[key] == token else { return }
+      guard inFlightTokens[key] === token else { return }
       waveforms[key] = extracted
       inFlightTokens[key] = nil
     }
@@ -47,11 +49,20 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
 
   func forget(url: URL) {
     waveforms = waveforms.filter { $0.key.url != url }
+    for (key, token) in inFlightTokens where key.url == url { token.cancel() }
     inFlightTokens = inFlightTokens.filter { $0.key.url != url }
   }
 
   func clearAll() {
     waveforms.removeAll()
+    inFlightTokens.values.forEach { $0.cancel() }
+    inFlightTokens.removeAll()
+  }
+
+  /// The editor is closing: stop decoding and start nothing new.
+  func close() {
+    isClosed = true
+    inFlightTokens.values.forEach { $0.cancel() }
     inFlightTokens.removeAll()
   }
 
@@ -59,7 +70,11 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
 
   private nonisolated static let sampleRate: Double = 8000
 
-  nonisolated static func extractWaveform(for url: URL, track: Int? = nil) async -> VideoEditorAudioWaveform {
+  nonisolated static func extractWaveform(
+    for url: URL,
+    track: Int? = nil,
+    token: VideoEditorLoadingToken = VideoEditorLoadingToken()
+  ) async -> VideoEditorAudioWaveform {
     let asset = AVURLAsset(url: url)
     guard let duration = try? await asset.load(.duration) else { return .empty }
     let rawSeconds = CMTimeGetSeconds(duration)
@@ -80,7 +95,8 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
             asset: asset,
             audioTracks: audioTracks,
             duration: seconds,
-            bucketCount: targetBuckets
+            bucketCount: targetBuckets,
+            token: token
           )
           continuation.resume(returning: result)
         }
@@ -102,9 +118,10 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
     asset: AVAsset,
     audioTracks: [AVAssetTrack],
     duration: TimeInterval,
-    bucketCount: Int
+    bucketCount: Int,
+    token: VideoEditorLoadingToken
   ) -> VideoEditorAudioWaveform {
-    guard let reader = try? AVAssetReader(asset: asset) else { return .empty }
+    guard !token.isCancelled, let reader = try? AVAssetReader(asset: asset) else { return .empty }
 
     let output = AVAssetReaderAudioMixOutput(audioTracks: audioTracks, audioSettings: pcmOutputSettings)
     output.alwaysCopiesSampleData = false
@@ -122,11 +139,13 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
     var globalPeak: Float = 0
     var scratchSamples: [Float] = []
 
-    while reader.status == .reading, let sampleBuffer = output.copyNextSampleBuffer() {
-      guard let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else { continue }
+    // One pool per buffer: a long file otherwise keeps every decoded buffer until the end.
+    while reader.status == .reading, autoreleasepool(invoking: {
+      guard !token.isCancelled, let sampleBuffer = output.copyNextSampleBuffer() else { return false }
+      guard let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else { return true }
       let byteLength = CMBlockBufferGetDataLength(blockBuffer)
       let floatCount = byteLength / MemoryLayout<Float>.size
-      guard floatCount > 0 else { continue }
+      guard floatCount > 0 else { return true }
 
       if scratchSamples.count < floatCount {
         scratchSamples = [Float](repeating: 0, count: max(floatCount, 4096))
@@ -143,7 +162,7 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
           destination: baseAddress
         )
       }
-      guard copyStatus == kCMBlockBufferNoErr else { continue }
+      guard copyStatus == kCMBlockBufferNoErr else { return true }
 
       for i in 0 ..< floatCount {
         let magnitude = abs(scratchSamples[i])
@@ -159,8 +178,13 @@ final class VideoEditorAudioWaveformCache: ObservableObject {
         }
         sampleCursor &+= 1
       }
-    }
+      return true
+    }) {}
 
+    if token.isCancelled {
+      reader.cancelReading()
+      return .empty
+    }
     guard sampleCursor > 0, globalPeak > VideoEditorAudioWaveform.silenceFloor else { return .empty }
 
     let normalized = bucketPeaks.map { VideoEditorAudioWaveform.shapePeak($0, globalPeak: globalPeak) }

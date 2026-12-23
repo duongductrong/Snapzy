@@ -16,7 +16,8 @@ import Foundation
 final class VideoEditorClipThumbnailCache: ObservableObject {
   @Published private(set) var strips: [URL: [NSImage]] = [:]
 
-  private var inFlight: Set<URL> = []
+  private var inFlight: [URL: VideoEditorLoadingToken] = [:]
+  private var isClosed = false
 
   /// Frames per inserted clip at 2× Retina resolution so inserted B-roll matches
   /// the primary recording's filmstrip sharpness without bloating memory.
@@ -33,25 +34,33 @@ final class VideoEditorClipThumbnailCache: ObservableObject {
 
   /// Generate a strip for `url` unless one is cached or already being generated.
   func ensureLoaded(for url: URL) {
-    guard strips[url] == nil, !inFlight.contains(url) else { return }
-    inFlight.insert(url)
+    guard !isClosed, strips[url] == nil, inFlight[url] == nil else { return }
+    let token = VideoEditorLoadingToken()
+    inFlight[url] = token
 
     Task { [weak self] in
-      let images = await Self.generate(url: url, count: Self.frameCount)
-      guard let self else { return }
+      let images = await Self.generate(url: url, count: Self.frameCount, token: token)
+      guard let self, inFlight[url] === token else { return }
       strips[url] = images
-      inFlight.remove(url)
+      inFlight[url] = nil
     }
   }
 
   func forget(url: URL) {
     strips[url] = nil
-    inFlight.remove(url)
+    inFlight.removeValue(forKey: url)?.cancel()
+  }
+
+  /// The editor is closing: stop decoding and start nothing new.
+  func close() {
+    isClosed = true
+    inFlight.values.forEach { $0.cancel() }
+    inFlight.removeAll()
   }
 
   // MARK: - Generation
 
-  private nonisolated static func generate(url: URL, count: Int) async -> [NSImage] {
+  private nonisolated static func generate(url: URL, count: Int, token: VideoEditorLoadingToken) async -> [NSImage] {
     let safeCount = max(count, 1)
     let durationAsset = AVAsset(url: url)
     guard let duration = try? await durationAsset.load(.duration) else { return [] }
@@ -70,7 +79,7 @@ final class VideoEditorClipThumbnailCache: ObservableObject {
 
           // Sample each cell's centre, matching how the strip tiles its cells.
           var images: [NSImage] = []
-          for index in 0 ..< safeCount {
+          for index in 0 ..< safeCount where !token.isCancelled {
             let progress = (Double(index) + 0.5) / Double(safeCount)
             let time = CMTime(seconds: seconds * progress, preferredTimescale: 600)
             guard let cgImage = try? generator.copyCGImage(at: time, actualTime: nil) else { continue }

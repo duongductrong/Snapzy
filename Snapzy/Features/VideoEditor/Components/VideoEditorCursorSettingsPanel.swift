@@ -9,11 +9,29 @@
 import SwiftUI
 
 struct VideoEditorCursorSettingsPanel: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
   /// Settings before the current slider drag, committed as one undo step on release.
   @State private var dragStart: VideoEditorCursorSettings?
 
+  @MainActor
+  private struct Inputs: Equatable {
+    let settings: VideoEditorCursorSettings
+    let hasEditableCursor: Bool
+
+    init(state: VideoEditorState) {
+      settings = state.cursorSettings
+      hasEditableCursor = state.hasEditableCursor
+    }
+  }
+
+  init(state: VideoEditorState) {
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
+  }
+
   var body: some View {
+    let _ = observed.value
     ScrollView(.vertical, showsIndicators: true) {
       VStack(alignment: .leading, spacing: Spacing.md) {
         VideoSidebarSectionHeader(title: L10n.VideoEditor.cursorSection)

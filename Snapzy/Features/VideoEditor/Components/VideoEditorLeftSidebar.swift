@@ -5,50 +5,56 @@
 //  Left sidebar panels for video editor background controls and zoom configuration
 //
 
+import AVFoundation
+import Combine
 import SwiftUI
 
 /// Left sidebar hosting the panel selected in the collapsed rail: background
-/// and canvas settings, or zoom item configuration.
+/// and canvas settings, or zoom item configuration. Each panel observes the state itself.
 struct VideoEditorLeftSidebar: View {
-  @ObservedObject var state: VideoEditorState
-  let previewImage: NSImage?
+  let state: VideoEditorState
+  @State private var panel: VideoEditorLeftSidebarPanel
+
+  init(state: VideoEditorState) {
+    self.state = state
+    _panel = State(initialValue: state.leftSidebarPanel)
+  }
 
   var body: some View {
-    switch state.leftSidebarPanel {
-    case .background:
-      VideoBackgroundSidebarView(state: state)
-        .frame(width: 240)
-        .frame(maxHeight: .infinity)
-    case .zoom:
-      ZoomSettingsContent(state: state, previewImage: previewImage)
-        .frame(width: 320)
-        .frame(maxHeight: .infinity)
-    case .text:
-      // Text Studio needs room for its typography and color rows; at 240pt its content
-      // grew past the frame and spilled over the left rail.
-      VideoEditorTextSettingsPanel(state: state)
-        .frame(width: 300)
-        .clipped()
-        .frame(maxHeight: .infinity)
-    case .cursor:
-      VideoEditorCursorSettingsPanel(state: state)
-        .frame(width: 240)
-        .frame(maxHeight: .infinity)
-    case .camera:
-      VideoEditorCameraSettingsPanel(state: state)
-        .frame(width: 240)
-        .frame(maxHeight: .infinity)
-    case .captions:
-      VideoEditorCaptionsPanel(state: state)
-        .frame(width: 240)
-        .frame(maxHeight: .infinity)
+    VideoEditorHostedRegion {
+      panelContent
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+    .frame(width: Self.width(of: panel))
+    // Text Studio's rows can outgrow the column and would spill over the left rail.
+    .clipped()
+    .onReceive(state.$leftSidebarPanel.removeDuplicates()) { panel = $0 }
+  }
+
+  private static func width(of panel: VideoEditorLeftSidebarPanel) -> CGFloat {
+    switch panel {
+    case .zoom: 320
+    case .text: 300
+    case .background, .cursor, .camera, .captions: 240
+    }
+  }
+
+  @ViewBuilder
+  private var panelContent: some View {
+    switch panel {
+    case .background: VideoBackgroundSidebarView(state: state)
+    case .zoom: ZoomSettingsContent(state: state)
+    case .text: VideoEditorTextSettingsPanel(state: state)
+    case .cursor: VideoEditorCursorSettingsPanel(state: state)
+    case .camera: VideoEditorCameraSettingsPanel(state: state)
+    case .captions: VideoEditorCaptionsPanel(state: state)
     }
   }
 }
 
 struct ZoomSettingsContent: View {
-  @ObservedObject var state: VideoEditorState
-  let previewImage: NSImage?
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
 
   @State private var editingSegmentId: UUID?
 
@@ -66,6 +72,55 @@ struct ZoomSettingsContent: View {
   @State private var isHoveringSmartAction = false
   @State private var isHoveringEnableAction = false
   @State private var isHoveringDeleteAction = false
+
+  /// Everything the panel shows.
+  @MainActor
+  private struct Inputs: Equatable {
+    let segments: [ZoomSegment]
+    let selectedId: UUID?
+    let transitionDuration: TimeInterval
+    let motionBlur: VideoEditorMotionBlurSettings
+    let hasMouseTracking: Bool
+    let hasCursor: Bool
+    let isGenerating: Bool
+    let notice: String?
+    let style: SmartAutoZoomStyle
+    let previewImage: NSImage?
+
+    init(state: VideoEditorState) {
+      segments = state.zoomSegments
+      selectedId = state.selectedZoomId
+      transitionDuration = state.zoomTransitionDuration
+      motionBlur = state.motionBlurSettings
+      hasMouseTracking = state.hasMouseTrackingData
+      hasCursor = state.hasEditableCursor
+      isGenerating = state.isGeneratingSmartAutoZoom
+      notice = state.smartAutoZoomNotice
+      style = state.smartAutoZoomStyle
+      previewImage = ZoomSettingsContent.previewImage(state)
+    }
+  }
+
+  init(state: VideoEditorState) {
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
+  }
+
+  private var previewImage: NSImage? { observed.value.previewImage }
+
+  /// The timeline thumbnail under the playhead.
+  private static func previewImage(_ state: VideoEditorState) -> NSImage? {
+    guard !state.frameThumbnails.isEmpty else { return nil }
+    let duration = CMTimeGetSeconds(state.duration)
+    guard duration > 0 else { return nil }
+    let progress = CMTimeGetSeconds(state.currentTime) / duration
+    // Thumbnails are sampled at the center of each timeline cell
+    // (VideoEditorState.generateFrameThumbnails), so the slot containing the
+    // playhead is Int(progress * count) — the same frame shown in the strip.
+    let index = Int(progress * Double(state.frameThumbnails.count))
+    let clampedIndex = max(0, min(index, state.frameThumbnails.count - 1))
+    return state.frameThumbnails[clampedIndex]
+  }
 
   private struct LocalStateSnapshot: Equatable {
     let id: UUID
@@ -99,6 +154,7 @@ struct ZoomSettingsContent: View {
   }
 
   var body: some View {
+    let _ = observed.value
     ScrollView(.vertical, showsIndicators: true) {
       VStack(alignment: .leading, spacing: 10) {
         if state.hasMouseTrackingData {

@@ -333,7 +333,11 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
       agent.handleShortcut(isFieldEditing: PromptTextField.isEditing(in: window))
       return true
     }
-    window?.contentView = NSHostingView(rootView: mainView)
+    let hostingView = NSHostingView(rootView: mainView)
+    // Only the minimum size is used (as the window's content minimum). The defaults also
+    // measure the ideal and maximum size of the whole editor on every layout.
+    hostingView.sizingOptions = [.minSize]
+    window?.contentView = hostingView
   }
 
   private func setupEmptyContent() {

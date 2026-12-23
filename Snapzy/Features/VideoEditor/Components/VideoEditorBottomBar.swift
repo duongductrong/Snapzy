@@ -9,10 +9,64 @@ import SwiftUI
 
 /// Bottom bar for video editor with Cancel, Cloud Upload, and Convert buttons
 struct VideoEditorBottomBar: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  let projectContext: VideoEditorProjectContext
+  var primaryActionTitle: String = L10n.VideoEditor.convert
+  var onCancel: () -> Void
+  var onConvert: () -> Void
+  /// `.snapzy` actions; the split button is shown only when all are wired and not for GIFs.
+  var onSaveProject: (() -> Void)?
+  var onSaveProjectAs: (() -> Void)?
+  var onOpenProjectOrVideo: (() -> Void)?
+
+  var body: some View {
+    VideoEditorObserving(state, read: VideoEditorBottomBarContent.Inputs.init) { inputs in
+      VideoEditorBottomBarContent(
+        state: state,
+        inputs: inputs,
+        projectContext: projectContext,
+        primaryActionTitle: primaryActionTitle,
+        onCancel: onCancel,
+        onConvert: onConvert,
+        onSaveProject: onSaveProject,
+        onSaveProjectAs: onSaveProjectAs,
+        onOpenProjectOrVideo: onOpenProjectOrVideo
+      )
+      .equatable()
+    }
+  }
+}
+
+/// The bar itself, re-rendered only when `Inputs` changes: every glass button is laid out
+/// again on each render, and most edits (a slider, a drag) change nothing it shows.
+private struct VideoEditorBottomBarContent: View, Equatable {
+  @MainActor
+  struct Inputs: Equatable {
+    let cloudURL: URL?
+    let cloudKey: String?
+    let sessionRestoreFailed: Bool
+    let hasUnsavedChanges: Bool
+    let isExporting: Bool
+
+    init(state: VideoEditorState) {
+      cloudURL = state.cloudURL
+      cloudKey = state.cloudKey
+      sessionRestoreFailed = state.sessionRestoreFailed
+      hasUnsavedChanges = state.hasUnsavedChanges
+      isExporting = state.isExporting
+    }
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.state === rhs.state && lhs.inputs == rhs.inputs && lhs.projectContext === rhs.projectContext
+      && lhs.primaryActionTitle == rhs.primaryActionTitle
+  }
+
+  let state: VideoEditorState
+  let inputs: Inputs
   /// Project windows render with "Export…"; captures keep "Save" / "Convert".
   @ObservedObject var projectContext: VideoEditorProjectContext
-  var primaryActionTitle: String = L10n.VideoEditor.convert
+  let primaryActionTitle: String
   var onCancel: () -> Void
   var onConvert: () -> Void
   /// `.snapzy` actions; the split button is shown only when all are wired and not for GIFs.
@@ -116,7 +170,9 @@ struct VideoEditorBottomBar: View {
              let onSaveProjectAs,
              let onOpenProjectOrVideo {
             VideoEditorProjectSplitButton(
-              state: state,
+              sessionRestoreFailed: inputs.sessionRestoreFailed,
+              hasUnsavedChanges: inputs.hasUnsavedChanges,
+              isExporting: inputs.isExporting,
               projectContext: projectContext,
               onSaveProject: onSaveProject,
               onSaveProjectAs: onSaveProjectAs,

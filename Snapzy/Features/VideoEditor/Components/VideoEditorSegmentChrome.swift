@@ -75,6 +75,16 @@ struct TimelineSegmentChrome: View {
   }
 }
 
+/// Items of a segment's context menu, made when the menu needs them rather than for every
+/// segment each time the timeline renders.
+struct TimelineSegmentMenu<Content: View>: View {
+  @ViewBuilder let content: () -> Content
+
+  var body: some View {
+    content()
+  }
+}
+
 /// Rounded grip indicator drawn inside the resize zone of a segment block.
 /// Grip only — no zone highlight, so block ends stay clean while the bar
 /// still reads as the resize affordance.

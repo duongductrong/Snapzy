@@ -33,7 +33,8 @@ enum VideoEditorTextMotionSubTab: String, CaseIterable, Identifiable {
 }
 
 struct VideoEditorTextSettingsPanel: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
 
   @FocusState private var isTextFieldFocused: Bool
   @State private var selectedTab: VideoEditorTextStudioTab = .presets
@@ -42,11 +43,35 @@ struct VideoEditorTextSettingsPanel: View {
   @State private var editingOverlayId: UUID?
   @Namespace private var tabNamespace
 
+  /// Everything the panel and its tabs show; the tabs render with the panel.
+  @MainActor
+  private struct Inputs: Equatable {
+    let overlays: [VideoEditorTextOverlay]
+    let selectedId: UUID?
+    let selectedIds: Set<UUID>
+    let captionCount: Int
+    let isGIF: Bool
+
+    init(state: VideoEditorState) {
+      overlays = state.textOverlays
+      selectedId = state.selectedTextOverlayId
+      selectedIds = state.selectedTextOverlayIds
+      captionCount = state.captions.segments.count
+      isGIF = state.isGIF
+    }
+  }
+
+  init(state: VideoEditorState) {
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
+  }
+
   private var selectedOverlay: VideoEditorTextOverlay? {
     state.selectedTextOverlay
   }
 
   var body: some View {
+    let _ = observed.value
     ScrollView(.vertical, showsIndicators: true) {
       VStack(alignment: .leading, spacing: Spacing.md) {
         VideoSidebarSectionHeader(title: L10n.Common.text)
@@ -482,7 +507,7 @@ enum VideoEditorTextInspectorUI {
   }
 
   struct NoSelectionPromptCard: View {
-    @ObservedObject var state: VideoEditorState
+    let state: VideoEditorState
 
     var body: some View {
       Card {

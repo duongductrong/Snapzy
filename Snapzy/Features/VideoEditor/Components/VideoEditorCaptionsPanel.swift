@@ -14,7 +14,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct VideoEditorCaptionsPanel: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
   @ObservedObject private var fontManager = VideoEditorFontManager.shared
   @State private var dragStart: VideoEditorCaptions?
 
@@ -23,7 +24,46 @@ struct VideoEditorCaptionsPanel: View {
     .map { ($0.identifier, Locale.current.localizedString(forIdentifier: $0.identifier) ?? $0.identifier) }
     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
+  /// What the panel shows outside the style controls and the caption list, which follow
+  /// their own values.
+  @MainActor
+  private struct Inputs: Equatable {
+    let canEdit: Bool
+    let canGenerate: Bool
+    let isGenerating: Bool
+    let isExporting: Bool
+    let isEmpty: Bool
+    let hasTexts: Bool
+    let selectedCount: Int
+    let notice: String?
+    let language: String?
+    let fontId: String?
+    let weight: Int
+    let isItalic: Bool
+
+    init(state: VideoEditorState) {
+      canEdit = state.canEditCaptions
+      canGenerate = state.canGenerateCaptions
+      isGenerating = state.isGeneratingCaptions
+      isExporting = state.isExporting
+      isEmpty = state.captions.isEmpty
+      hasTexts = !state.textOverlays.isEmpty
+      selectedCount = state.selectedCaptionIds.count
+      notice = state.captionNotice
+      language = state.captions.settings.languageIdentifier
+      fontId = state.captions.settings.customFontId
+      weight = Int(state.captions.settings.resolvedWeight)
+      isItalic = state.captions.settings.resolvedItalic
+    }
+  }
+
+  init(state: VideoEditorState) {
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
+  }
+
   var body: some View {
+    let _ = observed.value
     ScrollView(.vertical, showsIndicators: true) {
       VStack(alignment: .leading, spacing: Spacing.md) {
         VideoSidebarSectionHeader(title: L10n.VideoEditor.captionsSection)
@@ -43,7 +83,7 @@ struct VideoEditorCaptionsPanel: View {
 
           if !state.captions.isEmpty {
             Divider()
-            styleSection
+            VideoEditorObserving(state, read: { $0.captions.settings }) { _ in styleSection }
             Divider()
             exportSection
             Divider()

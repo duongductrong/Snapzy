@@ -5,6 +5,25 @@ import Foundation
 @MainActor
 final class VideoEditorTimelineObservation: ObservableObject {
   enum Surface { case container, zoom, speed, clips, audio, captions, camera, text }
+  /// What the text track draws of an overlay, leaving out its style and canvas position.
+  private nonisolated struct TextBlock: Equatable {
+    let id: UUID
+    let text: String
+    let start: TimeInterval
+    let duration: TimeInterval
+    let lane: Int
+    let isEnabled: Bool
+
+    init(_ overlay: VideoEditorTextOverlay) {
+      id = overlay.id
+      text = overlay.text
+      start = overlay.startTime
+      duration = overlay.duration
+      lane = overlay.trackIndex
+      isEnabled = overlay.isEnabled
+    }
+  }
+
   @Published private(set) var revision: UInt64 = 0
   private var subscriptions = Set<AnyCancellable>()
 
@@ -61,11 +80,13 @@ final class VideoEditorTimelineObservation: ObservableObject {
     case .camera:
       changes.append(state.$cameraSettings.map(\.hiddenRanges).removeDuplicates().map { _ in () }.eraseToAnyPublisher())
     case .captions:
-      changes.append(state.$captions.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
+      // The track shows text and times, never the caption style.
+      changes.append(state.$captions.map(\.segments).removeDuplicates().map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$selectedCaptionId.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$selectedCaptionIds.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
     case .text:
-      changes.append(state.$textOverlays.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
+      let blocks = state.$textOverlays.map { $0.map(TextBlock.init) }.removeDuplicates()
+      changes.append(blocks.map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$selectedTextOverlayId.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$selectedTextOverlayIds.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$minimumTextLanes.removeDuplicates().map { _ in () }.eraseToAnyPublisher())

@@ -11,7 +11,9 @@ import AppKit
 import SwiftUI
 
 struct VideoEditorProjectSplitButton: View {
-  @ObservedObject var state: VideoEditorState
+  let sessionRestoreFailed: Bool
+  let hasUnsavedChanges: Bool
+  let isExporting: Bool
   @ObservedObject var projectContext: VideoEditorProjectContext
   var onSaveProject: () -> Void
   var onSaveProjectAs: () -> Void
@@ -25,9 +27,9 @@ struct VideoEditorProjectSplitButton: View {
 
   private var isProject: Bool { projectContext.hasProjectPackage }
   /// A project whose timeline did not restore cleanly can only be saved as a new copy.
-  private var isInPlaceLocked: Bool { isProject && state.sessionRestoreFailed }
+  private var isInPlaceLocked: Bool { isProject && sessionRestoreFailed }
   private var showsUnsavedDot: Bool {
-    isProject && state.hasUnsavedChanges && !projectContext.showsJustSavedBadge
+    isProject && hasUnsavedChanges && !projectContext.showsJustSavedBadge
   }
 
   var body: some View {
@@ -80,7 +82,7 @@ struct VideoEditorProjectSplitButton: View {
       isActive: hoveredSegment != nil || isMenuOpen
     )
     .animation(LiquidGlassTokens.hoverSpring, value: hoveredSegment)
-    .disabled(state.isExporting || projectContext.isSavingProject)
+    .disabled(isExporting || projectContext.isSavingProject)
   }
 
   private var saveHelp: String {
