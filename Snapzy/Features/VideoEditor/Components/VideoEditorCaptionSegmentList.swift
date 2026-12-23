@@ -10,12 +10,15 @@ import AVFoundation
 import SwiftUI
 
 struct VideoEditorCaptionSegmentList: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
 
   var body: some View {
-    LazyVStack(alignment: .leading, spacing: Spacing.xs) {
-      ForEach(state.captions.segments) { segment in
-        VideoEditorCaptionSegmentRow(state: state, segment: segment)
+    // Only the text and times: restyling the captions leaves the rows alone.
+    VideoEditorObserving(state, read: { $0.captions.segments }) { segments in
+      LazyVStack(alignment: .leading, spacing: Spacing.xs) {
+        ForEach(segments) { segment in
+          VideoEditorCaptionSegmentRow(state: state, segment: segment)
+        }
       }
     }
     Button(L10n.VideoEditor.captionsClear, role: .destructive) { state.clearCaptions() }

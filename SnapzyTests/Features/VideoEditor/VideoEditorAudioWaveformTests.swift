@@ -61,12 +61,22 @@ final class VideoEditorAudioWaveformTests: XCTestCase {
 
   func testLayoutHelpers_clampBucketCountAndBarDensity() {
     XCTAssertEqual(VideoEditorAudioWaveform.recommendedBucketCount(for: 0.5), 64)
-    XCTAssertEqual(VideoEditorAudioWaveform.recommendedBucketCount(for: 300), 960)
+    XCTAssertEqual(VideoEditorAudioWaveform.recommendedBucketCount(for: 300), 3600)
+    XCTAssertEqual(VideoEditorAudioWaveform.recommendedBucketCount(for: 4 * 3600), 43200)
     XCTAssertEqual(VideoEditorAudioWaveform.barCount(forWidth: 8), 0)
     XCTAssertEqual(VideoEditorAudioWaveform.barCount(forWidth: 12), 4)
     XCTAssertEqual(VideoEditorAudioWaveform.barCount(forWidth: 15), 5)
     XCTAssertEqual(VideoEditorAudioWaveform.barCount(forWidth: 300), 100)
-    XCTAssertEqual(VideoEditorAudioWaveform.barCount(forWidth: 5000), 480)
+    XCTAssertEqual(VideoEditorAudioWaveform.barCount(forWidth: 5000), 1666)
+  }
+
+  func testSliceOfVisibleBarsMatchesTheWholeClip() {
+    let samples = (0 ..< 5000).map { Float(($0 * 37) % 101) / 100 }
+    let waveform = VideoEditorAudioWaveform(samples: samples, duration: 500)
+    let all = waveform.slice(from: 12, to: 480, barCount: 700)
+    XCTAssertEqual(all.count, 700)
+    XCTAssertEqual(waveform.slice(from: 12, to: 480, barCount: 700, visible: 120 ..< 260), Array(all[120 ..< 260]))
+    XCTAssertEqual(waveform.slice(from: 12, to: 480, barCount: 700, visible: 690 ..< 900), Array(all[690...]))
   }
 
   func testExtractWaveform_readsRealAudioFileAndDetectsActiveRegion() async throws {

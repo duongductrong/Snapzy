@@ -71,7 +71,11 @@ nonisolated struct VideoEditorAudioWaveform: Equatable, Sendable {
   }
 
   /// Slice and max-pool peaks for a clip's time range `[startTime, endTime]` into `barCount` bars.
-  func slice(from startTime: TimeInterval, to endTime: TimeInterval, barCount: Int) -> [Float] {
+  /// - Parameter visible: Only these bars are computed and returned, so a zoomed-in clip costs
+  ///   no more than what is on screen.
+  func slice(
+    from startTime: TimeInterval, to endTime: TimeInterval, barCount: Int, visible: Range<Int>? = nil
+  ) -> [Float] {
     guard !isEmpty, barCount > 0, startTime.isFinite, endTime.isFinite, endTime > startTime else {
       return []
     }
@@ -84,8 +88,9 @@ nonisolated struct VideoEditorAudioWaveform: Equatable, Sendable {
     let startFraction = clampedStart / duration
     let endFraction = clampedEnd / duration
 
-    var bars = [Float](repeating: 0, count: barCount)
-    for barIndex in 0 ..< barCount {
+    let range = (visible ?? 0 ..< barCount).clamped(to: 0 ..< barCount)
+    var bars = [Float](repeating: 0, count: range.count)
+    for barIndex in range {
       let barStartFrac = startFraction + (endFraction - startFraction) * (Double(barIndex) / Double(barCount))
       let barEndFrac = startFraction + (endFraction - startFraction) * (Double(barIndex + 1) / Double(barCount))
 
@@ -98,24 +103,25 @@ nonisolated struct VideoEditorAudioWaveform: Equatable, Sendable {
       for idx in lo ..< hi where samples[idx] > peak {
         peak = samples[idx]
       }
-      bars[barIndex] = peak
+      bars[barIndex - range.lowerBound] = peak
     }
     return bars
   }
 
   static let maxSupportedDuration: TimeInterval = 86_400
 
-  /// Recommended bucket count for an asset duration (~12 buckets/sec, clamped `[64, 960]`).
+  /// Recommended bucket count for an asset duration (~12 buckets/sec, clamped `[64, 43200]`).
   static func recommendedBucketCount(for duration: TimeInterval) -> Int {
     guard duration.isFinite, duration > 0 else { return 64 }
     let clampedDuration = min(duration, maxSupportedDuration)
     let ideal = Int((clampedDuration * 12.0).rounded())
-    return max(64, min(ideal, 960))
+    // One hour at full detail (170 KB); longer files share it.
+    return max(64, min(ideal, 43200))
   }
 
   /// Compute an optimal bar count for a clip block width so bars stay crisp at any zoom level.
-  static func barCount(forWidth width: CGFloat, barPitch: CGFloat = 3.0, maxBars: Int = 480) -> Int {
-    guard width.isFinite, width >= 12, barPitch > 0, maxBars > 0 else { return 0 }
-    return max(4, min(Int((width / barPitch).rounded(.down)), maxBars))
+  static func barCount(forWidth width: CGFloat, barPitch: CGFloat = 3.0) -> Int {
+    guard width.isFinite, width >= 12, barPitch > 0 else { return 0 }
+    return max(4, Int((width / barPitch).rounded(.down)))
   }
 }

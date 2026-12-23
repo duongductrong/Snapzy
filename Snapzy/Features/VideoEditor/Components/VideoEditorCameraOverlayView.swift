@@ -12,7 +12,8 @@ import AVFoundation
 import SwiftUI
 
 struct VideoEditorCameraOverlayView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
   @ObservedObject private var playbackState: VideoEditorPlaybackState
   /// Video rect inside the canvas host, top-left coordinates.
   let videoRect: CGRect
@@ -21,13 +22,29 @@ struct VideoEditorCameraOverlayView: View {
   @State private var dragStartCenter: CGPoint?
   @State private var isHandCursorPushed = false
 
+  /// What the layer draws from besides the playhead.
+  @MainActor
+  private struct Inputs: Equatable {
+    let settings: VideoEditorCameraSettings
+    let clips: [TimelineClip]
+    let hasCamera: Bool
+
+    init(state: VideoEditorState) {
+      settings = state.cameraSettings
+      clips = state.clips
+      hasCamera = state.hasEditableCamera && state.cameraPreview != nil
+    }
+  }
+
   init(state: VideoEditorState, videoRect: CGRect) {
-    _state = ObservedObject(wrappedValue: state)
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
     _playbackState = ObservedObject(wrappedValue: state.playbackState)
     self.videoRect = videoRect
   }
 
   var body: some View {
+    let _ = observed.value
     if state.hasEditableCamera, let controller = state.cameraPreview,
        let source = state.recordingMetadata?.cameraSource {
       let settings = state.cameraSettings

@@ -23,6 +23,8 @@ final class VideoEditorRecordingAudioTracks {
   private(set) var tracks: [Track] = []
   private var directory: URL?
   private var task: Task<Void, Never>?
+  /// Cancelling `task` alone leaves its session copying the whole recording.
+  private var exportSession: AVAssetExportSession?
   private var isDiscarded = false
 
   /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
@@ -37,7 +39,12 @@ final class VideoEditorRecordingAudioTracks {
     task = Task { [weak self] in
       do {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let tracks = try await Self.split(asset, into: directory)
+        let tracks = try await Self.split(asset, into: directory) { [weak self] session in
+          // Closed in the meantime: say so instead of starting a copy nothing could stop.
+          guard let self, !isDiscarded else { throw CancellationError() }
+          exportSession = session
+        }
+        self?.exportSession = nil
         guard let self, !Task.isCancelled else {
           try? FileManager.default.removeItem(at: directory)
           return
@@ -57,6 +64,8 @@ final class VideoEditorRecordingAudioTracks {
     isDiscarded = true
     task?.cancel()
     task = nil
+    exportSession?.cancelExport()
+    exportSession = nil
     tracks = []
     if let directory {
       try? FileManager.default.removeItem(at: directory)
@@ -64,7 +73,11 @@ final class VideoEditorRecordingAudioTracks {
     directory = nil
   }
 
-  private static func split(_ asset: AVAsset, into directory: URL) async throws -> [Track] {
+  private static func split(
+    _ asset: AVAsset,
+    into directory: URL,
+    willExport: @MainActor (AVAssetExportSession) throws -> Void
+  ) async throws -> [Track] {
     var result: [Track] = []
     for (index, source) in try await asset.loadTracks(withMediaType: .audio).enumerated() {
       try Task.checkCancellation()
@@ -90,6 +103,7 @@ final class VideoEditorRecordingAudioTracks {
       let url = directory.appendingPathComponent("\(index).\(isContinuous ? "mov" : "m4a")")
       exporter.outputURL = url
       exporter.outputFileType = isContinuous ? .mov : .m4a
+      try willExport(exporter)
       await exporter.export()
       guard exporter.status == .completed else {
         throw exporter.error ?? CocoaError(.fileWriteUnknown)

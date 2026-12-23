@@ -11,6 +11,22 @@ import Combine
 import Foundation
 import SwiftUI
 
+/// The part of the viewport the tracks draw from. It changes when zooming, resizing or
+/// crossing into the next render band, but not on every scroll step.
+@MainActor
+final class VideoEditorTimelineContentLayout: ObservableObject {
+  struct Value: Equatable {
+    var contentWidth: CGFloat = 0
+    var durationSeconds: TimeInterval = 0
+    var renderRange: ClosedRange<CGFloat> = 0 ... 0
+  }
+
+  @Published fileprivate(set) var value = Value()
+
+  /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
+  nonisolated deinit {}
+}
+
 /// Owns the timeline zoom/scroll window so the container view, zoom controls,
 /// and keyboard shortcuts share one source of truth.
 ///
@@ -20,13 +36,15 @@ import SwiftUI
 @MainActor
 final class VideoEditorTimelineViewport: ObservableObject {
   /// 1 = whole duration fits the viewport width.
-  @Published private(set) var zoomLevel: CGFloat = 1
+  @Published private(set) var zoomLevel: CGFloat = 1 { didSet { syncContentLayout() } }
   /// Content points scrolled past the leading edge (≥ 0).
-  @Published var scrollOffset: CGFloat = 0
+  @Published var scrollOffset: CGFloat = 0 { didSet { syncContentLayout() } }
   /// Visible width of the timeline container; pushed by the view.
-  @Published var viewportWidth: CGFloat = 0
+  @Published var viewportWidth: CGFloat = 0 { didSet { syncContentLayout() } }
   /// Duration of the source video in seconds; pushed by the view.
-  @Published var durationSeconds: TimeInterval = 0
+  @Published var durationSeconds: TimeInterval = 0 { didSet { syncContentLayout() } }
+  /// What the tracks observe instead of the viewport, so scrolling only moves them.
+  let contentLayout = VideoEditorTimelineContentLayout()
   /// True while drag/trim edge auto-scroll owns horizontal panning (pauses playhead auto-follow).
   var isAutoScrolling = false
 
@@ -207,6 +225,13 @@ final class VideoEditorTimelineViewport: ObservableObject {
     let leading = min(width, max(0, (rawLeading / band).rounded(.down) * band))
     let trailing = max(leading, min(width, (rawTrailing / band).rounded(.up) * band))
     return leading ... trailing
+  }
+
+  private func syncContentLayout() {
+    let value = VideoEditorTimelineContentLayout.Value(
+      contentWidth: contentWidth, durationSeconds: durationSeconds, renderRange: renderRange
+    )
+    if contentLayout.value != value { contentLayout.value = value }
   }
 
   // MARK: - Playhead follow

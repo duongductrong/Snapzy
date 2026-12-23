@@ -11,17 +11,41 @@ import AVFoundation
 import SwiftUI
 
 struct VideoEditorCursorOverlayView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
   @ObservedObject private var playbackState: VideoEditorPlaybackState
   let size: CGSize
 
+  /// What the layer draws from besides the playhead. The Canvas redraws whenever this view
+  /// does, so edits that don't touch the cursor must not reach it.
+  @MainActor
+  private struct Inputs: Equatable {
+    let settings: VideoEditorCursorSettings
+    let motionBlur: VideoEditorMotionBlurSettings
+    let clips: [TimelineClip]
+    let hasResolver: Bool
+    let captureSize: CGSize?
+    let sampleCount: Int
+
+    init(state: VideoEditorState) {
+      settings = state.cursorSettings
+      motionBlur = state.motionBlurSettings
+      clips = state.clips
+      hasResolver = state.cursorResolver != nil
+      captureSize = state.recordingMetadata?.captureSize
+      sampleCount = state.recordingMetadata?.mouseSamples.count ?? 0
+    }
+  }
+
   init(state: VideoEditorState, size: CGSize) {
-    _state = ObservedObject(wrappedValue: state)
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
     _playbackState = ObservedObject(wrappedValue: state.playbackState)
     self.size = size
   }
 
   var body: some View {
+    let _ = observed.value
     if let resolver = state.cursorResolver, let metadata = state.recordingMetadata,
        metadata.captureSize.width > 0 {
       let sequenceTime = CMTimeGetSeconds(playbackState.currentTime)

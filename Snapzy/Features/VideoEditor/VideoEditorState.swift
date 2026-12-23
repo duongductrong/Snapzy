@@ -509,6 +509,7 @@ final class VideoEditorState: ObservableObject {
 
   /// Downsampled audio peak waveforms for primary and inserted clips on the timeline.
   let audioWaveformCache = VideoEditorAudioWaveformCache()
+  private let frameExtractionToken = VideoEditorLoadingToken()
 
   /// Independent audio clips on the Multi-Track Audio timeline lanes (primary recording + imported/detached audio).
   @Published var audioClips: [AudioTimelineClip] = [] {
@@ -2754,6 +2755,7 @@ final class VideoEditorState: ObservableObject {
       totalSeconds: totalSeconds,
       tolerance: profile.tolerance
     )
+    guard !frameExtractionToken.isCancelled else { return }
 
     frameThumbnails = cgImages.map { image in
       let pointSize = NSSize(
@@ -2814,6 +2816,7 @@ final class VideoEditorState: ObservableObject {
     // timeline filmstrip (even when zoomed in) and hover scrub previews (~16 MB max).
     let targetSize = CGSize(width: 480, height: 270)
     let inputURL = editingSourceURL
+    let token = frameExtractionToken
 
     return await withCheckedContinuation { continuation in
       DispatchQueue.global(qos: .userInitiated).async {
@@ -2831,7 +2834,7 @@ final class VideoEditorState: ObservableObject {
           // each frame off-center by up to half a cell, a drift that grows
           // with the zoom level.
           var slots: [CGImage?] = Array(repeating: nil, count: safeCount)
-          for i in 0 ..< safeCount {
+          for i in 0 ..< safeCount where !token.isCancelled {
             let progress = (Double(i) + 0.5) / Double(safeCount)
             let time = CMTime(seconds: totalSeconds * progress, preferredTimescale: 600)
             if let cgImage = try? generator.copyCGImage(at: time, actualTime: nil) {
@@ -5793,6 +5796,9 @@ final class VideoEditorState: ObservableObject {
 
   func cancelPendingPerformanceWork() {
     isPerformanceWorkClosed = true
+    frameExtractionToken.cancel()
+    clipThumbnailCache.close()
+    audioWaveformCache.close()
     stopReverseShuttleTimer()
     stopAudioTailPlayback()
     addedAudioPlayer.stopAll()
