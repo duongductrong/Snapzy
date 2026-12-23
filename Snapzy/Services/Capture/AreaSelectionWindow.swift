@@ -4393,6 +4393,13 @@ final class AreaSelectionOverlayView: NSView {
     updateCursorProxy()
 
     guard let screenRect, !screenRect.isEmpty else {
+      // Backdrop recaptures land here while the user is only hovering. The highlight belongs to
+      // the hover, so redraw it: clearing it would flash the window until the next mouse move.
+      if !isSelecting, hasAutoDetectedHoverTarget {
+        hasVisibleSelectionRect = false
+        updateApplicationSelectionLayers()
+        return
+      }
       CATransaction.begin()
       CATransaction.setDisableActions(true)
       hasVisibleSelectionRect = false
@@ -4948,6 +4955,12 @@ final class AreaSelectionOverlayView: NSView {
   /// layer on top of the whole-window one above.
   private var isAutoElementDetectionActive: Bool {
     isAutoWindowDetectionActive && autoDetectElementUnderCursor
+  }
+
+  /// Whether auto-detection currently highlights a window or element under the cursor.
+  private var hasAutoDetectedHoverTarget: Bool {
+    (isAutoWindowDetectionActive && hoveredWindowCandidate != nil)
+      || (isAutoElementDetectionActive && hoveredSmartElementRect != nil)
   }
 
   var isManualSelectionInProgress: Bool {
