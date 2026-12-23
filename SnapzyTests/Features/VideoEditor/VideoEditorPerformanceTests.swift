@@ -563,15 +563,19 @@ final class VideoEditorPerformanceTests: XCTestCase {
         return "actions=10"
       }
     }
-    try await repeated("add zoom") { _ = state.addZoom(at: 400 + Double($0) * 6) }
-    try await repeated("split clip") { _ = state.splitClip(atTimeline: 400 + Double($0) * 6) }
-    try await repeated("add text") { _ = state.addTextOverlay(at: 400 + Double($0) * 6) }
+    /// Typed helper: Xcode 26 gives up type-checking this arithmetic inside the closures.
+    func seconds(_ index: Int, from start: TimeInterval, every step: TimeInterval = 6) -> TimeInterval {
+      start + TimeInterval(index) * step
+    }
+    try await repeated("add zoom") { index in _ = state.addZoom(at: seconds(index, from: 400)) }
+    try await repeated("split clip") { index in _ = state.splitClip(atTimeline: seconds(index, from: 400)) }
+    try await repeated("add text") { index in _ = state.addTextOverlay(at: seconds(index, from: 400)) }
     try await repeated("undo") { _ in state.undo() }
-    try await repeated("seek") { state.seek(to: self.time(30 + Double($0) * 20)) }
-    try await repeated("add speed") { _ = state.addSpeed(
-      range: (500 + Double($0) * 6) ... (503 + Double($0) * 6),
-      rate: 2
-    ) }
+    try await repeated("seek") { index in state.seek(to: self.time(seconds(index, from: 30, every: 20))) }
+    try await repeated("add speed") { index in
+      let start = seconds(index, from: 500)
+      _ = state.addSpeed(range: start ... (start + 3), rate: 2)
+    }
   }
 
   /// Opens and closes the real window; memory has to come back and the objects have to go.
