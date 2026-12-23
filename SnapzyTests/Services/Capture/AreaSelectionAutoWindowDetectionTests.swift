@@ -170,6 +170,39 @@ final class AreaSelectionAutoWindowDetectionTests: AreaSelectionOverlayTestCase 
     XCTAssertTrue(overlayView.testSelectionBorderLayer.isHidden)
   }
 
+  // MARK: - Passive re-render keeps the hover highlight (issue #962)
+
+  /// A backdrop recapture re-renders with no selection rect about twice a second while hovering.
+  func testRenderWithoutSelection_keepsHoverHighlight() {
+    UserDefaults.standard.set(true, forKey: PreferencesKeys.screenshotShowSelectionAreaOverlay)
+    setAutoDetect(true)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: insideLocalPoint))
+    XCTAssertNotNil(overlayView.dimLayer.mask)
+
+    overlayView.renderManualSelection(screenRect: nil, currentScreenPoint: nil)
+
+    XCTAssertNotNil(overlayView.dimLayer.mask, "The dim cutout must survive, or the window flashes dark")
+    XCTAssertFalse(overlayView.testSelectionBorderLayer.isHidden)
+    XCTAssertTrue(overlayView.testSizeIndicatorTextLayer.isHidden)
+  }
+
+  func testRenderWithoutSelection_clearsHighlight_onceManualDragStarted() {
+    UserDefaults.standard.set(true, forKey: PreferencesKeys.screenshotShowSelectionAreaOverlay)
+    setAutoDetect(true)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: insideLocalPoint))
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint))
+    let dragPoint = CGPoint(x: insideLocalPoint.x + 20, y: insideLocalPoint.y + 20)
+    overlayView.mouseDragged(with: mouseEvent(.leftMouseDragged, at: dragPoint))
+    XCTAssertTrue(overlayView.isManualSelectionInProgress)
+
+    overlayView.renderManualSelection(screenRect: nil, currentScreenPoint: nil)
+
+    XCTAssertNil(overlayView.dimLayer.mask)
+    XCTAssertTrue(overlayView.testSelectionBorderLayer.isHidden)
+  }
+
   // MARK: - Click selects the hovered window
 
   func testClick_withoutMovement_selectsHoveredWindow() {

@@ -124,6 +124,58 @@ final class AreaSelectionLivePassthroughWindowDetectionTests: XCTestCase {
     XCTAssertEqual(result.target, .window(candidateTarget))
   }
 
+  /// Issue #962: the periodic luma recapture applies an invisible backdrop mid-hover.
+  func testBackdropRecapture_whileHoveringWindow_keepsHighlight() throws {
+    try skipIfRunningInCI(
+      "Presents real overlay windows via the shared AreaSelectionController, which is flaky on headless CI runners"
+    )
+    UserDefaults.standard.set(true, forKey: PreferencesKeys.screenshotAutoDetectWindowUnderCursor)
+
+    let controller = AreaSelectionController.shared
+    controller.startSelection(mode: .screenshot, backdrops: [:]) { _ in }
+    guard let window = pooledWindow(), let displayID = window.displayID else {
+      controller.cancelSelection()
+      throw XCTSkip("no pooled AreaSelectionWindow (headless host with no screens)")
+    }
+    let target = WindowCaptureTarget(
+      windowID: 1,
+      frame: window.frame.insetBy(dx: 50, dy: 50),
+      displayID: displayID,
+      title: "Test Window",
+      bundleIdentifier: "com.example.test",
+      ownerPID: 999
+    )
+    window.overlayView.setAllowsApplicationWindowSelection(true)
+    window.overlayView.setWindowSelectionSnapshot(WindowSelectionSnapshot(
+      orderedCandidates: [WindowSelectionCandidate(target: target, ownerName: "Test", windowLayer: 0)]
+    ))
+    window.setLivePassthroughInputEnabled(true)
+    window.overlayView.handleLivePassthroughMouseMoved(
+      atScreenPoint: CGPoint(x: window.frame.midX, y: window.frame.midY)
+    )
+    XCTAssertFalse(window.overlayView.testSelectionBorderLayer.isHidden)
+
+    let context = try XCTUnwrap(CGContext(
+      data: nil,
+      width: 8,
+      height: 8,
+      bitsPerComponent: 8,
+      bytesPerRow: 32,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    let backdrop = try AreaSelectionBackdrop(
+      displayID: displayID,
+      image: XCTUnwrap(context.makeImage()),
+      scaleFactor: 1,
+      isVisible: false
+    )
+    controller.applyBackdrop(backdrop, for: displayID, animated: true)
+
+    XCTAssertEqual(window.overlayView.testHoveredWindowCandidate?.target, target)
+    XCTAssertFalse(window.overlayView.testSelectionBorderLayer.isHidden)
+  }
+
   private func pooledWindow() -> AreaSelectionWindow? {
     let mirror = Mirror(reflecting: AreaSelectionController.shared)
     guard let pool = mirror.children.first(where: { $0.label == "windowPool" })?.value
