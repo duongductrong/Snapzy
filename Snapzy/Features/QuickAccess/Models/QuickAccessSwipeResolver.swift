@@ -42,6 +42,16 @@ struct QuickAccessSwipeResolver: Equatable {
     hasHandler(forTranslation: translation) ? translation : 0
   }
 
+  /// Action represented by a live swipe translation, accounting for
+  /// `collapsesTowardEdge` overriding the screen-edge direction.
+  func previewAction(forTranslation translation: CGFloat) -> QuickAccessActionKind? {
+    guard translation != 0 else { return nil }
+    if isTowardEdge(translation) {
+      return .collapseToEdge
+    }
+    return action(for: translation > 0 ? .right : .left)
+  }
+
   func resolveEnd(
     translation: CGFloat,
     velocity: CGFloat,

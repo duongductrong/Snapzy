@@ -132,6 +132,22 @@ nonisolated enum QuickAccessTrackpadSwipeHelpers {
     return deltaX * sensitivityMultiplier
   }
 
+  /// Once a trackpad gesture has locked onto the horizontal axis, every finite
+  /// precise horizontal sample (including sub-0.5pt 120Hz micro-deltas and slight
+  /// diagonal finger arcs) must be accumulated so the card never drops frames.
+  static func continuingHorizontalDelta(
+    scrollingDeltaX deltaX: CGFloat,
+    hasPreciseScrollingDeltas: Bool,
+    sensitivityMultiplier: CGFloat
+  ) -> CGFloat? {
+    guard hasPreciseScrollingDeltas,
+          deltaX.isFinite,
+          sensitivityMultiplier.isFinite else {
+      return nil
+    }
+    return deltaX * sensitivityMultiplier
+  }
+
   static func shouldDismiss(
     horizontalTranslation translation: CGFloat,
     horizontalVelocity velocity: CGFloat
@@ -439,8 +455,10 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
       return
     }
 
-    guard containsEventLocation(event) else {
-      finishTrackpadSwipe(cancelled: true)
+    // Only require the pointer to sit inside this card before tracking latches.
+    // Once latched, keep owning the finger sequence even as the visual card slides
+    // away or if the pointer nudges slightly.
+    if !isTrackpadSwipeTracking, !containsEventLocation(event) {
       return
     }
 
@@ -463,14 +481,26 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
 
     if event.phase.contains(.began) {
       resetTrackpadSwipe()
+      guard containsEventLocation(event) else { return }
     }
 
-    guard let rawDeltaX = QuickAccessTrackpadSwipeHelpers.horizontalDelta(
-      scrollingDeltaX: event.scrollingDeltaX,
-      scrollingDeltaY: event.scrollingDeltaY,
-      hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas,
-      sensitivityMultiplier: swipeSensitivity
-    ) else {
+    let rawDeltaX: CGFloat?
+    if isTrackpadSwipeTracking {
+      rawDeltaX = QuickAccessTrackpadSwipeHelpers.continuingHorizontalDelta(
+        scrollingDeltaX: event.scrollingDeltaX,
+        hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas,
+        sensitivityMultiplier: swipeSensitivity
+      )
+    } else {
+      rawDeltaX = QuickAccessTrackpadSwipeHelpers.horizontalDelta(
+        scrollingDeltaX: event.scrollingDeltaX,
+        scrollingDeltaY: event.scrollingDeltaY,
+        hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas,
+        sensitivityMultiplier: swipeSensitivity
+      )
+    }
+
+    guard let rawDeltaX else {
       if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
         finishTrackpadSwipe(cancelled: event.phase.contains(.cancelled))
       }
@@ -593,12 +623,16 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
     defer { resetTrackpadSwipe() }
     guard isTrackpadSwipeTracking else { return }
 
-    guard !cancelled,
-          QuickAccessTrackpadSwipeHelpers.shouldDismiss(
-            horizontalTranslation: accumulatedTrackpadSwipeX,
-            horizontalVelocity: latestTrackpadSwipeVelocity
-          ) else {
+    if cancelled {
       onSwipeEnded(0, 0)
+      return
+    }
+
+    guard QuickAccessTrackpadSwipeHelpers.shouldDismiss(
+      horizontalTranslation: accumulatedTrackpadSwipeX,
+      horizontalVelocity: latestTrackpadSwipeVelocity
+    ) else {
+      onSwipeEnded(0, latestTrackpadSwipeVelocity)
       return
     }
 
@@ -625,15 +659,36 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   }
 
   private func updateTrackpadSwipeVelocity(translation: CGFloat, timestamp: TimeInterval) {
+    guard let lastSample = lastTrackpadSwipeSample else {
+      lastTrackpadSwipeSample = (timestamp, translation)
+      return
+    }
+
+    let elapsed = timestamp - lastSample.timestamp
+    let delta = translation - lastSample.translation
+
+    // Right as fingers lift off the glass, macOS often delivers a trailing `.changed`
+    // or `.ended` packet with zero delta a few milliseconds after a fast flick. Keep
+    // the flick velocity alive unless the fingers genuinely paused (> 45ms).
+    if delta == 0 {
+      if elapsed > 0.045 {
+        latestTrackpadSwipeVelocity = 0
+        lastTrackpadSwipeSample = (timestamp, translation)
+      }
+      return
+    }
+
     defer {
       lastTrackpadSwipeSample = (timestamp, translation)
     }
 
-    guard let lastTrackpadSwipeSample else { return }
-    let elapsed = timestamp - lastTrackpadSwipeSample.timestamp
     guard elapsed > 0 else { return }
-
-    latestTrackpadSwipeVelocity = (translation - lastTrackpadSwipeSample.translation) / CGFloat(elapsed)
+    let instantaneous = delta / CGFloat(max(elapsed, 0.002))
+    if latestTrackpadSwipeVelocity == 0 || instantaneous * latestTrackpadSwipeVelocity < 0 {
+      latestTrackpadSwipeVelocity = instantaneous
+    } else {
+      latestTrackpadSwipeVelocity = latestTrackpadSwipeVelocity * 0.35 + instantaneous * 0.65
+    }
   }
 
   // MARK: - Drag Initiation
