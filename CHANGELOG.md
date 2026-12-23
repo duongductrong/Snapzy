@@ -4,6 +4,20 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.16] - 2026-12-23
+
+### Features
+- smoother video editor timeline, sidebar, playback and export (#961) (9c8dc167)
+- drag multiple Quick Access captures with Shift-click (#950) (31929c3d)
+- compact Record button and Control Center style camera and mic popovers (#958) (b88e01a7)
+
+### Bug Fixes
+- stop the hovered window flashing during area capture (#963) (adfd66cc)
+
+### Contributors
+- @duongductrong
+- @wjosset
+
 ## [2.4.0-beta.15] - 2026-12-22
 
 ### Features
