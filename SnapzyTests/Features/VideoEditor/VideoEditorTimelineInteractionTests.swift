@@ -49,20 +49,15 @@ final class VideoEditorTimelineInteractionTests: XCTestCase {
     try await super.tearDown()
   }
 
-  func testClipContextMenuHasItsItems() throws {
-    let point = try clipPoint(6)
-    let event = try XCTUnwrap(NSEvent.mouseEvent(
-      with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
-      windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-    ))
-    let content = try XCTUnwrap(window.contentView)
-    var view = content.superview?.hitTest(point)
-    var menu: NSMenu?
-    while menu == nil, let current = view {
-      menu = current.menu(for: event)
-      view = current.superview
+  func testClipContextMenuHasItsItems() async throws {
+    // The strip shows a loading row, without clips or their menus, until the thumbnails are
+    // extracted. That can take several seconds on a cold CI runner.
+    var titles: [String] = []
+    for _ in 0 ..< 300 {
+      titles = contextMenuTitles(at: 6)
+      if titles.contains(L10n.VideoEditor.splitAtPlayhead) { break }
+      try await pause(0.1)
     }
-    let titles = try XCTUnwrap(menu).items.map(\.title)
     XCTAssertTrue(titles.contains(L10n.VideoEditor.splitAtPlayhead), "\(titles)")
     XCTAssertTrue(titles.contains(L10n.VideoEditor.removeClip), "\(titles)")
   }
@@ -98,13 +93,25 @@ final class VideoEditorTimelineInteractionTests: XCTestCase {
     _ = window.performKeyEquivalent(with: event)
   }
 
+  /// Titles of the menu a right-click over `time` in the clip strip opens; empty without a menu.
+  private func contextMenuTitles(at time: TimeInterval) -> [String] {
+    guard let point = clipPoint(time), let event = NSEvent.mouseEvent(
+      with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
+      windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+    ) else { return [] }
+    var view = window.contentView?.superview?.hitTest(point)
+    while let current = view {
+      if let menu = current.menu(for: event) { return menu.items.map(\.title) }
+      view = current.superview
+    }
+    return []
+  }
+
   /// Window point over `time` in the clip strip, right below the ruler.
-  private func clipPoint(_ time: TimeInterval) throws -> CGPoint {
-    let timeline = try XCTUnwrap(
-      descendants(of: window.contentView).first {
-        String(describing: type(of: $0)).hasPrefix("TimelineScrollingView") && $0.bounds.height > 60
-      }
-    )
+  private func clipPoint(_ time: TimeInterval) -> CGPoint? {
+    guard let timeline = descendants(of: window.contentView).first(where: {
+      String(describing: type(of: $0)).hasPrefix("TimelineScrollingView") && $0.bounds.height > 60
+    }) else { return nil }
     let x = state.timelineViewport.x(for: time) - state.timelineViewport.scrollOffset
     let y = TimelineRulerView.height + VideoTimelineView.spacing + VideoTimelineView.frameStripHeight / 2
     return timeline.convert(CGPoint(x: x, y: y), to: nil)
