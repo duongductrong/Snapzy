@@ -93,7 +93,7 @@ final class AllInOneActionBarWindow: NSPanel {
     )
 
     isFloatingPanel = true
-    level = .popUpMenu
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
     isOpaque = false
     backgroundColor = .clear
     // Depth comes from native Liquid Glass (macOS 26+) or per-pod fallback shadows (macOS 13–15);
@@ -177,6 +177,11 @@ final class AllInOneActionBarWindow: NSPanel {
       }
 
     refreshLayout(animated: false)
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
+    super.orderFrontRegardless()
   }
 
   func presentSmoothly() {

@@ -99,7 +99,7 @@ final class RecordingRegionOverlayWindow: NSPanel {
     isOpaque = false
     backgroundColor = .clear
     CaptureChromeWindowRegistry.configure(self, role: chromeRole)
-    level = .floating
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     ignoresMouseEvents = true
     hasShadow = false
     hidesOnDeactivate = false
@@ -111,6 +111,11 @@ final class RecordingRegionOverlayWindow: NSPanel {
     isMovableByWindowBackground = false
     minSize = screen.frame.size
     maxSize = screen.frame.size
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    super.orderFrontRegardless()
   }
 
   override func setFrame(_ frameRect: NSRect, display displayFlag: Bool) {

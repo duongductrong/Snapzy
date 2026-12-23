@@ -616,9 +616,9 @@ final class InlineAreaAnnotateSession: ObservableObject {
   }
 
   private func restoreOverlayLevelIfNeeded(for window: NSWindow) {
-    guard !didComplete, windows.contains(window), window.level != .screenSaver else { return }
+    guard !didComplete, windows.contains(window), window.level == .normal else { return }
     for window in windows.allObjects {
-      window.level = .screenSaver
+      window.applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
       window.orderFrontRegardless()
     }
   }

@@ -132,7 +132,7 @@ final class InlineAreaAnnotatePanel: NSPanel {
     isFloatingPanel = true
     isOpaque = false
     backgroundColor = .clear
-    level = .screenSaver
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     ignoresMouseEvents = false
     acceptsMouseMovedEvents = true
     isReleasedWhenClosed = false
@@ -168,6 +168,15 @@ final class InlineAreaAnnotatePanel: NSPanel {
 
   override var canBecomeMain: Bool {
     false
+  }
+
+  override func orderFrontRegardless() {
+    // Settings temporarily drops the panel to `.normal`. Keep that level until the
+    // session restores the capture level, otherwise the overlay would cover Settings.
+    if level != .normal {
+      applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    }
+    super.orderFrontRegardless()
   }
 
   override func setFrame(_ frameRect: NSRect, display displayFlag: Bool) {
@@ -2171,7 +2180,7 @@ private struct InlineAreaPropertiesBar: View {
               AnnotateStampPickerButton(
                 state: state,
                 height: InlineAreaChrome.propertyControlHeight,
-                openPanelLevel: NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1),
+                openPanelLevel: CaptureWindowLevel.current(offset: CaptureWindowLevel.modalOffset),
                 popoverEdge: popoverEdge,
                 usesGlassChrome: false
               )

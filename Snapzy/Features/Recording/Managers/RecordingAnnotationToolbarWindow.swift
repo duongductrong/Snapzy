@@ -119,12 +119,17 @@ final class RecordingAnnotationToolbarWindow: NSWindow {
   private func configureWindow() {
     isOpaque = false
     backgroundColor = .clear
-    level = .popUpMenu
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     hasShadow = true
     isReleasedWhenClosed = false
     appearance = ThemeManager.shared.nsAppearance
     isMovableByWindowBackground = false
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
+    super.orderFrontRegardless()
   }
 
   private func observeToggle() {
