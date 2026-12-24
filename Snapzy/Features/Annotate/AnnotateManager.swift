@@ -131,7 +131,7 @@ final class AnnotateManager {
   }
 
   /// Open annotation window for a quick access item
-  func openAnnotation(for item: QuickAccessItem) {
+  func openAnnotation(for item: QuickAccessItem, screen: NSScreen? = nil) {
     // Check if already open for this item
     if let existing = windowControllers[item.id] {
       existing.showWindow()
@@ -151,7 +151,7 @@ final class AnnotateManager {
     if let sessionData, sessionCache[item.id] == nil {
       sessionCache[item.id] = sessionData
     }
-    let controller = AnnotateWindowController(item: item, sessionData: sessionData)
+    let controller = AnnotateWindowController(item: item, sessionData: sessionData, screen: screen)
     windowControllers[item.id] = controller
     DiagnosticLogger.shared.log(.info, .action, "Annotate window opened for item \(item.id)")
 
@@ -201,7 +201,7 @@ final class AnnotateManager {
   }
 
   /// Open annotation window directly from a file URL (used by post-capture auto-open)
-  func openAnnotation(url: URL, sessionData: AnnotationSessionData? = nil) {
+  func openAnnotation(url: URL, sessionData: AnnotationSessionData? = nil, screen: NSScreen? = nil) {
     guard NSScreen.screens.isEmpty == false else {
       DiagnosticLogger.shared.log(.error, .action, "Annotate open failed: no screens available")
       return
@@ -209,7 +209,7 @@ final class AnnotateManager {
 
     // If Quick Access has this item, reuse it to link the annotation window
     if let existingItem = QuickAccessManager.shared.items.first(where: { $0.url == url }) {
-      openAnnotation(for: existingItem)
+      openAnnotation(for: existingItem, screen: screen)
       return
     }
 
@@ -217,7 +217,7 @@ final class AnnotateManager {
     becomeRegularApp()
 
     let restoredSessionData = sessionData ?? AnnotationSessionStore.shared.load(for: url)
-    let controller = AnnotateWindowController(url: url, sessionData: restoredSessionData)
+    let controller = AnnotateWindowController(url: url, sessionData: restoredSessionData, screen: screen)
     let controllerId = UUID()
     windowControllers[controllerId] = controller
     DiagnosticLogger.shared.log(.info, .action, "Annotate window opened for URL \(url.lastPathComponent)")
@@ -240,7 +240,7 @@ final class AnnotateManager {
   }
 
   /// Open empty annotation window for drag-drop workflow
-  func openEmptyAnnotation() {
+  func openEmptyAnnotation(screen: NSScreen? = nil) {
     guard NSScreen.screens.isEmpty == false else {
       DiagnosticLogger.shared.log(.error, .action, "Annotate open failed: no screens available")
       return
@@ -249,7 +249,7 @@ final class AnnotateManager {
     // Switch to regular app mode for Cmd+Tab visibility
     becomeRegularApp()
 
-    let controller = AnnotateWindowController()
+    let controller = AnnotateWindowController(screen: screen)
     let controllerId = UUID()
     manualWindowControllers[controllerId] = controller
     DiagnosticLogger.shared.log(.info, .action, "Annotate manual window opened")
@@ -272,11 +272,11 @@ final class AnnotateManager {
     controller.handleManualOpenClipboardImageBehavior()
   }
 
-  func openCombineImages(urls: [URL]) {
+  func openCombineImages(urls: [URL], screen: NSScreen? = nil) {
     guard urls.count >= 2, NSScreen.screens.isEmpty == false else { return }
     becomeRegularApp()
 
-    let controller = AnnotateWindowController(combineImageURLs: urls)
+    let controller = AnnotateWindowController(combineImageURLs: urls, screen: screen)
     let controllerID = UUID()
     manualWindowControllers[controllerID] = controller
 

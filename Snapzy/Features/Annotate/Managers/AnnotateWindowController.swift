@@ -61,7 +61,22 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     }
   }
 
-  init(item: QuickAccessItem, sessionData: AnnotationSessionData? = nil) {
+  /// Creates the annotate window on `screen` (active screen when nil), centered on
+  /// that display's full frame.
+  static func createWindow(on screen: NSScreen?, size: CGSize) -> AnnotateWindow {
+    let window = AnnotateWindow(contentRect: NSRect(origin: .zero, size: size))
+    let targetScreen = ScreenUtility.placementScreen(preferring: screen)
+    let frame = ScreenUtility.centeredFrame(
+      size: window.frame.size,
+      in: targetScreen.editorPlacementFrame
+    )
+    // AppKit may constrain the init frame to the main display; set the exact frame
+    // after styling so displays with negative origins are honored too.
+    window.setFrame(frame, display: false)
+    return window
+  }
+
+  init(item: QuickAccessItem, sessionData: AnnotationSessionData? = nil, screen: NSScreen? = nil) {
     self.quickAccessItemId = item.id
     self.sourceFileAccess = fileAccessManager.beginAccessingURL(item.url)
 
@@ -109,19 +124,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     }
 
     // Fixed window size for consistent experience
-    let windowWidth: CGFloat = 1200
-    let windowHeight: CGFloat = 768
-
-    let screenFrame = NSScreen.main?.frame ?? NSScreen.screens.first?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-
-    let origin = NSPoint(
-      x: (screenFrame.width - windowWidth) / 2,
-      y: (screenFrame.height - windowHeight) / 2
-    )
-
-    let window = AnnotateWindow(
-      contentRect: NSRect(origin: origin, size: NSSize(width: windowWidth, height: windowHeight))
-    )
+    let window = Self.createWindow(on: screen, size: CGSize(width: 1200, height: 768))
 
     super.init(window: window)
 
@@ -134,7 +137,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   }
 
   /// Empty initializer for drag-drop workflow
-  init() {
+  init(screen: NSScreen? = nil) {
     self.quickAccessItemId = nil
     self.originalImageData = nil
     self.state = AnnotateState()
@@ -143,19 +146,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     self.state.isManualImportSession = true
 
     // Default window size for empty canvas
-    let defaultWidth: CGFloat = 1200
-    let defaultHeight: CGFloat = 768
-
-    let screenFrame = NSScreen.main?.frame ?? NSScreen.screens.first?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-
-    let origin = NSPoint(
-      x: (screenFrame.width - defaultWidth) / 2,
-      y: (screenFrame.height - defaultHeight) / 2
-    )
-
-    let window = AnnotateWindow(
-      contentRect: NSRect(origin: origin, size: NSSize(width: defaultWidth, height: defaultHeight))
-    )
+    let window = Self.createWindow(on: screen, size: CGSize(width: 1200, height: 768))
 
     super.init(window: window)
 
@@ -167,8 +158,8 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     setupSourceURLObservation()
   }
 
-  convenience init(combineImageURLs: [URL]) {
-    self.init()
+  convenience init(combineImageURLs: [URL], screen: NSScreen? = nil) {
+    self.init(screen: screen)
     guard let firstURL = combineImageURLs.first,
           state.importImage(from: firstURL) else { return }
     for url in combineImageURLs.dropFirst() {
@@ -178,7 +169,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   }
 
   /// URL-only initializer for post-capture auto-open flow
-  init(url: URL, sessionData: AnnotationSessionData? = nil) {
+  init(url: URL, sessionData: AnnotationSessionData? = nil, screen: NSScreen? = nil) {
     self.quickAccessItemId = nil
     self.sourceFileAccess = SandboxFileAccessManager.shared.beginAccessingURL(url)
 
@@ -221,19 +212,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       self.state = AnnotateState(image: image, url: url)
     }
 
-    let windowWidth: CGFloat = 1200
-    let windowHeight: CGFloat = 768
-
-    let screenFrame = NSScreen.main?.frame ?? NSScreen.screens.first?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-
-    let origin = NSPoint(
-      x: (screenFrame.width - windowWidth) / 2,
-      y: (screenFrame.height - windowHeight) / 2
-    )
-
-    let window = AnnotateWindow(
-      contentRect: NSRect(origin: origin, size: NSSize(width: windowWidth, height: windowHeight))
-    )
+    let window = Self.createWindow(on: screen, size: CGSize(width: 1200, height: 768))
 
     super.init(window: window)
 

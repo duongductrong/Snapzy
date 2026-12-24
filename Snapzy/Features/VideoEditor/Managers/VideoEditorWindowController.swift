@@ -120,7 +120,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   var onVideoLoaded: ((URL, URL?) -> Void)?
 
   /// Initialize with QuickAccessItem (existing behavior)
-  init(item: QuickAccessItem, sessionData: VideoEditorSessionData? = nil) {
+  init(item: QuickAccessItem, sessionData: VideoEditorSessionData? = nil, screen: NSScreen? = nil) {
     quickAccessItemID = item.id
     originCaptureURL = SnapzyProjectPackage.isInsideProjectPackage(item.url) ? nil : item.url
     sourceFileAccess = fileAccessManager.beginAccessingURL(item.url)
@@ -136,13 +136,13 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     self.state = state
     isEmptyState = false
 
-    super.init(window: Self.createWindow())
+    super.init(window: Self.createWindow(on: screen))
     window?.delegate = self
     setupContent()
   }
 
   /// Initialize with URL directly (for drag & drop from external sources)
-  init(url: URL, sessionData: VideoEditorSessionData? = nil) {
+  init(url: URL, sessionData: VideoEditorSessionData? = nil, screen: NSScreen? = nil) {
     quickAccessItemID = nil
     originCaptureURL = SnapzyProjectPackage.isInsideProjectPackage(url) ? nil : url
     sourceFileAccess = fileAccessManager.beginAccessingURL(url)
@@ -151,7 +151,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     state = VideoEditorState(url: url, sessionData: sessionData)
     isEmptyState = false
 
-    super.init(window: Self.createWindow())
+    super.init(window: Self.createWindow(on: screen))
     window?.delegate = self
     setupContent()
   }
@@ -160,7 +160,8 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   init(
     url: URL,
     originalURL: URL?,
-    sessionData: VideoEditorSessionData? = nil
+    sessionData: VideoEditorSessionData? = nil,
+    screen: NSScreen? = nil
   ) {
     quickAccessItemID = nil
     let resolvedOrigin = originalURL ?? url
@@ -185,13 +186,13 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     )
     isEmptyState = false
 
-    super.init(window: Self.createWindow())
+    super.init(window: Self.createWindow(on: screen))
     window?.delegate = self
     setupContent()
   }
 
   /// Initialize directly from a rehydrated `.snapzy` project package.
-  init(project: SnapzyProjectPackage.LoadedProject) {
+  init(project: SnapzyProjectPackage.LoadedProject, screen: NSScreen? = nil) {
     quickAccessItemID = nil
     originCaptureURL = nil
     projectPackageURL = project.packageURL
@@ -208,7 +209,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     )
     isEmptyState = false
 
-    super.init(window: Self.createWindow())
+    super.init(window: Self.createWindow(on: screen))
     window?.delegate = self
     window?.representedURL = project.packageURL
     window?.title = project.packageURL.lastPathComponent
@@ -224,7 +225,21 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     sessionData = nil
     isEmptyState = true
 
-    super.init(window: Self.createWindow())
+    super.init(window: Self.createWindow(on: nil))
+    window?.delegate = self
+    setupEmptyContent()
+  }
+
+  /// Initialize with empty state on `screen` (active screen when nil).
+  init(screen: NSScreen? = nil) {
+    quickAccessItemID = nil
+    originCaptureURL = nil
+    sourceURL = nil
+    state = nil
+    sessionData = nil
+    isEmptyState = true
+
+    super.init(window: Self.createWindow(on: screen))
     window?.delegate = self
     setupEmptyContent()
   }
@@ -243,19 +258,21 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     fatalError("init(coder:) has not been implemented")
   }
 
-  private static func createWindow() -> VideoEditorWindow {
-    let screen = NSScreen.main ?? NSScreen.screens.first!
-    let windowWidth: CGFloat = 1200
-    let windowHeight: CGFloat = 800
-
-    let origin = NSPoint(
-      x: (screen.frame.width - windowWidth) / 2,
-      y: (screen.frame.height - windowHeight) / 2
+  /// Creates the editor window on `screen` (active screen when nil), centered on
+  /// that display's full frame.
+  static func createWindow(on screen: NSScreen? = nil) -> VideoEditorWindow {
+    let window = VideoEditorWindow(
+      contentRect: NSRect(origin: .zero, size: CGSize(width: 1200, height: 800))
     )
-
-    return VideoEditorWindow(
-      contentRect: NSRect(origin: origin, size: NSSize(width: windowWidth, height: windowHeight))
+    let targetScreen = ScreenUtility.placementScreen(preferring: screen)
+    let frame = ScreenUtility.centeredFrame(
+      size: window.frame.size,
+      in: targetScreen.editorPlacementFrame
     )
+    // AppKit may constrain the init frame to the main display; set the exact frame
+    // after styling so displays with negative origins are honored too.
+    window.setFrame(frame, display: false)
+    return window
   }
 
   private func setupContent() {

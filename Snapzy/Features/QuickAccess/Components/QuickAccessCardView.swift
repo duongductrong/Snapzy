@@ -517,16 +517,23 @@ struct QuickAccessCardView: View {
     }
   }
 
+  /// Screen the card is currently on, so the editor opens on the same display.
+  private var editorScreen: NSScreen? {
+    cardAnchor.screenFrame.flatMap { ScreenUtility.screen(containing: $0) }
+  }
+
   private func openAnnotation() {
+    let screen = editorScreen
     Task { @MainActor in
       await Task.yield()
-      AnnotateManager.shared.openAnnotation(for: item)
+      AnnotateManager.shared.openAnnotation(for: item, screen: screen)
     }
   }
 
   private func openVideoEditor() {
+    let screen = editorScreen
     Task { @MainActor in
-      VideoEditorManager.shared.openEditor(for: item)
+      VideoEditorManager.shared.openEditor(for: item, screen: screen)
     }
   }
 

@@ -1454,10 +1454,11 @@ final class QuickAccessManager: ObservableObject {
   func openEditorForNewestItem() -> Bool {
     guard isEnabled, panelController.isVisible,
           let item = items.first(where: { !$0.isCollapsed }) else { return false }
+    let screen = panelController.anchoredScreen
     if item.isVideo {
-      VideoEditorManager.shared.openEditor(for: item)
+      VideoEditorManager.shared.openEditor(for: item, screen: screen)
     } else {
-      AnnotateManager.shared.openAnnotation(for: item)
+      AnnotateManager.shared.openAnnotation(for: item, screen: screen)
     }
     DiagnosticLogger.shared.log(
       .info,

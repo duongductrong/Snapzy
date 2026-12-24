@@ -91,13 +91,18 @@ class AnnotateWindow: NSWindow {
     titleVisibility = .hidden
     minSize = NSSize(width: 800, height: 600)
     isReleasedWhenClosed = false
-    center()
 
     // Explicit normal level for proper Cmd+Tab behavior
     level = restingLevel
 
-    // Register as managed window for normal Cmd+` cycling
-    collectionBehavior = [.managed, .participatesInCycle]
+    // Regular managed window on the active Space (including over another app's
+    // full-screen Space), keeping Cmd+` cycling and Cmd+Tab behavior.
+    collectionBehavior = [
+      .managed,
+      .participatesInCycle,
+      .moveToActiveSpace,
+      .fullScreenAuxiliary,
+    ]
 
     // Increase window corner radius
     configureCornerRadius()

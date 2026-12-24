@@ -59,7 +59,7 @@ flowchart TD
 
 - `VideoEditorManager` (singleton) tracks windows per Quick Access item id, per URL, and one empty editor; opening an existing item/URL reuses its window.
 - Activation policy: switches the app to `.regular` (Dock + ⌘Tab) while an editor is open, reverts to accessory when the last editor/Annotate window closes.
-- `VideoEditorWindowController` (`Managers/VideoEditorWindowController.swift`) creates a 1200×800 `VideoEditorWindow` centered on the main screen. Opening from a Quick Access item pauses that item's countdown (`QuickAccessManager.pauseCountdownForEditingItem`) and resumes on close.
+- `VideoEditorWindowController` (`Managers/VideoEditorWindowController.swift`) creates a 1200×800 `VideoEditorWindow` centered on the target screen's full frame — the Quick Access card's display or `panelController.anchoredScreen` for the keyboard shortcut, otherwise the screen under the cursor (`ScreenUtility.activeScreen()`), never `NSScreen.main`. The window is a regular managed window (`collectionBehavior` `[.managed, .participatesInCycle, .moveToActiveSpace, .fullScreenAuxiliary]`, resting level `.normal`) that opens on the active Space, including over another app's full-screen Space. Opening from a Quick Access item pauses that item's countdown (`QuickAccessManager.pauseCountdownForEditingItem`) and resumes on close.
 - `windowShouldClose` routes through an unsaved-changes alert (Save / Don't Save / Cancel) driven by `state.hasUnsavedChanges`, mirrored to `window.isDocumentEdited`.
 
 ## State and Playback
