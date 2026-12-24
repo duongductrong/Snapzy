@@ -17,6 +17,18 @@ extension NSApplication {
   @MainActor
   func presentEditorWindow(_ window: NSWindow?) {
     guard let window else { return }
+    // An existing editor on another Space must be ordered out and back in so macOS
+    // moves it to the active Space instead of switching to its previous Space.
+    if window.isVisible && !window.isOnActiveSpace {
+      window.orderOut(nil)
+      DispatchQueue.main.async { [weak self, weak window] in
+        MainActor.assumeIsolated {
+          guard let self, let window else { return }
+          self.presentEditorWindow(window)
+        }
+      }
+      return
+    }
     window.makeKeyAndOrderFront(nil)
     window.makeMain()
     if activationPolicy() != .regular {

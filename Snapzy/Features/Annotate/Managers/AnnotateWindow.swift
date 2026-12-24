@@ -62,8 +62,8 @@ enum AnnotateObjectShortcut: Equatable {
   case duplicate
 }
 
-/// Custom NSWindow for annotation editing with dark mode appearance
-class AnnotateWindow: NSWindow {
+/// Custom panel for annotation editing with dark mode appearance
+class AnnotateWindow: NSPanel {
   weak var interactionState: AnnotateState?
   var onEscape: (() -> Bool)?
   private static let activeEditorLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
@@ -73,7 +73,7 @@ class AnnotateWindow: NSWindow {
   init(contentRect: NSRect) {
     super.init(
       contentRect: contentRect,
-      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .nonactivatingPanel],
       backing: .buffered,
       defer: false
     )
@@ -86,6 +86,9 @@ class AnnotateWindow: NSWindow {
 
     // Enable full-size content view
     styleMask.insert(.fullSizeContentView)
+    // Keep the panel visible when Snapzy is inactive and let it become key on demand.
+    hidesOnDeactivate = false
+    becomesKeyOnlyIfNeeded = false
 
     titlebarAppearsTransparent = true
     titleVisibility = .hidden
@@ -95,8 +98,10 @@ class AnnotateWindow: NSWindow {
     // Explicit normal level for proper Cmd+Tab behavior
     level = restingLevel
 
-    // Regular managed window on the active Space (including over another app's
+    // Regular managed panel on the active Space (including over another app's
     // full-screen Space), keeping Cmd+` cycling and Cmd+Tab behavior.
+    // `.nonactivatingPanel` also lets `.moveToActiveSpace` move the window to the
+    // active Space when Snapzy already has another editor open on a different Space.
     collectionBehavior = [
       .managed,
       .participatesInCycle,
@@ -499,6 +504,9 @@ class AnnotateWindow: NSWindow {
   }
 
   override func sendEvent(_ event: NSEvent) {
+    if !NSApp.isActive, (event.type == .leftMouseDown || event.type == .rightMouseDown) {
+      NSApp.activate(ignoringOtherApps: true)
+    }
     updateTranslationPeek(for: event)
 
     switch event.type {

@@ -259,7 +259,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   /// Creates the editor window on `screen` (active screen when nil), centered on
-  /// that display's full frame.
+  /// that display's visible frame.
   static func createWindow(on screen: NSScreen? = nil) -> VideoEditorWindow {
     let window = VideoEditorWindow(
       contentRect: NSRect(origin: .zero, size: CGSize(width: 1200, height: 800))
@@ -267,7 +267,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     let targetScreen = ScreenUtility.placementScreen(preferring: screen)
     let frame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: targetScreen.frame
+      in: targetScreen.visibleFrame
     )
     // AppKit may constrain the init frame to the main display; set the exact frame
     // after styling so displays with negative origins are honored too.

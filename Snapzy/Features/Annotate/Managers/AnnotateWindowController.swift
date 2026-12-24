@@ -62,13 +62,13 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   }
 
   /// Creates the annotate window on `screen` (active screen when nil), centered on
-  /// that display's full frame.
+  /// that display's visible frame.
   static func createWindow(on screen: NSScreen?, size: CGSize) -> AnnotateWindow {
     let window = AnnotateWindow(contentRect: NSRect(origin: .zero, size: size))
     let targetScreen = ScreenUtility.placementScreen(preferring: screen)
     let frame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: targetScreen.frame
+      in: targetScreen.visibleFrame
     )
     // AppKit may constrain the init frame to the main display; set the exact frame
     // after styling so displays with negative origins are honored too.

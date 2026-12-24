@@ -14,8 +14,8 @@ extension Notification.Name {
   static let videoEditorCloudUpload = Notification.Name("videoEditorCloudUpload")
 }
 
-/// Custom NSWindow for video editing with dark mode appearance
-class VideoEditorWindow: NSWindow {
+/// Custom panel for video editing with dark mode appearance
+class VideoEditorWindow: NSPanel {
   nonisolated deinit {}
 
   enum TransportKey {
@@ -62,7 +62,7 @@ class VideoEditorWindow: NSWindow {
   init(contentRect: NSRect) {
     super.init(
       contentRect: contentRect,
-      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .nonactivatingPanel],
       backing: .buffered,
       defer: false
     )
@@ -81,6 +81,9 @@ class VideoEditorWindow: NSWindow {
 
     // Enable full-size content view
     styleMask.insert(.fullSizeContentView)
+    // Keep the panel visible when Snapzy is inactive and let it become key on demand.
+    hidesOnDeactivate = false
+    becomesKeyOnlyIfNeeded = false
 
     titlebarAppearsTransparent = true
     titleVisibility = .hidden
@@ -90,8 +93,10 @@ class VideoEditorWindow: NSWindow {
     // Explicit normal level for proper Cmd+Tab behavior
     level = restingLevel
 
-    // Regular managed window on the active Space (including over another app's
+    // Regular managed panel on the active Space (including over another app's
     // full-screen Space), keeping Cmd+` cycling and Cmd+Tab behavior.
+    // `.nonactivatingPanel` also lets `.moveToActiveSpace` move the window to the
+    // active Space when Snapzy already has another editor open on a different Space.
     collectionBehavior = [
       .managed,
       .participatesInCycle,
@@ -192,6 +197,9 @@ class VideoEditorWindow: NSWindow {
   }
 
   override func sendEvent(_ event: NSEvent) {
+    if !NSApp.isActive, (event.type == .leftMouseDown || event.type == .rightMouseDown) {
+      NSApp.activate(ignoringOtherApps: true)
+    }
     let modifiers = event.modifierFlags.intersection([
       .command, .shift, .option, .control, .function,
     ])

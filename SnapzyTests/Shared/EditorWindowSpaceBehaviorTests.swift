@@ -5,8 +5,8 @@
 //  Regression tests for editor window Space behavior and multi-display placement.
 //  Covers issue #966: editors must open on the active Space (including over another
 //  app's full-screen Space) and center on the capture/card display. The activation
-//  ordering (order front before promoting to .regular) is verified by the runtime
-//  probe on macOS 27.2.1 (18/18 checks: full-screen Space and Desktop Space opens).
+//  ordering (order front before promoting to .regular), multi-window opens and
+//  reusing an editor from another Space are verified by the runtime probe on macOS 27.2.1.
 //
 
 import AppKit
@@ -54,6 +54,17 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
         "\(type(of: window)) has unexpected Space collection behaviors"
       )
       XCTAssertEqual(window.level, .normal, "\(type(of: window)) resting level must stay .normal")
+      XCTAssertTrue(window is NSPanel, "\(type(of: window)) must be an NSPanel")
+      XCTAssertTrue(
+        window.styleMask.contains(.nonactivatingPanel),
+        "\(type(of: window)) must use .nonactivatingPanel so .moveToActiveSpace works with another editor open"
+      )
+      XCTAssertFalse(window.hidesOnDeactivate, "\(type(of: window)) must stay visible when Snapzy is inactive")
+      XCTAssertEqual(
+        (window as? NSPanel)?.becomesKeyOnlyIfNeeded,
+        false,
+        "\(type(of: window)) must be able to become key"
+      )
     }
   }
 
@@ -62,28 +73,54 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
   func testCenteredFrameHonorsScreenOriginAndSize() {
     let annotateSize = CGSize(width: 1200, height: 768)
 
+    // Primary display visible frame (menu bar + Dock excluded), size 1200x768:
+    // x = 120, y = 76 + (794 - 768) * 0.7 = 94.2 -> 94
     XCTAssertEqual(
       ScreenUtility.centeredFrame(
         size: annotateSize,
-        in: CGRect(x: 0, y: 0, width: 1440, height: 900)
+        in: CGRect(x: 0, y: 76, width: 1440, height: 794)
       ),
-      CGRect(x: 120, y: 66, width: 1200, height: 768)
+      CGRect(x: 120, y: 94, width: 1200, height: 768)
     )
 
+    // Display to the left with a negative origin: x = -1560, y = 76 + 236 * 0.7 = 241.2 -> 241
     XCTAssertEqual(
       ScreenUtility.centeredFrame(
         size: annotateSize,
-        in: CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+        in: CGRect(x: -1920, y: 76, width: 1920, height: 1004)
       ),
-      CGRect(x: -1560, y: 156, width: 1200, height: 768)
+      CGRect(x: -1560, y: 241, width: 1200, height: 768)
     )
 
+    // Display to the right, size 1200x800: x = 2120, y = 76 + 564 * 0.7 = 470.8 -> 470
     XCTAssertEqual(
       ScreenUtility.centeredFrame(
         size: CGSize(width: 1200, height: 800),
-        in: CGRect(x: 1440, y: 0, width: 2560, height: 1440)
+        in: CGRect(x: 1440, y: 76, width: 2560, height: 1364)
       ),
-      CGRect(x: 2120, y: 320, width: 1200, height: 800)
+      CGRect(x: 2120, y: 470, width: 1200, height: 800)
+    )
+  }
+
+  func testCenteredFrameFloorsFractionalOriginsToMatchAppKit() {
+    // 1800x1169 display class: y = 0 + (1169 - 768) * 0.7 = 280.7 -> AppKit floors to 280.
+    XCTAssertEqual(
+      ScreenUtility.centeredFrame(
+        size: CGSize(width: 1200, height: 768),
+        in: CGRect(x: 0, y: 0, width: 1800, height: 1169)
+      ),
+      CGRect(x: 300, y: 280, width: 1200, height: 768)
+    )
+  }
+
+  func testCenteredFrameClampsWindowTallerThanVisibleFrameToTopEdge() {
+    // Video editor (1200x800) on a 794pt-tall visible frame: y clamps to the visible frame's minY.
+    XCTAssertEqual(
+      ScreenUtility.centeredFrame(
+        size: CGSize(width: 1200, height: 800),
+        in: CGRect(x: 0, y: 76, width: 1440, height: 794)
+      ),
+      CGRect(x: 120, y: 76, width: 1200, height: 800)
     )
   }
 
@@ -102,7 +139,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.frame
+      in: screen.visibleFrame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -118,7 +155,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.frame
+      in: screen.visibleFrame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -131,7 +168,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.frame
+      in: screen.visibleFrame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -143,7 +180,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.frame
+      in: screen.visibleFrame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -155,7 +192,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: activeScreen.frame
+      in: activeScreen.visibleFrame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -172,7 +209,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.frame
+      in: screen.visibleFrame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
