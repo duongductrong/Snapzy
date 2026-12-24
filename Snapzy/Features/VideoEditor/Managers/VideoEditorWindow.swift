@@ -246,8 +246,9 @@ class VideoEditorWindow: NSPanel {
       if firstResponder is NSTextView || firstResponder is NSTextField {
         consumedEscapeKeyDown = true
         if let textView = firstResponder as? NSTextView, !textView.isFieldEditor {
-          _ = performKeyEquivalent(with: event)
-          textView.nextResponder?.tryToPerform(#selector(NSResponder.cancelOperation(_:)), with: self)
+          if !performKeyEquivalent(with: event) {
+            textView.nextResponder?.tryToPerform(#selector(NSResponder.cancelOperation(_:)), with: self)
+          }
         } else {
           super.sendEvent(event)
         }

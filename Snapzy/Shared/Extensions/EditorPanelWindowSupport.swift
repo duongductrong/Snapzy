@@ -104,18 +104,24 @@ extension NSResponder {
   ///
   /// Works for any `NSTextInputClient` responder, not only `NSTextView`.
   /// `inputContext?.discardMarkedText()` alone leaves `hasMarkedText() == true` and
-  /// the marked characters in place (observed on macOS 27), so the marked range is
-  /// also replaced with an empty string. `unmarkText()` is not used because it
-  /// commits the marked characters instead of cancelling them.
+  /// the marked characters in place (observed on macOS 27), so the remaining marked
+  /// range is also replaced with an empty string. Some OS versions may clear marked
+  /// text during `discardMarkedText()` itself, so the client is re-queried first and
+  /// `insertText` only runs while a valid marked range remains. `unmarkText()` is
+  /// not used because it commits the marked characters instead of cancelling them.
   @MainActor
   @discardableResult
   func cancelMarkedTextComposition() -> Bool {
     guard let client = self as? NSTextInputClient, client.hasMarkedText() else {
       return false
     }
-    let markedRange = client.markedRange()
     (self as? NSView)?.inputContext?.discardMarkedText()
-    client.insertText("", replacementRange: markedRange)
+    if client.hasMarkedText() {
+      let remainingMarkedRange = client.markedRange()
+      if remainingMarkedRange.location != NSNotFound, remainingMarkedRange.length > 0 {
+        client.insertText("", replacementRange: remainingMarkedRange)
+      }
+    }
     return true
   }
 }

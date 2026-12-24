@@ -527,8 +527,13 @@ class AnnotateWindow: NSPanel {
     }
     // Cancel an active IME composition directly instead of forwarding Escape to
     // NSPanel, whose default handler can close the panel or resign the text
-    // responder. The helper clears marked text for any NSTextInputClient responder.
+    // responder. Only unmodified Escape cancels IME (matching VideoEditorWindow);
+    // the helper clears marked text for any NSTextInputClient responder.
+    let escapeModifiers = event.modifierFlags.intersection([
+      .command, .shift, .option, .control, .function,
+    ])
     if event.type == .keyDown, event.keyCode == 53,
+       escapeModifiers.isEmpty,
        firstResponder?.cancelMarkedTextComposition() == true {
       consumedEscapeKeyDown = true
       return

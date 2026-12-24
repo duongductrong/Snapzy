@@ -83,15 +83,7 @@ final class EditorWindowEscapeBehaviorTests: XCTestCase {
     let cancelSpy = CancelActionSpy()
     let window = makeWindow()
     let container = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 300))
-    let cancelButton = NSButton(
-      title: "Cancel",
-      target: cancelSpy,
-      action: #selector(CancelActionSpy.cancel(_:))
-    )
-    cancelButton.keyEquivalent = "\u{1B}"
-    cancelButton.keyEquivalentModifierMask = []
-    cancelButton.frame = NSRect(x: 20, y: 20, width: 120, height: 32)
-    container.addSubview(cancelButton)
+    container.addSubview(makeCancelActionButton(target: cancelSpy))
     window.contentView = container
     window.delegate = closeSpy
     window.makeKeyAndOrderFront(nil)
@@ -122,6 +114,37 @@ final class EditorWindowEscapeBehaviorTests: XCTestCase {
       "\(name) Escape with no text focus must invoke the cancel-action key equivalent"
     )
     XCTAssertEqual(closeSpy.shouldCloseCount, 0, "\(name) Escape must not close the panel")
+  }
+
+  func testVideoEditorNonFieldEditorTextViewEscapeRunsCancelActionControlOnce() throws {
+    let closeSpy = WindowCloseSpy()
+    let cancelSpy = CancelActionSpy()
+    let window = VideoEditorWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300))
+    let container = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 300))
+    let textView = NSTextView(frame: NSRect(x: 20, y: 60, width: 300, height: 120))
+    textView.isEditable = true
+    container.addSubview(textView)
+    container.addSubview(makeCancelActionButton(target: cancelSpy))
+    window.contentView = container
+    window.delegate = closeSpy
+    window.makeKeyAndOrderFront(nil)
+    defer { window.close() }
+
+    XCTAssertTrue(window.makeFirstResponder(textView))
+    XCTAssertFalse(textView.isFieldEditor)
+
+    let down = try makeKeyEvent(type: .keyDown, keyCode: 53, chars: "\u{1B}", windowNumber: window.windowNumber)
+    let up = try makeKeyEvent(type: .keyUp, keyCode: 53, chars: "\u{1B}", windowNumber: window.windowNumber)
+    window.sendEvent(down)
+    window.sendEvent(up)
+
+    XCTAssertEqual(
+      cancelSpy.cancelCount,
+      1,
+      "Escape on a non-field-editor NSTextView must invoke the cancel-action control exactly once"
+    )
+    XCTAssertEqual(closeSpy.shouldCloseCount, 0)
+    XCTAssertFalse(window.isActivelyEditingTextInput, "Escape must still exit text focus")
   }
 
   // MARK: - IME Escape cancellation
@@ -199,6 +222,48 @@ final class EditorWindowEscapeBehaviorTests: XCTestCase {
     XCTAssertTrue(window.firstResponder === textView)
   }
 
+  func testAnnotateModifiedEscapeDoesNotCancelIMEMarkedText() throws {
+    let window = AnnotateWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300))
+    let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 200))
+    textView.isEditable = true
+    window.contentView = textView
+    window.makeKeyAndOrderFront(nil)
+    defer { window.close() }
+    XCTAssertTrue(window.makeFirstResponder(textView))
+
+    for modifiers: NSEvent.ModifierFlags in [.command, .shift] {
+      textView.string = ""
+      textView.setMarkedText(
+        "abc",
+        selectedRange: NSRange(location: 3, length: 0),
+        replacementRange: NSRange(location: NSNotFound, length: 0)
+      )
+      XCTAssertTrue(textView.hasMarkedText())
+
+      let modified = try makeKeyEvent(
+        type: .keyDown,
+        keyCode: 53,
+        chars: "\u{1B}",
+        modifiers: modifiers,
+        windowNumber: window.windowNumber
+      )
+      window.sendEvent(modified)
+      XCTAssertTrue(
+        textView.hasMarkedText(),
+        "Modified Escape (raw flags \(modifiers.rawValue)) must not cancel IME marked text"
+      )
+      XCTAssertEqual(textView.string, "abc")
+      XCTAssertTrue(window.firstResponder === textView)
+    }
+
+    // Unmodified Escape still cancels marked text and keeps focus.
+    let down = try makeKeyEvent(type: .keyDown, keyCode: 53, chars: "\u{1B}", windowNumber: window.windowNumber)
+    window.sendEvent(down)
+    XCTAssertFalse(textView.hasMarkedText(), "Unmodified Escape must clear marked IME text")
+    XCTAssertEqual(textView.string, "", "Unmodified Escape must remove marked characters without committing them")
+    XCTAssertTrue(window.firstResponder === textView)
+  }
+
   func testBothEditorPanelsCancelIMEMarkedTextForGenericTextInputClientResponder() throws {
     let annotate = AnnotateWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300))
     let video = VideoEditorWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300))
@@ -235,17 +300,30 @@ final class EditorWindowEscapeBehaviorTests: XCTestCase {
 
   // MARK: - Fixtures
 
+  private func makeCancelActionButton(target: CancelActionSpy) -> NSButton {
+    let button = NSButton(
+      title: "Cancel",
+      target: target,
+      action: #selector(CancelActionSpy.cancel(_:))
+    )
+    button.keyEquivalent = "\u{1B}"
+    button.keyEquivalentModifierMask = []
+    button.frame = NSRect(x: 20, y: 20, width: 120, height: 32)
+    return button
+  }
+
   private func makeKeyEvent(
     type: NSEvent.EventType,
     keyCode: UInt16,
     chars: String,
+    modifiers: NSEvent.ModifierFlags = [],
     windowNumber: Int
   ) throws -> NSEvent {
     try XCTUnwrap(
       NSEvent.keyEvent(
         with: type,
         location: .zero,
-        modifierFlags: [],
+        modifierFlags: modifiers,
         timestamp: ProcessInfo.processInfo.systemUptime,
         windowNumber: windowNumber,
         context: nil,
