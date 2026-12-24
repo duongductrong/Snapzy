@@ -101,13 +101,6 @@ final class AnnotateManager {
 
   // MARK: - Activation Policy Management
 
-  /// Switch to regular app mode (visible in Dock + Cmd+Tab)
-  private func becomeRegularApp() {
-    if NSApp.activationPolicy() != .regular {
-      NSApp.setActivationPolicy(.regular)
-    }
-  }
-
   /// Switch back to accessory mode (menu bar only) if no windows open
   private func becomeAccessoryAppIfNeeded() {
     DispatchQueue.main.async { [weak self] in
@@ -143,9 +136,6 @@ final class AnnotateManager {
       DiagnosticLogger.shared.log(.error, .action, "Annotate open failed: no screens available")
       return
     }
-
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
 
     let sessionData = sessionCache[item.id] ?? AnnotationSessionStore.shared.load(for: item.url)
     if let sessionData, sessionCache[item.id] == nil {
@@ -213,9 +203,6 @@ final class AnnotateManager {
       return
     }
 
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
-
     let restoredSessionData = sessionData ?? AnnotationSessionStore.shared.load(for: url)
     let controller = AnnotateWindowController(url: url, sessionData: restoredSessionData, screen: screen)
     let controllerId = UUID()
@@ -246,9 +233,6 @@ final class AnnotateManager {
       return
     }
 
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
-
     let controller = AnnotateWindowController(screen: screen)
     let controllerId = UUID()
     manualWindowControllers[controllerId] = controller
@@ -274,7 +258,6 @@ final class AnnotateManager {
 
   func openCombineImages(urls: [URL], screen: NSScreen? = nil) {
     guard urls.count >= 2, NSScreen.screens.isEmpty == false else { return }
-    becomeRegularApp()
 
     let controller = AnnotateWindowController(combineImageURLs: urls, screen: screen)
     let controllerID = UUID()

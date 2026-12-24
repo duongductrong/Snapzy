@@ -52,13 +52,6 @@ final class VideoEditorManager {
       }
   }
 
-  /// Switch to regular app mode (visible in Dock + Cmd+Tab)
-  private func becomeRegularApp() {
-    if NSApp.activationPolicy() != .regular {
-      NSApp.setActivationPolicy(.regular)
-    }
-  }
-
   /// Switch back to accessory mode (menu bar only) if no windows open
   private func becomeAccessoryAppIfNeeded() {
     DispatchQueue.main.async { [weak self] in
@@ -87,9 +80,6 @@ final class VideoEditorManager {
       existing.showWindow()
       return
     }
-
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
 
     DiagnosticLogger.shared.log(.info, .editor, "Opening video editor", context: ["itemId": item.id.uuidString])
 
@@ -196,7 +186,6 @@ final class VideoEditorManager {
       existing.showWindow()
       return existing
     }
-    becomeRegularApp()
     DiagnosticLogger.shared.log(
       .info,
       .editor,
@@ -351,9 +340,6 @@ final class VideoEditorManager {
       return
     }
 
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
-
     DiagnosticLogger.shared.log(
       .info,
       .editor,
@@ -387,9 +373,6 @@ final class VideoEditorManager {
       existing.showWindow()
       return
     }
-
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
 
     DiagnosticLogger.shared.log(.info, .editor, "Opening empty video editor")
 
