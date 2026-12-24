@@ -126,6 +126,42 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     flushPendingOpenFileURLs()
   }
 
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    // Include minimized editors, which are absent from orderedWindows. Review the
+    // active document first and leave unrelated clean windows alone.
+    let windows = [sender.keyWindow, sender.mainWindow].compactMap { $0 } + sender.windows
+    guard let editor = Self.editorRequiringReview(in: windows) else { return .terminateNow }
+
+    // Cancel this quit before presenting a sheet. Closing a document may start
+    // another save panel, export or cloud operation. Never quit on a later close
+    // after the user cancelled one of those operations.
+    DispatchQueue.main.async { [weak editor] in
+      guard let editor, Self.editorRequiringReview(in: [editor]) != nil else { return }
+      NSApp.activate(ignoringOtherApps: true)
+      if editor.isMiniaturized { editor.deminiaturize(nil) }
+      editor.makeKeyAndOrderFront(nil)
+      guard editor.attachedSheet == nil else { return }
+      if let video = editor.delegate as? VideoEditorWindowController, video.isWritingMediaOrProject {
+        return
+      }
+      editor.performClose(nil)
+    }
+    return .terminateCancel
+  }
+
+  static func editorRequiringReview(in windows: [NSWindow]) -> NSWindow? {
+    windows.first { window in
+      if let annotation = window as? AnnotateWindow {
+        return annotation.interactionState?.hasUnsavedChanges == true
+      }
+      if let video = window.delegate as? VideoEditorWindowController {
+        return video.isWritingMediaOrProject || video.editorState?.hasUnsavedChanges == true
+          || video.editorState?.isEditingTextOverlayField == true
+      }
+      return false
+    }
+  }
+
   func applicationWillTerminate(_ notification: Notification) {
     NSAppleEventManager.shared().removeEventHandler(
       forEventClass: AEEventClass(kInternetEventClass),
