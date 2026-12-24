@@ -219,6 +219,10 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   final class HiddenWindowSession {
     static var onPostSyntheticMouseEvent: ((NSEvent) -> Void)?
 
+    /// The synthesized main-actor deinit hops through the back-deployed
+    /// `swift_task_deinitOnExecutor`, which aborts on macOS 13-15 (#668).
+    nonisolated deinit {}
+
     private struct Entry {
       weak var window: NSWindow?
       let windowNumber: Int
