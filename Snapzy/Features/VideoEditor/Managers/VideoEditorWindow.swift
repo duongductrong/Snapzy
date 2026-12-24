@@ -157,6 +157,11 @@ class VideoEditorWindow: NSPanel {
     true
   }
 
+  /// `NSPanel`'s default `cancelOperation(_:)` calls `performClose`, so Escape that
+  /// falls through text-focus exit (or the responder chain) could close the editor.
+  /// Escape is handled explicitly in `sendEvent(_:)`; keep `NSWindow`'s no-op default.
+  override func cancelOperation(_ sender: Any?) {}
+
   /// True only when `firstResponder` is an actively editable text input (`NSTextView` or
   /// `NSTextField` with `isEditable == true`). Focused buttons (`NSButton`), sliders
   /// (`NSSlider`), pop-ups (`NSPopUpButton`), segmented controls (`NSSegmentedControl`),
@@ -226,28 +231,32 @@ class VideoEditorWindow: NSPanel {
 
     // Escape always lets the user exit any focused text input so Space, J/K/L, ,/., T, S
     // work on the very next keystroke, EXCEPT when IME composition (`hasMarkedText`) is active
-    // (e.g. Vietnamese Telex/VNI or Japanese Kana), where Esc cancels only the marked text.
+    // (e.g. Vietnamese Telex/VNI or Japanese Kana), where Esc cancels only the marked text for
+    // any NSTextInputClient responder and keeps it focused.
     if event.type == .keyDown,
        modifiers.isEmpty,
-       event.keyCode == Self.escapeKeyCode,
-       firstResponder is NSTextView || firstResponder is NSTextField {
-      if (firstResponder as? NSTextInputClient)?.hasMarkedText() == true {
-        // Cancel the marked IME composition directly instead of forwarding Escape to
-        // NSPanel, whose default handler can resign key and clear the text responder.
-        (firstResponder as? NSTextView)?.inputContext?.discardMarkedText()
+       event.keyCode == Self.escapeKeyCode {
+      if firstResponder?.cancelMarkedTextComposition() == true {
+        consumedEscapeKeyDown = true
         return
       }
-      consumedEscapeKeyDown = true
-      if let textView = firstResponder as? NSTextView, !textView.isFieldEditor {
-        _ = performKeyEquivalent(with: event)
-        textView.nextResponder?.tryToPerform(#selector(NSResponder.cancelOperation(_:)), with: self)
-      } else {
-        super.sendEvent(event)
-      }
       if firstResponder is NSTextView || firstResponder is NSTextField {
-        makeFirstResponder(nil)
+        consumedEscapeKeyDown = true
+        if let textView = firstResponder as? NSTextView, !textView.isFieldEditor {
+          _ = performKeyEquivalent(with: event)
+          textView.nextResponder?.tryToPerform(#selector(NSResponder.cancelOperation(_:)), with: self)
+        } else if !performKeyEquivalent(with: event) {
+          // Field editors (SwiftUI text fields) route Escape cancellation through
+          // `.keyboardShortcut(.cancelAction)` / `.onExitCommand`. Offer the key
+          // equivalent first because the panel's default `cancelOperation(_:)` is
+          // intentionally a no-op, then fall back to the responder chain.
+          super.sendEvent(event)
+        }
+        if firstResponder is NSTextView || firstResponder is NSTextField {
+          makeFirstResponder(nil)
+        }
+        return
       }
-      return
     }
 
     if event.type == .keyUp,
@@ -268,7 +277,7 @@ class VideoEditorWindow: NSPanel {
     }
 
     if event.type == .keyDown {
-      let hasMarkedIME = (firstResponder as? NSTextInputClient)?.hasMarkedText() == true
+      let hasMarkedIME = firstResponder?.hasMarkedTextComposition == true
       if modifiers.isEmpty, !isActivelyEditingTextInput, !hasMarkedIME {
         if event.keyCode == Self.spaceKeyCode, let onTogglePlayback {
           // Intercept before AVPlayerView or focused AppKit controls (NSButton, NSSlider,

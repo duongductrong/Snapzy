@@ -258,18 +258,11 @@ final class VideoEditorCanvasUXAndHostileInputTests: XCTestCase {
       }
     }
 
-    final class MarkedTextViewStub: NSTextView {
-      var simulatedHasMarkedText = false
-      override func hasMarkedText() -> Bool {
-        simulatedHasMarkedText
-      }
-    }
-
     let spy = ButtonClickSpy()
     let container = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 300))
     let button = NSButton(title: "Preset Tile", target: spy, action: #selector(ButtonClickSpy.didClick(_:)))
     button.frame = NSRect(x: 20, y: 200, width: 140, height: 32)
-    let imeTextView = MarkedTextViewStub(frame: NSRect(x: 20, y: 120, width: 220, height: 28))
+    let imeTextView = NSTextView(frame: NSRect(x: 20, y: 120, width: 220, height: 28))
     imeTextView.isEditable = true
     container.addSubview(button)
     container.addSubview(imeTextView)
@@ -335,10 +328,16 @@ final class VideoEditorCanvasUXAndHostileInputTests: XCTestCase {
     _ = window.performKeyEquivalent(with: azertyCmdQ)
     XCTAssertEqual(selectAllCount, 1, "AZERTY Cmd+Q must not be hijacked as Select All")
 
-    // 4) Escape during active IME composition (`hasMarkedText() == true`) must NOT resign text responder!
+    // 4) Escape during active IME composition must cancel only the marked text and keep text focus.
     XCTAssertTrue(window.makeFirstResponder(imeTextView))
     XCTAssertTrue(window.isActivelyEditingTextInput)
-    imeTextView.simulatedHasMarkedText = true
+    imeTextView.setMarkedText(
+      "abc",
+      selectedRange: NSRange(location: 3, length: 0),
+      replacementRange: NSRange(location: NSNotFound, length: 0)
+    )
+    XCTAssertTrue(imeTextView.hasMarkedText())
+    XCTAssertEqual(imeTextView.string, "abc")
 
     let escDown = try makeKeyEvent(type: .keyDown, keyCode: 53, chars: "\u{1B}", windowNumber: window.windowNumber)
     let escUp = try makeKeyEvent(type: .keyUp, keyCode: 53, chars: "\u{1B}", windowNumber: window.windowNumber)
@@ -348,9 +347,11 @@ final class VideoEditorCanvasUXAndHostileInputTests: XCTestCase {
       window.isActivelyEditingTextInput,
       "Escape must leave responder focused while IME hasMarkedText() is active"
     )
+    XCTAssertFalse(imeTextView.hasMarkedText(), "Escape must clear marked IME text")
+    XCTAssertEqual(imeTextView.string, "", "Escape must remove marked characters without committing them")
+    XCTAssertTrue(window.firstResponder === imeTextView)
 
-    // Once IME marked text is committed (`hasMarkedText() == false`), Escape exits text focus cleanly!
-    imeTextView.simulatedHasMarkedText = false
+    // Once IME marked text is cancelled (`hasMarkedText() == false`), Escape exits text focus cleanly!
     window.sendEvent(escDown)
     window.sendEvent(escUp)
     XCTAssertFalse(window.isActivelyEditingTextInput)

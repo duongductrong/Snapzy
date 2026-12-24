@@ -143,6 +143,13 @@ class AnnotateWindow: NSPanel {
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { true }
 
+  /// `NSPanel`'s default `cancelOperation(_:)` calls `performClose`, so a stray
+  /// Escape reaching the window behind `sendEvent(_:)` (for example from the text
+  /// responder chain while editing an annotation) could close the editor. Escape is
+  /// routed explicitly in `sendEvent(_:)` and `onEscape` owns close confirmation;
+  /// keep the panel at `NSWindow`'s no-op default.
+  override func cancelOperation(_ sender: Any?) {}
+
   func setRestingLevel(_ newLevel: NSWindow.Level) {
     restingLevel = newLevel
     syncLevelWithFocusState()
@@ -418,6 +425,8 @@ class AnnotateWindow: NSPanel {
 
   /// Track whether Space key is currently held for pan mode
   private var isSpaceHeld = false
+  /// Esc keyDown consumed by IME cancellation; swallow its matching keyUp.
+  private var consumedEscapeKeyDown = false
 
   /// Whether the current first responder is a text input (TextEditor, NSTextView, etc.)
   private var isTextInputActive: Bool {
@@ -515,10 +524,15 @@ class AnnotateWindow: NSPanel {
       NSApp.activate(ignoringOtherApps: true)
     }
     // Cancel an active IME composition directly instead of forwarding Escape to
-    // NSPanel, whose default handler can resign key and clear the text responder.
+    // NSPanel, whose default handler can close the panel or resign the text
+    // responder. The helper clears marked text for any NSTextInputClient responder.
     if event.type == .keyDown, event.keyCode == 53,
-       (firstResponder as? NSTextInputClient)?.hasMarkedText() == true {
-      (firstResponder as? NSTextView)?.inputContext?.discardMarkedText()
+       firstResponder?.cancelMarkedTextComposition() == true {
+      consumedEscapeKeyDown = true
+      return
+    }
+    if event.type == .keyUp, event.keyCode == 53, consumedEscapeKeyDown {
+      consumedEscapeKeyDown = false
       return
     }
     updateTranslationPeek(for: event)
