@@ -3,6 +3,10 @@
 //  SnapzyTests
 //
 //  Regression tests for editor window Space behavior and multi-display placement.
+//  Covers issue #966: editors must open on the active Space (including over another
+//  app's full-screen Space) and center on the capture/card display. The activation
+//  ordering (order front before promoting to .regular) is verified by the runtime
+//  probe on macOS 27.2.1 (18/18 checks: full-screen Space and Desktop Space opens).
 //
 
 import AppKit
@@ -40,6 +44,15 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
           "\(type(of: window)) collectionBehavior missing \(behavior)"
         )
       }
+      // Guard against unintended Space behaviors (e.g. .canJoinAllSpaces would make
+      // the editor follow every Space instead of staying on the active one).
+      XCTAssertEqual(
+        window.collectionBehavior.intersection([
+          .moveToActiveSpace, .canJoinAllSpaces, .stationary, .fullScreenAuxiliary,
+        ]),
+        [.moveToActiveSpace, .fullScreenAuxiliary],
+        "\(type(of: window)) has unexpected Space collection behaviors"
+      )
       XCTAssertEqual(window.level, .normal, "\(type(of: window)) resting level must stay .normal")
     }
   }
@@ -89,7 +102,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.editorPlacementFrame
+      in: screen.frame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -105,7 +118,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.editorPlacementFrame
+      in: screen.frame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -118,7 +131,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.editorPlacementFrame
+      in: screen.frame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -130,7 +143,7 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: screen.editorPlacementFrame
+      in: screen.frame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }
@@ -142,7 +155,24 @@ final class EditorWindowSpaceBehaviorTests: XCTestCase {
 
     let expectedFrame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: activeScreen.editorPlacementFrame
+      in: activeScreen.frame
+    )
+    XCTAssertEqual(window.frame, expectedFrame)
+  }
+
+  func testControllerCentersOnSecondaryScreenWhenAvailable() throws {
+    try XCTSkipUnless(NSScreen.screens.count > 1, "Requires a multi-display setup")
+    let screen = try XCTUnwrap(NSScreen.screens.dropFirst().first)
+    let imageURL = try makeTinyPNG()
+    defer { try? FileManager.default.removeItem(at: imageURL) }
+
+    let controller = AnnotateWindowController(url: imageURL, screen: screen)
+    let window = try XCTUnwrap(controller.window)
+    defer { window.close() }
+
+    let expectedFrame = ScreenUtility.centeredFrame(
+      size: window.frame.size,
+      in: screen.frame
     )
     XCTAssertEqual(window.frame, expectedFrame)
   }

@@ -62,6 +62,8 @@ enum ScreenUtility {
 
   /// Frame for an editor window of `size` centered on `screenFrame`, including the
   /// screen's origin so displays left of or above the primary one place correctly.
+  /// Uses the full display frame (not `visibleFrame`) to keep the existing centering
+  /// semantics regardless of Dock/menu-bar insets.
   static func centeredFrame(size: CGSize, in screenFrame: CGRect) -> CGRect {
     CGRect(
       x: screenFrame.minX + (screenFrame.width - size.width) / 2,
@@ -77,11 +79,4 @@ enum ScreenUtility {
     guard let screen else { return activeScreen() }
     return self.screen(withDisplayID: displayID(of: screen)) ?? activeScreen()
   }
-}
-
-extension NSScreen {
-  /// Full display frame in global coordinates used to center editor windows.
-  /// Deliberately the full `frame`, not `visibleFrame`, to keep the existing centering
-  /// semantics regardless of Dock/menu-bar insets.
-  var editorPlacementFrame: CGRect { frame }
 }

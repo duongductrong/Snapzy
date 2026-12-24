@@ -65,6 +65,10 @@ final class VideoEditorManager {
   /// Open video editor for a quick access item
   func openEditor(for item: QuickAccessItem, preferLinkedProject: Bool = true, screen: NSScreen? = nil) {
     guard item.isVideo else { return }
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Video editor open failed: no screens available")
+      return
+    }
 
     let isGIF = item.url.pathExtension.lowercased() == "gif"
     if preferLinkedProject,
@@ -181,10 +185,14 @@ final class VideoEditorManager {
     _ loadedProject: SnapzyProjectPackage.LoadedProject,
     key projectKey: URL,
     screen: NSScreen? = nil
-  ) -> VideoEditorWindowController {
+  ) -> VideoEditorWindowController? {
     if let existing = projectWindowControllers[projectKey] {
       existing.showWindow()
       return existing
+    }
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Video editor project open failed: no screens available")
+      return nil
     }
     DiagnosticLogger.shared.log(
       .info,
@@ -323,6 +331,10 @@ final class VideoEditorManager {
     }
     // Validate it's a video file
     guard isVideoFile(url) else { return }
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Video editor open failed: no screens available")
+      return
+    }
 
     // If Quick Access has this item, reuse it to link the video editor window
     // while keeping explicit URL opens on the requested video file itself.
@@ -367,6 +379,10 @@ final class VideoEditorManager {
 
   /// Open video editor with empty state for drag & drop
   func openEmptyEditor(screen: NSScreen? = nil) {
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Empty video editor open failed: no screens available")
+      return
+    }
     // Reuse existing empty window if open
     if let existing = emptyWindowController {
       DiagnosticLogger.shared.log(.debug, .editor, "Empty video editor reused")

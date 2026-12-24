@@ -16,8 +16,9 @@ extension NSApplication {
   /// another app's full-screen Space, ignoring `.moveToActiveSpace`.
   @MainActor
   func presentEditorWindow(_ window: NSWindow?) {
-    window?.makeKeyAndOrderFront(nil)
-    window?.makeMain()
+    guard let window else { return }
+    window.makeKeyAndOrderFront(nil)
+    window.makeMain()
     if activationPolicy() != .regular {
       setActivationPolicy(.regular)
     }

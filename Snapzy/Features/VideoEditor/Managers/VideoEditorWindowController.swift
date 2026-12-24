@@ -267,7 +267,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     let targetScreen = ScreenUtility.placementScreen(preferring: screen)
     let frame = ScreenUtility.centeredFrame(
       size: window.frame.size,
-      in: targetScreen.editorPlacementFrame
+      in: targetScreen.frame
     )
     // AppKit may constrain the init frame to the main display; set the exact frame
     // after styling so displays with negative origins are honored too.

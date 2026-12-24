@@ -83,17 +83,15 @@ struct SnapzyDeepLinkHandler {
       screenCaptureViewModel.startApplicationRecordingFlow()
     case .openAnnotate:
       AnnotateManager.shared.openEmptyAnnotation()
-      NSApp.activate(ignoringOtherApps: true)
     case .openCombine(let fileURLs):
       if fileURLs.count >= 2 {
         AnnotateManager.shared.openCombineImages(urls: fileURLs)
       } else {
         CombineImagesCoordinator.shared.presentPicker()
+        NSApp.activate(ignoringOtherApps: true)
       }
-      NSApp.activate(ignoringOtherApps: true)
     case .openVideoEditor:
       VideoEditorManager.shared.openEmptyEditor()
-      NSApp.activate(ignoringOtherApps: true)
     case .openCloudUploads:
       if CloudUploadHistoryWindowController.shared.toggleWindow() {
         NSApp.activate(ignoringOtherApps: true)
