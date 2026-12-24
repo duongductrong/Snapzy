@@ -588,6 +588,12 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       return
     }
 
+    // Annotate renders a single still image. Pick a new file for import-only formats.
+    if let url = state.sourceURL, !ImageEncoderSupport.canEncode(fileExtension: url.pathExtension) {
+      performSaveAs()
+      return
+    }
+
     // Cloud gate: if the rendered output differs from the uploaded file, require overwrite confirmation.
     if requiresCloudOverwriteConfirmation {
       showCloudOverwriteAlert { [weak self] in
@@ -1047,6 +1053,12 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     // Otherwise (pref ON + capture-origin combine session, or not combine at all): fall
     // through and save silently, exactly like a normal annotation edit.
 
+    // Annotate renders a single still image. Pick a new file for import-only formats.
+    if let url = state.sourceURL, !ImageEncoderSupport.canEncode(fileExtension: url.pathExtension) {
+      performSaveAs()
+      return
+    }
+
     // Cloud gate: if the rendered output differs from the uploaded file, require overwrite confirmation.
     if requiresCloudOverwriteConfirmation {
       showCloudOverwriteAlert { [weak self] in
@@ -1154,8 +1166,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     }
     guard let url = state.sourceURL else { return L10n.AnnotateUI.defaultAnnotatedFileName }
     let baseName = url.deletingPathExtension().lastPathComponent
-    // Use the source file's extension so the default matches the configured format
-    let ext = url.pathExtension.isEmpty ? "png" : url.pathExtension
+    let ext = ImageEncoderSupport.canEncode(fileExtension: url.pathExtension) ? url.pathExtension : "png"
     return "\(baseName)_annotated.\(ext)"
   }
 

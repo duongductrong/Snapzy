@@ -11,6 +11,8 @@
 
 import AppKit
 import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
 import XCTest
 @testable import Snapzy
 
@@ -95,6 +97,37 @@ final class AnnotateExportSaveTests: XCTestCase {
 
     XCTAssertEqual(rendered.size.width, 358, accuracy: 0.001)
     XCTAssertEqual(rendered.size.height, 148, accuracy: 0.001)
+  }
+
+  func testStillImageSavesNeverReplaceImportOnlyFiles() async throws {
+    let image = try makeImage(width: 32, height: 24)
+    for (ext, type, count) in [("gif", UTType.gif, 2), ("TIFF", .tiff, 2), ("bmp", .bmp, 1)] {
+      let url = tempDir.appendingPathComponent("original.\(ext)")
+      let destination = try XCTUnwrap(
+        CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, count, nil)
+      )
+      for index in 0 ..< count {
+        let frame = try XCTUnwrap(TestImageFactory.solidColor(width: 32, height: 24, red: UInt8(index * 200)))
+        CGImageDestinationAddImage(destination, frame, nil)
+      }
+      XCTAssertTrue(CGImageDestinationFinalize(destination))
+      let original = try Data(contentsOf: url)
+      let source = try XCTUnwrap(CGImageSourceCreateWithData(original as CFData, nil))
+      XCTAssertEqual(CGImageSourceGetCount(source), count)
+      let state = makeAnnotateState()
+      state.loadImage(image, url: url)
+
+      XCTAssertFalse(AnnotateExporter.saveToOriginal(state: state), ext)
+      XCTAssertFalse(AnnotateExporter.saveToFile(image: image, state: state), ext)
+      let saved = await AnnotateExporter.saveToFileOffMain(image: image, sourceURL: url)
+      XCTAssertFalse(saved, ext)
+      XCTAssertEqual(try Data(contentsOf: url), original, ext)
+
+      let copy = tempDir.appendingPathComponent("copy-\(ext).png")
+      XCTAssertTrue(AnnotateExporter.save(state: state, to: copy))
+      XCTAssertNotNil(NSImage(contentsOf: copy))
+      XCTAssertEqual(try Data(contentsOf: url), original)
+    }
   }
 
   // MARK: - saveToOriginal (writes to state.sourceURL)
