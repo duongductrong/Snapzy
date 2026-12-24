@@ -200,15 +200,15 @@ final class AnnotateManager {
     windowControllers[itemId] != nil
   }
 
-  /// Open annotation window directly from a file URL (used by post-capture auto-open)
-  func openAnnotation(url: URL, sessionData: AnnotationSessionData? = nil) {
+  /// Finder and post-capture actions can open the same URL with different copy behavior.
+  func openAnnotation(url: URL, sessionData: AnnotationSessionData? = nil, isManualImport: Bool = false) {
     guard NSScreen.screens.isEmpty == false else {
       DiagnosticLogger.shared.log(.error, .action, "Annotate open failed: no screens available")
       return
     }
 
-    // If Quick Access has this item, reuse it to link the annotation window
-    if let existingItem = QuickAccessManager.shared.items.first(where: { $0.url == url }) {
+    // Opening a file from Finder must not inherit a capture card's implicit save on copy.
+    if !isManualImport, let existingItem = QuickAccessManager.shared.items.first(where: { $0.url == url }) {
       openAnnotation(for: existingItem)
       return
     }
@@ -217,7 +217,11 @@ final class AnnotateManager {
     becomeRegularApp()
 
     let restoredSessionData = sessionData ?? AnnotationSessionStore.shared.load(for: url)
-    let controller = AnnotateWindowController(url: url, sessionData: restoredSessionData)
+    let controller = AnnotateWindowController(
+      url: url,
+      sessionData: restoredSessionData,
+      isManualImport: isManualImport
+    )
     let controllerId = UUID()
     windowControllers[controllerId] = controller
     DiagnosticLogger.shared.log(.info, .action, "Annotate window opened for URL \(url.lastPathComponent)")
