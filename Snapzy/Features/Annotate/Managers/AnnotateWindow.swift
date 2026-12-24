@@ -39,6 +39,10 @@ extension Notification.Name {
 /// Routes full-editor notifications to the view tree belonging to one window.
 /// The weak reference keeps the SwiftUI content from retaining a closed window.
 final class AnnotateWindowEventRouter {
+  /// The synthesized main-actor deinit hops through the back-deployed
+  /// `swift_task_deinitOnExecutor`, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   private weak var window: NSWindow?
 
   init(window: NSWindow) {
@@ -64,6 +68,9 @@ enum AnnotateObjectShortcut: Equatable {
 
 /// Custom panel for annotation editing with dark mode appearance
 class AnnotateWindow: NSPanel {
+  /// Avoid the main-actor deinit back-deploy abort on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   weak var interactionState: AnnotateState?
   var onEscape: (() -> Bool)?
   private static let activeEditorLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
