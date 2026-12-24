@@ -2431,15 +2431,18 @@ final class AreaSelectionController: NSObject {
   }
 
   private func window(containing screenPoint: CGPoint) -> AreaSelectionWindow? {
-    for screen in NSScreen.screens {
-      guard screen.frame.contains(screenPoint),
-            let displayID = screen.displayID,
-            let window = windowPool[displayID] else {
-        continue
+    let screens = NSScreen.screens
+    return LivePassthroughInputLogic.window(at: screenPoint) { point in
+      for screen in screens {
+        guard screen.frame.contains(point),
+              let displayID = screen.displayID,
+              let window = windowPool[displayID] else {
+          continue
+        }
+        return window
       }
-      return window
+      return nil
     }
-    return nil
   }
 
   deinit {

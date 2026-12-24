@@ -21,6 +21,13 @@ enum LivePassthroughInputLogic {
     CGPoint(x: point.x, y: mainScreenHeight - point.y)
   }
 
+  /// Flipping a Quartz top-edge click produces exactly maxY, which CGRect.contains excludes.
+  /// Prefer a normal hit at shared display boundaries. On a miss, probe one representable
+  /// step below for window lookup only, keeping the original point for selection geometry.
+  static func window<Window>(at point: CGPoint, lookup: (CGPoint) -> Window?) -> Window? {
+    lookup(point) ?? lookup(CGPoint(x: point.x, y: point.y.nextDown))
+  }
+
   /// Coalesced hover gate: process at most the latest point per run-loop pass (handled by
   /// the caller's scheduling) and skip sub-pixel movement — but always process when the
   /// pointer crossed onto a different display, however small the move, so the crosshair

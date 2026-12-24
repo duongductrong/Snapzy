@@ -208,6 +208,32 @@ final class AreaSelectionControllerReleaseEndpointTests: XCTestCase {
     XCTAssertEqual(committedRect(results), rect(from: start, to: release))
   }
 
+  func testLiveDragFromTopEdge_commitsFirstDragWithoutMovingItsOrigin() throws {
+    try skipIfRunningInCI("Presents real area selection windows")
+    guard let screen = NSScreen.screens.max(by: { $0.frame.maxY < $1.frame.maxY }) else {
+      throw XCTSkip("Requires a display")
+    }
+    let displayID = try XCTUnwrap(screen.displayID)
+    let controller = AreaSelectionController.shared
+    var results: [AreaSelectionResult?] = []
+    // A synthetic backdrop avoids installing a real event tap. Feed the live events directly.
+    let backdrop = try XCTUnwrap(Self.makeBackdrop(displayID: displayID))
+    controller.startSelection(mode: .screenshot, backdrops: [displayID: backdrop]) { results.append($0) }
+    let window = try XCTUnwrap(
+      NSApp.windows.compactMap { $0 as? AreaSelectionWindow }.first { $0.displayID == displayID && $0.isVisible }
+    )
+    window.setLivePassthroughInputEnabled(true)
+
+    let start = CGPoint(x: screen.frame.midX, y: screen.frame.maxY)
+    let end = CGPoint(x: start.x + 100, y: start.y - 80)
+    controller.testHandleLivePassthroughButton(.leftMouseDown, at: start)
+    XCTAssertTrue(window.overlayView.isManualSelectionInProgress)
+    controller.testHandleLivePassthroughButton(.leftMouseDragged, at: end)
+    controller.testHandleLivePassthroughButton(.leftMouseUp, at: end)
+
+    XCTAssertEqual(committedRect(results), rect(from: start, to: end))
+  }
+
   // MARK: - Helpers
 
   private func presentedWindow() throws -> AreaSelectionWindow {
