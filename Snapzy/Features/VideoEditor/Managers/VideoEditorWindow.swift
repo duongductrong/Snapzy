@@ -157,10 +157,13 @@ class VideoEditorWindow: NSPanel {
     true
   }
 
-  /// `NSPanel`'s default `cancelOperation(_:)` calls `performClose`, so Escape that
-  /// falls through text-focus exit (or the responder chain) could close the editor.
-  /// Escape is handled explicitly in `sendEvent(_:)`; keep `NSWindow`'s no-op default.
-  override func cancelOperation(_ sender: Any?) {}
+  /// Match `NSWindow`'s Escape contract instead of `NSPanel`'s: let cancel-action
+  /// key equivalents (SwiftUI `.cancelAction` / `.onExitCommand`, NSButton Escape)
+  /// handle `cancelOperation(_:)`, and otherwise do nothing. `NSPanel`'s default
+  /// fallback calls `performClose`, which would close the editor behind `sendEvent(_:)`.
+  override func cancelOperation(_ sender: Any?) {
+    performCancelActionKeyEquivalent()
+  }
 
   /// True only when `firstResponder` is an actively editable text input (`NSTextView` or
   /// `NSTextField` with `isEditable == true`). Focused buttons (`NSButton`), sliders
@@ -245,11 +248,7 @@ class VideoEditorWindow: NSPanel {
         if let textView = firstResponder as? NSTextView, !textView.isFieldEditor {
           _ = performKeyEquivalent(with: event)
           textView.nextResponder?.tryToPerform(#selector(NSResponder.cancelOperation(_:)), with: self)
-        } else if !performKeyEquivalent(with: event) {
-          // Field editors (SwiftUI text fields) route Escape cancellation through
-          // `.keyboardShortcut(.cancelAction)` / `.onExitCommand`. Offer the key
-          // equivalent first because the panel's default `cancelOperation(_:)` is
-          // intentionally a no-op, then fall back to the responder chain.
+        } else {
           super.sendEvent(event)
         }
         if firstResponder is NSTextView || firstResponder is NSTextField {

@@ -143,12 +143,14 @@ class AnnotateWindow: NSPanel {
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { true }
 
-  /// `NSPanel`'s default `cancelOperation(_:)` calls `performClose`, so a stray
-  /// Escape reaching the window behind `sendEvent(_:)` (for example from the text
-  /// responder chain while editing an annotation) could close the editor. Escape is
-  /// routed explicitly in `sendEvent(_:)` and `onEscape` owns close confirmation;
-  /// keep the panel at `NSWindow`'s no-op default.
-  override func cancelOperation(_ sender: Any?) {}
+  /// Match `NSWindow`'s Escape contract instead of `NSPanel`'s: let cancel-action
+  /// key equivalents (SwiftUI `.cancelAction` / `.onExitCommand`, NSButton Escape)
+  /// handle `cancelOperation(_:)`, and otherwise do nothing. `NSPanel`'s default
+  /// fallback calls `performClose`, which would close the editor behind `sendEvent(_:)`
+  /// / `onEscape`.
+  override func cancelOperation(_ sender: Any?) {
+    performCancelActionKeyEquivalent()
+  }
 
   func setRestingLevel(_ newLevel: NSWindow.Level) {
     restingLevel = newLevel

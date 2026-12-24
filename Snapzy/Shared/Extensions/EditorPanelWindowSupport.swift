@@ -49,6 +49,46 @@ extension NSWindow {
   }
 }
 
+// MARK: - Escape cancel-action key equivalent
+
+extension NSWindow {
+  /// Runs the Escape cancel-action key equivalent without `NSPanel`'s default
+  /// `performClose` fallback, matching `NSWindow`'s `cancelOperation(_:)` contract.
+  ///
+  /// Reuses the current Escape keyDown event when there is one; otherwise
+  /// synthesizes an equivalent event for this window and asks
+  /// `performKeyEquivalent(with:)`, which invokes cancel-action controls
+  /// (`.keyboardShortcut(.cancelAction)`, NSButton Escape key equivalents) and
+  /// `.onExitCommand`. Returns whether a responder consumed it.
+  @MainActor
+  @discardableResult
+  func performCancelActionKeyEquivalent() -> Bool {
+    let escapeEvent: NSEvent?
+    if let current = NSApp.currentEvent,
+       current.type == .keyDown,
+       current.keyCode == 53,
+       current.windowNumber == windowNumber,
+       current.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
+      escapeEvent = current
+    } else {
+      escapeEvent = NSEvent.keyEvent(
+        with: .keyDown,
+        location: .zero,
+        modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: windowNumber,
+        context: nil,
+        characters: "\u{1B}",
+        charactersIgnoringModifiers: "\u{1B}",
+        isARepeat: false,
+        keyCode: 53
+      )
+    }
+    guard let escapeEvent else { return false }
+    return performKeyEquivalent(with: escapeEvent)
+  }
+}
+
 // MARK: - IME marked-text Escape cancellation
 
 extension NSResponder {

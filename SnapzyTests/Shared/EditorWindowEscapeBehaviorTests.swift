@@ -64,6 +64,66 @@ final class EditorWindowEscapeBehaviorTests: XCTestCase {
     XCTAssertEqual(spy.shouldCloseCount, 0)
   }
 
+  func testBothEditorPanelsRunCancelActionKeyEquivalentViaCancelOperationAndNoTextEscapeWithoutClosing() throws {
+    try assertCancelActionRouting(
+      name: "AnnotateWindow",
+      makeWindow: { AnnotateWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300)) }
+    )
+    try assertCancelActionRouting(
+      name: "VideoEditorWindow",
+      makeWindow: { VideoEditorWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300)) }
+    )
+  }
+
+  private func assertCancelActionRouting(
+    name: String,
+    makeWindow: () -> NSPanel
+  ) throws {
+    let closeSpy = WindowCloseSpy()
+    let cancelSpy = CancelActionSpy()
+    let window = makeWindow()
+    let container = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 300))
+    let cancelButton = NSButton(
+      title: "Cancel",
+      target: cancelSpy,
+      action: #selector(CancelActionSpy.cancel(_:))
+    )
+    cancelButton.keyEquivalent = "\u{1B}"
+    cancelButton.keyEquivalentModifierMask = []
+    cancelButton.frame = NSRect(x: 20, y: 20, width: 120, height: 32)
+    container.addSubview(cancelButton)
+    window.contentView = container
+    window.delegate = closeSpy
+    window.makeKeyAndOrderFront(nil)
+    defer { window.close() }
+
+    // 1) Responder chains that forward Escape cancellation to the window.
+    window.cancelOperation(nil)
+    XCTAssertEqual(
+      cancelSpy.cancelCount,
+      1,
+      "\(name) cancelOperation(_:) must run the Escape cancel-action key equivalent"
+    )
+    XCTAssertEqual(
+      closeSpy.shouldCloseCount,
+      0,
+      "\(name) cancelOperation(_:) must not fall back to NSPanel's performClose"
+    )
+
+    // 2) Escape with no text focus: cancel-action control runs, editor stays open.
+    _ = window.makeFirstResponder(nil)
+    let down = try makeKeyEvent(type: .keyDown, keyCode: 53, chars: "\u{1B}", windowNumber: window.windowNumber)
+    let up = try makeKeyEvent(type: .keyUp, keyCode: 53, chars: "\u{1B}", windowNumber: window.windowNumber)
+    window.sendEvent(down)
+    window.sendEvent(up)
+    XCTAssertEqual(
+      cancelSpy.cancelCount,
+      2,
+      "\(name) Escape with no text focus must invoke the cancel-action key equivalent"
+    )
+    XCTAssertEqual(closeSpy.shouldCloseCount, 0, "\(name) Escape must not close the panel")
+  }
+
   // MARK: - IME Escape cancellation
 
   func testCancelMarkedTextCompositionOnRealTextViewClearsMarkedTextWithoutCommitting() throws {
@@ -204,6 +264,14 @@ private final class WindowCloseSpy: NSObject, NSWindowDelegate {
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     shouldCloseCount += 1
     return false
+  }
+}
+
+private final class CancelActionSpy: NSObject {
+  private(set) var cancelCount = 0
+
+  @objc func cancel(_ sender: Any?) {
+    cancelCount += 1
   }
 }
 
