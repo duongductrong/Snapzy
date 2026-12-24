@@ -149,6 +149,10 @@ final class QuickAccessPanelController {
           itemCount: self?.visibleItemCount ?? 0,
           scale: self?.overlayScale ?? 1
         )
+        // The panel moved under the pointer. Hover only updates on the next
+        // mouse-move, so a pointer that already rests on the card would show no
+        // action buttons until it moves again.
+        panel.resyncHoverAtPointer()
       }
     )
   }
@@ -257,6 +261,10 @@ final class QuickAccessPanelController {
   /// runloop can get the global event tap silently disabled by the system).
   func reinstallMouseMonitors() {
     panel?.reinstallMouseMonitors()
+  }
+
+  func resyncHoverAtPointer() {
+    panel?.resyncHoverAtPointer()
   }
 
   /// Check if panel is currently visible
