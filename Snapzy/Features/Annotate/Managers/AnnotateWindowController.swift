@@ -873,10 +873,17 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
 
     switch presentation {
     case .foreground:
-      window.makeKeyAndOrderFront(nil)
-      NSApp.activate(ignoringOtherApps: true)
+      // Returning the drag source is not a presentation request: strip
+      // `.moveToActiveSpace` through ordering and activation so a Desktop editor
+      // does not jump to the Space where the drag ended.
+      window.withoutSpaceMigration {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+      }
     case .background:
-      window.orderBack(nil)
+      window.withoutSpaceMigration {
+        window.orderBack(nil)
+      }
     }
   }
 
