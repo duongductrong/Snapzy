@@ -232,7 +232,9 @@ class VideoEditorWindow: NSPanel {
        event.keyCode == Self.escapeKeyCode,
        firstResponder is NSTextView || firstResponder is NSTextField {
       if (firstResponder as? NSTextInputClient)?.hasMarkedText() == true {
-        super.sendEvent(event)
+        // Cancel the marked IME composition directly instead of forwarding Escape to
+        // NSPanel, whose default handler can resign key and clear the text responder.
+        (firstResponder as? NSTextView)?.inputContext?.discardMarkedText()
         return
       }
       consumedEscapeKeyDown = true

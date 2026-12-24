@@ -507,6 +507,13 @@ class AnnotateWindow: NSPanel {
     if !NSApp.isActive, (event.type == .leftMouseDown || event.type == .rightMouseDown) {
       NSApp.activate(ignoringOtherApps: true)
     }
+    // Cancel an active IME composition directly instead of forwarding Escape to
+    // NSPanel, whose default handler can resign key and clear the text responder.
+    if event.type == .keyDown, event.keyCode == 53,
+       (firstResponder as? NSTextInputClient)?.hasMarkedText() == true {
+      (firstResponder as? NSTextView)?.inputContext?.discardMarkedText()
+      return
+    }
     updateTranslationPeek(for: event)
 
     switch event.type {
