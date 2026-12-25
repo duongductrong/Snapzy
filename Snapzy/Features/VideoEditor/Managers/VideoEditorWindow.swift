@@ -14,8 +14,8 @@ extension Notification.Name {
   static let videoEditorCloudUpload = Notification.Name("videoEditorCloudUpload")
 }
 
-/// Custom NSWindow for video editing with dark mode appearance
-class VideoEditorWindow: NSWindow {
+/// Custom panel for video editing with dark mode appearance
+class VideoEditorWindow: NSPanel {
   nonisolated deinit {}
 
   enum TransportKey {
@@ -62,7 +62,7 @@ class VideoEditorWindow: NSWindow {
   init(contentRect: NSRect) {
     super.init(
       contentRect: contentRect,
-      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .nonactivatingPanel],
       backing: .buffered,
       defer: false
     )
@@ -81,18 +81,28 @@ class VideoEditorWindow: NSWindow {
 
     // Enable full-size content view
     styleMask.insert(.fullSizeContentView)
+    // Keep the panel visible when Snapzy is inactive and let it become key on demand.
+    hidesOnDeactivate = false
+    becomesKeyOnlyIfNeeded = false
 
     titlebarAppearsTransparent = true
     titleVisibility = .hidden
     minSize = NSSize(width: 400, height: 300)
     isReleasedWhenClosed = false
-    center()
 
     // Explicit normal level for proper Cmd+Tab behavior
     level = restingLevel
 
-    // Register as managed window for normal Cmd+` cycling
-    collectionBehavior = [.managed, .participatesInCycle]
+    // Regular managed panel on the active Space (including over another app's
+    // full-screen Space), keeping Cmd+` cycling and Cmd+Tab behavior.
+    // `.nonactivatingPanel` also lets `.moveToActiveSpace` move the window to the
+    // active Space when Snapzy already has another editor open on a different Space.
+    collectionBehavior = [
+      .managed,
+      .participatesInCycle,
+      .moveToActiveSpace,
+      .fullScreenAuxiliary,
+    ]
 
     applyCornerRadius()
   }
@@ -147,6 +157,14 @@ class VideoEditorWindow: NSWindow {
     true
   }
 
+  /// Match `NSWindow`'s Escape contract instead of `NSPanel`'s: let cancel-action
+  /// key equivalents (SwiftUI `.cancelAction` / `.onExitCommand`, NSButton Escape)
+  /// handle `cancelOperation(_:)`, and otherwise do nothing. `NSPanel`'s default
+  /// fallback calls `performClose`, which would close the editor behind `sendEvent(_:)`.
+  override func cancelOperation(_ sender: Any?) {
+    performCancelActionKeyEquivalent()
+  }
+
   /// True only when `firstResponder` is an actively editable text input (`NSTextView` or
   /// `NSTextField` with `isEditable == true`). Focused buttons (`NSButton`), sliders
   /// (`NSSlider`), pop-ups (`NSPopUpButton`), segmented controls (`NSSegmentedControl`),
@@ -187,6 +205,9 @@ class VideoEditorWindow: NSWindow {
   }
 
   override func sendEvent(_ event: NSEvent) {
+    if !NSApp.isActive, (event.type == .leftMouseDown || event.type == .rightMouseDown) {
+      NSApp.activate(ignoringOtherApps: true)
+    }
     let modifiers = event.modifierFlags.intersection([
       .command, .shift, .option, .control, .function,
     ])
@@ -213,26 +234,29 @@ class VideoEditorWindow: NSWindow {
 
     // Escape always lets the user exit any focused text input so Space, J/K/L, ,/., T, S
     // work on the very next keystroke, EXCEPT when IME composition (`hasMarkedText`) is active
-    // (e.g. Vietnamese Telex/VNI or Japanese Kana), where Esc cancels only the marked text.
+    // (e.g. Vietnamese Telex/VNI or Japanese Kana), where Esc cancels only the marked text for
+    // any NSTextInputClient responder and keeps it focused.
     if event.type == .keyDown,
        modifiers.isEmpty,
-       event.keyCode == Self.escapeKeyCode,
-       firstResponder is NSTextView || firstResponder is NSTextField {
-      if (firstResponder as? NSTextInputClient)?.hasMarkedText() == true {
-        super.sendEvent(event)
+       event.keyCode == Self.escapeKeyCode {
+      if firstResponder?.cancelMarkedTextComposition() == true {
+        consumedEscapeKeyDown = true
         return
       }
-      consumedEscapeKeyDown = true
-      if let textView = firstResponder as? NSTextView, !textView.isFieldEditor {
-        _ = performKeyEquivalent(with: event)
-        textView.nextResponder?.tryToPerform(#selector(NSResponder.cancelOperation(_:)), with: self)
-      } else {
-        super.sendEvent(event)
-      }
       if firstResponder is NSTextView || firstResponder is NSTextField {
-        makeFirstResponder(nil)
+        consumedEscapeKeyDown = true
+        if let textView = firstResponder as? NSTextView, !textView.isFieldEditor {
+          if !performKeyEquivalent(with: event) {
+            textView.nextResponder?.tryToPerform(#selector(NSResponder.cancelOperation(_:)), with: self)
+          }
+        } else {
+          super.sendEvent(event)
+        }
+        if firstResponder is NSTextView || firstResponder is NSTextField {
+          makeFirstResponder(nil)
+        }
+        return
       }
-      return
     }
 
     if event.type == .keyUp,
@@ -253,7 +277,7 @@ class VideoEditorWindow: NSWindow {
     }
 
     if event.type == .keyDown {
-      let hasMarkedIME = (firstResponder as? NSTextInputClient)?.hasMarkedText() == true
+      let hasMarkedIME = firstResponder?.hasMarkedTextComposition == true
       if modifiers.isEmpty, !isActivelyEditingTextInput, !hasMarkedIME {
         if event.keyCode == Self.spaceKeyCode, let onTogglePlayback {
           // Intercept before AVPlayerView or focused AppKit controls (NSButton, NSSlider,

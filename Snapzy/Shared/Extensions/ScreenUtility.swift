@@ -59,4 +59,28 @@ enum ScreenUtility {
     }
     return best?.screen
   }
+
+  /// Frame for an editor window of `size` centered horizontally in `screenFrame`,
+  /// placed slightly above the vertical middle to match the previous
+  /// `NSWindow.center()` placement. Origin is floored to whole points because
+  /// AppKit rounds window origins down.
+  static func centeredFrame(size: CGSize, in screenFrame: CGRect) -> CGRect {
+    let verticalBias: CGFloat = 0.7
+    let x = max(
+      screenFrame.minX,
+      (screenFrame.minX + (screenFrame.width - size.width) / 2).rounded(.down)
+    )
+    let y = max(
+      screenFrame.minY,
+      (screenFrame.minY + (screenFrame.height - size.height) * verticalBias).rounded(.down)
+    )
+    return CGRect(x: x, y: y, width: size.width, height: size.height)
+  }
+
+  /// Screen to place an editor window on: `screen` while its display is still connected,
+  /// otherwise the screen under the cursor.
+  static func placementScreen(preferring screen: NSScreen?) -> NSScreen {
+    guard let screen else { return activeScreen() }
+    return self.screen(withDisplayID: displayID(of: screen)) ?? activeScreen()
+  }
 }

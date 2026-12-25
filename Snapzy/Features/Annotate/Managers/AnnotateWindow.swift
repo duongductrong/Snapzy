@@ -39,6 +39,10 @@ extension Notification.Name {
 /// Routes full-editor notifications to the view tree belonging to one window.
 /// The weak reference keeps the SwiftUI content from retaining a closed window.
 final class AnnotateWindowEventRouter {
+  /// The synthesized main-actor deinit hops through the back-deployed
+  /// `swift_task_deinitOnExecutor`, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   private weak var window: NSWindow?
 
   init(window: NSWindow) {
@@ -62,8 +66,11 @@ enum AnnotateObjectShortcut: Equatable {
   case duplicate
 }
 
-/// Custom NSWindow for annotation editing with dark mode appearance
-class AnnotateWindow: NSWindow {
+/// Custom panel for annotation editing with dark mode appearance
+class AnnotateWindow: NSPanel {
+  /// Avoid the main-actor deinit back-deploy abort on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   weak var interactionState: AnnotateState?
   var onEscape: (() -> Bool)?
   private static let activeEditorLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
@@ -73,7 +80,7 @@ class AnnotateWindow: NSWindow {
   init(contentRect: NSRect) {
     super.init(
       contentRect: contentRect,
-      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .nonactivatingPanel],
       backing: .buffered,
       defer: false
     )
@@ -86,18 +93,28 @@ class AnnotateWindow: NSWindow {
 
     // Enable full-size content view
     styleMask.insert(.fullSizeContentView)
+    // Keep the panel visible when Snapzy is inactive and let it become key on demand.
+    hidesOnDeactivate = false
+    becomesKeyOnlyIfNeeded = false
 
     titlebarAppearsTransparent = true
     titleVisibility = .hidden
     minSize = NSSize(width: 800, height: 600)
     isReleasedWhenClosed = false
-    center()
 
     // Explicit normal level for proper Cmd+Tab behavior
     level = restingLevel
 
-    // Register as managed window for normal Cmd+` cycling
-    collectionBehavior = [.managed, .participatesInCycle]
+    // Regular managed panel on the active Space (including over another app's
+    // full-screen Space), keeping Cmd+` cycling and Cmd+Tab behavior.
+    // `.nonactivatingPanel` also lets `.moveToActiveSpace` move the window to the
+    // active Space when Snapzy already has another editor open on a different Space.
+    collectionBehavior = [
+      .managed,
+      .participatesInCycle,
+      .moveToActiveSpace,
+      .fullScreenAuxiliary,
+    ]
 
     // Increase window corner radius
     configureCornerRadius()
@@ -125,6 +142,15 @@ class AnnotateWindow: NSWindow {
 
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { true }
+
+  /// Match `NSWindow`'s Escape contract instead of `NSPanel`'s: let cancel-action
+  /// key equivalents (SwiftUI `.cancelAction` / `.onExitCommand`, NSButton Escape)
+  /// handle `cancelOperation(_:)`, and otherwise do nothing. `NSPanel`'s default
+  /// fallback calls `performClose`, which would close the editor behind `sendEvent(_:)`
+  /// / `onEscape`.
+  override func cancelOperation(_ sender: Any?) {
+    performCancelActionKeyEquivalent()
+  }
 
   func setRestingLevel(_ newLevel: NSWindow.Level) {
     restingLevel = newLevel
@@ -401,6 +427,8 @@ class AnnotateWindow: NSWindow {
 
   /// Track whether Space key is currently held for pan mode
   private var isSpaceHeld = false
+  /// Esc keyDown consumed by IME cancellation; swallow its matching keyUp.
+  private var consumedEscapeKeyDown = false
 
   /// Whether the current first responder is a text input (TextEditor, NSTextView, etc.)
   private var isTextInputActive: Bool {
@@ -494,6 +522,26 @@ class AnnotateWindow: NSWindow {
   }
 
   override func sendEvent(_ event: NSEvent) {
+    if !NSApp.isActive, (event.type == .leftMouseDown || event.type == .rightMouseDown) {
+      NSApp.activate(ignoringOtherApps: true)
+    }
+    // Cancel an active IME composition directly instead of forwarding Escape to
+    // NSPanel, whose default handler can close the panel or resign the text
+    // responder. Only unmodified Escape cancels IME (matching VideoEditorWindow);
+    // the helper clears marked text for any NSTextInputClient responder.
+    let escapeModifiers = event.modifierFlags.intersection([
+      .command, .shift, .option, .control, .function,
+    ])
+    if event.type == .keyDown, event.keyCode == 53,
+       escapeModifiers.isEmpty,
+       firstResponder?.cancelMarkedTextComposition() == true {
+      consumedEscapeKeyDown = true
+      return
+    }
+    if event.type == .keyUp, event.keyCode == 53, consumedEscapeKeyDown {
+      consumedEscapeKeyDown = false
+      return
+    }
     updateTranslationPeek(for: event)
 
     switch event.type {
