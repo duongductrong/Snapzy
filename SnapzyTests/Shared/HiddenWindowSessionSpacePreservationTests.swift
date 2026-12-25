@@ -59,7 +59,7 @@ final class HiddenWindowSessionSpacePreservationTests: XCTestCase {
       Self.strippedEditorCollectionBehavior,
       "`.moveToActiveSpace` must stay removed through reactivation inside the scope"
     )
-    XCTAssertEqual(editorProbe.collectionBehavior, Self.editorCollectionBehavior)
+    assertSpaceMigrationIsRestoredLater(for: [editorProbe])
     XCTAssertEqual(plainProbe.collectionBehavior, plainBehavior)
   }
 
@@ -75,7 +75,7 @@ final class HiddenWindowSessionSpacePreservationTests: XCTestCase {
       probe.orderCalls,
       [OrderCall(action: "orderBack", collectionBehavior: Self.strippedEditorCollectionBehavior)]
     )
-    XCTAssertEqual(probe.collectionBehavior, Self.editorCollectionBehavior)
+    assertSpaceMigrationIsRestoredLater(for: [probe])
   }
 
   // MARK: - Capture hide/restore
@@ -107,8 +107,9 @@ final class HiddenWindowSessionSpacePreservationTests: XCTestCase {
       key.orderCalls,
       [
         OrderCall(action: "orderFront", collectionBehavior: Self.strippedEditorCollectionBehavior),
-        OrderCall(action: "makeKeyAndOrderFront", collectionBehavior: Self.strippedEditorCollectionBehavior),
-      ]
+        OrderCall(action: "orderFront", collectionBehavior: Self.strippedEditorCollectionBehavior),
+      ],
+      "A nonactivating editor must not become key when Snapzy was inactive before the capture"
     )
     for window in [background, plain, key] {
       for call in window.orderCalls {
@@ -120,9 +121,41 @@ final class HiddenWindowSessionSpacePreservationTests: XCTestCase {
         XCTAssertTrue(call.collectionBehavior.contains(.fullScreenAuxiliary))
       }
     }
-    XCTAssertEqual(background.collectionBehavior, Self.editorCollectionBehavior)
+    assertSpaceMigrationIsRestoredLater(for: [background, key])
     XCTAssertEqual(plain.collectionBehavior, plainBehavior)
-    XCTAssertEqual(key.collectionBehavior, Self.editorCollectionBehavior)
+  }
+
+  func testHiddenWindowSessionRestoreMakesPreviousKeyWindowKeyWhenSnapzyWasActive() {
+    let key = OrderProbeWindow(collectionBehavior: Self.editorCollectionBehavior)
+    defer { key.orderOut(nil) }
+
+    let session = ScreenCaptureViewModel.HiddenWindowSession(
+      windows: [key],
+      keyWindow: key,
+      mainWindow: nil,
+      shouldReactivateApp: true
+    )
+    session.restore()
+
+    XCTAssertEqual(key.orderCalls.map(\.action), ["orderFront", "makeKeyAndOrderFront"])
+  }
+
+  func testPresentingEditorRestoresSpaceMigrationWithoutWaitingForDelay() {
+    let probe = OrderProbeWindow(collectionBehavior: Self.editorCollectionBehavior)
+    let originalPolicy = NSApp.activationPolicy()
+    defer {
+      probe.orderOut(nil)
+      NSApp.setActivationPolicy(originalPolicy)
+    }
+
+    probe.withoutSpaceMigration {}
+    XCTAssertEqual(probe.collectionBehavior, Self.strippedEditorCollectionBehavior)
+
+    NSApp.presentEditorWindow(probe)
+    XCTAssertEqual(
+      probe.orderCalls.first,
+      OrderCall(action: "makeKeyAndOrderFront", collectionBehavior: Self.editorCollectionBehavior)
+    )
   }
 
   // MARK: - Annotate drag-source restore
@@ -147,7 +180,7 @@ final class HiddenWindowSessionSpacePreservationTests: XCTestCase {
       probe.orderCalls,
       [OrderCall(action: "makeKeyAndOrderFront", collectionBehavior: Self.strippedEditorCollectionBehavior)]
     )
-    XCTAssertEqual(probe.collectionBehavior, Self.editorCollectionBehavior)
+    assertSpaceMigrationIsRestoredLater(for: [probe])
   }
 
   func testAnnotateDragBackgroundRestoreOrdersBackWithoutMoveToActiveSpaceAndRestoresBehavior() throws {
@@ -188,7 +221,30 @@ final class HiddenWindowSessionSpacePreservationTests: XCTestCase {
       probe.orderCalls,
       [OrderCall(action: "orderBack", collectionBehavior: Self.strippedEditorCollectionBehavior)]
     )
-    XCTAssertEqual(probe.collectionBehavior, Self.editorCollectionBehavior)
+    assertSpaceMigrationIsRestoredLater(for: [probe])
+  }
+
+  /// Restoring the flag synchronously still moves the window to the active Space.
+  private func assertSpaceMigrationIsRestoredLater(
+    for windows: [NSWindow],
+    file: StaticString = #filePath,
+    line: UInt = #line
+  ) {
+    for window in windows {
+      XCTAssertEqual(
+        window.collectionBehavior, Self.strippedEditorCollectionBehavior,
+        "`.moveToActiveSpace` must stay off until the window server has assigned the Space",
+        file: file, line: line
+      )
+    }
+    let restored = expectation(description: "Space migration restored")
+    DispatchQueue.main.asyncAfter(deadline: .now() + NSWindow.spaceMigrationRestoreDelay + 0.1) {
+      restored.fulfill()
+    }
+    wait(for: [restored], timeout: 5)
+    for window in windows {
+      XCTAssertEqual(window.collectionBehavior, Self.editorCollectionBehavior, file: file, line: line)
+    }
   }
 }
 

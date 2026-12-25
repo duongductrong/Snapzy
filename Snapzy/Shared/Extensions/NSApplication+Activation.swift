@@ -17,6 +17,8 @@ extension NSApplication {
   @MainActor
   func presentEditorWindow(_ window: NSWindow?) {
     guard let window else { return }
+    // `withoutSpaceMigration` may still have this off right after a capture or drag.
+    window.collectionBehavior.insert(.moveToActiveSpace)
     // An existing editor on another Space must be ordered out and back in so macOS
     // moves it to the active Space instead of switching to its previous Space.
     if window.isVisible && !window.isOnActiveSpace {

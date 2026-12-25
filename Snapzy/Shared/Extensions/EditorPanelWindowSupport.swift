@@ -11,10 +11,16 @@ import AppKit
 // MARK: - Space-preserving non-presentation ordering
 
 extension NSWindow {
-  /// Temporarily removes `.moveToActiveSpace` from every window in `windows` while
-  /// `body` orders them for a non-presentation reason (restoring capture-hidden
-  /// windows, returning a drag source window), then restores each window's exact
-  /// original `collectionBehavior`.
+  /// How long `.moveToActiveSpace` stays off after `withoutSpaceMigration`.
+  ///
+  /// The window server assigns the Space after the ordering call returns. Putting the
+  /// flag back in the same run loop turn still moves the window, and the next turn is
+  /// not reliably late enough, so wait well past the ~50 ms that was enough on macOS 27.
+  static let spaceMigrationRestoreDelay: TimeInterval = 0.5
+
+  /// Removes `.moveToActiveSpace` from every window in `windows` while `body` orders
+  /// them for a non-presentation reason (restoring capture-hidden windows, returning a
+  /// drag source window), then puts it back after `spaceMigrationRestoreDelay`.
   ///
   /// This keeps AppKit from migrating a desktop editor onto the user's current Space,
   /// including during any `NSApp.activate(ignoringOtherApps:)` performed inside `body`.
@@ -27,15 +33,16 @@ extension NSWindow {
     for windows: [NSWindow],
     during body: () -> Result
   ) -> Result {
-    let originalBehaviors = windows.map { ($0, $0.collectionBehavior) }
-    for (window, behavior) in originalBehaviors where behavior.contains(.moveToActiveSpace) {
-      var stripped = behavior
-      stripped.remove(.moveToActiveSpace)
-      window.collectionBehavior = stripped
-    }
+    let migratingWindows = windows.filter { $0.collectionBehavior.contains(.moveToActiveSpace) }
+    guard !migratingWindows.isEmpty else { return body() }
+
+    migratingWindows.forEach { $0.collectionBehavior.remove(.moveToActiveSpace) }
     defer {
-      for (window, behavior) in originalBehaviors {
-        window.collectionBehavior = behavior
+      let restorableWindows = migratingWindows.map { WeakWindow(window: $0) }
+      DispatchQueue.main.asyncAfter(deadline: .now() + spaceMigrationRestoreDelay) {
+        MainActor.assumeIsolated {
+          restorableWindows.forEach { $0.window?.collectionBehavior.insert(.moveToActiveSpace) }
+        }
       }
     }
     return body()
@@ -47,6 +54,11 @@ extension NSWindow {
   func withoutSpaceMigration<Result>(during body: () -> Result) -> Result {
     NSWindow.withoutSpaceMigration(for: [self], during: body)
   }
+}
+
+/// Keeps the delayed restore in `withoutSpaceMigration` from extending a window's lifetime.
+private struct WeakWindow {
+  weak var window: NSWindow?
 }
 
 // MARK: - Escape cancel-action key equivalent

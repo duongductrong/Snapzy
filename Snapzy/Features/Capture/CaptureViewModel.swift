@@ -277,12 +277,13 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           $0.windowNumber == mainWindowNumber && $0.window.canBecomeKey
         } ?? liveEntries.last(where: { $0.window.canBecomeKey })
 
-        if let keyCandidate {
-          keyCandidate.window.makeKeyAndOrderFront(nil)
-        }
-
+        // Editor panels are nonactivating, so they can become key while Snapzy is
+        // inactive and take typing away from the app the user captured from.
         if shouldReactivateApp {
+          keyCandidate?.window.makeKeyAndOrderFront(nil)
           NSApp.activate(ignoringOtherApps: true)
+        } else {
+          keyCandidate?.window.orderFront(nil)
         }
       }
 
