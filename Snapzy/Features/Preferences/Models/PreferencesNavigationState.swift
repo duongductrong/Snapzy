@@ -195,16 +195,6 @@ final class PreferencesNavigationState: ObservableObject {
   @Published private(set) var revealRequest: PreferencesRevealRequest?
   /// Title of the setting row currently flashing after a search jump.
   @Published private(set) var highlightedSetting: String?
-  /// The status menu and Capture settings share one attached editor.
-  @Published var namingEditor: CaptureOutputKind?
-
-  func editFileName(_ kind: CaptureOutputKind) {
-    guard namingEditor == nil else { return }
-    reveal(PreferencesSearchEntry(
-      .capture, section: L10n.PreferencesCapture.outputNamingSection, title: kind.templateAnchor
-    ).inPane("general"))
-    namingEditor = kind
-  }
 
   @Published private(set) var backStack: [PreferencesTab] = []
   @Published private(set) var forwardStack: [PreferencesTab] = []

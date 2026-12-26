@@ -189,18 +189,6 @@ final class PreferencesCoreTests: XCTestCase {
     }
   }
 
-  func testMenuOpensGeneralPaneAndKeepsExistingDraft() {
-    let navigation = makeNavigationState(initialTab: .capture)
-    navigation.editFileName(.recording)
-    XCTAssertEqual(navigation.revealRequest?.pane, "general")
-    XCTAssertEqual(navigation.revealRequest?.title, CaptureOutputKind.recording.templateTitle)
-    navigation.editFileName(.screenshot)
-    XCTAssertEqual(navigation.namingEditor, .recording)
-    navigation.namingEditor = nil
-    navigation.editFileName(.screenshot)
-    XCTAssertEqual(navigation.namingEditor, .screenshot)
-  }
-
   func testPreferencesNavigationState_historyStackAndNavigation() {
     let navigation = makeNavigationState(initialTab: .general)
     XCTAssertEqual(navigation.selectedTab, .general)

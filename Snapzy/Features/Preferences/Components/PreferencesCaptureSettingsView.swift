@@ -47,7 +47,6 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
 }
 
 struct CaptureSettingsView: View {
-  @ObservedObject private var navigation = PreferencesNavigationState.shared
   // Screenshot behavior
   @AppStorage(PreferencesKeys.hideDesktopIcons) private var hideDesktopIcons = false
   @AppStorage(PreferencesKeys.hideDesktopWidgets) private var hideDesktopWidgets = false
@@ -119,6 +118,7 @@ struct CaptureSettingsView: View {
 
   @State private var showPermissionDeniedAlert = false
   @State private var selectedPane: CaptureSettingsPane = .general
+  @State private var namingEditor: CaptureOutputKind?
   @State private var microphoneDevices: [RecordingMicrophoneDevice] = []
 
   /// SwiftUI Color binding backed by archived NSColor in UserDefaults
@@ -171,14 +171,14 @@ struct CaptureSettingsView: View {
             CaptureNamingRow(
               kind: .screenshot, fileExtension: screenshotFileExtension,
               template: screenshotFileNameTemplate, shared: !separateRecordingFileName
-            ) { navigation.namingEditor = .screenshot }
+            ) { namingEditor = .screenshot }
             Toggle(L10n.CaptureNaming.separateRecording, isOn: $separateRecordingFileName)
               .toggleStyle(.checkbox)
               .id(L10n.CaptureNaming.separateRecording)
             if separateRecordingFileName {
               CaptureNamingRow(
                 kind: .recording, fileExtension: recordingFileExtension, template: recordingFileNameTemplate
-              ) { navigation.namingEditor = .recording }
+              ) { namingEditor = .recording }
             }
           } header: {
             HStack {
@@ -858,7 +858,7 @@ struct CaptureSettingsView: View {
         }
       }
     }
-    .sheet(item: $navigation.namingEditor) { kind in
+    .sheet(item: $namingEditor) { kind in
       CaptureNamingEditor(
         kind: kind,
         fileExtension: kind == .screenshot ? screenshotFileExtension : recordingFileExtension,

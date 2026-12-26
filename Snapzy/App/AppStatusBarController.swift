@@ -581,8 +581,6 @@ final class AppStatusBarController: ObservableObject {
       menu?.addItem(makeMenuItem(for: .checkForUpdates, viewModel: viewModel, shortcutManager: shortcutManager))
     }
 
-    menu?.addItem(makeFileNameItem(separate: CaptureOutputNaming.usesSeparateRecordingTemplate()))
-
     // Preferences
     let prefsItem = NSMenuItem(
       title: L10n.Menu.preferences,
@@ -1231,39 +1229,6 @@ final class AppStatusBarController: ObservableObject {
   @objc private func openPreferencesAction() {
     logMenuAction("openPreferences")
     openPreferencesWindow()
-  }
-
-  func makeFileNameItem(separate: Bool) -> NSMenuItem {
-    func editorItem(_ kind: CaptureOutputKind, title: String, symbol: String) -> NSMenuItem {
-      let item = NSMenuItem(title: title + "…", action: #selector(editFileName(_:)), keyEquivalent: "")
-      item.image = MenuBarItemImage.symbol(symbol)
-      item.representedObject = kind
-      item.target = self
-      item.isEnabled = true
-      return item
-    }
-
-    let title = L10n.PreferencesCapture.outputNamingSection
-    guard separate else {
-      return editorItem(.screenshot, title: title, symbol: "textformat.123")
-    }
-
-    let naming = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-    naming.image = MenuBarItemImage.symbol("textformat.123")
-    let formats = NSMenu(title: title)
-    formats.autoenablesItems = false
-    for kind in CaptureOutputKind.allCases {
-      formats.addItem(editorItem(kind, title: kind.templateTitle, symbol: kind.templateSymbol))
-    }
-    naming.submenu = formats
-    naming.isEnabled = true
-    return naming
-  }
-
-  @objc private func editFileName(_ sender: NSMenuItem) {
-    guard let kind = sender.representedObject as? CaptureOutputKind else { return }
-    presentPreferencesWindow(tab: .capture)
-    PreferencesNavigationState.shared.editFileName(kind)
   }
 
   @objc private func replayOnboardingAction() {
