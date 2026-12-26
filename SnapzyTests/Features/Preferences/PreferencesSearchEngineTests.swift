@@ -95,6 +95,16 @@ final class PreferencesSearchEngineTests: XCTestCase {
 
   // MARK: - Catalog
 
+  func testFilenameSearchTargetsRowsVisibleWithOrWithoutARecordingOverride() {
+    let entries = PreferencesSearchEngine.standard().search("filename").map(\.entry)
+    for title in [L10n.CaptureNaming.format, L10n.CaptureNaming.separateRecording] {
+      XCTAssertTrue(entries.contains {
+        $0.tab == .capture && $0.pane == "general" && $0.anchored && $0.title == title
+      })
+    }
+    XCTAssertFalse(entries.contains { $0.title == CaptureOutputKind.recording.templateTitle && $0.anchored })
+  }
+
   func testCatalog_hasUniqueNonEmptyEntries() {
     let catalog = PreferencesSearchEntry.catalog()
     XCTAssertGreaterThan(catalog.count, 50)

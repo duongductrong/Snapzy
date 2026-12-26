@@ -86,19 +86,42 @@ Unknown keys are ignored. Known keys are validated by type and allowed value.
 If import finds any error, Snapzy applies none of the changes. Warnings do not
 block import.
 
+## Capture file names
+
+Under `[capture.naming]`, `separate_recording_template` defaults to `false`.
+Both capture types then use `screenshot_template` and its time zone and character
+options. Use `{type}` to include `screenshot` or `recording` in the name.
+Set the switch to `true` to use `recording_template` and its options for recordings.
+Turning it off keeps those values for later. Older configurations that specify a
+different recording template or options retain them on import.
+
 Capture naming templates support `{datetime}`, `{date}`, `{year}`,
-`{yearShort}`, `{month}`, `{monthName}`, `{monthShort}`, `{day}`, `{time}`,
-`{ms}`, `{timestamp}`, `{type}`, and `{appName}`. Use `/` to
-create subfolders under the selected export folder; each path segment is
-sanitized and traversal segments are ignored.
+`{yearShort}`, `{month}`, `{monthName}`, `{monthShort}`, `{day}`, `{weekday}`,
+`{time}`, `{hour}`, `{minute}`, `{second}`, `{ampm}`, `{ms}`, `{timestamp}`,
+`{type}`, `{appName}`, `{windowTitle}`, `{random}`, and `{counter}`. Use `/` to
+create subfolders under the selected export folder. Snapzy sanitizes each path
+segment and ignores traversal segments.
 `{year_short}`, `{yy}`, `{month_name}`, `{month_short}`, and `{app_name}`
 are also accepted as aliases.
 
+For example, `{date}-{time}-{type}` gives `2026-12-25-19-55-40-screenshot.png`
+for a PNG screenshot or `2026-12-25-19-55-40-recording.mov` for a MOV recording.
+The hour uses a 24-hour clock. Each generated name gets one six-character
+hexadecimal value for `{random}` and, when requested, one number for `{counter}`.
+Counters start at 1 and advance independently for screenshots and recordings
+when a name is generated, even if the save later fails. Previews use sample
+data and never advance counters. Counter values stay on the device.
+
+The optional UTC and character removal flags below default to false. UTC affects
+calendar and clock fields, including the fallback name. Removing invalid
+characters drops them instead of substituting underscores. Folder and path
+safety rules always apply.
+
 `{appName}` resolves to the captured application's name (or frontmost app name
 for fullscreen/area captures). It resolves to an empty string when the context
-is not available.
-`{windowTitle}` (alias `{window.title}`) is the captured window's title, up to
-80 characters with `/` replaced by `-`; empty for area and fullscreen captures.
+is unavailable. `{windowTitle}` (alias `{window.title}`) uses up to 80 characters
+from the title of a captured window and is empty for area and fullscreen
+captures. In file names, `/` inside either value becomes `-`.
 
 ## OCR provider configuration
 
@@ -238,8 +261,13 @@ hide_desktop_icons = false
 hide_desktop_widgets = false
 
 [capture.naming]
+separate_recording_template = true
 screenshot_template = "Screenshots/{appName}/{yearShort}/{monthName}/{day}/Snapzy_{time}_{ms}"
 recording_template = "Recordings/{appName}/{year}/{monthShort}/Snapzy_Recording_{day}_{time}"
+screenshot_use_utc = false
+recording_use_utc = false
+screenshot_remove_invalid_characters = false
+recording_remove_invalid_characters = false
 
 [capture.screenshot]
 format = "png" # "png" | "jpeg" | "webp" | "heic" | "avif"

@@ -47,6 +47,7 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
 }
 
 struct CaptureSettingsView: View {
+  @ObservedObject private var navigation = PreferencesNavigationState.shared
   // Screenshot behavior
   @AppStorage(PreferencesKeys.hideDesktopIcons) private var hideDesktopIcons = false
   @AppStorage(PreferencesKeys.hideDesktopWidgets) private var hideDesktopWidgets = false
@@ -78,6 +79,7 @@ struct CaptureSettingsView: View {
   @State private var notificationAuthorization: SystemNotificationAuthorization = .authorized
   @AppStorage(PreferencesKeys.screenshotFileNameTemplate)
   private var screenshotFileNameTemplate = CaptureOutputKind.screenshot.defaultTemplate
+  @AppStorage(PreferencesKeys.separateRecordingFileName) private var separateRecordingFileName = false
 
   /// Recording settings
   @AppStorage(PreferencesKeys.recordingFormat) private var format = "mov"
@@ -165,6 +167,32 @@ struct CaptureSettingsView: View {
         }
 
         if selectedPane == .general {
+          Section {
+            CaptureNamingRow(
+              kind: .screenshot, fileExtension: screenshotFileExtension,
+              template: screenshotFileNameTemplate, shared: !separateRecordingFileName
+            ) { navigation.namingEditor = .screenshot }
+            Toggle(L10n.CaptureNaming.separateRecording, isOn: $separateRecordingFileName)
+              .toggleStyle(.checkbox)
+              .id(L10n.CaptureNaming.separateRecording)
+            if separateRecordingFileName {
+              CaptureNamingRow(
+                kind: .recording, fileExtension: recordingFileExtension, template: recordingFileNameTemplate
+              ) { navigation.namingEditor = .recording }
+            }
+          } header: {
+            HStack {
+              Text(L10n.PreferencesCapture.outputNamingSection)
+              Spacer()
+              Button(action: resetOutputNamingDefaults) {
+                Label(L10n.PreferencesCapture.resetNamingDefaults, systemImage: "arrow.counterclockwise")
+                  .labelStyle(.iconOnly)
+              }
+              .buttonStyle(.borderless)
+              .help(L10n.PreferencesCapture.resetNamingDefaults)
+            }
+          }
+
           Section(L10n.PreferencesCapture.appWindowsSection) {
             SettingRow(
               title: L10n.PreferencesCapture.includeInScreenshotsTitle,
@@ -488,58 +516,6 @@ struct CaptureSettingsView: View {
             }
           }
 
-        }
-
-        if selectedPane == .general {
-          Section(L10n.PreferencesCapture.outputNamingSection) {
-            SettingRow(
-              title: L10n.PreferencesCapture.screenshotTemplateTitle,
-              description: L10n.PreferencesCapture.screenshotTemplateDescription
-            ) {
-              TextField("", text: $screenshotFileNameTemplate)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 260)
-            }
-
-            SettingRow(
-              title: L10n.PreferencesCapture.recordingTemplateTitle,
-              description: L10n.PreferencesCapture.recordingTemplateDescription
-            ) {
-              TextField("", text: $recordingFileNameTemplate)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 260)
-            }
-
-            HStack(alignment: .top, spacing: 6) {
-              Image(systemName: "info.circle")
-                .foregroundColor(.secondary)
-                .font(.system(size: 12))
-                .padding(.top, 1)
-              Text(L10n.PreferencesCapture.availableTokens)
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 2)
-
-            VStack(alignment: .leading, spacing: 2) {
-              Text(L10n.PreferencesCapture.screenshotPreview(screenshotFilenamePreview))
-              Text(L10n.PreferencesCapture.recordingPreview(recordingFilenamePreview))
-            }
-            .font(.system(size: 11))
-            .foregroundColor(.secondary)
-            .padding(.top, 2)
-
-            HStack {
-              Spacer()
-              Button(L10n.PreferencesCapture.resetNamingDefaults) {
-                resetOutputNamingDefaults()
-              }
-              .font(.system(size: 11))
-              .foregroundColor(.secondary)
-              .buttonStyle(.plain)
-            }
-          }
         }
 
         // MARK: - Recording
@@ -882,6 +858,23 @@ struct CaptureSettingsView: View {
         }
       }
     }
+    .sheet(item: $navigation.namingEditor) { kind in
+      CaptureNamingEditor(
+        kind: kind,
+        fileExtension: kind == .screenshot ? screenshotFileExtension : recordingFileExtension,
+        sharedRecordingExtension: separateRecordingFileName ? nil : recordingFileExtension,
+        template: kind == .screenshot ? screenshotFileNameTemplate : recordingFileNameTemplate,
+        options: .stored(for: kind, in: .standard)
+      ) { value, options in
+        if kind == .screenshot {
+          screenshotFileNameTemplate = value
+        } else {
+          recordingFileNameTemplate = value
+        }
+        UserDefaults.standard.set(options.useUTC, forKey: kind.utcKey)
+        UserDefaults.standard.set(options.removeInvalidCharacters, forKey: kind.removeInvalidKey)
+      }
+    }
     .onAppear(perform: refreshMicrophoneDevices)
     .task {
       await refreshNotificationAuthorization()
@@ -957,32 +950,6 @@ struct CaptureSettingsView: View {
 
   // MARK: - Helpers
 
-  private var screenshotFilenamePreview: String {
-    let sampleContext = CaptureContext(appName: "Safari", windowTitle: "GitHub")
-    let baseName = CaptureOutputNaming.resolveTemplateBaseName(
-      previewTemplate(screenshotFileNameTemplate, kind: .screenshot),
-      kind: .screenshot,
-      context: sampleContext
-    )
-    return "\(baseName).\(screenshotFileExtension)"
-  }
-
-  private var recordingFilenamePreview: String {
-    let sampleContext = CaptureContext(appName: "Safari", windowTitle: "GitHub")
-    let baseName = CaptureOutputNaming.resolveTemplateBaseName(
-      previewTemplate(recordingFileNameTemplate, kind: .recording),
-      kind: .recording,
-      context: sampleContext
-    )
-    return "\(baseName).\(recordingFileExtension)"
-  }
-
-  private func previewTemplate(_ template: String, kind: CaptureOutputKind) -> String {
-    template.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      ? kind.defaultTemplate
-      : template
-  }
-
   private var screenshotFileExtension: String {
     ImageFormatOption.resolved(rawValue: screenshotFormat).format.fileExtension
   }
@@ -1030,8 +997,13 @@ struct CaptureSettingsView: View {
   // MARK: - Reset Defaults
 
   private func resetOutputNamingDefaults() {
+    separateRecordingFileName = false
     screenshotFileNameTemplate = CaptureOutputKind.screenshot.defaultTemplate
     recordingFileNameTemplate = CaptureOutputKind.recording.defaultTemplate
+    for kind in CaptureOutputKind.allCases {
+      UserDefaults.standard.removeObject(forKey: kind.utcKey)
+      UserDefaults.standard.removeObject(forKey: kind.removeInvalidKey)
+    }
   }
 
   private func resetMouseHighlightDefaults() {

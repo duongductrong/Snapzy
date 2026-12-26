@@ -3480,7 +3480,7 @@ nonisolated enum L10n {
     )
     static let outputNamingSection = string(
       "preferences-capture.section-output-naming",
-      defaultValue: "Output Naming",
+      defaultValue: "File Names",
       comment: "Capture preferences section title"
     )
     static let recordingFormatSection = string(
@@ -3858,11 +3858,6 @@ nonisolated enum L10n {
       "preferences-capture.recording-template-description",
       defaultValue: "Pattern for auto-saved recording filename or subfolder path",
       comment: "Capture preferences setting description"
-    )
-    static let availableTokens = string(
-      "preferences-capture.available-tokens",
-      defaultValue: "Available tokens: {datetime}, {date}, {year}, {yearShort}, {month}, {monthName}, {monthShort}, {day}, {time}, {ms}, {timestamp}, {type}, {appName}. Use / to create subfolders.",
-      comment: "Informational text listing available filename template tokens"
     )
     static func screenshotPreview(_ preview: String) -> String {
       format(

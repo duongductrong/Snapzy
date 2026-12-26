@@ -10,6 +10,61 @@ import XCTest
 
 @MainActor
 final class SnapzyConfigurationImporterTests: XCTestCase {
+  func testSharedTemplateRoundTripsWithDisabledOverrideIntact() {
+    let defaults = UserDefaultsFactory.make()
+    defaults.set("Shared-{type}", forKey: PreferencesKeys.screenshotFileNameTemplate)
+    defaults.set("Movies/{time}", forKey: PreferencesKeys.recordingFileNameTemplate)
+    defaults.set(true, forKey: CaptureOutputKind.recording.utcKey)
+    defaults.set(false, forKey: PreferencesKeys.separateRecordingFileName)
+    let exported = SnapzyConfigurationExporter.exportTOML(defaults: defaults)
+    let restored = UserDefaultsFactory.make()
+    XCTAssertFalse(SnapzyConfigurationImporter.importTOML(exported, defaults: restored).hasErrors)
+    XCTAssertFalse(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: restored))
+    XCTAssertEqual(CaptureOutputNaming.resolvedTemplate(for: .recording, defaults: restored), "Shared-{type}")
+    restored.set(true, forKey: PreferencesKeys.separateRecordingFileName)
+    XCTAssertEqual(CaptureOutputNaming.resolvedTemplate(for: .recording, defaults: restored), "Movies/{time}")
+    XCTAssertTrue(restored.bool(forKey: CaptureOutputKind.recording.utcKey))
+  }
+
+  func testLegacyTemplatesMigrateAndExplicitResetRestoresSharing() {
+    let defaults = UserDefaultsFactory.make()
+    let legacy = """
+    [capture.naming]
+    screenshot_template = "Shots/{date}"
+    recording_template = "Movies/{time}"
+    """
+    defaults.set(false, forKey: PreferencesKeys.separateRecordingFileName)
+    XCTAssertFalse(SnapzyConfigurationImporter.importTOML(legacy, defaults: defaults).hasErrors)
+    XCTAssertTrue(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
+    let equal = legacy.replacingOccurrences(of: "Movies/{time}", with: "Shots/{date}")
+    XCTAssertFalse(SnapzyConfigurationImporter.importTOML(equal, defaults: defaults).hasErrors)
+    XCTAssertFalse(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
+    let invalid = legacy + "\nseparate_recording_template = \"bogus\""
+    XCTAssertTrue(SnapzyConfigurationImporter.importTOML(invalid, defaults: defaults).hasErrors)
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.recordingFileNameTemplate), "Shots/{date}")
+    defaults.set(true, forKey: PreferencesKeys.separateRecordingFileName)
+    let document = SnapzyConfigurationDefaultDocument.toml()
+    XCTAssertFalse(SnapzyConfigurationImporter.importTOML(document, defaults: defaults).hasErrors)
+    XCTAssertFalse(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
+  }
+
+  func testNamingOptionsRoundTripIndependentlyWithoutCounters() {
+    let defaults = UserDefaultsFactory.make()
+    let screenshot = CaptureOutputKind.screenshot
+    let recording = CaptureOutputKind.recording
+    defaults.set(true, forKey: screenshot.utcKey)
+    defaults.set(true, forKey: recording.removeInvalidKey)
+    defaults.set(123, forKey: screenshot.counterKey)
+    let exported = SnapzyConfigurationExporter.exportTOML(defaults: defaults)
+    let restored = UserDefaultsFactory.make()
+    let result = SnapzyConfigurationImporter.importTOML(exported, defaults: restored)
+    XCTAssertFalse(result.hasErrors)
+    XCTAssertEqual(CaptureNamingOptions.stored(for: screenshot, in: restored), .init(useUTC: true))
+    XCTAssertEqual(CaptureNamingOptions.stored(for: recording, in: restored), .init(removeInvalidCharacters: true))
+    XCTAssertNil(restored.object(forKey: screenshot.counterKey))
+    XCTAssertTrue(SnapzyConfigurationSyncCoordinator.syncBookkeepingDefaultsKeys.contains(screenshot.counterKey))
+  }
+
   func testImportingDefaultDocumentResetsDelayedCaptureCountdown() {
     let defaults = UserDefaultsFactory.make()
     defaults.set(10, forKey: PreferencesKeys.screenshotDelayedCaptureSeconds)

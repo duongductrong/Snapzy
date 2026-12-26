@@ -77,8 +77,13 @@ enum SnapzyConfigurationExporter {
     writer.value("hide_desktop_widgets", defaults.boolValue(PreferencesKeys.hideDesktopWidgets, default: false))
 
     writer.section("capture.naming")
+    writer.value("separate_recording_template", CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
     writer.value("screenshot_template", CaptureOutputNaming.resolvedTemplate(for: .screenshot, defaults: defaults))
-    writer.value("recording_template", CaptureOutputNaming.resolvedTemplate(for: .recording, defaults: defaults))
+    writer.value("recording_template", CaptureOutputNaming.storedTemplate(for: .recording, defaults: defaults))
+    for kind in CaptureOutputKind.allCases {
+      writer.value("\(kind.typeTokenValue)_use_utc", defaults.bool(forKey: kind.utcKey))
+      writer.value("\(kind.typeTokenValue)_remove_invalid_characters", defaults.bool(forKey: kind.removeInvalidKey))
+    }
 
     writer.section("capture.screenshot")
     writer.value("format", defaults.string(forKey: PreferencesKeys.screenshotFormat) ?? ImageFormatOption.png.rawValue)

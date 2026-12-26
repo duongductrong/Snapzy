@@ -182,6 +182,7 @@ enum PreferencesKeys {
   // Recording
   static let recordingFormat = "recording.format"
   static let recordingFileNameTemplate = "recording.fileNameTemplate"
+  static let separateRecordingFileName = "recording.useSeparateFileNameTemplate"
   static let recordingFPS = "recording.fps"
   static let recordingQuality = "recording.quality"
   static let recordingMaxResolution = "recording.maxResolution"

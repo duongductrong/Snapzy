@@ -30,6 +30,19 @@ final class AppStatusBarControllerTests: XCTestCase {
     super.tearDown()
   }
 
+  func testMenuHasOneDirectActionUnlessRecordingsUseAnOverride() throws {
+    let shared = controller.makeFileNameItem(separate: false)
+    XCTAssertNil(shared.submenu)
+    XCTAssertTrue(shared.target === controller)
+    XCTAssertNotNil(shared.action)
+    XCTAssertTrue(shared.isEnabled)
+    XCTAssertEqual(shared.representedObject as? CaptureOutputKind, .screenshot)
+    let split = controller.makeFileNameItem(separate: true)
+    let items = try XCTUnwrap(split.submenu?.items)
+    XCTAssertEqual(items.compactMap { $0.representedObject as? CaptureOutputKind }, [.screenshot, .recording])
+    XCTAssertTrue(items.allSatisfy { $0.action == shared.action && $0.target === controller })
+  }
+
   // MARK: - Recording UI preference defaults (issue #351)
 
   func testRecordingUIPreferences_defaultToTrueWhenUnset() {

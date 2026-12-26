@@ -54,8 +54,13 @@ enum SnapzyConfigurationDefaultDocument {
     writer.value("hide_desktop_widgets", false)
 
     writer.section("capture.naming")
+    writer.value("separate_recording_template", false)
     writer.value("screenshot_template", CaptureOutputKind.screenshot.defaultTemplate)
     writer.value("recording_template", CaptureOutputKind.recording.defaultTemplate)
+    for kind in CaptureOutputKind.allCases {
+      writer.value("\(kind.typeTokenValue)_use_utc", false)
+      writer.value("\(kind.typeTokenValue)_remove_invalid_characters", false)
+    }
 
     writer.section("capture.screenshot")
     writer.value("format", ImageFormatOption.png.rawValue)
