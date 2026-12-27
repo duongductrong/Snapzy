@@ -66,6 +66,26 @@ struct ScrollingCaptureHUDView: View {
         Button(L10n.Common.cancel, action: onCancel)
           .buttonStyle(ScrollingCaptureHUDButtonStyle())
 
+        Divider().frame(height: 16)
+        ForEach(ScrollingCaptureAxis.allCases, id: \.self) { axis in
+          let horizontal = axis == .horizontal
+          let title = horizontal ? L10n.ScrollingCapture.horizontal : L10n.ScrollingCapture.vertical
+          Button {
+            model.selectAxis(axis)
+          } label: {
+            HStack(spacing: 5) {
+              Image(systemName: horizontal ? "arrow.right" : "arrow.down")
+              Text(title)
+            }
+            .fixedSize()
+          }
+          .buttonStyle(ScrollingCaptureHUDButtonStyle(isActive: model.axis == axis))
+          .accessibilityLabel(title)
+          .accessibilityAddTraits(model.axis == axis ? .isSelected : [])
+          .help(horizontal ? L10n.ScrollingCapture.scrollRight : L10n.ScrollingCapture.guidanceScrollDownSteadily)
+        }
+        Divider().frame(height: 16)
+
         Button(L10n.ScrollingCapture.startCapture, action: onStart)
           .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .accentColor))
           .disabled(!model.canStartCapture)
@@ -80,7 +100,7 @@ struct ScrollingCaptureHUDView: View {
         Button(action: onToggleAutoScroll) {
           ZStack {
             // Reserve stable width across toggle states so Cancel and Done never shift.
-            Label(L10n.ScrollingCapture.autoScroll, systemImage: "play.fill")
+            Label(L10n.ScrollingCapture.autoScroll, systemImage: autoScrollSymbol)
               .lineLimit(1)
               .fixedSize(horizontal: true, vertical: false)
               .hidden()
@@ -90,7 +110,7 @@ struct ScrollingCaptureHUDView: View {
               .hidden()
             Label(
               model.isAutoScrolling ? L10n.ScrollingCapture.stopAutoScroll : L10n.ScrollingCapture.autoScroll,
-              systemImage: model.isAutoScrolling ? "stop.fill" : "play.fill"
+              systemImage: model.isAutoScrolling ? "stop.fill" : autoScrollSymbol
             )
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
@@ -104,5 +124,9 @@ struct ScrollingCaptureHUDView: View {
           .disabled(!model.canFinishCapture)
       }
     }
+  }
+
+  private var autoScrollSymbol: String {
+    model.axis == .horizontal ? "arrow.right.circle.fill" : "arrow.down.circle.fill"
   }
 }

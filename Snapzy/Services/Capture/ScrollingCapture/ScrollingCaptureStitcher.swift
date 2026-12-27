@@ -2,9 +2,10 @@
 //  ScrollingCaptureStitcher.swift
 //  Snapzy
 //
-//  Vertical stitcher for scrolling capture sessions.
+//  Row-based stitcher for scrolling capture sessions.
 //
 
+import Accelerate
 import AppKit
 import Foundation
 import Vision
@@ -133,11 +134,11 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     var bytesPerRow: Int { buffer.bytesPerRow }
     var pixels: [UInt8] { buffer.pixels }
 
-    init?(cgImage: CGImage, traceContext: ScrollingCaptureSignpost.Context = .none) {
+    init?(cgImage: CGImage, axis: ScrollingCaptureAxis, traceContext: ScrollingCaptureSignpost.Context = .none) {
       let interval = ScrollingCaptureSignpost.begin("Rasterize frame", context: traceContext)
       defer { ScrollingCaptureSignpost.end(interval) }
-      let width = cgImage.width
-      let height = cgImage.height
+      let width = axis == .horizontal ? cgImage.height : cgImage.width
+      let height = axis == .horizontal ? cgImage.width : cgImage.height
       let bytesPerRow = width * 4
       var pixels = [UInt8](repeating: 0, count: height * bytesPerRow)
       let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -160,7 +161,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
         }
 
         context.interpolationQuality = .none
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        axis.drawFrame(cgImage, in: context)
         return true
       }
 
@@ -275,6 +276,30 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
         destination.withUnsafeMutableBytes { dstRaw in
           guard let srcBase = srcRaw.baseAddress, let dstBase = dstRaw.baseAddress else { return }
           memcpy(dstBase.advanced(by: dstOffset), srcBase.advanced(by: srcOffset), byteCount)
+        }
+      }
+    }
+
+    /// Write each strip directly into the final image. A second panorama-sized
+    /// buffer for rotating the merged result would be expensive on Retina.
+    func copyColumns(
+      startRow: Int, rowCount: Int, into destination: inout [UInt8],
+      outputWidth: Int, destinationColumn: Int
+    ) -> Bool {
+      buffer.pixels.withUnsafeBytes { sourceBytes in
+        destination.withUnsafeMutableBytes { targetBytes in
+          guard let src = sourceBytes.baseAddress, let dst = targetBytes.baseAddress else { return false }
+          var input = vImage_Buffer(
+            data: UnsafeMutableRawPointer(mutating: src.advanced(by: startRow * bytesPerRow)),
+            height: vImagePixelCount(rowCount), width: vImagePixelCount(width), rowBytes: bytesPerRow
+          )
+          var output = vImage_Buffer(
+            data: dst.advanced(by: destinationColumn * 4),
+            height: vImagePixelCount(width), width: vImagePixelCount(rowCount), rowBytes: outputWidth * 4
+          )
+          return vImageRotate90_ARGB8888(
+            &input, &output, UInt8(kRotate90DegreesCounterClockwise), [0, 0, 0, 0], vImage_Flags(kvImageNoFlags)
+          ) == kvImageNoError
         }
       }
     }
@@ -536,6 +561,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
   private static let maximumDimmingMeasurements = 8
 
   let useConditionalVision: Bool
+  let axis: ScrollingCaptureAxis
 
   private(set) var acceptedFrameCount = 0
   private(set) var outputRevision = 0
@@ -543,8 +569,9 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
   private let previewTileCache = ScrollingCapturePreviewTileCache()
   private var activeTraceContext: ScrollingCaptureSignpost.Context = .none
 
-  init(useConditionalVision: Bool = true) {
+  init(useConditionalVision: Bool = true, axis: ScrollingCaptureAxis = .vertical) {
     self.useConditionalVision = useConditionalVision
+    self.axis = axis
   }
 
   /// True when the latest appended rows crossed a blank region estimated from
@@ -566,7 +593,15 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
   /// The newest accepted frame, for diagnostics: the pair that failed to align
   /// is this frame and the one the commit brought in.
   func lastAcceptedImage() -> CGImage? {
-    lastRaster?.makeCGImage()
+    guard let lastRaster else { return nil }
+    guard axis == .horizontal else { return lastRaster.makeCGImage() }
+    let width = lastRaster.height
+    let height = lastRaster.width
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    guard lastRaster.copyColumns(
+      startRow: 0, rowCount: width, into: &pixels, outputWidth: width, destinationColumn: 0
+    ) else { return nil }
+    return RasterImage.makeCGImage(width: width, height: height, bytesPerRow: width * 4, pixels: pixels)
   }
 
   var outputHeight: Int {
@@ -612,7 +647,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     let previousTraceContext = activeTraceContext
     activeTraceContext = traceContext
     defer { activeTraceContext = previousTraceContext }
-    guard let raster = RasterImage(cgImage: image, traceContext: traceContext) else { return nil }
+    guard let raster = RasterImage(cgImage: image, axis: axis, traceContext: traceContext) else { return nil }
 
     baseRaster = raster
     lastRaster = raster
@@ -672,7 +707,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     activeTraceContext = traceContext
     defer { activeTraceContext = previousTraceContext }
     guard let lastRaster, let baseRaster else { return start(with: image, traceContext: traceContext) }
-    guard let raster = RasterImage(cgImage: image, traceContext: traceContext) else { return nil }
+    guard let raster = RasterImage(cgImage: image, axis: axis, traceContext: traceContext) else { return nil }
     let expectedDeltaPixels = expectedSignedDeltaPixels.map(abs)
     guard raster.width == lastRaster.width, raster.height == lastRaster.height else {
       matchNotFoundCount += 1
@@ -1209,20 +1244,28 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     var mergedPixels = [UInt8](repeating: 0, count: height * bytesPerRow)
     var destinationRow = 0
 
-    for slice in slices {
-      slice.raster.copyRows(
-        startRow: slice.startRow,
-        rowCount: slice.rowCount,
-        into: &mergedPixels,
-        destinationRow: destinationRow
-      )
+    for slice in slices where slice.rowCount > 0 {
+      if axis == .horizontal {
+        guard slice.raster.copyColumns(
+          startRow: slice.startRow, rowCount: slice.rowCount, into: &mergedPixels,
+          outputWidth: height, destinationColumn: destinationRow
+        ) else { return nil }
+      } else {
+        slice.raster.copyRows(
+          startRow: slice.startRow,
+          rowCount: slice.rowCount,
+          into: &mergedPixels,
+          destinationRow: destinationRow
+        )
+      }
       destinationRow += slice.rowCount
     }
 
+    let outputWidth = axis == .horizontal ? height : width
     cachedMergedImage = RasterImage.makeCGImage(
-      width: width,
-      height: height,
-      bytesPerRow: bytesPerRow,
+      width: outputWidth,
+      height: axis == .horizontal ? width : height,
+      bytesPerRow: outputWidth * 4,
       pixels: mergedPixels
     )
     return cachedMergedImage
@@ -1281,7 +1324,8 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       outputHeight: totalHeight,
       committedSlices: committed,
       tailSlice: tailSlice,
-      footerSlice: footerSlice
+      footerSlice: footerSlice,
+      axis: axis
     )
   }
 
@@ -1422,14 +1466,18 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     max(1, frameHeight - headerHeight - footerHeight)
   }
 
-  /// Rows the tail must be carried clear of the bottom edge before it is
-  /// committed. Capped so it never holds back more than a third of the frame.
+  /// Keep the trailing edge mutable while the fixed-band votes are settling.
+  /// A late vote wider than the remaining tail would otherwise count already
+  /// committed columns (or rows) twice, even with a perfectly matched offset.
   private var edgeClearance: Int {
     guard let baseRaster else { return 0 }
     let usableHeight = baseRaster.height - headerHeight - footerHeight
     guard usableHeight > 0 else { return 0 }
     let measured = (measuredDimmedDepth ?? 0) + Self.edgeClearanceMargin
-    return min(max(Self.minimumEdgeClearance, measured), usableHeight / 3)
+    let clearance = min(max(Self.minimumEdgeClearance, measured), usableHeight / 3)
+    guard !chromeHasSettled else { return clearance }
+    let maximumBand = Int(Double(baseRaster.height) * ScrollingCaptureStickyEdgeDetector.maximumEdgeFraction)
+    return max(clearance, maximumBand - footerHeight)
   }
 
   /// Rows above the bottom of the content area that say nothing about an
@@ -2337,7 +2385,9 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
           xStart: xStart,
           xEnd: xEnd,
           columnStride: columnStride,
-          rowStride: 2
+          // Each row is a column on the horizontal axis. Sampling every other
+          // one can miss a one-pixel grid line and accept a neighbouring offset.
+          rowStride: axis == .horizontal ? 1 : 2
         )
         differences.append(difference)
       }

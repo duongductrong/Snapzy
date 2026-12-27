@@ -27,6 +27,8 @@ nonisolated struct ScrollingCaptureStickyEdges: Equatable {
 /// the width: a floating button sits in a margin with content scrolling past
 /// beside it, so a whole-row test never sees it.
 nonisolated enum ScrollingCaptureStickyEdgeDetector {
+  /// Maximum share of the viewport a pinned header or footer may occupy.
+  static let maximumEdgeFraction = 0.3
   /// Luma difference below which a pixel counts as unchanged.
   static let sameRowTolerance = 6
   /// Share of a row's contrasty pixels that must stay put for the row to count
@@ -49,7 +51,7 @@ nonisolated enum ScrollingCaptureStickyEdgeDetector {
     current: ScrollingCaptureLumaPlane,
     columnStart: Int = 0,
     columnEnd: Int? = nil,
-    maximumFraction: Double = 0.3
+    maximumFraction: Double = maximumEdgeFraction
   ) -> ScrollingCaptureStickyEdges {
     let samples = chromeRows(
       previous: previous,
@@ -78,7 +80,7 @@ nonisolated enum ScrollingCaptureStickyEdgeDetector {
     current: ScrollingCaptureLumaPlane,
     columnStart: Int = 0,
     columnEnd: Int? = nil,
-    maximumFraction: Double = 0.3
+    maximumFraction: Double = maximumEdgeFraction
   ) -> [Int: Bool] {
     guard previous.width == current.width, previous.height == current.height else { return [:] }
 
@@ -268,7 +270,10 @@ nonisolated struct ScrollingCaptureStickyEdgeAccumulator {
     }
   }
 
-  func edges(frameHeight: Int, maximumFraction: Double = 0.3) -> ScrollingCaptureStickyEdges {
+  func edges(
+    frameHeight: Int,
+    maximumFraction: Double = ScrollingCaptureStickyEdgeDetector.maximumEdgeFraction
+  ) -> ScrollingCaptureStickyEdges {
     let bands = bandDepths(length: frameHeight, maximumFraction: maximumFraction, maximumTotalFraction: 0.5)
     return ScrollingCaptureStickyEdges(top: bands.leading, bottom: bands.trailing)
   }
