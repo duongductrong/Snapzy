@@ -10,6 +10,7 @@ import XCTest
 
 final class SnapzyDeepLinkHandlerTests: XCTestCase {
 
+  /// The menu URL must select the menu action even when recording controls share the status button.
   func testCanonicalRoutesParseExpectedActions() throws {
     let cases: [(String, SnapzyDeepLinkAction)] = [
       ("snapzy://capture/fullscreen", .captureFullscreen),
@@ -38,6 +39,7 @@ final class SnapzyDeepLinkHandlerTests: XCTestCase {
       ("snapzy://tools/ruler", .measureScreen),
       ("snapzy://screen-ruler", .measureScreen),
       ("snapzy://show/shortcuts", .showShortcuts),
+      ("snapzy://menu", .showMenu),
       ("snapzy://settings", .openSettings(nil)),
     ]
 

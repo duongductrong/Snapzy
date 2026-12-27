@@ -206,6 +206,7 @@ Snapzy registers the `snapzy://` URL scheme so launchers and automation tools (s
 | Pick color             | `snapzy://tools/pick-color`         |
 | Measure screen         | `snapzy://tools/measure`            |
 | Show shortcuts list    | `snapzy://show/shortcuts`           |
+| Show menu at pointer   | `snapzy://menu`                     |
 | Open Settings          | `snapzy://settings`                 |
 | Open Settings tab      | `snapzy://settings?tab=annotate`    |
 

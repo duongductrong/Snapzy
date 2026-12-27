@@ -219,6 +219,7 @@ Snapzy đăng ký URL scheme `snapzy://` để launcher và công cụ tự đ�
 | Chọn màu                    | `snapzy://tools/pick-color`        |
 | Đo màn hình                 | `snapzy://tools/measure`           |
 | Hiện danh sách phím tắt     | `snapzy://show/shortcuts`          |
+| Hiện menu tại con trỏ       | `snapzy://menu`                    |
 | Mở Cài đặt                  | `snapzy://settings`                |
 | Mở một tab trong Cài đặt    | `snapzy://settings?tab=annotate`   |
 

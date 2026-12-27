@@ -219,6 +219,7 @@ Snapzy は `snapzy://` URL スキームを登録しているため、ランチ�
 | カラーを取得                 | `snapzy://tools/pick-color`        |
 | 画面を測定                   | `snapzy://tools/measure`           |
 | ショートカットリストを表示   | `snapzy://show/shortcuts`          |
+| ポインタの位置にメニューを表示 | `snapzy://menu`                  |
 | 設定を開く                   | `snapzy://settings`                |
 | 設定の特定タブを開く         | `snapzy://settings?tab=annotate`   |
 
