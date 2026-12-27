@@ -224,7 +224,7 @@ enum ScrollingCaptureSelectionGuidanceKind {
     case .scrollDownSteadily:
       return ScrollingCaptureSelectionGuidance(
         title: horizontal ? L10n.ScrollingCapture.scrollRight : L10n.ScrollingCapture.guidanceScrollDownSteadily,
-        detail: L10n.ScrollingCapture.guidanceKeepOneDirectionForCleanStitch,
+        detail: L10n.ScrollingCapture.dragScrollbar,
         tone: .progress
       )
     case .savingCurrentResult:

@@ -8,7 +8,7 @@ For trigger plumbing shared with other capture modes, see [`CAPTURE.md`](CAPTURE
 
 1. Start at the top of a page or the left edge of a wide table or code view. Choose **Scrolling Capture** and select the moving content. Leave the scrollbar just outside the selection to keep it out of the image.
 2. Choose **Vertical** (default) or **Horizontal** in the capture controls, then press **Start Capture**. The direction stays fixed for this capture.
-3. Scroll down or to the right at a steady pace. Use a trackpad or wheel. In apps that support it, Shift and the mouse wheel scroll horizontally. **Auto Scroll** follows the selected direction.
+3. Scroll down or to the right at a steady pace. Use a trackpad, a wheel, or drag the corresponding scrollbar. In apps that support it, Shift and the mouse wheel scroll horizontally. **Auto Scroll** follows the selected direction.
 4. Watch the preview as the image grows. Keep some overlap between successive views. A large jump can leave a gap that Snapzy cannot reconstruct. Press **Done** when the last row or column is visible.
 
 ## Overview
@@ -37,7 +37,7 @@ flowchart TD
     I --> I1["Timestamped region frames into bounded ring (12 frames / 96 MB cap, bridge-preserving thinning)"]
     I1 --> H
 
-    F --> K["Scroll wheel monitors -> ScrollingCaptureManualScrollEngine"]
+    F --> K["Wheel and scrollbar monitors -> ScrollingCaptureManualScrollEngine"]
     K --> J
     J --> L["refreshPreview() commits overlap-aware frame / bridge or still fallback"]
     L --> M["ScrollingCaptureStitcherStore (processingQueue): append / ignore / height-limit"]
@@ -74,8 +74,9 @@ flowchart TD
 
 ## Scroll Detection
 
-- Passive global and local `NSEvent` monitors observe scroll wheel events during capture. The original events continue to the target app unchanged.
+- Passive global and local `NSEvent` monitors observe wheel and left mouse events during capture. The original events continue to the target app unchanged.
 - `ScrollingCaptureAxis` uses the dominant wheel delta along the selected axis within the 32pt hit margin. Horizontal mode also accepts Shift-wheel events from mice that report only a Y delta. Non-precise deltas are multiplied by 18. Zero-delta trackpad end signals trigger settling.
+- `ScrollingCaptureScrollbarDrag` recognizes a drag that starts on the edge of the selection or up to 32 pt outside it and travels along the chosen axis. The manual timeline tries overlapping frames in chronological order. The image match determines how far the content moved. The timeline stays active for 40 ms after release to catch the last redraw. If no current frame arrives, Snapzy takes a still.
 - **Synthetic vs physical priority**: synthetic `CGEvent` scroll ticks posted by Auto Scroll are tagged via `.eventSourceUserData`. Physical user scrolling always takes priority: if Auto Scroll is running, the coordinator immediately stops tick emission, aborts any uncommitted step, and reconciles unobserved posted travel (`absorbUnobservedAutoScrollTravel`) on the same verified anchor without double-counting or resetting the stitcher. Resuming Auto Scroll waits up to 600ms for trackpad `momentumPhase` to finish and locks remaining manual carryover before posting new ticks.
 - **Event-driven timeline scheduling (`ScrollingCaptureManualScrollEngine`)**: replaces the 50ms periodic poll by default (`ScrollingCaptureConfiguration.useTimelineFrameSelection = true`). Scheduling wakes only on scroll input (including zero-delta `.ended`), new stream frame delivery, commit completion, or a single-shot `(sessionGeneration, manualDeadlineToken)`-guarded idle/settle deadline (re-armed immediately if expiry occurred while a commit was in flight).
   - Separates **verified** progress (`verifiedSequenceNumber`, `verifiedCapturedAt`) from **tried**, **failed**, and **no-movement** frames. Only events up to the accepted frame's `capturedAt` are consumed on `.appended`, preserving events that arrived during stitching and bounded residual travel when the target app renders late. Unchanged frames (`ignoredNoMovement`) are skipped until a newer frame arrives instead of spinning, and residual travel closes once verified stationary after the idle deadline.
@@ -94,7 +95,7 @@ flowchart TD
 
 Horizontal capture rotates the input as it draws into the matching raster. Rightward motion becomes downward motion, and a frozen first column becomes a fixed header. The matcher, safety checks and 32,768-pixel travel-axis limit are shared. Preview composition restores the original orientation, and the final renderer writes each strip directly into its output columns.
 
-During the first eight rounds of fixed-edge detection, the trailing 30% of the frame stays editable so a late vote for a pinned column or footer cannot duplicate an already committed strip.
+For a scrollbar drag with no pixel estimate, the default matcher first looks for a single offset that explains every moving sample across the overlap. This also picks up very small movements near the end of a drag. The match needs enough distributed evidence and a second check against the colour bands. Ambiguous offsets follow the normal Vision path. During the first eight rounds of fixed-edge detection, the trailing 30% of the frame stays editable so a late vote for a pinned column or footer cannot duplicate an already committed strip.
 
 - **Hot path**: a fast row/block-difference guided match (`bestMatch` in `.guided` mode) scores candidate deltas with strided pixel sampling, using the expected delta window from scroll accumulation and a per-pair, per-region `OverlapMetricsCache` so duplicate deltas across coarse/refine/sweep/recovery are never re-sampled.
 - **Conditional Vision fast path**: enabled per session by default (`ScrollingCaptureConfiguration.useConditionalVision`, rollback via `-perf.scrollingCaptureAlwaysUseVision YES`). `ScrollingCaptureLumaPlane` computes 8-bit luma via hardware-accelerated `vImageMatrixMultiply_ARGB8888ToPlanar8` (bit-exact with `(299R + 587G + 114B)/1000`) and caches the anchor luma across retries; when the full 160×64 verification grid confirms non-blank content with zero moving informative rows, ≤12 changed samples, and RGB+luma difference `< 1.5`, stationary frames exit immediately as `ignoredNoMovement` (`duplicate-boundary`) without invoking Vision or sweeping. For moving pairs, before calling `VNTranslationalImageRegistration`, the stitcher reuses the pair's `ScrollingCaptureLumaPlane`, exclusion bands, and `ScrollingCaptureOffsetVerifier.Plan` to check whether the guided candidate satisfies all strict consensus gates: 3 disjoint vertical strips each with ≥4 informative rows and ≥80% row agreement (≥88% overall), seam-zone mean luma error ≤6.5, strong margin over the runner-up (≥6.0), agreement with expected travel, settled edge-fade depth, and zero competing/repeating offsets across `broadRange` (confirmed by both strict ±10 luma matching and RGB+luma `overlapMetrics`). Any doubtful case — first moving pair, settled partial step (`allowsSettledPartialStep`), stale frame (`requiresExpectedTravel`), prior alignment failure, blank travel, near-stationary difference (`< 12`), unsettled bottom fade, missing/wrong expected travel, short steps (`< 20` px such as 16 px on 1×), sparse pages, or repeating layouts — invokes Vision **before** mutating slices, sticky votes, or the anchor frame.
@@ -194,6 +195,7 @@ For live profiling in Debug or Release, add `-perf.scrollingCaptureSignposts YES
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureContinuousAutoScrollEngine.swift` | Deterministic Phase 4 Step B bounded continuous Auto Scroll controller (`D + v × T95 + tickPx ≤ 0.35 × H`), bridge/settle recovery, hysteresis, and uniformity telemetry |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureTypes.swift` | `ScrollingCaptureSessionModel`, phases, runtime states, truth states, guidance, auto-scroll policy |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureAxis.swift` | Direction, wheel input and output, and raster orientation |
+| `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureScrollbarDrag.swift` | Passive edge-drag recognition for scrollbars |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureStitcher.swift` | Row-based stitcher with fast guided match, Vision recovery, chrome/side votes, edge-fade tail, safety, merged/preview output |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureOffsetVerifier.swift` | Whole-overlap offset confirmation over rows that carry content |
 | `Snapzy/Services/Capture/ScrollingCapture/ScrollingCaptureStickyEdges.swift` | Per-row and per-column voting for fixed header/footer chrome and static side columns |

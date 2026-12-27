@@ -477,6 +477,10 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       return verdict
     }
 
+    func uniqueTranslation() -> Int? {
+      plan?.uniqueTranslation()
+    }
+
     func fastPathConsensus(offset: Int) -> ScrollingCaptureOffsetVerifier.FastPathConsensus? {
       plan?.fastPathConsensus(offset: offset, bandCount: 3)
     }
@@ -697,6 +701,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
   func append(
     _ image: CGImage,
     maxOutputHeight: Int,
+    isScrollbarDrag: Bool = false,
     expectedSignedDeltaPixels: Int? = nil,
     renderMergedImage: Bool = true,
     allowsSettledPartialStep: Bool = false,
@@ -810,7 +815,24 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     var match: Match?
     var confirmedFastPathWithoutVision = false
 
-    if canAttemptFastPathWithoutVision {
+    if isScrollbarDrag, useConditionalVision, expectedDeltaPixels == nil, !requiresExpectedTravel,
+       let delta = verification.uniqueTranslation(),
+       let metrics = overlapMetrics(
+         previous: lastRaster, current: raster, metricsCache: metricsCache,
+         direction: .appendFromBottom, deltaY: delta,
+         headerHeight: inferredHeaderHeight, footerHeight: inferredFooterHeight,
+         leadingStaticWidth: inferredLeadingStaticWidth, trailingStaticWidth: inferredTrailingStaticWidth
+       ), metrics.worstDifference <= 6 {
+      matchingExpectedDelta = nil
+      fastGuidedMatch = Match(
+        direction: .appendFromBottom, deltaY: delta,
+        pixelScore: metrics.averageDifference, totalScore: metrics.averageDifference,
+        strongBandCount: metrics.strongBandCount, bandCount: metrics.bandCount,
+        worstBandScore: metrics.worstDifference, bandVariance: metrics.variance, confirmedByFrames: true
+      )
+      match = fastGuidedMatch
+      confirmedFastPathWithoutVision = true
+    } else if canAttemptFastPathWithoutVision {
       matchingExpectedDelta = expectedSignedDeltaPixels
       let fastEvaluation = bestMatch(
         previous: lastRaster,
@@ -1017,7 +1039,9 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       )
     }
 
-    if isLikelyDuplicateBoundary(
+    // A short scrollbar step can change very little of a sparse table. A
+    // unique pixel match carries stronger evidence than the mean difference.
+    if !confirmedFastPathWithoutVision, isLikelyDuplicateBoundary(
       frameDifference: frameDifference,
       match: match,
       expectedDeltaPixels: expectedDeltaPixels,

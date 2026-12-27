@@ -8416,6 +8416,11 @@ nonisolated enum L10n {
       defaultValue: "Vertical",
       comment: "Vertical direction button in the scrolling capture HUD"
     )
+    static let dragScrollbar = string(
+      "scrolling-capture.guidance-drag-scrollbar",
+      defaultValue: "You can also drag the scrollbar",
+      comment: "Hint about dragging the scrollbar during a scrolling capture"
+    )
     static let scrollRight = string(
       "scrolling-capture.guidance-scroll-right",
       defaultValue: "Scroll steadily to the right",

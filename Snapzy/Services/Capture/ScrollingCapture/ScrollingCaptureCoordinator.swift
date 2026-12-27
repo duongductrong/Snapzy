@@ -85,6 +85,7 @@ final class ScrollingCaptureCoordinator {
   private var prefetchedContentTask: ShareableContentPrefetchTask?
   private var scrollMonitor: Any?
   private var localScrollMonitor: Any?
+  private var scrollbarDrag = ScrollingCaptureScrollbarDrag()
   private let keyHandler = ScrollingCaptureKeyHandler()
   private var pendingRefreshTask: Task<Void, Never>?
   private var manualDeadlineTask: Task<Void, Never>?
@@ -279,6 +280,7 @@ final class ScrollingCaptureCoordinator {
       NSEvent.removeMonitor(localScrollMonitor)
       self.localScrollMonitor = nil
     }
+    scrollbarDrag = ScrollingCaptureScrollbarDrag()
 
     for overlay in regionOverlayWindows {
       overlay.close()
@@ -1540,10 +1542,15 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func installScrollMonitorIfNeeded() {
+    let events: NSEvent.EventTypeMask = useTimelineFrameSelection
+      ? [.scrollWheel, .leftMouseDown, .leftMouseDragged, .leftMouseUp]
+      : .scrollWheel
+    let generation = sessionGeneration
     if scrollMonitor == nil {
-      scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+      scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] event in
         DispatchQueue.main.async {
-          self?.handleScrollEvent(event)
+          guard let self, self.sessionGeneration == generation else { return }
+          self.handleScrollEvent(event)
         }
       }
       if scrollMonitor == nil {
@@ -1555,7 +1562,7 @@ final class ScrollingCaptureCoordinator {
       }
     }
     if localScrollMonitor == nil {
-      localScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+      localScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
         self?.handleScrollEvent(event)
         return event
       }
@@ -1565,6 +1572,11 @@ final class ScrollingCaptureCoordinator {
   private func handleScrollEvent(_ event: NSEvent) {
     guard let selectedRect, let sessionModel else { return }
     guard sessionModel.phase == .capturing else { return }
+
+    if event.type != .scrollWheel {
+      handleScrollbarEvent(event, in: selectedRect, model: sessionModel)
+      return
+    }
 
     let isSynthetic = event.cgEvent?.getIntegerValueField(.eventSourceUserData) == Self.syntheticScrollEventTag
     let scrollPhase = resolvedScrollPhase(from: event)
@@ -1680,6 +1692,32 @@ final class ScrollingCaptureCoordinator {
       guidance: .scrollDownSteadily
     )
     startLiveRefreshLoopIfNeeded()
+    updatePreviewTruthState()
+  }
+
+  private func handleScrollbarEvent(_ event: NSEvent, in rect: CGRect, model: ScrollingCaptureSessionModel) {
+    switch event.type {
+    case .leftMouseDown:
+      scrollbarDrag.begin(
+        at: AreaSelectionPointerEndpoint.screenPoint(from: event), in: rect, axis: axis, outsideMargin: scrollHitSlop
+      )
+      return
+    case .leftMouseDragged:
+      guard scrollbarDrag.moved(to: AreaSelectionPointerEndpoint.screenPoint(from: event)) else { return }
+    case .leftMouseUp:
+      guard scrollbarDrag.end() else { return }
+    default:
+      return
+    }
+
+    let now = ProcessInfo.processInfo.systemUptime
+    let timestamp = event.timestamp > 0 ? event.timestamp : now
+    if model.isAutoScrolling || autoScrollController.suppressesManualCommitLoop {
+      handOffAutoScrollToManual(at: timestamp)
+    }
+    manualScrollEngine.recordScrollbarDrag(at: timestamp, ended: event.type == .leftMouseUp)
+    lastScrollEventTime = timestamp
+    evaluateManualScheduling(at: now)
     updatePreviewTruthState()
   }
 
@@ -2916,6 +2954,7 @@ final class ScrollingCaptureCoordinator {
       image: capturedImage,
       maxOutputHeight: maxOutputHeight,
       axis: axis,
+      isScrollbarDrag: manualScrollEngine.lastInputWasScrollbarDrag && autoScrollController.activeStep == nil,
       expectedSignedDeltaPixels: expectedSignedDeltaPixels,
       allowsSettledPartialStep: allowsSettledPartialStep,
       requiresExpectedTravel: requiresExpectedTravel,

@@ -214,6 +214,7 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
     image: CGImage,
     maxOutputHeight: Int,
     axis: ScrollingCaptureAxis = .vertical,
+    isScrollbarDrag: Bool = false,
     expectedSignedDeltaPixels: Int?,
     allowsSettledPartialStep: Bool,
     requiresExpectedTravel: Bool,
@@ -237,6 +238,7 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
             update = existing.append(
               image,
               maxOutputHeight: maxOutputHeight,
+              isScrollbarDrag: isScrollbarDrag,
               expectedSignedDeltaPixels: expectedSignedDeltaPixels,
               renderMergedImage: false,
               allowsSettledPartialStep: allowsSettledPartialStep,

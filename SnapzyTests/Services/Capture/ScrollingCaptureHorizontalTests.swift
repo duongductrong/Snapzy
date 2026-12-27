@@ -9,6 +9,14 @@ import XCTest
 
 final class ScrollingCaptureHorizontalTests: XCTestCase {
   func testWideImageKeepsEveryPixelAndPreviewFacesTheSameWay() throws {
+    try checkWideImage(isScrollbarDrag: false)
+  }
+
+  func testWideImageKeepsEveryPixelWhenDraggingWithoutWheelDeltas() throws {
+    try checkWideImage(isScrollbarDrag: true)
+  }
+
+  private func checkWideImage(isScrollbarDrag: Bool) throws {
     let viewport = 484
     let height = 272
     let offsets = [0, 53, 151, 198, 263, 388, 447, 535]
@@ -25,7 +33,8 @@ final class ScrollingCaptureHorizontalTests: XCTestCase {
         XCTAssertNotNil(stitcher.start(with: frame))
       } else {
         let update = try XCTUnwrap(stitcher.append(
-          frame, maxOutputHeight: 32_768, expectedSignedDeltaPixels: previous - offset, renderMergedImage: false
+          frame, maxOutputHeight: 32_768, isScrollbarDrag: isScrollbarDrag,
+          expectedSignedDeltaPixels: isScrollbarDrag ? nil : previous - offset, renderMergedImage: false
         ))
         guard case .appended(let distance) = update.outcome else {
           return XCTFail("Failed to align at \(offset) with outcome \(update.outcome)")
@@ -66,7 +75,6 @@ final class ScrollingCaptureHorizontalTests: XCTestCase {
     let leading = 64
     let trailing = 132
     let stitcher = ScrollingCaptureStitcher(axis: .horizontal)
-    var previous = 0
     for offset in offsets {
       let context = try XCTUnwrap(CGContext(
         data: nil, width: viewport, height: height, bitsPerComponent: 8, bytesPerRow: viewport * 4,
@@ -83,10 +91,9 @@ final class ScrollingCaptureHorizontalTests: XCTestCase {
       }
       let next = try XCTUnwrap(context.makeImage())
       let update = try XCTUnwrap(stitcher.append(
-        next, maxOutputHeight: 32_768, expectedSignedDeltaPixels: previous - offset, renderMergedImage: false
+        next, maxOutputHeight: 32_768, isScrollbarDrag: true, renderMergedImage: false
       ))
       XCTAssertEqual(update.outputHeight, viewport + offset)
-      previous = offset
     }
     let result = try XCTUnwrap(stitcher.mergedImage())
     XCTAssertEqual(result.width, document.width)
@@ -94,6 +101,45 @@ final class ScrollingCaptureHorizontalTests: XCTestCase {
       TestImageFactory.rgbaRows(of: result, rowCount: height)
         == TestImageFactory.rgbaRows(of: document, rowCount: height)
     )
+  }
+
+  func testSlowDragKeepsShortFirstAndLastStepsWithoutWheelDeltas() throws {
+    let offsets = [0, 7, 28, 45, 59, 75, 99, 129, 295, 304]
+    let page = try XCTUnwrap(TestImageFactory.sparseTextScrollingFrame(
+      width: 1_024, height: 316, logicalYOffset: 0, lineSpacing: 31, lineHeight: 7
+    ))
+    let stitcher = ScrollingCaptureStitcher(axis: .horizontal)
+    for x in offsets {
+      let frame = try XCTUnwrap(page.cropping(to: CGRect(x: x, y: 0, width: 720, height: 316)))
+      let update = try XCTUnwrap(stitcher.append(
+        frame, maxOutputHeight: 32_768, isScrollbarDrag: true, renderMergedImage: false
+      ))
+      XCTAssertEqual(update.outputHeight, 720 + x)
+    }
+    let image = try XCTUnwrap(stitcher.mergedImage())
+    XCTAssertTrue(
+      TestImageFactory.rgbaRows(of: image, rowCount: page.height)
+        == TestImageFactory.rgbaRows(of: page, rowCount: page.height)
+    )
+  }
+
+  func testARepeatingPatternCannotProvideAUniqueScrollbarOffset() throws {
+    func plane(_ offset: Int) -> ScrollingCaptureLumaPlane {
+      var pixels = [UInt8]()
+      for row in 0..<480 {
+        let phase = (row + offset) % 48
+        for column in 0..<128 {
+          pixels.append(UInt8((phase * 37 + column * 23) % 256))
+        }
+      }
+      return ScrollingCaptureLumaPlane(width: 128, height: 480, pixels: pixels)
+    }
+    let plan = try XCTUnwrap(ScrollingCaptureOffsetVerifier.plan(previous: plane(0), current: plane(7)))
+    XCTAssertEqual(plan.verdict(offset: 7), .verified)
+    XCTAssertEqual(plan.verdict(offset: 55), .verified)
+    XCTAssertNil(plan.uniqueTranslation())
+    let still = try XCTUnwrap(ScrollingCaptureOffsetVerifier.plan(previous: plane(0), current: plane(0)))
+    XCTAssertNil(still.uniqueTranslation())
   }
 
   func testWidthLimitClipsLastStripWithoutChangingImageHeight() throws {
@@ -157,6 +203,7 @@ final class ScrollingCaptureHorizontalTests: XCTestCase {
     XCTAssertEqual(model.axis, .horizontal)
     model.setStatus("Ready", guidance: .scrollDownSteadily)
     XCTAssertEqual(model.selectionGuidance.title, L10n.ScrollingCapture.scrollRight)
+    XCTAssertEqual(model.selectionGuidance.detail, L10n.ScrollingCapture.dragScrollbar)
     model.setStatus("Limit", guidance: .heightLimitReached)
     XCTAssertEqual(model.selectionGuidance.title, L10n.ScrollingCapture.widthLimit)
   }
