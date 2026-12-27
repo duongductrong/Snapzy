@@ -62,6 +62,55 @@ final class WindowCaptureSelectionPolicyTests: XCTestCase {
     }
   }
 
+  func testNonZeroLayerExcludesOverlayCoveringVisibleFrame() {
+    let visibleFrameAboveDock = CGRect(x: 0, y: 80, width: 1440, height: 796)
+    let offsetVisibleFrame = CGRect(x: -1920, y: 200, width: 1920, height: 1050)
+    let cases: [(overlay: CGRect, visibleFrame: CGRect)] = [
+      (visibleFrame, visibleFrame),
+      (visibleFrame.insetBy(dx: 8, dy: 8), visibleFrame),
+      (CGRect(x: 0, y: 0, width: 1440, height: 876), visibleFrameAboveDock),
+      (offsetVisibleFrame, offsetVisibleFrame),
+    ]
+
+    for (overlay, visibleFrame) in cases {
+      XCTAssertNil(
+        WindowCaptureSelectionPolicy.targetKind(
+          windowLayer: 3,
+          frame: overlay,
+          visibleFrame: visibleFrame,
+          alpha: 1,
+          isOwnApplication: false,
+          isSystemOwned: false
+        ),
+        "\(overlay) covers \(visibleFrame)"
+      )
+    }
+  }
+
+  func testTopAnchoredPanelNotCoveringVisibleFrameIsStillSelectable() {
+    let panels = [
+      CGRect(x: 0, y: 476, width: 1440, height: 400),
+      CGRect(x: 1040, y: 0, width: 400, height: 876),
+      CGRect(x: 9, y: 0, width: 1431, height: 876),
+      CGRect(x: 0, y: 9, width: 1440, height: 867),
+    ]
+
+    for panel in panels {
+      XCTAssertEqual(
+        WindowCaptureSelectionPolicy.targetKind(
+          windowLayer: 25,
+          frame: panel,
+          visibleFrame: visibleFrame,
+          alpha: 1,
+          isOwnApplication: false,
+          isSystemOwned: false
+        ),
+        .menuBarPopover,
+        "\(panel)"
+      )
+    }
+  }
+
   func testSystemOwnerDetectionExcludesDedicatedMacOSUI() {
     XCTAssertTrue(WindowCaptureSelectionPolicy.isSystemOwned(bundleIdentifier: "com.apple.dock", ownerName: "Dock"))
     XCTAssertTrue(WindowCaptureSelectionPolicy.isSystemOwned(bundleIdentifier: "com.apple.controlcenter", ownerName: "Control Center"))
