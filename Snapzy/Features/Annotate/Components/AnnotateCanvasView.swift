@@ -73,6 +73,7 @@ enum AnnotateImageDropLoader {
 /// Canvas view for displaying and annotating the image
 struct AnnotateCanvasView: View {
   @ObservedObject var state: AnnotateState
+  @AppStorage(PreferencesKeys.useNewDesign) private var useNewDesign = false
   let eventRouter: AnnotateWindowEventRouter
   @FocusState private var isCanvasFocused: Bool
   @State private var isDragOver = false
@@ -263,7 +264,7 @@ struct AnnotateCanvasView: View {
       VStack(spacing: 10) {
         AnnotateAgentNoticePill(agent: state.agent, state: state)
         AnnotateAutoTranslatePill(state: state)
-        AnnotateAIDockView(state: state, maxWidth: containerSize.width - 32)
+        AnnotateAIDockView(state: state, maxWidth: containerSize.width - 32, hideWhenIdle: useNewDesign)
       }
       .padding(.bottom, 16)
     }
@@ -551,12 +552,7 @@ struct AnnotateCanvasView: View {
       EmptyView()
 
     case .gradient(let preset):
-      Rectangle()
-        .fill(LinearGradient(
-          colors: preset.colors,
-          startPoint: .topLeading,
-          endPoint: .bottomTrailing
-        ))
+      preset.background
         .frame(width: width, height: height)
         .shadow(
           color: currentShadowIntensity > 0 ? .black.opacity(currentShadowIntensity) : .clear,

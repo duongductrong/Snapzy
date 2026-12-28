@@ -71,22 +71,40 @@ private struct AnnotateSidebarSnapshot: Equatable {
 /// Left sidebar with background customization options
 struct AnnotateSidebarView: View, Equatable {
   let state: AnnotateState
+  let useNewDesign: Bool
   private let snapshot: AnnotateSidebarSnapshot
   @State private var isPresetDropdownPresented = false
   @State private var selectedTab: AnnotateSidebarTab = .style
 
-  init(state: AnnotateState) {
+  init(state: AnnotateState, useNewDesign: Bool = false) {
     self.state = state
+    self.useNewDesign = useNewDesign
     snapshot = AnnotateSidebarSnapshot(state: state)
   }
 
   static func == (lhs: AnnotateSidebarView, rhs: AnnotateSidebarView) -> Bool {
-    lhs.snapshot == rhs.snapshot
+    lhs.state === rhs.state && lhs.useNewDesign == rhs.useNewDesign && lhs.snapshot == rhs.snapshot
   }
 
   var body: some View {
     VStack(spacing: 0) {
-      if snapshot.canAdjustImage {
+      if useNewDesign && visibleTab == .adjust {
+        HStack {
+          Button {
+            selectedTab = .style
+          } label: {
+            Label(L10n.Common.style, systemImage: "chevron.left")
+          }
+          Spacer()
+          Text(L10n.AnnotateAdjust.section).fontWeight(.semibold)
+          Spacer()
+          Button(L10n.AnnotateAdjust.reset) { state.resetImageAdjustments() }
+            .disabled(!AnnotateImageAdjustmentsSection.canReset(snapshot.imageAdjustments))
+        }
+        .buttonStyle(.link)
+        .padding(.horizontal, 16)
+        .padding(.top, 13)
+      } else if !useNewDesign && snapshot.canAdjustImage {
         tabBar
           .padding(.horizontal, Spacing.md)
           .padding(.top, Spacing.md)
@@ -94,7 +112,7 @@ struct AnnotateSidebarView: View, Equatable {
       }
 
       ScrollView(.vertical, showsIndicators: true) {
-        VStack(alignment: .leading, spacing: Spacing.md) {
+        VStack(alignment: .leading, spacing: useNewDesign ? 16 : Spacing.md) {
           switch visibleTab {
           case .style:
             styleTabContent
@@ -102,24 +120,27 @@ struct AnnotateSidebarView: View, Equatable {
             AnnotateImageAdjustmentsSection(
               state: state,
               adjustments: snapshot.imageAdjustments,
-              thumbnails: state.imageFilterPresetThumbnails
+              thumbnails: state.imageFilterPresetThumbnails,
+              useNewDesign: useNewDesign
             )
           }
 
           Spacer(minLength: Spacing.lg)
         }
-        .padding(Spacing.md)
+        .padding(.horizontal, useNewDesign ? 16 : Spacing.md)
+        .padding(.vertical, useNewDesign ? 10 : Spacing.md)
       }
       // Each tab keeps its own scroll position instead of inheriting the other's offset.
       .id(visibleTab)
 
-      if visibleTab == .adjust {
+      if visibleTab == .adjust && !useNewDesign {
         AnnotateImageAdjustmentsResetBar(state: state, adjustments: snapshot.imageAdjustments)
           .padding(.horizontal, Spacing.md)
           .padding(.vertical, Spacing.sm)
       }
     }
     .frame(maxHeight: .infinity)
+    .background(useNewDesign ? Color.editorChrome : Color.clear)
   }
 
   /// Adjust is only offered when the image can be adjusted (not in combine layouts).
@@ -133,33 +154,25 @@ struct AnnotateSidebarView: View, Equatable {
 
   @ViewBuilder
   private var styleTabContent: some View {
-    presetControlsSection
-
-    // Compact gradient section
-    gradientSection
-
-    // Wallpaper section
-    wallpaperSection
-
-    // Blurred background section
-    blurredSection
-
-    // Compact color section
-    colorSection
-
-    Divider().background(Color(nsColor: .separatorColor))
-
-    // Sliders section
-    slidersSection
-
-    // Ratio section
-    if !state.isCombineMode {
-      ratioSection
-    }
-
-    // Alignment section
-    if !state.isCombineMode {
-      alignmentSection
+    if useNewDesign {
+      editorStyleHeader
+      EditorGradientGallery(state: state, selection: snapshot.backgroundStyle)
+      SidebarWallpaperSection(state: state, editorSelection: snapshot.backgroundStyle)
+      SidebarBlurredSection(state: state, useNewDesign: true)
+      EditorPlainColors(state: state, selection: snapshot.backgroundStyle)
+      EditorCanvasControls(state: state, effects: state.canvasEffectsSnapshot, isCombineMode: snapshot.isCombineMode)
+    } else {
+      presetControlsSection
+      gradientSection
+      wallpaperSection
+      blurredSection
+      colorSection
+      Divider().background(Color(nsColor: .separatorColor))
+      slidersSection
+      if !state.isCombineMode {
+        ratioSection
+        alignmentSection
+      }
     }
 
     // Mockup section (shown when mockup mode is active)
@@ -174,6 +187,49 @@ struct AnnotateSidebarView: View, Equatable {
   }
 
   // MARK: - Preset Controls
+
+  private var editorStyleHeader: some View {
+    VStack(spacing: 8) {
+      HStack(spacing: 6) {
+        presetDropdownButton
+        Button(action: handleCreatePreset) {
+          Image(systemName: "plus").frame(width: 21, height: 24)
+        }
+        .help(L10n.AnnotateUI.addNewPreset)
+        .accessibilityLabel(L10n.AnnotateUI.addNewPreset)
+        if snapshot.canAdjustImage {
+          Button {
+            selectedTab = .adjust
+          } label: {
+            Image(systemName: "slider.horizontal.3").frame(width: 21, height: 24)
+          }
+          .help(L10n.AnnotateAdjust.section)
+          .accessibilityLabel(L10n.AnnotateAdjust.section)
+        }
+      }
+      .foregroundStyle(.secondary)
+      if state.canUpdateSelectedCanvasPreset { updatePresetButton }
+      Button {
+        state.backgroundStyle = .none
+      } label: {
+        Text(L10n.Common.none)
+          .font(.system(size: 12, weight: .semibold))
+          .frame(maxWidth: .infinity, minHeight: 32)
+          .background(.primary.opacity(0.025), in: Radius.rect(Radius.controlM))
+          .overlay {
+            Radius.rect(Radius.controlM)
+              .stroke(
+                snapshot.backgroundStyle == .none ? Color.accentColor : Color.secondary.opacity(0.25),
+                lineWidth: snapshot.backgroundStyle == .none ? 2.5 : 1
+              )
+          }
+          .contentShape(Rectangle())
+      }
+      .help(L10n.EditorLayout.removeBackground)
+      .accessibilityAddTraits(snapshot.backgroundStyle == .none ? .isSelected : [])
+    }
+    .buttonStyle(.plain)
+  }
 
   private var presetControlsSection: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -222,7 +278,7 @@ struct AnnotateSidebarView: View, Equatable {
       isPresetDropdownPresented.toggle()
     } label: {
       HStack(spacing: Spacing.xs) {
-        Text(state.selectedCanvasPreset?.name ?? L10n.AnnotateUI.selectPreset)
+        Text(state.selectedCanvasPreset?.name ?? (useNewDesign ? L10n.EditorLayout.presets : L10n.AnnotateUI.selectPreset))
           .font(Typography.labelSmall)
           .foregroundColor(SidebarColors.labelPrimary)
           .lineLimit(1)
@@ -260,6 +316,19 @@ struct AnnotateSidebarView: View, Equatable {
 
   private var presetDropdownContent: some View {
     VStack(alignment: .leading, spacing: 0) {
+      if useNewDesign {
+        Button {
+          isPresetDropdownPresented = false
+          state.resetCanvasEffectsToNone()
+        } label: {
+          Label(L10n.EditorLayout.resetStyle, systemImage: "arrow.counterclockwise")
+            .font(Typography.labelSmall)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.sm)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+      }
       Button {
         isPresetDropdownPresented = false
         handleCreatePreset()

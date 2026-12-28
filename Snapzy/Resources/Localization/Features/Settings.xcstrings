@@ -6468,7 +6468,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie..."
+            "value": "Auswählen…"
           }
         },
         "en": {
@@ -9093,7 +9093,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standort speichern"
+            "value": "Speicherort"
           }
         },
         "en": {
@@ -9448,7 +9448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lagerung"
+            "value": "Speichern"
           }
         },
         "en": {
@@ -10017,7 +10017,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Design"
+            "value": "Erscheinungsbild"
           }
         },
         "en": {
@@ -15691,7 +15691,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungen"
+            "value": "Editor"
           }
         },
         "en": {
@@ -15762,7 +15762,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfassen"
+            "value": "Aufnahmen"
           }
         },
         "en": {
@@ -15833,7 +15833,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wolke"
+            "value": "Cloud"
           }
         },
         "en": {
@@ -16329,7 +16329,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verknüpfungen"
+            "value": "Tastenkürzel"
           }
         },
         "en": {
@@ -16606,6 +16606,1032 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻譯"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.title": {
+      "comment": "Preferences and menu bar, New Design",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Design"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Design"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.overview": {
+      "comment": "Preferences and menu bar, Switch the editor, settings and menu bar together. You can switch back at any time.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändert Editor, Einstellungen und Menüleiste gemeinsam. Du kannst jederzeit zurückwechseln."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch the editor, settings and menu bar together. You can switch back at any time."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.workspace": {
+      "comment": "Preferences and menu bar, Workspace",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitsbereich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.workflow": {
+      "comment": "Preferences and menu bar, Workflow",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitsablauf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workflow"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.system": {
+      "comment": "Preferences and menu bar, System",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.about": {
+      "comment": "Preferences and menu bar, About Snapzy",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Snapzy"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Snapzy"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.all-options": {
+      "comment": "Preferences and menu bar, All options",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Optionen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All options"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.results": {
+      "comment": "Preferences and menu bar, Search results",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchergebnisse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search results"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.installed": {
+      "comment": "Preferences and menu bar, Installed version",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installierte Version"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed version"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.menu-layout": {
+      "comment": "Preferences and menu bar, Menu layout",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüaufbau"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu layout"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.compact": {
+      "comment": "Preferences and menu bar, Compact",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kompakt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compact"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.full": {
+      "comment": "Preferences and menu bar, Full",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollständig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.compact-hint": {
+      "comment": "Preferences and menu bar, Choose how many captures to keep at the top. Find the rest in More Captures.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle die Anzahl der Aufnahmen im Hauptmenü. Die übrigen stehen unter «Weitere Aufnahmen»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how many captures to keep at the top. Find the rest in More Captures."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.full-hint": {
+      "comment": "Preferences and menu bar, Show all captures in their original order and list tools directly in the menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt alle Aufnahmen in der ursprünglichen Reihenfolge und Werkzeuge direkt im Menü."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all captures in their original order and list tools directly in the menu."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.custom-hint": {
+      "comment": "Preferences and menu bar, Choose and reorder your favorites. The rest stay in More Captures.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle und sortiere deine Favoriten. Die übrigen stehen unter «Weitere Aufnahmen»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose and reorder your favorites. The rest stay in More Captures."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.more-captures": {
+      "comment": "Preferences and menu bar, More Captures",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Aufnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Captures"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.more-tools": {
+      "comment": "Preferences and menu bar, More Tools",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Werkzeuge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Tools"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.visible": {
+      "comment": "Preferences and menu bar, Visible captures",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtbare Aufnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visible captures"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.order": {
+      "comment": "Preferences and menu bar, Capture order",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge der Aufnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture order"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.try-menu": {
+      "comment": "Preferences and menu bar, Try the menu",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menü ausprobieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the menu"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.active-only": {
+      "comment": "Preferences and menu bar, Only enabled shortcuts appear in the menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Menü zeigt nur aktive Tastenkürzel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only enabled shortcuts appear in the menu."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.none-active": {
+      "comment": "Preferences and menu bar, No capture shortcuts are enabled. Turn them on under Shortcuts.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Aufnahmekürzel aktiv. Aktiviere sie unter «Tastenkürzel»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No capture shortcuts are enabled. Turn them on under Shortcuts."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.assignments": {
+      "comment": "Preferences and menu bar, Key assignments",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastenbelegung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key assignments"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.more-items": {
+      "comment": "Preferences and menu bar, Other menu items",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Menüeinträge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other menu items"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.preview": {
+      "comment": "Preferences and menu bar, Preview",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.toolbar": {
+      "comment": "Preferences and menu bar, Toolbar",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeugleiste"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toolbar"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.open-editor": {
+      "comment": "Preferences and menu bar, Open editor",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open editor"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.show-example": {
+      "comment": "Preferences and menu bar, Show example",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispiel anzeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show example"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.see-menu": {
+      "comment": "Preferences and menu bar, See in menu",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Menü ansehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See in menu"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.contributors": {
+      "comment": "Preferences and menu bar, Contributors",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitwirkende"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contributors"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.toolbar-hint": {
+      "comment": "Preferences and menu bar, Other tools stay in the More menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Werkzeuge findest du unter «Mehr»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other tools stay in the More menu."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.shortcut-section": {
+      "comment": "Preferences and menu bar, Keyboard shortcuts",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastenkürzel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard shortcuts"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.qa-actions": {
+      "comment": "Preferences and menu bar, Actions",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.qa-behaviour": {
+      "comment": "Preferences and menu bar, Behavior",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verhalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behavior"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.qa-swipe": {
+      "comment": "Preferences and menu bar, Swipe",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wischen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.tools": {
+      "comment": "Preferences and menu bar, Tools",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeuge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.editor": {
+      "comment": "Preferences and menu bar, Editor",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.less": {
+      "comment": "Preferences and menu bar, Fewer captures",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger Aufnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fewer captures"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.more": {
+      "comment": "Preferences and menu bar, More visible captures",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr sichtbare Aufnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More visible captures"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.about-text": {
+      "comment": "Preferences and menu bar, Screenshots and screen recording for macOS",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshots und Bildschirmaufnahmen für macOS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshots and screen recording for macOS"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.close-preview": {
+      "comment": "Preferences and menu bar, Close preview",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau schliessen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close preview"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.simple-actions": {
+      "comment": "Preferences and menu bar, Simple actions",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfache Aktionen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple actions"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.window-behaviour": {
+      "comment": "Preferences and menu bar, Window behavior",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fensterverhalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window behavior"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.disabled-keys": {
+      "comment": "Preferences and menu bar, Global shortcuts are off. Your assignments are saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Globale Tastenkürzel sind deaktiviert. Deine Belegung bleibt gespeichert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global shortcuts are off. Your assignments are saved."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.favorites": {
+      "comment": "Preferences and menu bar, Favorites",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoriten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorites"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.reset-layout": {
+      "comment": "Preferences and menu bar, Reset menu layout",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüaufbau zurücksetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset menu layout"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.related": {
+      "comment": "Preferences and menu bar, Related settings",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwandte Einstellungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Related settings"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.confirm-required": {
+      "comment": "Preferences and menu bar, Requires confirmation.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfordert eine Bestätigung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requires confirmation."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.activate-custom": {
+      "comment": "Preferences and menu bar, Use Custom",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Auswahl verwenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Custom"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.custom-inactive": {
+      "comment": "Preferences and menu bar, These favorites are used in Custom mode.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Favoriten gelten für die benutzerdefinierte Auswahl."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These favorites are used in Custom mode."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.other-items-hint": {
+      "comment": "Preferences and menu bar, Reorder tools and choose which items to include in both designs.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeuge sortieren und Einträge für beide Designs auswählen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reorder tools and choose which items to include in both designs."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.required-rights": {
+      "comment": "Preferences and menu bar, Required for capture and saving",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Aufnahme und Speichern erforderlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required for capture and saving"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.optional-rights": {
+      "comment": "Preferences and menu bar, Optional permissions",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionale Berechtigungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional permissions"
+          }
+        }
+      }
+    },
+    "preferences-general.layout.screen-permission": {
+      "comment": "Preferences and menu bar, Capture screenshots and recordings.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshots und Bildschirmaufnahmen erstellen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture screenshots and recordings."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.save-permission": {
+      "comment": "Preferences and menu bar, Save captures to the selected folder.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen im gewählten Ordner sichern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save captures to the selected folder."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.permissions-note": {
+      "comment": "Preferences and menu bar, macOS manages these permissions. Refresh the status after changes. If needed, restart Snapzy.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS verwaltet diese Berechtigungen. Aktualisiere den Status nach einer Änderung und starte Snapzy bei Bedarf neu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS manages these permissions. Refresh the status after changes. If needed, restart Snapzy."
+          }
+        }
+      }
+    },
+    "preferences-general.layout.clear-search": {
+      "comment": "Preferences and menu bar, Clear search",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear search"
           }
         }
       }

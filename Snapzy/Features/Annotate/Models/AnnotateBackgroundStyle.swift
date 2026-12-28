@@ -123,35 +123,6 @@ nonisolated enum BlurredBackgroundEffect: String, CaseIterable, Identifiable, Co
   }
 }
 
-/// Predefined gradient presets
-nonisolated enum GradientPreset: String, CaseIterable, Identifiable, Sendable {
-  case pinkOrange
-  case bluePurple
-  case greenBlue
-  case orangeRed
-  case purplePink
-  case blueGreen
-  case yellowOrange
-  case cyanBlue
-
-  var id: String {
-    rawValue
-  }
-
-  var colors: [Color] {
-    switch self {
-    case .pinkOrange: [.pink, .orange]
-    case .bluePurple: [.blue, .purple]
-    case .greenBlue: [.green, .blue]
-    case .orangeRed: [.orange, .red]
-    case .purplePink: [.purple, .pink]
-    case .blueGreen: [.blue, .green]
-    case .yellowOrange: [.yellow, .orange]
-    case .cyanBlue: [.cyan, .blue]
-    }
-  }
-}
-
 /// Image alignment within background
 nonisolated enum ImageAlignment: String, CaseIterable, Sendable {
   case topLeft, top, topRight

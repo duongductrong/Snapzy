@@ -36,9 +36,41 @@ struct SidebarGradientSection: View {
 
 struct SidebarWallpaperSection: View {
   let state: AnnotateState
+  var editorSelection: BackgroundStyle?
   @StateObject private var wallpaperManager = SystemWallpaperManager.shared
 
   var body: some View {
+    Group {
+      if let editorSelection {
+        EditorGallery(
+          title: L10n.EditorLayout.images,
+          builtIn: wallpaperManager.editorWallpapers,
+          mine: wallpaperManager.customWallpapers,
+          isSelected: { editorSelection.blurredEffectImageURL == $0.fullImageURL }
+        ) { item, isCustom in
+          DefaultWallpaperButton(item: item, isSelected: editorSelection.blurredEffectImageURL == item.fullImageURL) {
+            selectCustomWallpaper(item)
+          }
+          .accessibilityLabel(item.name)
+          .help(item.name)
+          .contextMenu {
+            if isCustom {
+              Button(L10n.AnnotateUI.removeCustomWallpaper, role: .destructive) {
+                removeCustomWallpaper(item)
+              }
+            }
+          }
+        } add: {
+          EditorAddTile(title: L10n.EditorLayout.addImage, action: addWallpaper)
+        }
+      } else {
+        classicGallery
+      }
+    }
+    .task { await wallpaperManager.loadDefaultWallpapers() }
+  }
+
+  private var classicGallery: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       SidebarSectionHeader(title: L10n.Common.wallpapers)
 
@@ -82,9 +114,6 @@ struct SidebarWallpaperSection: View {
             .foregroundColor(SidebarColors.labelSecondary)
         }
       }
-    }
-    .task {
-      await wallpaperManager.loadDefaultWallpapers()
     }
   }
 
@@ -132,8 +161,12 @@ struct SidebarWallpaperSection: View {
     let url = item.fullImageURL
     wallpaperManager.removeCustomWallpaper(item)
 
-    if case .wallpaper(let selectedUrl) = state.backgroundStyle, selectedUrl == url {
-      state.resetCanvasEffectsToNone()
+    if state.backgroundStyle.blurredEffectImageURL == url {
+      if editorSelection != nil {
+        state.backgroundStyle = .none
+      } else {
+        state.resetCanvasEffectsToNone()
+      }
     }
   }
 }
@@ -142,18 +175,24 @@ struct SidebarWallpaperSection: View {
 
 struct SidebarBlurredSection: View {
   @ObservedObject var state: AnnotateState
+  var useNewDesign = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      SidebarSectionHeader(title: L10n.AnnotateUI.blurredBackground)
+      if useNewDesign {
+        EditorGalleryHeading(title: L10n.AnnotateUI.blurredBackground)
+      } else {
+        SidebarSectionHeader(title: L10n.AnnotateUI.blurredBackground)
+      }
 
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: GridConfig.gap), count: GridConfig.backgroundColumns), spacing: GridConfig.gap) {
+      LazyVGrid(columns: useNewDesign ? EditorGalleryLayout.columns : classicColumns, spacing: GridConfig.gap) {
         ForEach(BlurredBackgroundEffect.allCases) { effect in
           BlurredBackgroundEffectButton(
             effect: effect,
             backgroundStyle: state.backgroundStyle,
             previewImage: previewImage,
-            isSelected: isSelected(effect)
+            isSelected: isSelected(effect),
+            placeholder: useNewDesign ? state.effectiveSourceImage : nil
           ) {
             select(effect)
           }
@@ -161,6 +200,10 @@ struct SidebarBlurredSection: View {
         }
       }
     }
+  }
+
+  private var classicColumns: [GridItem] {
+    Array(repeating: GridItem(.flexible(), spacing: GridConfig.gap), count: GridConfig.backgroundColumns)
   }
 
   private func isSelected(_ effect: BlurredBackgroundEffect) -> Bool {

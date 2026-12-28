@@ -55,6 +55,7 @@ private extension View {
 struct AnnotateBottomBarView: View {
   @ObservedObject var state: AnnotateState
   let eventRouter: AnnotateWindowEventRouter
+  var useNewDesign = false
   @ObservedObject private var cloudManager = CloudManager.shared
   @ObservedObject private var preferencesManager = PreferencesManager.shared
   @ObservedObject private var annotateShortcutManager = AnnotateShortcutManager.shared
@@ -91,12 +92,12 @@ struct AnnotateBottomBarView: View {
       }
 
       bottomBarContent
-      .windowBottomBarPadding()
-      .animation(.easeInOut(duration: 0.16), value: activeActionRegistration)
-      .onPreferenceChange(AnnotateBottomBarWidthPreferenceKey.self) { widths in
-        measuredLeftWidth = widths[.left] ?? 0
-        measuredRightWidth = widths[.right] ?? 0
-      }
+        .windowBottomBarPadding()
+        .animation(.easeInOut(duration: 0.16), value: activeActionRegistration)
+        .onPreferenceChange(AnnotateBottomBarWidthPreferenceKey.self) { widths in
+          measuredLeftWidth = widths[.left] ?? 0
+          measuredRightWidth = widths[.right] ?? 0
+        }
 
       // Cloud upload progress bar (always present to avoid layout shift)
       ProgressView(value: cloudUploadProgress)
@@ -170,7 +171,11 @@ struct AnnotateBottomBarView: View {
   private var leftSection: some View {
     HStack(spacing: 10) {
       AnnotateZoomDisplayObserver(display: state.zoomDisplay) { zoomPicker }
-      modeToggle
+      if useNewDesign {
+        modeMenu
+      } else {
+        modeToggle
+      }
     }
   }
 
@@ -264,6 +269,32 @@ struct AnnotateBottomBarView: View {
     state.mockupRotationX != 0 ||
     state.mockupRotationY != 0 ||
     state.mockupRotationZ != 0
+  }
+
+  private var modeMenu: some View {
+    Menu {
+      Picker(L10n.EditorLayout.mode, selection: $state.editorMode) {
+        ForEach(AnnotateState.EditorMode.allCases, id: \.self) { mode in
+          Label(modeTitle(for: mode), systemImage: modeIcon(for: mode)).tag(mode)
+        }
+      }
+      .labelsHidden()
+      .pickerStyle(.inline)
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: modeIcon(for: state.editorMode))
+        Text(modeTitle(for: state.editorMode))
+        EditorChevron()
+      }
+      .font(.system(size: 12, weight: .medium))
+      .padding(.horizontal, 10)
+      .frame(height: 26)
+      .background(.primary.opacity(0.055), in: Capsule())
+    }
+    .menuStyle(.borderlessButton)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .help(L10n.EditorLayout.mode)
   }
 
   private var modeToggle: some View {
@@ -414,42 +445,28 @@ struct AnnotateBottomBarView: View {
     let copyAndCloseShortcut = annotateShortcutManager.isActionShortcutEnabled(for: .copyAndClose)
       ? annotateShortcutManager.copyAndCloseShortcut?.displayString : nil
 
-    return HStack(spacing: 12) {
-      BottomBarButton(
-        icon: "plus.rectangle.on.rectangle",
-        tooltip: L10n.AnnotateUI.newWindow
-      ) {
-        AnnotateManager.shared.openEmptyAnnotation()
+    return HStack(spacing: useNewDesign ? 6 : 12) {
+      if useNewDesign {
+        EditorMenuButton(title: L10n.EditorLayout.moreActions, makeMenu: moreActions) {
+          Image(systemName: "ellipsis")
+            .font(.system(size: 14, weight: .semibold))
+            .frame(width: 30, height: 26)
+        }
+      } else {
+        BottomBarButton(icon: "plus.rectangle.on.rectangle", tooltip: L10n.AnnotateUI.newWindow) {
+          AnnotateManager.shared.openEmptyAnnotation()
+        }
       }
 
-      BottomBarButton(icon: "square.and.arrow.up", tooltip: L10n.Common.share) {
+      actionButton(icon: "square.and.arrow.up", tooltip: L10n.Common.share) {
         share()
       }
 
-      // Cloud upload button
-      if showCloudButton {
-        // needsReUpload: true when output changed in current session OR was changed since last upload
-        let needsReUpload = state.requiresRenderedOutputForSharing || state.isCloudStale
-        let alreadyUploaded = state.cloudURL != nil && !needsReUpload
-        BottomBarButton(
-          icon: alreadyUploaded ? "checkmark.icloud" : "icloud.and.arrow.up",
-          tooltip: alreadyUploaded
-            ? L10n.AnnotateUI.uploadedToCloud
-            : tooltipText(
-              state.cloudKey != nil ? L10n.AnnotateUI.reuploadToCloud : L10n.AnnotateUI.uploadToCloud,
-              shortcut: cloudUploadShortcut
-            )
-        ) {
-          if state.cloudKey != nil && needsReUpload {
-            showOverwriteConfirmation = true
-          } else {
-            handleCloudUpload()
-          }
-        }
-        .disabled(isCloudUploading || alreadyUploaded)
+      if showCloudButton && !useNewDesign {
+        cloudButton(shortcut: cloudUploadShortcut)
       }
 
-      BottomBarButton(
+      actionButton(
         icon: state.isPinned ? "pin.fill" : "pin",
         tooltip: tooltipText(
           state.isPinned ? L10n.AnnotateUI.unpinWindow : L10n.AnnotateUI.pinWindow,
@@ -459,21 +476,71 @@ struct AnnotateBottomBarView: View {
         pin()
       }
 
-      BottomBarButton(
+      actionButton(
         icon: "doc.on.doc",
         tooltip: tooltipText(L10n.AnnotateUI.copyToClipboard, shortcut: copyAndCloseShortcut)
       ) {
         copyToClipboard()
       }
 
-      BottomBarButton(icon: "trash", tooltip: L10n.Common.deleteAction) {
-        confirmAndDeleteImage()
+      if useNewDesign {
+        if showCloudButton { cloudButton(shortcut: cloudUploadShortcut) }
+      } else {
+        BottomBarButton(icon: "trash", tooltip: L10n.Common.deleteAction) {
+          confirmAndDeleteImage()
+        }
+        .disabled(state.sourceURL == nil)
       }
-      .disabled(state.sourceURL == nil)
     }
     // One effect container for the whole row: the glass is evaluated in a single pass instead of
     // once per button, and neighbours merge when they light up together.
     .liquidGlassGroup(spacing: Spacing.xs)
+  }
+
+  @ViewBuilder
+  private func actionButton(icon: String, tooltip: String, action: @escaping () -> Void) -> some View {
+    if useNewDesign {
+      EditorSymbolButton(icon, tooltip, action: action).editorCapsule()
+    } else {
+      BottomBarButton(icon: icon, tooltip: tooltip, action: action)
+    }
+  }
+
+  private func cloudButton(shortcut: String?) -> some View {
+    let needsReUpload = state.requiresRenderedOutputForSharing || state.isCloudStale
+    let alreadyUploaded = state.cloudURL != nil && !needsReUpload
+    return actionButton(
+      icon: alreadyUploaded ? "checkmark.icloud" : "icloud.and.arrow.up",
+      tooltip: alreadyUploaded
+        ? L10n.AnnotateUI.uploadedToCloud
+        : tooltipText(
+          state.cloudKey != nil ? L10n.AnnotateUI.reuploadToCloud : L10n.AnnotateUI.uploadToCloud,
+          shortcut: shortcut
+        )
+    ) {
+      if state.cloudKey != nil && needsReUpload {
+        showOverwriteConfirmation = true
+      } else {
+        handleCloudUpload()
+      }
+    }
+    .disabled(isCloudUploading || alreadyUploaded)
+  }
+
+  private func moreActions() -> NSMenu {
+    let menu = NSMenu()
+    menu.autoenablesItems = false
+    let new = ClosureMenuItem(title: L10n.AnnotateUI.newWindow, keyEquivalent: "") {
+      AnnotateManager.shared.openEmptyAnnotation()
+    }
+    new.image = NSImage(systemSymbolName: "plus.rectangle.on.rectangle", accessibilityDescription: nil)
+    menu.addItem(new)
+    menu.addItem(.separator())
+    let delete = ClosureMenuItem(title: L10n.Common.deleteAction, keyEquivalent: "", handler: confirmAndDeleteImage)
+    delete.isEnabled = state.sourceURL != nil
+    delete.image = NSImage(systemSymbolName: "trash", accessibilityDescription: nil)
+    menu.addItem(delete)
+    return menu
   }
 
   private func tooltipText(_ title: String, shortcut: String?) -> String {

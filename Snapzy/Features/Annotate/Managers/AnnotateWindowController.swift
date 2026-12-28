@@ -256,6 +256,17 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private func setupContent() {
+    if UserDefaults.standard.bool(forKey: PreferencesKeys.useNewDesign) {
+      state.showSidebar = true
+      if let window, let visible = window.screen?.visibleFrame {
+        let size = NSSize(
+          width: max(window.minSize.width, min(1506, visible.width - 48)),
+          height: max(window.minSize.height, min(984, visible.height - 48))
+        )
+        window.setContentSize(size)
+        window.center()
+      }
+    }
     let capturedState = self.state
     guard let annotateWindow = window as? AnnotateWindow else { return }
     let eventRouter = AnnotateWindowEventRouter(window: annotateWindow)

@@ -42,11 +42,7 @@ struct MockupCanvasView: View {
         case .none:
             Color.clear
         case .gradient(let preset):
-            LinearGradient(
-                colors: preset.colors,
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            preset.background
         case .solidColor(let color):
             color
         case .wallpaper(let url):

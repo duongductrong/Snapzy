@@ -222,6 +222,7 @@ struct BlurredBackgroundEffectButton: View {
   let backgroundStyle: BackgroundStyle
   let previewImage: NSImage?
   let isSelected: Bool
+  var placeholder: NSImage? = nil
   let action: () -> Void
 
   var body: some View {
@@ -257,7 +258,16 @@ struct BlurredBackgroundEffectButton: View {
         placeholderLayer
       }
     case .none, .gradient:
-      placeholderLayer
+      if let placeholder {
+        Image(nsImage: placeholder)
+          .resizable()
+          .aspectRatio(1, contentMode: .fill)
+          .blur(radius: 3)
+          .brightness(effect.brightness)
+          .saturation(effect.saturation)
+      } else {
+        placeholderLayer
+      }
     }
   }
 
