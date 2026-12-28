@@ -18,7 +18,7 @@ Reference for the Settings window, its sections and how preferences are stored.
 
 Switch **New Design** on or off in **General → Appearance** or from the status menu. This local preference (`PreferencesKeys.useNewDesign`, off by default) also switches the [full editor](ANNOTATE.md#optional-editor-layout) and [status menu](APP_LIFECYCLE.md#menu-bar).
 
-- `PreferencesWorkspace` groups the sidebar into Workspace, Workflow and System. The footer opens About, where the version, Stable/Beta channel and automatic update controls are grouped. The initial window size is 964×692 when space permits.
+- Both layouts use the same native `NavigationSplitView` and window toolbar. `PreferencesWorkspaceSidebar` groups the sidebar into Workspace, Workflow and System. The footer opens About, where the version, Stable/Beta channel and automatic update controls are grouped. The initial window size is 964×692 when space permits.
 - **All options** browses the selected page. **⌘F** searches across pages. `WorkspaceOptions` reuses the existing index and routes matches to their new page or pane. Escape dismisses search. The current form stays mounted while results are visible.
 - **Menu Bar** offers Compact (6–9 captures, default 8), Full (all captures) and Custom (pin and reorder). **More Captures** holds the remaining commands. The preview reflects enabled shortcuts. **Try the menu** opens the native menu.
 - Capture order and pins are independent of the classic capture list. The icon, recording and tool preferences are shared. **Reset to Defaults** in the new layout resets only its layout, count and pins.

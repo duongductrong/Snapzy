@@ -30,6 +30,26 @@ final class WorkspaceOptionsTests: XCTestCase {
     XCTAssertTrue(WorkspaceOptions.results(for: "compact").contains { $0.tab == .menuBar })
   }
 
+  func testSearchReplacesPageOptionsAndClearsStaleSelection() {
+    var workspace = PreferencesWorkspace()
+    workspace.catalog = true
+    XCTAssertTrue(workspace.showingList)
+    XCTAssertEqual(workspace.entries(for: .general).map(\.id), WorkspaceOptions.forPage(.general).map(\.id))
+
+    workspace.query = "beta"
+    XCTAssertFalse(workspace.catalog)
+    XCTAssertTrue(workspace.entries(for: .general).contains { $0.tab == .about })
+    workspace.active = workspace.results.first?.id
+
+    workspace.query = "compact"
+    XCTAssertNil(workspace.active)
+    XCTAssertTrue(workspace.results.contains { $0.tab == .menuBar })
+    workspace.query = "  "
+    XCTAssertFalse(workspace.showingList)
+    XCTAssertTrue(workspace.results.isEmpty)
+    XCTAssertEqual(workspace.title(for: .general), PreferencesTab.general.title)
+  }
+
   func testStandaloneResultPathIncludesPageAndPane() throws {
     let page = PreferencesSearchEntry(page: .capture)
     XCTAssertEqual(WorkspaceOptions.path(for: page, includingPage: true), "")

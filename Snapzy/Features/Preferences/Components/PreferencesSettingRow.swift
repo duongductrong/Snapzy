@@ -29,7 +29,6 @@ struct SettingRow<Content: View>: View {
   var body: some View {
     row
       .frame(minHeight: modern ? 21 : nil)
-      .listRowBackground(modern ? Color.preferencesCard : nil)
       .modifier(SettingAnchor(title: title))
   }
 

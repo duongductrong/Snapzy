@@ -12,29 +12,33 @@ struct PreferencesView: View {
   @ObservedObject private var navigationState = PreferencesNavigationState.shared
   @AppStorage(PreferencesKeys.useNewDesign) private var useNewDesign = false
 
-  /// Fixed sidebar width prevents divider dragging and accidental collapsing.
-  private static let fixedSidebarWidth: CGFloat = 220
+  @State private var workspace = PreferencesWorkspace()
+
+  private var showingList: Bool { useNewDesign && workspace.showingList }
+  private var sidebarWidth: CGFloat { useNewDesign ? 224 : 220 }
 
   var body: some View {
-    Group {
-      if useNewDesign {
-        PreferencesWorkspace(navigation: navigationState) {
-          detailBody
-            .scrollContentBackground(.hidden)
-        }
-      } else {
-        NavigationSplitView(columnVisibility: columnVisibilityBinding) {
-          sidebar
-        } detail: {
-          detail
-        }
-        .navigationSplitViewStyle(.balanced)
-        .background(NonCollapsibleSplitViewModifier())
-      }
+    NavigationSplitView(columnVisibility: columnVisibilityBinding) {
+      sidebar
+        .modifier(SidebarToggleRemovalModifier())
+        .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
+    } detail: {
+      detail
     }
+    .navigationSplitViewStyle(.balanced)
+    .background(NonCollapsibleSplitViewModifier())
+    .background {
+      if useNewDesign { PreferencesWindowLayout() }
+    }
+    .environment(\.usesWorkspaceLayout, useNewDesign)
+    .onChange(of: useNewDesign) { _ in closeList() }
+    .onChange(of: navigationState.selectedTab) { _ in closeList() }
+    .onChange(of: navigationState.revealRequest) { if $0 != nil { closeList() } }
     .preferredColorScheme(themeManager.systemAppearance)
-    .frame(minWidth: PreferencesWindowController.minimumContentSize.width,
-           minHeight: PreferencesWindowController.minimumContentSize.height)
+    .frame(
+      minWidth: useNewDesign ? 744 : PreferencesWindowController.minimumContentSize.width,
+      minHeight: PreferencesWindowController.minimumContentSize.height
+    )
   }
 
   /// Lock column visibility to .all so the sidebar cannot be collapsed.
@@ -47,16 +51,34 @@ struct PreferencesView: View {
 
   // MARK: - Sidebar
 
+  @ViewBuilder
   private var sidebar: some View {
-    PreferencesSidebarView(navigationState: navigationState)
-      .modifier(SidebarToggleRemovalModifier())
-      .navigationSplitViewColumnWidth(
-        min: Self.fixedSidebarWidth,
-        ideal: Self.fixedSidebarWidth,
-        max: Self.fixedSidebarWidth
+    if useNewDesign {
+      PreferencesWorkspaceSidebar(
+        selected: navigationState.selectedTab,
+        query: $workspace.query,
+        active: $workspace.active,
+        entries: workspace.results,
+        select: { tab in
+          closeList()
+          navigationState.select(tab)
+        },
+        open: open
       )
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(L10n.PreferencesGeneral.sidebarAccessibilityLabel)
+    } else {
+      PreferencesSidebarView(navigationState: navigationState)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.PreferencesGeneral.sidebarAccessibilityLabel)
+    }
+  }
+
+  private func closeList() {
+    if workspace.showingList || !workspace.query.isEmpty { workspace = PreferencesWorkspace() }
+  }
+
+  private func open(_ entry: PreferencesSearchEntry) {
+    closeList()
+    navigationState.reveal(entry)
   }
 
   // MARK: - Detail
@@ -82,28 +104,60 @@ struct PreferencesView: View {
   }
 
   private var detail: some View {
-    detailBody
-    .navigationTitle(navigationState.title)
-    .navigationSplitViewColumnWidth(min: 480, ideal: 580)
+    ZStack {
+      // Keep drafts and the selected pane alive while browsing search results.
+      detailBody
+        .opacity(showingList ? 0 : 1)
+        .accessibilityHidden(showingList)
+        .allowsHitTesting(!showingList)
+      if showingList {
+        PreferencesOptionList(
+          entries: workspace.entries(for: navigationState.selectedTab),
+          active: workspace.active,
+          open: open
+        )
+      }
+    }
+    .navigationTitle(useNewDesign ? workspace.title(for: navigationState.selectedTab) : navigationState.title)
+    .navigationSplitViewColumnWidth(min: useNewDesign ? 510 : 480, ideal: 580)
     .toolbar {
       ToolbarItemGroup(placement: .navigation) {
         Button {
+          closeList()
           navigationState.goBack()
         } label: {
           Image(systemName: "chevron.left")
         }
         .disabled(!navigationState.canGoBack)
         .help(L10n.PreferencesGeneral.navigationBack)
+        .accessibilityLabel(L10n.PreferencesGeneral.navigationBack)
         .keyboardShortcut("[", modifiers: .command)
 
         Button {
+          closeList()
           navigationState.goForward()
         } label: {
           Image(systemName: "chevron.right")
         }
         .disabled(!navigationState.canGoForward)
         .help(L10n.PreferencesGeneral.navigationForward)
+        .accessibilityLabel(L10n.PreferencesGeneral.navigationForward)
         .keyboardShortcut("]", modifiers: .command)
+      }
+
+      if useNewDesign {
+        ToolbarItem(placement: .primaryAction) {
+          if showingList {
+            Button(L10n.Common.done, action: closeList)
+              .keyboardShortcut(.cancelAction)
+          } else {
+            Button { workspace.catalog = true } label: {
+              Label(L10n.SettingsLayout.allOptions, systemImage: "list.bullet")
+                .labelStyle(.titleAndIcon)
+            }
+            .help(L10n.SettingsLayout.allOptions)
+          }
+        }
       }
     }
   }

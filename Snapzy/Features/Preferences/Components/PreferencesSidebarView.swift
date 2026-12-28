@@ -33,10 +33,20 @@ struct PreferencesSidebarView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      searchField
-        .padding(.horizontal, 12)
-        .padding(.top, 4)
-        .padding(.bottom, 10)
+      PreferencesSidebarSearchField(
+        query: $query, isSearchFocused: $isSearchFocused,
+        submit: {
+          let results = flatResults
+          if let entry = results.first(where: { $0.id == activeResultID }) ?? results.first {
+            open(entry)
+          }
+        },
+        moveSelection: moveSelection,
+        exit: { query = "" }
+      )
+      .padding(.horizontal, 12)
+      .padding(.top, 4)
+      .padding(.bottom, 10)
 
       ScrollView(.vertical, showsIndicators: false) {
         Group {
@@ -54,12 +64,6 @@ struct PreferencesSidebarView: View {
       .onMoveCommand(perform: moveSelection)
 
     }
-    .background {
-      // ⌘F jumps to the search field, like Finder and System Settings.
-      Button("") { isSearchFocused = true }
-        .keyboardShortcut("f", modifiers: .command)
-        .hidden()
-    }
     .onChange(of: query) { newValue in
       searchGroups = Self.searchEngine.groupedSearch(newValue)
       activeResultID = nil
@@ -67,42 +71,6 @@ struct PreferencesSidebarView: View {
   }
 
   // MARK: - Search
-
-  private var searchField: some View {
-    HStack(spacing: 6) {
-      Image(systemName: "magnifyingglass")
-        .font(.system(size: 12, weight: .medium))
-        .foregroundStyle(.secondary)
-
-      TextField(L10n.PreferencesGeneral.sidebarSearchPlaceholder, text: $query)
-        .textFieldStyle(.plain)
-        .font(.system(size: 13))
-        .focused($isSearchFocused)
-        .onSubmit {
-          let results = flatResults
-          if let entry = results.first(where: { $0.id == activeResultID }) ?? results.first {
-            open(entry)
-          }
-        }
-        .onMoveCommand(perform: moveSelection)
-        .onExitCommand { query = "" }
-
-      if isSearching {
-        Button {
-          query = ""
-        } label: {
-          Image(systemName: "xmark.circle.fill")
-            .font(.system(size: 12))
-            .foregroundStyle(.tertiary)
-        }
-        .buttonStyle(.plain)
-      }
-    }
-    .padding(.horizontal, 10)
-    .frame(height: 30)
-    .background(Capsule().fill(Color.primary.opacity(0.06)))
-    .overlay(Capsule().strokeBorder(Color.primary.opacity(isSearchFocused ? 0.12 : 0.04), lineWidth: 1))
-  }
 
   @ViewBuilder
   private var searchResultList: some View {
@@ -200,6 +168,53 @@ struct PreferencesSidebarView: View {
   }
 }
 
+// MARK: - Search Field
+
+struct PreferencesSidebarSearchField: View {
+  @Binding var query: String
+  @FocusState.Binding var isSearchFocused: Bool
+  let submit: () -> Void
+  let moveSelection: (MoveCommandDirection) -> Void
+  let exit: () -> Void
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Image(systemName: "magnifyingglass")
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.secondary)
+
+      TextField(L10n.PreferencesGeneral.sidebarSearchPlaceholder, text: $query)
+        .textFieldStyle(.plain)
+        .font(.system(size: 13))
+        .focused($isSearchFocused)
+        .onSubmit(submit)
+        .onMoveCommand(perform: moveSelection)
+        .onExitCommand(perform: exit)
+
+      if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        Button {
+          query = ""
+        } label: {
+          Image(systemName: "xmark.circle.fill")
+            .font(.system(size: 12))
+            .foregroundStyle(.tertiary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.SettingsLayout.clearSearch)
+      }
+    }
+    .padding(.horizontal, 10)
+    .frame(height: 30)
+    .background(Capsule().fill(Color.primary.opacity(0.06)))
+    .overlay(Capsule().strokeBorder(Color.primary.opacity(isSearchFocused ? 0.12 : 0.04), lineWidth: 1))
+    .background {
+      Button("") { isSearchFocused = true }
+        .keyboardShortcut("f", modifiers: .command)
+        .hidden()
+    }
+  }
+}
+
 // MARK: - Search Result Row
 
 /// A setting inside a page, indented under that page's row, with its section as context.
@@ -258,14 +273,13 @@ private struct PreferencesSidebarSearchResultRow: View {
 
 // MARK: - Row
 
-private struct PreferencesSidebarRow: View {
+struct PreferencesSidebarRow: View {
   let tab: PreferencesTab
   let isSelected: Bool
+  var height: CGFloat = 32
   let action: () -> Void
 
   @State private var isHovering = false
-
-  private static let height: CGFloat = 32
 
   var body: some View {
     Button(action: action) {
@@ -278,12 +292,12 @@ private struct PreferencesSidebarRow: View {
         Spacer(minLength: 0)
       }
       .padding(.horizontal, 7)
-      .frame(height: Self.height)
+      .frame(height: height)
       .background {
-        Radius.controlRect(forHeight: Self.height)
+        Radius.controlRect(forHeight: height)
           .fill(Color.primary.opacity(isSelected ? 0.08 : (isHovering ? 0.045 : 0)))
       }
-      .contentShape(Radius.controlRect(forHeight: Self.height))
+      .contentShape(Radius.controlRect(forHeight: height))
     }
     .buttonStyle(.plain)
     .onHover { isHovering = $0 }
