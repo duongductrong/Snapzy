@@ -2639,7 +2639,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle aktivieren"
+            "value": "Tastenkürzel aktivieren"
           }
         },
         "en": {
@@ -4420,7 +4420,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme"
+            "value": "Videos"
           }
         },
         "en": {
@@ -4916,7 +4916,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcut festlegen"
+            "value": "Kürzel festlegen"
           }
         },
         "en": {
@@ -7332,7 +7332,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfassen"
+            "value": "Screenshots"
           }
         },
         "en": {

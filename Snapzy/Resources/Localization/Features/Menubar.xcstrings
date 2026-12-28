@@ -291,7 +291,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erlaubnis erteilen..."
+            "value" : "Zugriff erlauben…"
           }
         },
         "en" : {
@@ -362,7 +362,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tastaturkürzel"
+            "value" : "Tastenkürzel"
           }
         },
         "en" : {
@@ -433,7 +433,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Präferenzen..."
+            "value" : "Einstellungen…"
           }
         },
         "en" : {
@@ -504,7 +504,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beenden Sie Snapzy"
+            "value" : "Snapzy beenden"
           }
         },
         "en" : {
@@ -575,7 +575,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufnahmebildschirm"
+            "value" : "Bildschirm aufnehmen"
           }
         },
         "en" : {
