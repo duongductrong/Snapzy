@@ -15,6 +15,7 @@ private struct AutomationEditorDraft: Identifiable {
 }
 
 struct AutomationsSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @ObservedObject private var store = AutomationStore.shared
   @ObservedObject private var cloudManager = CloudManager.shared
   @ObservedObject private var navigation = AutomationSettingsNavigation.shared
@@ -26,36 +27,51 @@ struct AutomationsSettingsView: View {
   @AppStorage(PreferencesKeys.automationsEditorStyle) private var editorStyle: AutomationEditorStyle = .list
 
   var body: some View {
-    Form {
-      Section {
-      } header: {
-        VStack(spacing: 4) {
-          PreferencesPageHero(tab: .automations, subtitle: L10n.Automations.heroSubtitle)
-          LiquidGlassSegmentedControl(
-            items: AutomationSettingsNavigation.Page.allCases,
-            selection: $navigation.page
-          ) { page in
-            Text(title(for: page))
-              .lineLimit(1)
-              .frame(minWidth: 96)
+    VStack(spacing: 0) {
+      if modern {
+        WorkspacePaneBar(selection: $navigation.page, title: title(for:)) {
+          Button(PreferencesTab.capture.title + " ↗") {
+            PreferencesNavigationState.shared.select(.capture)
           }
-          .fixedSize()
         }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 8)
-        .textCase(nil)
       }
-
-      if navigation.page == .activity {
-        AutomationActivitySection()
-      } else {
-        AutomationSystemDefaultSection()
-        automationsSection
-        AutomationAdvancedSection()
-        AutomationSecretsSection()
+      Form {
+        if !modern {
+          Section {
+          } header: {
+            VStack(spacing: 4) {
+              PreferencesPageHero(tab: .automations, subtitle: L10n.Automations.heroSubtitle)
+              LiquidGlassSegmentedControl(
+                items: AutomationSettingsNavigation.Page.allCases,
+                selection: $navigation.page
+              ) { page in
+                Text(title(for: page))
+                  .lineLimit(1)
+                  .frame(minWidth: 96)
+              }
+              .fixedSize()
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 8)
+            .textCase(nil)
+          }
+        }
+        if navigation.page == .activity {
+          AutomationActivitySection()
+        } else {
+          AutomationSystemDefaultSection()
+          automationsSection
+          AutomationAdvancedSection()
+          AutomationSecretsSection()
+        }
+      }
+      .formStyle(.grouped)
+    }
+    .onReceive(PreferencesNavigationState.shared.$revealRequest) { request in
+      if modern, let target = request?.pane.flatMap(AutomationSettingsNavigation.Page.init(rawValue:)) {
+        navigation.page = target
       }
     }
-    .formStyle(.grouped)
     .sheet(isPresented: $isGalleryPresented) {
       AutomationGallerySheet(onClose: { isGalleryPresented = false })
     }

@@ -10,21 +10,31 @@ import SwiftUI
 struct PreferencesView: View {
   @ObservedObject private var themeManager = ThemeManager.shared
   @ObservedObject private var navigationState = PreferencesNavigationState.shared
+  @AppStorage(PreferencesKeys.useNewDesign) private var useNewDesign = false
 
   /// Fixed sidebar width prevents divider dragging and accidental collapsing.
   private static let fixedSidebarWidth: CGFloat = 220
 
   var body: some View {
-    NavigationSplitView(columnVisibility: columnVisibilityBinding) {
-      sidebar
-    } detail: {
-      detail
+    Group {
+      if useNewDesign {
+        PreferencesWorkspace(navigation: navigationState) {
+          detailBody
+            .scrollContentBackground(.hidden)
+        }
+      } else {
+        NavigationSplitView(columnVisibility: columnVisibilityBinding) {
+          sidebar
+        } detail: {
+          detail
+        }
+        .navigationSplitViewStyle(.balanced)
+        .background(NonCollapsibleSplitViewModifier())
+      }
     }
-    .navigationSplitViewStyle(.balanced)
     .preferredColorScheme(themeManager.systemAppearance)
     .frame(minWidth: PreferencesWindowController.minimumContentSize.width,
            minHeight: PreferencesWindowController.minimumContentSize.height)
-    .background(NonCollapsibleSplitViewModifier())
   }
 
   /// Lock column visibility to .all so the sidebar cannot be collapsed.
@@ -51,7 +61,7 @@ struct PreferencesView: View {
 
   // MARK: - Detail
 
-  private var detail: some View {
+  private var detailBody: some View {
     ScrollViewReader { proxy in
       page
         .environment(\.preferencesHighlightedSetting, navigationState.highlightedSetting)
@@ -59,6 +69,7 @@ struct PreferencesView: View {
           guard let request else { return }
           // Let the newly selected page lay out before scrolling into it.
           DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            guard navigationState.revealRequest == request else { return }
             if request.scrolls {
               withAnimation(.easeInOut(duration: 0.25)) {
                 proxy.scrollTo(request.title, anchor: .center)
@@ -68,6 +79,10 @@ struct PreferencesView: View {
           }
         }
     }
+  }
+
+  private var detail: some View {
+    detailBody
     .navigationTitle(navigationState.title)
     .navigationSplitViewColumnWidth(min: 480, ideal: 580)
     .toolbar {

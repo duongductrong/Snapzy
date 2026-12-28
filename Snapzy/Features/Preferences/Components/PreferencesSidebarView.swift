@@ -517,7 +517,7 @@ struct PreferencesAppIconImage: View {
 
 // MARK: - Focus Effect Disabled Modifier (macOS 13 compat)
 
-private struct SidebarFocusEffectDisabledModifier: ViewModifier {
+struct SidebarFocusEffectDisabledModifier: ViewModifier {
   func body(content: Content) -> some View {
     if #available(macOS 14.0, *) {
       content.focusEffectDisabled()

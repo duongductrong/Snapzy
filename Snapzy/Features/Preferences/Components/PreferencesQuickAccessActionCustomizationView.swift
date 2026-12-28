@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 
 struct QuickAccessActionCustomizationView: View {
   @ObservedObject var manager: QuickAccessManager
+  var showPreview = true
+  @Environment(\.usesWorkspaceLayout) private var modern
   @ObservedObject private var actionStore = QuickAccessActionConfigurationStore.shared
   @ObservedObject private var swipeActionStore = QuickAccessSwipeActionStore.shared
   @State private var draggedAction: QuickAccessActionKind? = nil
@@ -17,26 +19,30 @@ struct QuickAccessActionCustomizationView: View {
   @StateObject private var dragEndMonitor = PreferencesDragEndMouseUpMonitor()
 
   var body: some View {
-    Section(L10n.PreferencesQuickAccess.previewSection) {
-      HStack {
-        Spacer()
-        QuickAccessSettingsPreviewCard(
-          scale: CGFloat(manager.overlayScale),
-          actionStore: actionStore,
-          swipeActionStore: swipeActionStore,
-          isReordering: draggedAction != nil
-        )
-        Spacer()
+    if showPreview {
+      Section(L10n.PreferencesQuickAccess.previewSection) {
+        HStack {
+          Spacer()
+          QuickAccessSettingsPreviewCard(
+            scale: CGFloat(manager.overlayScale),
+            actionStore: actionStore,
+            swipeActionStore: swipeActionStore,
+            isReordering: draggedAction != nil
+          )
+          Spacer()
+        }
+        .padding(.vertical, 10)
       }
-      .padding(.vertical, 10)
     }
 
-    Section(L10n.PreferencesQuickAccess.quickActionsSection) {
+    Section {
       VStack(alignment: .leading, spacing: 10) {
-        Text(L10n.PreferencesQuickAccess.quickActionsDescription)
-          .font(.caption)
-          .foregroundColor(.secondary)
-          .padding(.horizontal, 10)
+        if !modern {
+          Text(L10n.PreferencesQuickAccess.quickActionsDescription)
+            .font(.caption)
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 10)
+        }
 
         VStack(spacing: 0) {
           ForEach(Array(actionStore.actionOrder.enumerated()), id: \.element.id) { index, action in
@@ -71,15 +77,30 @@ struct QuickAccessActionCustomizationView: View {
         }
         .onDisappear { dragEndMonitor.stop() }
 
-        HStack {
-          Spacer()
-          Button(L10n.PreferencesQuickAccess.resetActions) {
-            actionStore.resetToDefaults()
-            swipeActionStore.resetToDefaults()
+        if !modern {
+          HStack {
+            Spacer()
+            resetButton
           }
         }
       }
       .padding(.vertical, 4)
+    } header: {
+      HStack {
+        Text(L10n.PreferencesQuickAccess.quickActionsSection)
+          .help(L10n.PreferencesQuickAccess.quickActionsDescription)
+        if modern {
+          Spacer()
+          resetButton.buttonStyle(.link)
+        }
+      }
+    }
+  }
+
+  private var resetButton: some View {
+    Button(L10n.PreferencesQuickAccess.resetActions) {
+      actionStore.resetToDefaults()
+      swipeActionStore.resetToDefaults()
     }
   }
 }

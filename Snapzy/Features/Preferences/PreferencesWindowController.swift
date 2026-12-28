@@ -22,6 +22,7 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate {
   /// Default content size: wide enough for sidebar and grouped form cards,
   /// tall enough for long panes without excessive initial scrolling.
   static let defaultContentSize = CGSize(width: 800, height: 620)
+  static let workspaceSize = CGSize(width: 964, height: 692)
 
   /// Minimum window size to prevent label truncation.
   static let minimumContentSize = CGSize(width: 700, height: 520)
@@ -83,8 +84,9 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate {
   }
 
   private func makeWindow() -> NSWindow {
+    let modern = UserDefaults.standard.bool(forKey: PreferencesKeys.useNewDesign)
     let created = NSWindow(
-      contentRect: NSRect(origin: .zero, size: Self.defaultContentSize),
+      contentRect: NSRect(origin: .zero, size: modern ? Self.workspaceSize : Self.defaultContentSize),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered,
       defer: false
