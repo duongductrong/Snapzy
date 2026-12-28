@@ -272,7 +272,7 @@ Debug (`com.trongduong.snapzy.debug`) and release builds use separate sockets. T
 | `Snapzy/Services/CommandLine/` | `CLIServer`, `CLISocketListener`, `CLIConnection`, `CLIRequestRouter`, authorization, identity, installer, activity indicator, handlers (`CLIAutomationHandlers` → `AutomationLauncher`) |
 | `Snapzy/Services/Capture/HeadlessCapture/` | `HeadlessCaptureService`, `HeadlessRecordingService`, `CaptureTargetResolver`, staging, post-processor, `AppNameMatcher` |
 | `Snapzy/Features/CommandLine/` | Approval prompt |
-| `Snapzy/Features/Preferences/Components/PreferencesCommandLineSection.swift` | Settings section |
+| `Snapzy/Features/Preferences/Components/PreferencesCommandLineSettingsView.swift` | Settings section |
 
 ## Development
 
