@@ -1,10 +1,10 @@
 # Preferences
 
-Reference for the Settings window: tab structure, every section, and how preferences are stored. Verified against `Snapzy/Features/Preferences/` at HEAD (`v2.3.2`).
+Reference for the Settings window, its sections and how preferences are stored.
 
 ## Root
 
-- `PreferencesView` (`Snapzy/Features/Preferences/PreferencesView.swift`) — SwiftUI `NavigationSplitView` sidebar layout, resizable (default 800×620, min 700×520), 12 categories.
+- `PreferencesView` uses the same 16 pages and navigation state in both layouts. The classic layout uses a SwiftUI `NavigationSplitView` (default 800×620, minimum 700×520).
 - `PreferencesSidebarView` (`Components/PreferencesSidebarView.swift`) — custom sidebar (not a `List`), top to bottom:
   - capsule search field (⌘F focuses, Esc clears, Return opens first hit; matches localized title + `PreferencesTab.searchKeywords`);
   - `PreferencesSidebarProfileHeader` — System Settings account-row style: app icon, "Snapzy", version · channel dot. Click opens About (also listed as the last row); context menu = Check for Updates + Stable/Beta channel;
@@ -13,6 +13,15 @@ Reference for the Settings window: tab structure, every section, and how prefere
 - `SettingRow` (`Components/PreferencesSettingRow.swift`) — compact single-line row: title + ⓘ hint carrying the description (`descriptionStyle: .hint`, default). Rows whose description is live state (save location, storage size, sync status, cloud config values, CLI tool state, auto-close, language relaunch hint) pass `.subtitle` to keep it visible.
 - `PreferencesWindowController` (`Snapzy/Features/Preferences/PreferencesWindowController.swift`) — Dedicated `NSWindowController` directly managing window lifecycle, activation policy transitions (`.regular` ↔ `.accessory`), fullSizeContentView, and titlebar transparency.
 - Selection driven by `PreferencesNavigationState.shared.selectedTab` (`Models/PreferencesNavigationState.swift`, `PreferencesTab` enum) — supports back/forward history stacks (`⌘[` and `⌘]`), last-visited tab persistence, and programmatical routing from menu bar, deep links (`snapzy://settings?tab=`, see [SHORTCUTS.md](SHORTCUTS.md)), and the shortcut overlay.
+
+## Optional layout
+
+Switch **New Design** on or off in **General → Appearance** or from the status menu. This local preference (`PreferencesKeys.useNewDesign`, off by default) also switches the [full editor](ANNOTATE.md#optional-editor-layout) and [status menu](APP_LIFECYCLE.md#menu-bar).
+
+- `PreferencesWorkspace` groups the sidebar into Workspace, Workflow and System. The footer opens About, where the version, Stable/Beta channel and automatic update controls are grouped. The initial window size is 964×692 when space permits.
+- **All options** browses the selected page. **⌘F** searches across pages. `WorkspaceOptions` reuses the existing index and routes matches to their new page or pane. Escape dismisses search. The current form stays mounted while results are visible.
+- **Menu Bar** offers Compact (6–9 captures, default 8), Full (all captures) and Custom (pin and reorder). **More Captures** holds the remaining commands. The preview reflects enabled shortcuts. **Try the menu** opens the native menu.
+- Capture order and pins are independent of the classic capture list. The icon, recording and tool preferences are shared. **Reset to Defaults** in the new layout resets only its layout, count and pins.
 
 ## Memory rules for settings views
 
@@ -36,7 +45,7 @@ Reference for the Settings window: tab structure, every section, and how prefere
 - **Startup**: Start at Login (`LoginItemManager` / SMAppService), Play Sounds (`playSounds`), Show Menu Bar Icon (`showMenuBarIcon`).
 - **Appearance**: Language row (`PreferencesLanguageSettingRow`), theme picker (`AppearanceModePicker` → `appearanceMode`).
 - **Storage**: Save Location (`exportLocation`, via `SandboxFileAccessManager`). Unsandboxed builds (the shipped config) store the path only and drop any `exportLocation.bookmark`; the path is the source of truth. A saved path inside the Trash (`.Trash` / `.Trashes`) is invalid: it is reset to `~/Desktop/Snapzy` on the next read with a warning toast, and picking a Trash folder is rejected. The `.bookmark` key is only written/trusted when sandboxed.
-- **Updates**: Check Automatically / Download Automatically (bound to `SPUUpdater`), Last Checked — see [UPDATES.md](UPDATES.md).
+- **Updates** shows Check Automatically, Download Automatically and Last Checked in the classic layout. In New Design these controls are in About. See [UPDATES.md](UPDATES.md).
 - **Help**: Restart Onboarding (`OnboardingFlowView.resetOnboarding()` + `.showOnboarding`), Report Issue (opens bug-report page; full bundle flow in [UPDATES.md](UPDATES.md)).
 
 ### Menu Bar (`PreferencesMenuBarSettingsView.swift`)
@@ -44,7 +53,7 @@ Reference for the Settings window: tab structure, every section, and how prefere
 - **Menu Bar Icon**: label-less tile picker for the status item icon — bundled default, built-in SF Symbol alternates (`camera.viewfinder`, `camera.fill`, `scissors`, `photo.on.rectangle`), or a custom PNG. The custom slot is a dashed "+" add tile: click opens an `NSOpenPanel`, or drop a PNG onto it; the file is validated, copied to `Application Support/Snapzy/MenuBarIcon/custom.png`, alpha-bounds normalized, and rendered as a monochrome template. Replace/Remove controls appear while custom is selected. Backed by `MenuBarIconStyle` + `MenuBarIconRenderer` (`menuBar.iconStyle`).
 - **Capture / Recording / Tools**: per-item visibility toggles and drag-to-reorder within each section, backed by `MenuBarCustomizationStore` (`menuBar.itemOrder`, `menuBar.hiddenItems`). Hidden features remain available via keyboard shortcuts and the `snapzy://` URL scheme; group order and separators are fixed (separators render only between non-empty groups).
 - **App**: Check for Updates visibility toggle (fixed position; Preferences and Quit are pinned and not customizable).
-- **Reset to Defaults** restores order, visibility, and the bundled icon.
+- In the classic layout, **Reset to Defaults** restores order, visibility and the bundled icon.
 
 ### Capture (`PreferencesCaptureSettingsView.swift`)
 

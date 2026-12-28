@@ -100,7 +100,9 @@ State machine (`SplashScreen`): `splash` → `language` → `sponsor` (only when
 `AppStatusBarController` (`Snapzy/App/AppStatusBarController.swift`) — singleton owning the `NSStatusItem` (variable length, template icon rendered at 18 pt by `MenuBarIconRenderer`).
 
 - Click behavior: button `sendAction(on: [.leftMouseUp, .rightMouseUp])` — both left and right click rebuild and open the same menu (`buildMenu()` runs on every open to refresh state).
-- Menu structure (verified in `buildMenu()`):
+- `makeStatusMenu()` constructs a fresh menu for each open and for the settings preview. The preview reads a separate instance so it cannot replace a menu that AppKit is tracking.
+- **New Design** is opt-in. [Menu Bar preferences](PREFERENCES.md#optional-layout) control which commands appear directly. Compact and Custom group secondary actions in **More Captures** and **More Tools**. Full lists all capture commands. Recording controls and permission prompts stay at the top level.
+- The classic menu includes these groups and commands.
   - When recording/paused: **Stop Recording (mm:ss)** and **Pause/Resume Recording**, then separator.
   - Captures: Capture Area, Capture Area & Annotate, Application Capture (overlay shortcut), Capture Fullscreen, Capture Active Window, Scrolling Capture (disabled while a session is active), Capture Text (OCR), Capture Smart Element, Object Cutout (macOS 14+ only).
   - Recording: Record Screen, Application Recording (both disabled while recorder active).
@@ -109,7 +111,7 @@ State machine (`SplashScreen`): `splash` → `language` → `sponsor` (only when
   - Conditional: **Grant Permission** (when screen permission missing), **What's New** (pending `FeatureIntroManager` campaign).
   - Check for Updates, Preferences `⌘,`, Quit `⌘Q`.
   - Configured shortcut key equivalents are attached to menu items via `applyConfiguredShortcut(_:for:using:)`; overlay shortcuts (Application Capture/Recording) render as child-key suffixes (see [SHORTCUTS.md](SHORTCUTS.md)).
-- Menu customization (`MenuBarCustomizationStore`, Preferences → Menu Bar): capture/recording/tools items can be hidden and reordered within their group (`menuBar.itemOrder`, `menuBar.hiddenItems`); `buildMenu()` filters via `orderedVisibleItems(for:)`, renders separators only between non-empty groups, and keeps Check for Updates/Preferences/Quit pinned (Check for Updates is hideable). Hidden actions still work via shortcuts and the URL scheme.
+- In the classic layout, `MenuBarCustomizationStore` tracks order and visibility within each group (`menuBar.itemOrder`, `menuBar.hiddenItems`). Hiding a command leaves its shortcut and URL scheme available. `MenuBarLayout` stores the optional layout and capture favorites separately.
 - Icon customization (`MenuBarIconRenderer` + `MenuBarIconStyle`, `menuBar.iconStyle`): bundled default (keep the `MenubarIcon` source high-res: the status item draws it at ~21 pt, and a small pre-downsampled asset made the icon visibly blurrier than SF Symbols; the `0.7528` source-occupancy constant is guarded by `MenuBarItemImageTests` occupancy + golden-mask tests), SF Symbol alternates, or custom PNG from `Application Support/Snapzy/MenuBarIcon/custom.png` (alpha-bounds normalized, template-rendered monochrome). The cached idle image invalidates on style or custom-file change; `MenuBarIconRenderer.statusImage(for:)` is itself memoized per style + custom-file stamp.
 - Recording state rendering: while recording, the title shows a monospaced-digit timer (`recorder.formattedDuration`); when paused it is prefixed with `|| `; tooltip mirrors state. `setProcessing(_:)` swaps the icon for an `NSProgressIndicator` spinner (used e.g. during OCR) on Core Animation so it keeps animating.
 - Visibility: `showMenuBarIcon` pref toggles the status item (`syncStatusItemVisibility`).
