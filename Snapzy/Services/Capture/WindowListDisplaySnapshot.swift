@@ -11,21 +11,38 @@ import CoreGraphics
 /// `CGWindowListCreateImage(.optionOnScreenOnly)`) that leave out Snapzy's capture chrome.
 ///
 /// Chrome stays visible to screen recorders, so it is no longer hidden from Core Graphics
-/// by `sharingType`. When an excluded window is on screen, the snapshot composites every
-/// other on-screen window instead (same cost as `CGDisplayCreateImage`, pixel-identical
-/// elsewhere). When none is on screen, the original call runs unchanged.
+/// by `sharingType`. Composite the other windows when capture chrome is on screen.
 /// Every returned image holds the screen as it was at the call.
 enum WindowListDisplaySnapshot {
-  /// Front-to-back on-screen window IDs minus `excluded`, or nil when no excluded window
-  /// is on screen (the caller then uses the unfiltered Core Graphics call).
+  /// A missing ID does not guarantee a selection panel is gone when Core Graphics
+  /// reads the pixels (#888). Keep an explicit list for frozen selections. Other
+  /// captures retain the direct path when the pool is hidden.
   nonisolated static func compositedWindowIDs(
     onScreenWindowIDs: [CGWindowID],
-    excluding excluded: Set<CGWindowID>
+    excluding excluded: Set<CGWindowID>,
+    forFrozenSelection: Bool = false
   ) -> [CGWindowID]? {
-    guard !excluded.isEmpty, onScreenWindowIDs.contains(where: excluded.contains) else {
-      return nil
-    }
+    guard !excluded.isEmpty,
+          forFrozenSelection || onScreenWindowIDs.contains(where: excluded.contains)
+    else { return nil }
     return onScreenWindowIDs.filter { !excluded.contains($0) }
+  }
+
+  /// Recreating a pooled selection window gives it a new ID while the off-main grab
+  /// may still be in flight. Retry once with both IDs, then defer to ScreenCaptureKit.
+  nonisolated static func captureWithStableExclusions(
+    excluding initial: Set<CGWindowID>,
+    currentExclusions: @MainActor () -> Set<CGWindowID>,
+    capture: (Set<CGWindowID>) -> CGImage?
+  ) async -> CGImage? {
+    var excluded = initial
+    for _ in 0..<2 {
+      guard !Task.isCancelled, let image = capture(excluded) else { return nil }
+      let current = await currentExclusions()
+      if current.isSubset(of: excluded) { return image }
+      excluded.formUnion(current)
+    }
+    return nil
   }
 
   /// `CGDisplayCreateImage(displayID)` without the `excluded` windows and the desktop
@@ -36,12 +53,17 @@ enum WindowListDisplaySnapshot {
   nonisolated static func captureDisplay(
     _ displayID: CGDirectDisplayID,
     excluding excluded: Set<CGWindowID>,
-    hiding filter: DesktopElementFilter
+    hiding filter: DesktopElementFilter,
+    forFrozenSelection: Bool = false
   ) -> CGImage? {
     if filter.isActive {
       return captureDisplay(displayID, excluding: excluded, hidingDesktopElements: filter)
     }
-    guard let windowIDs = compositedWindowIDs(onScreenWindowIDs: onScreenWindowIDs(), excluding: excluded) else {
+    guard let windowIDs = compositedWindowIDs(
+      onScreenWindowIDs: onScreenWindowIDs(),
+      excluding: excluded,
+      forFrozenSelection: forFrozenSelection
+    ) else {
       return CGDisplayCreateImage(displayID)
     }
     return image(bounds: CGDisplayBounds(displayID), windowIDs: windowIDs, imageOption: .bestResolution)
@@ -127,6 +149,7 @@ enum WindowListDisplaySnapshot {
     windowIDs: [CGWindowID],
     imageOption: CGWindowImageOption
   ) -> CGImage? {
+    guard !windowIDs.isEmpty else { return nil }
     var pointers = windowIDs.map { UnsafeRawPointer(bitPattern: UInt($0)) }
     let windowArray = pointers.withUnsafeMutableBufferPointer {
       CFArrayCreate(kCFAllocatorDefault, $0.baseAddress, $0.count, nil)

@@ -406,6 +406,7 @@ final class ScreenCaptureManager: ObservableObject {
   /// `CaptureChromeWindowRegistry.screenshotExcludedWindowIDs()` on main thread first,
   /// then pass as value types so the Core Graphics capture can run on a background thread.
   /// Pass `buildsPixelCache` when the snapshot backs the area selection overlay.
+  @concurrent
   nonisolated func captureFastDisplaySnapshotOffMain(
     displayID: CGDirectDisplayID,
     screenFrame: CGRect,
@@ -414,11 +415,13 @@ final class ScreenCaptureManager: ObservableObject {
     excludedWindowIDs: Set<CGWindowID>,
     hiding filter: DesktopElementFilter,
     buildsPixelCache: Bool
-  ) -> FrozenDisplaySnapshot? {
-    guard let image = WindowListDisplaySnapshot.captureDisplay(
-      displayID,
+  ) async -> FrozenDisplaySnapshot? {
+    guard let image = await WindowListDisplaySnapshot.captureWithStableExclusions(
       excluding: excludedWindowIDs,
-      hiding: filter
+      currentExclusions: { CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs() },
+      capture: { ids in
+        WindowListDisplaySnapshot.captureDisplay(displayID, excluding: ids, hiding: filter, forFrozenSelection: true)
+      }
     ) else {
       return nil
     }
