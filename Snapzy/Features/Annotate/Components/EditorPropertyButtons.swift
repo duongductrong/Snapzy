@@ -16,7 +16,7 @@ struct EditorPropertyButtons: View {
 
   var body: some View {
     if state.showsQuickPropertiesBar || state.quickPropertiesShowsSelectionStyle {
-      HStack(spacing: 6) {
+      HStack(spacing: AnnotateToolbarCollapseLayout.itemSpacing) {
         if !compact && state.quickPropertiesSupportsStrokeColor {
           colorButton
         }
@@ -24,14 +24,18 @@ struct EditorPropertyButtons: View {
           widthButton
         }
         pod(title: state.quickPropertiesContextTitle, presented: $showingInspector) {
-          Image(systemName: state.quickPropertiesSupportsArrowStyle ? "arrow.down.left" : "slider.horizontal.3")
-            .font(.system(size: 14, weight: .semibold))
+          Image(systemName: "slider.horizontal.3")
+            .font(.system(size: 14, weight: .medium))
         }
         .popover(isPresented: $showingInspector, arrowEdge: .bottom) {
           AnnotateQuickPropertiesBar(state: state, inspector: true, hasPrimaryButtons: !compact)
         }
       }
       .fixedSize()
+      .overlay(alignment: .leading) {
+        Divider().frame(height: 18)
+          .offset(x: -EditorToolStripLayout.groupSpacing / 2)
+      }
     }
   }
 
@@ -45,11 +49,14 @@ struct EditorPropertyButtons: View {
         label().frame(width: 18, height: 18)
         EditorChevron().foregroundStyle(.secondary)
       }
-      .frame(width: 44, height: 26)
-      .contentShape(Rectangle())
+      .frame(width: EditorToolStripLayout.propertyWidth, height: ControlMetrics.toolbarButton)
+      .liquidGlassControl(
+        isActive: presented.wrappedValue,
+        in: Radius.controlRect(forHeight: ControlMetrics.toolbarButton),
+        activeGlassTint: nil
+      )
     }
     .buttonStyle(.plain)
-    .editorCapsule()
     .accessibilityLabel(title)
     .help(title)
   }

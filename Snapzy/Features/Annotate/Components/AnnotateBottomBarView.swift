@@ -448,9 +448,7 @@ struct AnnotateBottomBarView: View {
     return HStack(spacing: useNewDesign ? 6 : 12) {
       if useNewDesign {
         EditorMenuButton(title: L10n.EditorLayout.moreActions, makeMenu: moreActions) {
-          Image(systemName: "ellipsis")
-            .font(.system(size: 14, weight: .semibold))
-            .frame(width: 30, height: 26)
+          EditorMoreIcon()
         }
       } else {
         BottomBarButton(icon: "plus.rectangle.on.rectangle", tooltip: L10n.AnnotateUI.newWindow) {
@@ -458,7 +456,7 @@ struct AnnotateBottomBarView: View {
         }
       }
 
-      actionButton(icon: "square.and.arrow.up", tooltip: L10n.Common.share) {
+      BottomBarButton(icon: "square.and.arrow.up", tooltip: L10n.Common.share) {
         share()
       }
 
@@ -466,7 +464,7 @@ struct AnnotateBottomBarView: View {
         cloudButton(shortcut: cloudUploadShortcut)
       }
 
-      actionButton(
+      BottomBarButton(
         icon: state.isPinned ? "pin.fill" : "pin",
         tooltip: tooltipText(
           state.isPinned ? L10n.AnnotateUI.unpinWindow : L10n.AnnotateUI.pinWindow,
@@ -476,7 +474,7 @@ struct AnnotateBottomBarView: View {
         pin()
       }
 
-      actionButton(
+      BottomBarButton(
         icon: "doc.on.doc",
         tooltip: tooltipText(L10n.AnnotateUI.copyToClipboard, shortcut: copyAndCloseShortcut)
       ) {
@@ -497,19 +495,10 @@ struct AnnotateBottomBarView: View {
     .liquidGlassGroup(spacing: Spacing.xs)
   }
 
-  @ViewBuilder
-  private func actionButton(icon: String, tooltip: String, action: @escaping () -> Void) -> some View {
-    if useNewDesign {
-      EditorSymbolButton(icon, tooltip, action: action).editorCapsule()
-    } else {
-      BottomBarButton(icon: icon, tooltip: tooltip, action: action)
-    }
-  }
-
   private func cloudButton(shortcut: String?) -> some View {
     let needsReUpload = state.requiresRenderedOutputForSharing || state.isCloudStale
     let alreadyUploaded = state.cloudURL != nil && !needsReUpload
-    return actionButton(
+    return BottomBarButton(
       icon: alreadyUploaded ? "checkmark.icloud" : "icloud.and.arrow.up",
       tooltip: alreadyUploaded
         ? L10n.AnnotateUI.uploadedToCloud

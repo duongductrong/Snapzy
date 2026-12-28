@@ -5,65 +5,30 @@
 
 import SwiftUI
 
-/// Only the drawing strip is allowed to shrink. macOS window controls, transforms, undo
-/// and the current commit/cancel actions stay reachable at the minimum window size.
-struct EditorToolbar<Actions: View>: View {
-  let state: AnnotateState
-  let snapshot: AnnotateToolbarSnapshot
-  @ViewBuilder let actions: () -> Actions
+/// Reserve a stable space for the inspector so changing tools doesn't move the favorites.
+struct EditorToolStripLayout: Equatable {
+  static let propertyWidth: CGFloat = 40
+  static let groupSpacing: CGFloat = 12
+  let compact: Bool
+  let capacity: Int
 
-  var body: some View {
-    HStack(spacing: 12) {
-      transforms.fixedSize()
-      EditorToolStrip(state: state, snapshot: snapshot)
-      HStack(spacing: 4) {
-        EditorSymbolButton("arrow.uturn.backward", L10n.Common.undo, width: 27, action: state.undo)
-          .disabled(!snapshot.canUndo)
-        EditorSymbolButton("arrow.uturn.forward", L10n.Common.redo, width: 27, action: state.redo)
-          .disabled(!snapshot.canRedo)
-      }
-      .fixedSize()
-      actions().fixedSize()
-    }
-    .windowTrafficLightsInset()
-    .padding(.trailing, 14)
-    .frame(height: 50)
-    .background(Color.editorChrome)
-  }
-
-  private var transforms: some View {
-    HStack(spacing: 6) {
-      EditorSymbolButton("crop", L10n.AnnotateUI.crop, selected: snapshot.selectedTool == .crop) {
-        state.beginCropInteraction()
-      }
-      .editorCapsule()
-      HStack(spacing: 0) {
-        EditorSymbolButton(
-          "scissors", L10n.AnnotateUI.cutOut, selected: snapshot.selectedTool == .cutOut, width: 28
-        ) {
-          state.beginCutOutInteraction()
-        }
-        .disabled(!snapshot.canApplyCutOut)
-        EditorMenuButton(title: L10n.AnnotateUI.rotateAndFlip) {
-          AnnotateImageTransformAction.menu(for: state)
-        } label: {
-          EditorChevron().frame(width: 16, height: 26)
-        }
-        .disabled(!snapshot.canRotateImage)
-      }
-      .editorCapsule()
-      EditorSymbolButton("photo", L10n.AnnotateUI.toggleSidebar, selected: snapshot.showSidebar) {
-        state.toggleSidebarVisibility()
-      }
-      .editorCapsule()
-    }
+  init(width: CGFloat) {
+    let spacing = AnnotateToolbarCollapseLayout.itemSpacing
+    let slot = ControlMetrics.toolbarButton + spacing
+    let fullInspector = 3 * Self.propertyWidth + 2 * spacing
+    // Keep Selection, five drawing tools and More before collapsing the inspector.
+    let available = width - Self.groupSpacing - ControlMetrics.toolbarButton
+    compact = available < 6 * slot + fullInspector
+    capacity = max(1, Int((available - (compact ? Self.propertyWidth : fullInspector)) / slot))
   }
 }
 
-private struct EditorToolStrip: View {
+struct EditorToolStrip<ItemButton: View>: View {
   typealias Item = AnnotateToolbarCollapsibleItem
   let state: AnnotateState
   let snapshot: AnnotateToolbarSnapshot
+  let itemButton: (Item) -> ItemButton
+  @State private var layout = EditorToolStripLayout(width: 0)
   @ObservedObject private var shortcuts = AnnotateShortcutManager.shared
   @AppStorage(PreferencesKeys.editorToolbarFavorites) private var favorites = ""
   @AppStorage(PreferencesKeys.editorShowsAllTools) private var showAll = false
@@ -74,70 +39,46 @@ private struct EditorToolStrip: View {
   }
 
   var body: some View {
-    GeometryReader { geometry in
-      let width = geometry.size.width
-      let compact = width < (showAll ? 790 : 616)
-      let slot: CGFloat = compact ? 29 : 35
-      let propertyWidth: CGFloat = width < 355 ? 48 : 148
-      let capacity = Int((width - propertyWidth - 12) / slot) - 1
-      let row = EditorToolOrder(stored: favorites)
-        .layout(capacity: capacity, showAll: showAll, active: active, combine: snapshot.isCombineMode)
+    let row = EditorToolOrder(stored: favorites)
+      .layout(capacity: layout.capacity, showAll: showAll, active: active, combine: snapshot.isCombineMode)
 
-      HStack(spacing: 12) {
-        HStack(spacing: 0) {
-          ForEach(row.visible) { item in
-            toolButton(item, width: slot)
-          }
-          EditorMenuButton(title: L10n.EditorLayout.moreTools) {
-            moreMenu(row.overflow)
-          } label: {
-            Image(systemName: "ellipsis")
-              .font(.system(size: 14, weight: .bold))
-              .frame(width: slot, height: 26)
-          }
-          .popover(isPresented: $customizing, arrowEdge: .bottom) {
-            EditorToolbarPicker(stored: $favorites, showAll: $showAll)
-          }
+    HStack(spacing: EditorToolStripLayout.groupSpacing) {
+      HStack(spacing: AnnotateToolbarCollapseLayout.itemSpacing) {
+        ForEach(row.visible) { item in
+          buttonWithShortcut(item)
+            .accessibilityLabel(item.editorLabel)
+            .accessibilityAddTraits(isSelected(item) ? .isSelected : [])
         }
-        .background(.primary.opacity(0.066), in: Capsule())
-        .fixedSize()
-
-        EditorPropertyButtons(state: state, compact: propertyWidth < 100)
+        EditorMenuButton(title: L10n.EditorLayout.moreTools) {
+          moreMenu(row.overflow)
+        } label: {
+          EditorMoreIcon()
+        }
+        .popover(isPresented: $customizing, arrowEdge: .bottom) {
+          EditorToolbarPicker(stored: $favorites, showAll: $showAll)
+        }
       }
-      .frame(maxHeight: .infinity)
+      EditorPropertyButtons(state: state, compact: layout.compact)
+    }
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    .frame(height: ControlMetrics.toolbarButton)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+      let next = EditorToolStripLayout(width: width)
+      if next != layout { layout = next }
     }
   }
 
-  private func toolButton(_ item: Item, width: CGFloat) -> some View {
-    let isCurrent = item == active || (item == .backgroundCutout && snapshot.isCutoutApplied)
-    return EditorSymbolButton(item.editorIcon, help(item), selected: isCurrent, width: width) {
-      switch item {
-      case .tool(let tool): state.activateTool(tool)
-      case .interactiveOCR: state.toggleInteractiveTextSelection()
-      case .backgroundCutout: state.toggleBackgroundCutout()
-      case .addImage: Item.postAddImage()
-      }
-    }
-    .disabled(!enabled(item))
-    .overlay(alignment: .trailing) {
-      if !isCurrent {
-        Rectangle().fill(.primary.opacity(0.11)).frame(width: 1, height: 14)
-      }
-    }
+  private func isSelected(_ item: Item) -> Bool {
+    item == active || (item == .backgroundCutout && snapshot.isCutoutApplied)
   }
 
-  private func help(_ item: Item) -> String {
-    guard case let .tool(tool) = item, shortcuts.isShortcutEnabled(for: tool),
-          let key = shortcuts.shortcut(for: tool) else { return item.editorLabel }
-    return "\(item.editorLabel) (\(String(key).uppercased()))"
-  }
-
-  private func enabled(_ item: Item) -> Bool {
-    switch item {
-    case .tool(let tool): snapshot.editorMode != .mockup || tool == .selection
-    case .interactiveOCR: snapshot.canUseInteractiveTextSelection
-    case .backgroundCutout: snapshot.canUseBackgroundCutout && snapshot.hasImage && !snapshot.isCutoutProcessing
-    case .addImage: true
+  @ViewBuilder
+  private func buttonWithShortcut(_ item: Item) -> some View {
+    if case let .tool(tool) = item, shortcuts.isShortcutEnabled(for: tool),
+       let key = shortcuts.shortcut(for: tool) {
+      itemButton(item).help("\(item.editorLabel) (\(String(key).uppercased()))")
+    } else {
+      itemButton(item)
     }
   }
 
@@ -177,14 +118,14 @@ struct EditorSaveButton: View {
           .font(.system(size: 13, weight: .semibold))
           .padding(.leading, 13)
           .padding(.trailing, 7)
-          .frame(height: 26)
+          .frame(height: ControlMetrics.toolbarButton)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .help("\(L10n.Common.saveAs) (⇧⌘S)")
       Rectangle().fill(.white.opacity(0.4)).frame(width: 1, height: 14)
       EditorMenuButton(title: L10n.EditorLayout.saveOptions, makeMenu: menu) {
-        EditorChevron().frame(width: 23, height: 26)
+        EditorChevron().frame(width: 23, height: ControlMetrics.toolbarButton)
       }
     }
     .foregroundStyle(.white)
@@ -241,49 +182,11 @@ struct EditorMenuButton<Content: View>: View {
   }
 }
 
-struct EditorSymbolButton: View {
-  let icon: String
-  let title: String
-  let selected: Bool
-  let width: CGFloat
-  let action: () -> Void
-  @State private var hovering = false
-  @Environment(\.isEnabled) private var enabled
-
-  init(_ icon: String, _ title: String, selected: Bool = false, width: CGFloat = 35, action: @escaping () -> Void) {
-    self.icon = icon
-    self.title = title
-    self.selected = selected
-    self.width = width
-    self.action = action
-  }
-
+struct EditorMoreIcon: View {
   var body: some View {
-    Button(action: action) {
-      Image(systemName: icon)
-        .font(.system(size: 14, weight: .semibold))
-        .foregroundStyle(selected ? Color.white : .primary)
-        .frame(width: width, height: 26)
-        .background {
-          if selected {
-            Capsule().fill(Color.accentColor)
-          } else if hovering && enabled {
-            Capsule().fill(.primary.opacity(0.09))
-          }
-        }
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .onHover { hovering = $0 }
-    .accessibilityLabel(title)
-    .accessibilityAddTraits(selected ? .isSelected : [])
-    .help(title)
-  }
-}
-
-extension View {
-  func editorCapsule() -> some View {
-    background(Color(nsColor: .controlBackgroundColor), in: Capsule())
-      .overlay(Capsule().strokeBorder(.primary.opacity(0.065), lineWidth: 0.6).allowsHitTesting(false))
+    Image(systemName: "ellipsis")
+      .font(.system(size: 14, weight: .medium))
+      .frame(width: ControlMetrics.toolbarButton, height: ControlMetrics.toolbarButton)
+      .liquidGlassControl(isActive: false, in: Radius.controlRect(forHeight: ControlMetrics.toolbarButton))
   }
 }

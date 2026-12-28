@@ -112,8 +112,29 @@ final class EditorLayoutTests: XCTestCase {
     XCTAssertGreaterThan(bottom.blueComponent, 0.9)
   }
 
+  func testSingleRowLeavesRoomForMoreAndInspector() {
+    let slot = ControlMetrics.toolbarButton + AnnotateToolbarCollapseLayout.itemSpacing
+    let compactInspector = EditorToolStripLayout.propertyWidth
+    let fullInspector = 3 * compactInspector + 2 * AnnotateToolbarCollapseLayout.itemSpacing
+    let fixed = EditorToolStripLayout.groupSpacing + ControlMetrics.toolbarButton
+    for width in stride(from: CGFloat(120), through: 900, by: 1) {
+      let layout = EditorToolStripLayout(width: width)
+      let inspector = layout.compact ? compactInspector : fullInspector
+      let used = CGFloat(layout.capacity) * slot + inspector + fixed
+      XCTAssertGreaterThanOrEqual(layout.capacity, 1)
+      XCTAssertLessThanOrEqual(used, width)
+      XCTAssertGreaterThan(used + slot, width)
+    }
+    XCTAssertTrue(EditorToolStripLayout(width: 240).compact)
+    XCTAssertFalse(EditorToolStripLayout(width: 620).compact)
+    XCTAssertGreaterThanOrEqual(EditorToolStripLayout(width: 780).capacity, EditorToolOrder.all.count)
+  }
+
   func testToolbarUsesInstalledSymbols() {
     for tool in EditorToolOrder.all {
+      if case let .tool(type) = tool {
+        XCTAssertEqual(tool.editorIcon, type.icon)
+      }
       XCTAssertNotNil(NSImage(systemSymbolName: tool.editorIcon, accessibilityDescription: nil), tool.editorIcon)
     }
   }

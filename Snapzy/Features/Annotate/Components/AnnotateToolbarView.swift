@@ -99,20 +99,6 @@ private struct AnnotateToolbarContent: View, Equatable {
   }
 
   var body: some View {
-    if useNewDesign {
-      EditorToolbar(state: state, snapshot: snapshot) {
-        if activeActionRegistration == .annotateDefault {
-          EditorSaveButton(state: state, saveAs: saveAs, done: done)
-        } else {
-          registeredActionButtons
-        }
-      }
-    } else {
-      classicToolbar
-    }
-  }
-
-  private var classicToolbar: some View {
     HStack(spacing: WindowSpacingConfiguration.default.toolbarItemSpacing) {
       // Crop / sidebar / cut out / transform stay pinned on the left and the actions on the
       // right. Drawing tools that do not fit collapse, from the end, into a "More" menu.
@@ -122,17 +108,21 @@ private struct AnnotateToolbarContent: View, Equatable {
 
       ToolbarDivider()
 
-      // Width tracking lives inside the row: resizing re-renders only the row, and only when
-      // the number of visible tools actually changes.
-      AnnotateToolbarCollapsibleRow(
-        state: state,
-        items: collapsibleItems,
-        selectedTool: snapshot.selectedTool,
-        isInteractiveTextSelectionActive: snapshot.isInteractiveTextSelectionActive,
-        leading: { annotationToolButton(for: .selection) },
-        item: { collapsibleItemButton($0) },
-        trailing: { undoRedoGroup }
-      )
+      if useNewDesign {
+        EditorToolStrip(state: state, snapshot: snapshot, itemButton: collapsibleItemButton)
+        ToolbarDivider()
+        undoRedoGroup.fixedSize()
+      } else {
+        AnnotateToolbarCollapsibleRow(
+          state: state,
+          items: collapsibleItems,
+          selectedTool: snapshot.selectedTool,
+          isInteractiveTextSelectionActive: snapshot.isInteractiveTextSelectionActive,
+          leading: { annotationToolButton(for: .selection) },
+          item: { collapsibleItemButton($0) },
+          trailing: { undoRedoGroup }
+        )
+      }
 
       registeredActionButtons
         .fixedSize()
@@ -183,6 +173,7 @@ private struct AnnotateToolbarContent: View, Equatable {
         state.beginCutOutInteraction()
       }
       .help(L10n.AnnotateUI.cutOut)
+      .accessibilityLabel(L10n.AnnotateUI.cutOut)
       .disabled(!snapshot.canApplyCutOut)
       .opacity(snapshot.canApplyCutOut ? 1 : 0.4)
 
@@ -209,7 +200,7 @@ private struct AnnotateToolbarContent: View, Equatable {
       annotationToolButton(for: tool)
     case .interactiveOCR:
       interactiveOCRButton
-        .padding(.leading, AnnotateToolbarCollapseLayout.utilityGroupLeadingPadding)
+        .padding(.leading, useNewDesign ? 0 : AnnotateToolbarCollapseLayout.utilityGroupLeadingPadding)
     case .backgroundCutout:
       backgroundCutoutButton
     case .addImage:
@@ -298,8 +289,12 @@ private struct AnnotateToolbarContent: View, Equatable {
   private var registeredActionButtons: some View {
     switch activeActionRegistration {
     case .annotateDefault:
-      annotateActionButtons
-        .transition(.move(edge: .trailing))
+      if useNewDesign {
+        EditorSaveButton(state: state, saveAs: saveAs, done: done)
+      } else {
+        annotateActionButtons
+          .transition(.move(edge: .trailing))
+      }
     case .crop:
       cropActionButtons
         .transition(.move(edge: .trailing))

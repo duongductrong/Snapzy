@@ -69,16 +69,6 @@ extension AnnotateToolbarCollapsibleItem {
 
   var editorIcon: String {
     switch self {
-    case .tool(.selection): "cursorarrow"
-    case .tool(.rectangle): "square"
-    case .tool(.filledRectangle): "square.fill"
-    case .tool(.arrow): "arrow.down.left"
-    case .tool(.text): "textformat.size"
-    case .tool(.blur): "checkerboard.rectangle"
-    case .tool(.spotlight): "rectangle.inset.filled"
-    case .tool(.counter): "1.circle.fill"
-    case .tool(.stamp): "seal"
-    case .tool(.watermark): "drop"
     case .tool(let tool): tool.icon
     case .backgroundCutout: "wand.and.stars"
     case .interactiveOCR: "text.viewfinder"

@@ -45,6 +45,7 @@ The `.accessory` activation-policy revert is deferred to a later runloop turn (s
 
 Enable **New Design** in [General → Appearance](PREFERENCES.md#optional-layout) or the status menu. This changes the full editor. Inline Capture Markup keeps its existing layout.
 
+- Both layouts use the same Crop, Sidebar, Cut Out, Rotate and Flip controls. In the single row, the inspector groups color, stroke width and tool options into one menu when space is tight.
 - **More tools → Customize toolbar** and **Preferences → Annotate** share one selection. Start with 12 favorites or show all 18 tools. Selection stays first. Tools that do not fit are available in **More tools**, along with AI actions.
 - **Save as** opens the export panel. Its adjacent menu includes **Save & Close**. The footer retains dragging, sharing, pinning and copying.
 - Gradients and Images each show up to 14 choices and an add tile. **Show more** reveals filters. A two-color gradient stores its angle and sRGB values in its preset identifier, so saved styles do not depend on the custom gallery. The original eight gradient identifiers remain valid.
