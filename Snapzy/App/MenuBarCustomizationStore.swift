@@ -19,11 +19,15 @@ final class MenuBarCustomizationStore: ObservableObject {
   @Published private(set) var iconStyle: MenuBarIconStyle
   /// Opt-in to menu item icons on macOS 27, where AppKit hides them by default.
   @Published private(set) var showItemIcons: Bool
+  @Published var layout: MenuBarLayout {
+    didSet { if layout != oldValue { layout.save(to: defaults) } }
+  }
 
   private let defaults: UserDefaults
 
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
+    layout = MenuBarLayout(defaults: defaults)
     itemOrder = Self.normalizedOrder(from: defaults.stringArray(forKey: PreferencesKeys.menuBarItemOrder))
     hiddenItems = Self.normalizedHiddenItems(from: defaults.stringArray(forKey: PreferencesKeys.menuBarHiddenItems))
     iconStyle = Self.normalizedIconStyle(from: defaults.string(forKey: PreferencesKeys.menuBarIconStyle))
