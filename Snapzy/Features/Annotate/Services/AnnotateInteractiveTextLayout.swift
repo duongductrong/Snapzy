@@ -131,6 +131,41 @@ nonisolated struct AnnotateInteractiveTextLayout: Equatable, Sendable {
     return false
   }
 
+  /// Redaction needs a direct hit. A nearest-caret match could hide the wrong word
+  /// when a user clicks the gap between two values in a form.
+  func redactionBounds(at point: CGPoint, wholeLine: Bool, visibleBounds: CGRect) -> CGRect? {
+    guard visibleBounds.contains(point),
+          let line = lines.first(where: { $0.bounds.contains(point) }) else { return nil }
+    let target: CGRect
+    if wholeLine {
+      target = line.bounds
+    } else {
+      guard let index = line.characterRects.firstIndex(where: { $0.contains(point) }),
+            line.characterCount == line.text.count,
+            !line.text[line.text.index(line.text.startIndex, offsetBy: index)].isWhitespace else { return nil }
+      let range = wordCharacterRange(in: line.text, around: index)
+      target = spanRect(for: line, range: range)
+    }
+
+    // Vision's tight glyph boxes can omit antialiased edges and descenders.
+    let thickness = line.isVertical ? line.bounds.width : line.bounds.height
+    let padding = max(1, min(3, thickness * 0.12))
+    // Vision often places a word box partly inside the preceding space. Limit
+    // the extra padding there so the next word stays legible on small screens.
+    var padded = target.insetBy(dx: -padding, dy: -padding)
+    if !wholeLine && !line.isVertical {
+      if target.minX > line.bounds.minX + padding {
+        padded.origin.x += padding - 1
+        padded.size.width -= padding - 1
+      }
+      if target.maxX < line.bounds.maxX - padding {
+        padded.size.width -= padding - 1
+      }
+    }
+    let cover = padded.intersection(visibleBounds)
+    return cover.isEmpty ? nil : cover
+  }
+
   /// Closest caret position to `point`. Pass a finite `maxDistance` on mouse-down
   /// so clicks in empty margins clear the selection; pass `nil` while dragging so
   /// selection tracks smoothly across whitespace and line breaks.

@@ -130,6 +130,9 @@ nonisolated struct AnnotationRenderer {
       }
       drawCounter(value: value, in: annotation.bounds, properties: annotation.properties)
 
+    case .blur(.solid):
+      drawSolidCover(in: annotation.bounds, color: strokeColor)
+
     case .blur(let blurType):
       drawBlur(
         bounds: annotation.bounds,
@@ -730,6 +733,19 @@ nonisolated struct AnnotationRenderer {
     )
   }
 
+  private func drawSolidCover(in bounds: CGRect, color: CGColor) {
+    guard !bounds.isEmpty else { return }
+    // Cover every touched output pixel, even for fractional Retina bounds or a one-pixel strip.
+    let pixels = context.convertToDeviceSpace(bounds.standardized).integral
+    context.saveGState()
+    context.setBlendMode(.normal)
+    context.setAlpha(1)
+    context.setShouldAntialias(false)
+    context.setFillColor(color.copy(alpha: 1) ?? .black)
+    context.fill(context.convertToUserSpace(pixels))
+    context.restoreGState()
+  }
+
   private func drawBlur(bounds: CGRect, annotationId: UUID, blurType: BlurType, controlValue: CGFloat) {
     let visibleBounds = bounds.standardized
     guard visibleBounds.width > 0, visibleBounds.height > 0 else { return }
@@ -770,15 +786,14 @@ nonisolated struct AnnotationRenderer {
           resolvedSourceCGImage: sourceCGImage
         )
       }) {
-        switch blurType {
-        case .pixelated:
+        if blurType == .pixelated {
           context.saveGState()
           context.setAllowsAntialiasing(false)
           context.setShouldAntialias(false)
           context.interpolationQuality = .none
           context.draw(cachedImage, in: renderBounds)
           context.restoreGState()
-        case .gaussian, .hexagonal, .crystallized, .pointillism, .halftone, .tape, .washi:
+        } else {
           context.interpolationQuality = .high
           context.draw(cachedImage, in: renderBounds)
         }
@@ -793,6 +808,8 @@ nonisolated struct AnnotationRenderer {
 
     // Export/fallback path: render deterministically when no preview cache manager exists.
     switch blurType {
+    case .solid:
+      return // Already drawn before the source image and cache paths.
     case .pixelated:
       BlurEffectRenderer.drawPixelatedRegion(
         in: context,
@@ -881,6 +898,11 @@ nonisolated struct AnnotationRenderer {
     let rect = makeRect(from: start, to: currentPoint)
     guard rect.width > 0, rect.height > 0 else { return }
 
+    if blurType == .solid {
+      drawSolidCover(in: rect, color: NSColor(strokeColor).cgColor)
+      return
+    }
+
     if (rect.width * rect.height) >= Self.livePreviewFullQualityAreaThreshold {
       BlurEffectRenderer.drawBlurPreview(
         in: context,
@@ -894,6 +916,8 @@ nonisolated struct AnnotationRenderer {
       let effectValue = blurEffectValue(for: blurType, controlValue: controlValue)
       // Show preview based on selected blur type
       switch blurType {
+      case .solid:
+        return
       case .pixelated:
         BlurEffectRenderer.drawPixelatedRegion(
           in: context,
@@ -961,6 +985,8 @@ nonisolated struct AnnotationRenderer {
 
   private func blurEffectValue(for blurType: BlurType, controlValue: CGFloat) -> CGFloat {
     switch blurType {
+    case .solid:
+      0
     case .pixelated:
       AnnotationProperties.pixelatedBlurSize(for: controlValue)
     case .gaussian:

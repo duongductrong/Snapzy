@@ -18,6 +18,19 @@ extension AnnotateState {
     hasImage && editorMode == .annotate && !isCombineMode && effectiveSourceImage != nil
   }
 
+  /// Solid covers can use the same local OCR geometry without entering text-selection mode.
+  var isTextRedactionActive: Bool {
+    selectedTool == .blur && blurType == .solid && canUseInteractiveTextSelection
+      && !isInteractiveTextSelectionActive && !isTranslateAreaSelecting && editingTextAnnotationId == nil
+  }
+
+  func textRedactionBounds(at point: CGPoint, wholeLine: Bool) -> CGRect? {
+    guard isTextRedactionActive, let image = effectiveSourceImage,
+          interactiveTextLayoutImageID == ObjectIdentifier(image),
+          let visible = interactiveTextVisibleBounds else { return nil }
+    return interactiveTextLayout?.redactionBounds(at: point, wholeLine: wholeLine, visibleBounds: visible)
+  }
+
   /// Whether passive Preview-style text selection is ready while using the Selection tool.
   /// Annotations always keep hit-test priority in passive mode; explicit mode (`text.viewfinder`)
   /// lets users select text even underneath annotations or while on another tool.
@@ -173,7 +186,9 @@ extension AnnotateState {
     interactiveTextLayoutImageID = nil
     interactiveTextSelection = nil
     isInteractiveTextAnalyzing = false
-    if isInteractiveTextSelectionActive {
+    if isTextRedactionActive {
+      prepareInteractiveTextLayoutIfNeeded()
+    } else if isInteractiveTextSelectionActive {
       if canUseInteractiveTextSelection {
         prepareInteractiveTextLayoutIfNeeded()
       } else {
@@ -202,6 +217,7 @@ extension AnnotateState {
     cancelInteractiveTextWarmUp()
     guard isAutoSelectTextEnabled,
           canUseInteractiveTextSelection,
+          !isInteractiveTextAnalyzing,
           !isInteractiveTextSelectionActive,
           !isAutoTranslateRunning,
           !isSensitiveRedactionScanning,
@@ -302,14 +318,14 @@ extension AnnotateState {
   /// Runs user-initiated Vision text layout detection for `effectiveSourceImage` unless
   /// already cached (e.g. from background warm-up) or in flight for the exact same image.
   func prepareInteractiveTextLayoutIfNeeded() {
-    guard isInteractiveTextSelectionActive,
+    guard isInteractiveTextSelectionActive || isTextRedactionActive,
           canUseInteractiveTextSelection,
           let image = effectiveSourceImage else { return }
 
     let imageID = ObjectIdentifier(image)
     if interactiveTextLayoutImageID == imageID, let cached = interactiveTextLayout {
       isInteractiveTextAnalyzing = false
-      if cached.selectAll(visibleBounds: interactiveTextVisibleBounds) == nil {
+      if isInteractiveTextSelectionActive, cached.selectAll(visibleBounds: interactiveTextVisibleBounds) == nil {
         deactivateInteractiveTextSelection()
         OCRResultNotifier.shared.report(.noText)
       }
@@ -323,6 +339,7 @@ extension AnnotateState {
     cancelInteractiveTextWarmUp()
 
     guard let cgImage = AnnotateExporter.bestCGImage(from: image) else {
+      guard isInteractiveTextSelectionActive else { return }
       deactivateInteractiveTextSelection()
       OCRResultNotifier.shared.report(.failure(for: OCRError.imageConversionFailed))
       return
@@ -362,7 +379,8 @@ extension AnnotateState {
           "lines": "\(layout.lines.count)"
         ])
 
-        if layout.selectAll(visibleBounds: self.interactiveTextVisibleBounds) == nil {
+        if self.isInteractiveTextSelectionActive,
+           layout.selectAll(visibleBounds: self.interactiveTextVisibleBounds) == nil {
           self.deactivateInteractiveTextSelection()
           OCRResultNotifier.shared.report(.noText)
         }
@@ -376,6 +394,7 @@ extension AnnotateState {
         self.isInteractiveTextAnalyzing = false
         self.interactiveTextLayout = nil
         self.interactiveTextLayoutImageID = nil
+        guard self.isInteractiveTextSelectionActive else { return }
         self.deactivateInteractiveTextSelection()
         DiagnosticLogger.shared.logError(.ocr, error, "Interactive OCR analysis failed")
         OCRResultNotifier.shared.report(.failure(for: error))

@@ -74,7 +74,10 @@ The `.accessory` activation-policy revert is deferred to a later runloop turn (s
 
 ## Blur / Pixelate
 
-- `BlurType` — 8 effects: pixelated, gaussian, hexagonal, crystallized, pointillism, halftone, tape, washi.
+- `BlurType` offers pixelated, solid, gaussian, hexagonal, crystallized, pointillism, halftone, tape and washi.
+- **Solid redaction** (#362) starts black and has its own opaque color. In the editor or Capture Markup, select Blur (`B`) and the solid rectangle. Hover for a preview, click a word, Option-click an OCR line, or drag to cover a custom area. A drag always uses the drawn rectangle, even when it starts on text.
+- The preview uses the local interactive OCR layout for the current image and respects the applied crop. Choosing Solid requests this layout even when passive text selection is off. Freehand rectangles work while recognition is running and on images without text.
+- Solid covers render directly over other blur effects, including inside the magnifier. Undo or move covers while editing. Review the flattened image before sharing it. An editable session retains the source pixels.
 - `AnnotateBlurEffectRenderer` — CoreImage/Metal rendering with quality tiers.
 - `AnnotateBlurCacheManager` — non-blocking preview cache: miss draws lightweight placeholder, background work coalesced per annotation. Budgets: 1.6 MP per blur (`maxCachedPixelsPerBlur = 1_600_000`), 8 MP total (`maxTotalCachedPixels = 8_000_000`). Save/copy/share/export bypass the cache and render deterministically through `AnnotateExporter`.
 
@@ -196,7 +199,7 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 ## Auto Sensitive-Data Redaction
 
 - `AnnotateSensitiveRedactionService` — 100% on-device: Vision OCR → `AnnotateSensitiveDataDetector` deterministic matching. Detects emails/phone numbers/URLs (NSDataDetector), credit cards (Luhn + issuer prefixes + contextual multi-line parsing for number/expiry/cardholder rows), credential key=value pairs, Bearer/AWS/GitHub/Slack/Stripe/OpenAI/JWT tokens.
-- Creates editable pixelated blur annotations in one undo checkpoint; recognized text never persisted; pixels bake only at export.
+- Creates editable annotations using the current blur type in one undo step. Recognized text is never persisted. The redaction is applied to the pixels at export.
 - Triggered from the blur tool's quick-properties bar; action shortcut `.autoRedactSensitiveData` ships unbound (`AnnotateShortcutManager`).
 - **Faces / People** (`AnnotateVisualRedactionTarget`): `detectVisualRegions(in:target:)` runs on-device Vision — `VNDetectFaceRectanglesRequest` for faces, `VNDetectHumanRectanglesRequest` for people (`upperBodyOnly = false` on macOS 12+, so full-body boxes). `visualRegions(fromVisionBoundingBoxes:target:imageSize:)` converts boxes straight to annotate space (`VisionImageGeometry.annotateRect`, no flip), pads them (faces get extra room above, since Vision's face box stops at the brow), clamps them to the image, and drops tiny boxes. Each detection becomes one blur item of the current blur type; all go through `applySensitiveRedactionRegions`, so one scan is one undo checkpoint. A toast reports "No faces/people found." when Vision returns nothing.
 - Entry points: the blur tool's Auto Redact group has three buttons (sensitive data, faces, people) in the full editor's quick-properties bar (`QuickAutoRedactControl`) and in the inline ⇧⌘7 properties bar (`InlineAreaAutoRedactControl`). They are plain buttons, not a menu, because the inline panel sits at `.screenSaver` level. All three scans share `AnnotateState.runAutoRedactionScan` (one scan at a time, cancelled when the base image changes).

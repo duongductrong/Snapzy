@@ -430,6 +430,12 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   private var measureHoverItem: AnnotationItem?
   /// Faint lens under the pointer while the Magnifier tool is idle: what a click would place.
   private var magnifierHoverItem: AnnotationItem?
+  /// Kept on the transient preview layer only. No text or hover geometry goes into a saved image.
+  private(set) var redactionHoverBounds: CGRect? {
+    didSet {
+      if redactionHoverBounds != oldValue { invalidatePreviewLayer() }
+    }
+  }
   private var drawingStartDisplayPoint: CGPoint?
   private var drawingDragDistance: CGFloat = 0
   /// The drawing-tool press in progress: set once on mouseDown, cleared once
@@ -446,6 +452,7 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   private struct DrawingToolGesture {
     let intent: DrawingToolPressIntent
     let pressDisplayPoint: CGPoint
+    var textCover: (bounds: CGRect, wholeLine: Bool)?
     /// Set once the pointer travels `drawingCommitDragThreshold` screen
     /// points from the press; from then on the gesture is a drag, never a
     /// click, even if clamping leaves nothing to move.
@@ -767,7 +774,8 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       .store(in: &stateObservers)
     state.$isInteractiveTextAnalyzing
       .removeDuplicates()
-      .sink { [weak self] _ in
+      .sink { [weak self] analyzing in
+        if analyzing { self?.redactionHoverBounds = nil }
         self?.invalidateSelectionChrome()
         self?.refreshCursorAtPointer()
       }
@@ -778,6 +786,14 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       .store(in: &stateObservers)
     state.interactiveTextLayoutDidChangeSubject
       .sink { [weak self] in self?.refreshCursorAtPointer() }
+      .store(in: &stateObservers)
+    state.$selectedTool.combineLatest(state.$blurType)
+      .receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in
+        guard let self else { return }
+        self.redactionHoverBounds = nil
+        if self.state.isTextRedactionActive { self.refreshCursorAtPointer() }
+      }
       .store(in: &stateObservers)
     state.$isPeekingOriginalTranslations
       .removeDuplicates()
@@ -860,6 +876,7 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       || isSelectingArea
       || state.combineDropPreview != nil
       || (state.selectedTool == .measure && measureHoverItem != nil)
+      || (state.isTextRedactionActive && redactionHoverBounds != nil)
       || (state.selectedTool == .magnifier && !isDrawing && magnifierHoverItem != nil)
   }
 
@@ -1788,6 +1805,10 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       // selects the candidate; it is blurred once the press becomes a drawing.
       break
     case .draw:
+      let wholeLine = event.modifierFlags.contains(.option)
+      if let cover = redactionTarget(at: displayToImage(displayPoint), wholeLine: wholeLine) {
+        drawingToolGesture?.textCover = (cover, wholeLine)
+      }
       // Blank-canvas clicks should blur the active item while leaving the
       // current drawing tool active, matching toolbar reactivation semantics.
       state.deselectAnnotation()
@@ -1795,6 +1816,7 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
 
     // Start drawing for other tools (in image coordinates)
     isDrawing = true
+    redactionHoverBounds = nil
     measureHoverItem = nil
     magnifierHoverItem = nil
     drawingStartDisplayPoint = displayPoint
@@ -2551,7 +2573,15 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       return
     }
 
-    if shouldCommitDrawing(tool: tool, start: start, end: endPoint, path: pathToSave) {
+    if let gesture, let cover = gesture.textCover, !gesture.crossedDragThreshold,
+       redactionTarget(at: start, wholeLine: cover.wholeLine) == cover.bounds,
+       maxDrawingDistance(from: start, to: endPoint, path: pathToSave) < Self.drawingCommitDragThreshold {
+      // Keep the tool ready for the next word, without resize handles obscuring adjacent text.
+      state.saveState()
+      state.annotations.append(AnnotationItem(
+        type: .blur(.solid), bounds: cover.bounds, properties: state.annotationCreationProperties(for: .blur)
+      ))
+    } else if shouldCommitDrawing(tool: tool, start: start, end: endPoint, path: pathToSave) {
       // Commit synchronously: deferring to a Task lets a frame render where the
       // stroke preview is already gone but the annotation is not yet appended,
       // which reads as a flicker on completion.
@@ -3216,6 +3246,14 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
 
   /// Live preview of the in-progress stroke while a drawing gesture is active.
   private func drawCurrentStrokePreview(sourceImage: NSImage?, sourceCGImage: CGImage?, in context: CGContext) {
+    if state.isTextRedactionActive, !isDrawing, let cover = redactionHoverBounds {
+      let accent = NSColor.controlAccentColor
+      context.setFillColor(accent.withAlphaComponent(0.2).cgColor)
+      context.fill(cover)
+      context.setStrokeColor(accent.cgColor)
+      context.stroke(cover, width: selectionChromeMetrics.imageLength(forScreenPoints: 1.5))
+      return
+    }
     if state.selectedTool == .measure {
       drawMeasurePreview(in: context)
       return
@@ -3276,12 +3314,13 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       )
       if let item { renderer.draw(item) }
     } else if state.selectedTool == .blur, let lastPoint = currentPath.last {
+      let properties = state.annotationCreationProperties(for: .blur)
       renderer.drawBlurPreview(
         start: start,
         currentPoint: lastPoint,
-        strokeColor: state.strokeColor,
+        strokeColor: properties.strokeColor,
         blurType: state.blurType,
-        controlValue: state.annotationCreationProperties(for: .blur).strokeWidth
+        controlValue: properties.strokeWidth
       )
     } else if state.selectedTool == .spotlight {
       // Spotlight preview is handled in the unified overlay pass above.
@@ -3584,6 +3623,7 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
 
   override func mouseExited(with _: NSEvent) {
     state.updateCanvasMouseLocation(nil)
+    redactionHoverBounds = nil
     NSCursor.arrow.set()
     updateMeasureHover(at: nil)
     updateMagnifierHover(at: nil)
@@ -3731,9 +3771,17 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
     )
   }
 
+  private func redactionTarget(at point: CGPoint, wholeLine: Bool) -> CGRect? {
+    guard let cover = state.textRedactionBounds(at: point, wholeLine: wholeLine) else { return nil }
+    // Hovering a covered word must not disclose its boundaries or add duplicate covers.
+    return state.annotations.contains { $0.type == .blur(.solid) && $0.bounds.contains(cover) } ? nil : cover
+  }
+
   private func updateCursor(at displayPoint: CGPoint, optionHeld: Bool) {
     let imagePoint = displayToImage(displayPoint)
     let isDrawingTool = state.selectedTool != .selection && state.selectedTool != .crop
+    var hover: CGRect?
+    defer { redactionHoverBounds = hover }
 
     // Interactive OCR: I-beam over detected text, standard arrow elsewhere,
     // no annotation affordances.
@@ -3793,7 +3841,10 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
         selectedIds: userSelectedAnnotationIds,
         optionHeld: optionHeld
       )
-      Self.drawingToolHoverCursor(for: intent).set()
+      if case .draw = intent, !isDrawing, !isDraggingAnnotation, !isResizingAnnotation {
+        hover = redactionTarget(at: imagePoint, wholeLine: optionHeld)
+      }
+      (hover == nil ? Self.drawingToolHoverCursor(for: intent) : NSCursor.pointingHand).set()
       return
     }
 

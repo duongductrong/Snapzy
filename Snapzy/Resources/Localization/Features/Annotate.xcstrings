@@ -10664,6 +10664,148 @@
         }
       }
     },
+    "annotate.solid-redaction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deckend schwärzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solid redaction"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar con color sólido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquage opaque"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כיסוי אטום"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "塗りつぶして隠す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단색으로 가리기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сплошная заливка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Che bằng màu đặc"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纯色遮盖"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "純色遮蓋"
+          }
+        }
+      }
+    },
+    "annotate.solid-redaction-hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicke auf ein Wort oder mit ⌥ auf eine Zeile. Ziehe, um einen Bereich abzudecken."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a word or ⌥-click a line. Drag to cover an area."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en una palabra o pulsa ⌥ y haz clic en una línea. Arrastra para cubrir un área."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur un mot ou faites ⌥-clic sur une ligne. Faites glisser pour masquer une zone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לחיצה מכסה מילה, ולחיצה עם ⌥ מכסה שורה. אפשר לגרור לכיסוי אזור."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックで単語を、⌥キーを押しながらクリックで行を隠します。ドラッグで範囲を指定できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단어를 클릭하거나 ⌥ 키를 누른 채 클릭해 한 줄을 가립니다. 드래그해 영역을 가릴 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на слово или удерживайте ⌥ и нажмите на строку. Чтобы скрыть область, выделите её перетягиванием."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bấm vào một từ hoặc giữ ⌥ và bấm vào một dòng. Kéo để che một vùng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按可遮盖单词，按住 ⌥ 键点按可遮盖整行。拖移可遮盖一片区域。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按一下以遮蓋單字，按住 ⌥ 鍵按一下以遮蓋整行。拖移以遮蓋一個區域。"
+          }
+        }
+      }
+    },
     "annotate.spotlight-opacity": {
       "extractionState": "stale",
       "localizations": {

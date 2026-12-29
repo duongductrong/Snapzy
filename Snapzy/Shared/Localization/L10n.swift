@@ -7059,6 +7059,16 @@ nonisolated enum L10n {
       defaultValue: "Blur Type",
       comment: "Section title for annotate blur type controls"
     )
+    static let solidRedaction = string(
+      "annotate.solid-redaction",
+      defaultValue: "Solid redaction",
+      comment: "Opaque fill mode of the blur tool"
+    )
+    static let solidRedactionHint = string(
+      "annotate.solid-redaction-hint",
+      defaultValue: "Click a word or ⌥-click a line. Drag to cover an area.",
+      comment: "Word, line and freeform gestures for solid redaction"
+    )
     static let pixelated = string(
       "annotate.pixelated",
       defaultValue: "Pixelated",
