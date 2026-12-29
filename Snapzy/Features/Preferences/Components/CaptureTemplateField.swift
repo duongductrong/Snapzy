@@ -241,6 +241,10 @@ struct CaptureTemplateField: NSViewRepresentable {
   final class Target {
     weak var editor: CaptureTemplateTextView?
 
+    // Only a weak reference needs cleanup. Avoid the back-deployed main-actor
+    // deinit that can abort on macOS 13–15 (#668).
+    nonisolated deinit {}
+
     func insert(_ token: String) {
       guard let editor else { return }
       editor.window?.makeFirstResponder(editor)
