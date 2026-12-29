@@ -509,6 +509,10 @@ final class AnnotateState: ObservableObject {
   /// must never silently overwrite it. Set once at window init; not an image property.
   var isManualImportSession = false
 
+  /// True when a restored session holds edits that were never written to `sourceURL`
+  /// (import-only formats keep their edits in the sidecar). Set once when the session opens.
+  var sourceFileOmitsRestoredEdits = false
+
   private var freeCombineBoundsByAnnotationID: [UUID: CGRect] = [:]
 
   var effectiveContentBounds: CGRect {
@@ -1395,6 +1399,11 @@ final class AnnotateState: ObservableObject {
 
   var requiresRenderedOutputForSharing: Bool {
     hasUnsavedChanges || isDefaultCanvasPresetAutoApplied
+  }
+
+  /// Whether the file on disk matches the canvas, so it can be shared without rendering.
+  var canShareSourceFile: Bool {
+    sourceURL != nil && !requiresRenderedOutputForSharing && !sourceFileOmitsRestoredEdits
   }
 
   var nextSuggestedCanvasPresetName: String {

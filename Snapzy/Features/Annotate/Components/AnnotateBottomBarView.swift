@@ -560,9 +560,13 @@ struct AnnotateBottomBarView: View {
     if isCombineMode {
       return "combined-\(uniqueID).png"
     }
-    let baseName = sourceURL.deletingPathExtension().lastPathComponent
+    var baseName = sourceURL.deletingPathExtension().lastPathComponent
     if baseName.isEmpty {
       return "annotated-\(uniqueID).png"
+    }
+    // File names are limited to 255 UTF-8 bytes; leave room for the suffix.
+    while baseName.utf8.count > 200 {
+      baseName.removeLast()
     }
     return "\(baseName)_annotated.png"
   }
@@ -606,8 +610,12 @@ struct AnnotateBottomBarView: View {
 
     // Upload the rendered PNG when the source must stay intact. Uploading the
     // original after a rejected write would omit the user's annotations.
-    let usesTemporaryRender = (state.isCombineMode && state.isManualImportSession)
-      || !ImageEncoderSupport.canEncode(fileExtension: sourceURL.pathExtension)
+    let usesTemporaryRender = AnnotateWindowController.protectsSourceFromImplicitWrite(
+      sourceURL: sourceURL,
+      isCombineMode: state.isCombineMode,
+      isManualImportSession: state.isManualImportSession
+    )
+    let needsSessionForUnwrittenSource = AnnotateWindowController.needsSessionForUnwrittenSource(state)
     let uploadURL: URL
     let tempUploadDirectory: URL?
     if usesTemporaryRender {
@@ -683,6 +691,13 @@ struct AnnotateBottomBarView: View {
 
         if remainingDelay > 0 {
           try? await Task.sleep(nanoseconds: UInt64(remainingDelay * 1_000_000_000))
+        }
+
+        // The upload used a temporary render, so keep the edits restorable from the source.
+        if needsSessionForUnwrittenSource,
+           let sessionSnapshot,
+           AnnotationSessionStore.shared.shouldPersist(for: sourceURL) {
+          _ = await AnnotationSessionStore.shared.persistOffMain(sessionSnapshot, for: sourceURL)
         }
 
         isCloudUploading = false

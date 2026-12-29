@@ -222,6 +222,59 @@ final class AnnotateExportSaveTests: XCTestCase {
     )
   }
 
+  func testTemporaryCloudUploadFileNameFitsFileSystemLimit() throws {
+    for base in [String(repeating: "a", count: 245), String(repeating: "ế", count: 80)] {
+      let name = AnnotateBottomBarView.temporaryUploadFileName(
+        for: URL(fileURLWithPath: "/tmp/\(base).tiff"),
+        isCombineMode: false
+      )
+      XCTAssertTrue(name.hasSuffix("_annotated.png"))
+      XCTAssertNoThrow(try Data([1]).write(to: tempDir.appendingPathComponent(name)))
+    }
+  }
+
+  func testImportOnlyEditsRestoreFromSidecarWithoutChangingSource() throws {
+    let url = tempDir.appendingPathComponent("pages.tiff")
+    let original = try XCTUnwrap(makeImage(width: 40, height: 30).tiffRepresentation)
+    try original.write(to: url)
+    let state = makeAnnotateState()
+    state.loadImage(try makeImage(width: 40, height: 30), url: url)
+    state.markAsSaved()
+
+    // Unedited files stay shareable as-is and need no session.
+    XCTAssertFalse(AnnotateWindowController.needsSessionForUnwrittenSource(state))
+    XCTAssertTrue(state.canShareSourceFile)
+
+    state.cropRect = CGRect(x: 5, y: 5, width: 20, height: 10)
+    state.hasUnsavedChanges = true
+    XCTAssertTrue(AnnotateWindowController.needsSessionForUnwrittenSource(state))
+
+    let store = AnnotationSessionStore(rootDirectory: tempDir.appendingPathComponent("sessions"))
+    let snapshot = AnnotationSessionData.snapshot(from: state, originalImageData: original)
+    XCTAssertTrue(store.persist(snapshot, for: url))
+    XCTAssertEqual(try Data(contentsOf: url), original)
+
+    let restored = try XCTUnwrap(store.load(for: url))
+    let controller = AnnotateWindowController(url: url, sessionData: restored)
+    Self.retainedAnnotateStates.append(controller.state)
+    defer { controller.window?.close() }
+    XCTAssertEqual(controller.state.cropRect, state.cropRect)
+    XCTAssertFalse(controller.state.hasUnsavedChanges)
+    // The file lacks the restored crop, so drag-out must render instead of sharing it.
+    XCTAssertFalse(controller.state.canShareSourceFile)
+  }
+
+  func testManualCombineSessionIsNotStoredAgainstFirstPickedFile() throws {
+    let state = makeAnnotateState()
+    state.loadImage(try makeImage(width: 40, height: 30), url: tempDir.appendingPathComponent("first.tiff"))
+    state.hasUnsavedChanges = true
+    state.isManualImportSession = true
+    XCTAssertTrue(AnnotateWindowController.needsSessionForUnwrittenSource(state))
+    state.activateCombineMode()
+    XCTAssertTrue(state.isCombineMode)
+    XCTAssertFalse(AnnotateWindowController.needsSessionForUnwrittenSource(state))
+  }
+
   // MARK: - saveToOriginal (writes to state.sourceURL)
 
   func testSavingEditsPreservesOnlyExistingScreenshotMarkers() async throws {

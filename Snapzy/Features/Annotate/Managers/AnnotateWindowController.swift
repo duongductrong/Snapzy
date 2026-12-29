@@ -40,7 +40,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
 
   private let fileAccessManager = SandboxFileAccessManager.shared
   private var sourceFileAccess: SandboxFileAccessManager.ScopedAccess?
-  private let state: AnnotateState
+  let state: AnnotateState
   private let quickAccessItemId: UUID?
   private var cancellables = Set<AnyCancellable>()
 
@@ -98,6 +98,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         self.state.restoreCombineSession(combineSession)
       }
       self.state.includesTranslationsInExport = !sessionData.excludesTranslationsFromExport
+      self.state.sourceFileOmitsRestoredEdits = Self.isImportOnlySource(state.sourceURL)
     } else {
       // First open: load image from disk and capture raw file bytes (fast, no re-encoding)
       let image = Self.loadImageWithCorrectScale(from: item.url) ?? item.thumbnail
@@ -211,6 +212,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         self.state.restoreCombineSession(combineSession)
       }
       self.state.includesTranslationsInExport = !sessionData.excludesTranslationsFromExport
+      self.state.sourceFileOmitsRestoredEdits = Self.isImportOnlySource(state.sourceURL)
     } else {
       let image = Self.loadImageWithCorrectScale(from: url)
         ?? NSImage(size: NSSize(width: 400, height: 300))
@@ -915,6 +917,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     // Manual combine sessions and import-only formats (GIF/TIFF/BMP) must not overwrite
     // the source file; the drag already delivered the rendered payload to the target app.
     if protectsSourceFromImplicitWrite {
+      persistSessionForUnwrittenSource()
       state.markAsSaved()
       return
     }
@@ -1047,6 +1050,26 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     isManualImportSession: Bool
   ) -> Bool {
     (isCombineMode && isManualImportSession) || isImportOnlySource(sourceURL)
+  }
+
+  /// Import-only sources are never rewritten, so uncommitted edits must go to the sidecar to
+  /// survive the window closing. Manual combine sessions are excluded: their `sourceURL` is
+  /// only the first picked file. Unedited sources are skipped so they stay shareable as-is.
+  static func needsSessionForUnwrittenSource(_ state: AnnotateState) -> Bool {
+    isImportOnlySource(state.sourceURL)
+      && !(state.isCombineMode && state.isManualImportSession)
+      && state.requiresRenderedOutputForSharing
+  }
+
+  /// Keep edits restorable when copy or drag closes the window without writing the source.
+  /// Call before `markAsSaved()` or `forceClose()`, which clear the unsaved state.
+  private func persistSessionForUnwrittenSource() {
+    guard Self.needsSessionForUnwrittenSource(state), let sourceURL = state.sourceURL else { return }
+    let snapshot = makeSessionSnapshot()
+    saveSessionCache(snapshot)
+    Task.detached(priority: .userInitiated) {
+      await Self.persistCommittedSessionOffMain(snapshot, for: sourceURL)
+    }
   }
 
   static func suggestedSaveAsFileName(
@@ -1263,6 +1286,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         ClipboardHelper.copyImage(renderedImage)
         SoundManager.play("Pop")
       }
+      persistSessionForUnwrittenSource()
       forceClose()
       return
     }

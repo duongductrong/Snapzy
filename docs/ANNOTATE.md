@@ -27,6 +27,8 @@ flowchart TD
     G --> H["User edits: tools, crop, effects, mockup"]
     H --> I{"Committed action"}
     I -->|Save / copy&close / drag success / cloud upload| J["AnnotateExporter.renderFinalImage -> write file + persist sidecar"]
+    I -->|Import-only source: copy&close / drag success / cloud upload| L["Render to clipboard / drop target / temp PNG; source untouched, sidecar persisted"]
+    I -->|Import-only source: Save| M["Save As (suggests name_annotated.png)"]
     I -->|Close w/o commit| K["Unsaved-change prompt; no sidecar write"]
 ```
 
@@ -252,6 +254,7 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 - `.stamp` items persist as kind `stamp` with `PersistedStamp` (`content` = sticker/emoji/image, sticker id or emoji, inline base64 PNG + pixel size for image stamps, `isStickerStyle`). Builds before the Stamp tool skip these items; an unknown sticker id drops only that item.
 - Unknown `type.kind` values (written by a newer Snapzy) decode as `.unknown` and the item is skipped, so the rest of the session still loads. Builds before Measure dropped the whole sidecar on an unknown kind, so sessions with measurements need this version or later.
 - Commit-based writes only: save, save-and-close, copy&close, successful drag-to-app, cloud upload/re-upload, inline annotate finish, default-preset auto-apply. NO draft autosave; unsaved windows keep the normal unsaved-change prompt.
+- Import-only sources (`AnnotateWindowController.isImportOnlySource`: GIF, TIFF, BMP, AVIF without an encoder, no extension) are never rewritten. Copy, drag and cloud upload persist edits to the sidecar only (`needsSessionForUnwrittenSource`; skipped when unedited and for manual combine sessions). A restored session sets `sourceFileOmitsRestoredEdits`, so drag-out renders the canvas instead of handing over the unedited file (`AnnotateState.canShareSourceFile`).
 - Restore order: QuickAccess in-memory session cache → sidecar → flattened file.
 - Cleanup paths: QA delete, Annotate delete-image, history delete, clear-history, retention sweep (incl. orphan sidecars), move-on-save (temp→export moves sidecar to new path hash).
 
