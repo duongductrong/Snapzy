@@ -130,6 +130,98 @@ final class AnnotateExportSaveTests: XCTestCase {
     }
   }
 
+  func testImportOnlySourcesProtectImplicitWritesAndSuggestPNGSaveAsName() {
+    let gifURL = URL(fileURLWithPath: "/tmp/motion.gif")
+    let tiffURL = URL(fileURLWithPath: "/tmp/pages.TIFF")
+    let bmpURL = URL(fileURLWithPath: "/tmp/drawing.bmp")
+    let noExtURL = URL(fileURLWithPath: "/tmp/diagram")
+    let pngURL = URL(fileURLWithPath: "/tmp/shot.png")
+    let jpgURL = URL(fileURLWithPath: "/tmp/photo.jpg")
+
+    for url in [gifURL, tiffURL, bmpURL, noExtURL] {
+      XCTAssertTrue(AnnotateWindowController.isImportOnlySource(url), url.lastPathComponent)
+      XCTAssertTrue(
+        AnnotateWindowController.protectsSourceFromImplicitWrite(
+          sourceURL: url,
+          isCombineMode: false,
+          isManualImportSession: false
+        ),
+        url.lastPathComponent
+      )
+    }
+
+    for url in [pngURL, jpgURL] {
+      XCTAssertFalse(AnnotateWindowController.isImportOnlySource(url), url.lastPathComponent)
+      XCTAssertFalse(
+        AnnotateWindowController.protectsSourceFromImplicitWrite(
+          sourceURL: url,
+          isCombineMode: false,
+          isManualImportSession: false
+        ),
+        url.lastPathComponent
+      )
+      XCTAssertTrue(
+        AnnotateWindowController.protectsSourceFromImplicitWrite(
+          sourceURL: url,
+          isCombineMode: true,
+          isManualImportSession: true
+        ),
+        url.lastPathComponent
+      )
+    }
+
+    XCTAssertEqual(
+      AnnotateWindowController.suggestedSaveAsFileName(for: gifURL, isCombineMode: false),
+      "motion_annotated.png"
+    )
+    XCTAssertEqual(
+      AnnotateWindowController.suggestedSaveAsFileName(for: tiffURL, isCombineMode: false),
+      "pages_annotated.png"
+    )
+    XCTAssertEqual(
+      AnnotateWindowController.suggestedSaveAsFileName(for: bmpURL, isCombineMode: false),
+      "drawing_annotated.png"
+    )
+    XCTAssertEqual(
+      AnnotateWindowController.suggestedSaveAsFileName(for: noExtURL, isCombineMode: false),
+      "diagram_annotated.png"
+    )
+    XCTAssertEqual(
+      AnnotateWindowController.suggestedSaveAsFileName(for: jpgURL, isCombineMode: false),
+      "photo_annotated.jpg"
+    )
+  }
+
+  func testTemporaryCloudUploadFileNameMatchesSessionMode() {
+    let tiffURL = URL(fileURLWithPath: "/tmp/pages.tiff")
+    let gifURL = URL(fileURLWithPath: "/tmp/motion.gif")
+
+    XCTAssertEqual(
+      AnnotateBottomBarView.temporaryUploadFileName(
+        for: tiffURL,
+        isCombineMode: false,
+        uniqueID: "1234"
+      ),
+      "pages_annotated.png"
+    )
+    XCTAssertEqual(
+      AnnotateBottomBarView.temporaryUploadFileName(
+        for: gifURL,
+        isCombineMode: false,
+        uniqueID: "1234"
+      ),
+      "motion_annotated.png"
+    )
+    XCTAssertEqual(
+      AnnotateBottomBarView.temporaryUploadFileName(
+        for: tiffURL,
+        isCombineMode: true,
+        uniqueID: "1234"
+      ),
+      "combined-1234.png"
+    )
+  }
+
   // MARK: - saveToOriginal (writes to state.sourceURL)
 
   func testSavingEditsPreservesOnlyExistingScreenshotMarkers() async throws {
