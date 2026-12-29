@@ -75,6 +75,43 @@ final class ScrollingCaptureStickyEdgesTests: XCTestCase {
 
   // MARK: - Stitcher
 
+  func testStitch_keepsPaddedFormFooterOnlyAtTheEnd() throws {
+    // A thin divider and a button surrounded by blank padding (#820). The
+    // button is too narrow to be reliable evidence for the chrome detector.
+    func frame(offset: Int, height: Int) throws -> CGImage {
+      let content = try XCTUnwrap(TestImageFactory.texturedScrollingFrame(
+        width: width, height: height, logicalYOffset: offset
+      ))
+      let context = try XCTUnwrap(CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      ))
+      context.draw(content, in: CGRect(x: 0, y: 0, width: width, height: height))
+      context.setFillColor(gray: 0.15, alpha: 1)
+      context.fill(CGRect(x: 0, y: 0, width: width, height: 120))
+      context.setFillColor(gray: 0.8, alpha: 1)
+      context.fill(CGRect(x: 0, y: 118, width: width, height: 2))
+      context.fill(CGRect(x: width - 72, y: 32, width: 60, height: 54))
+      return try XCTUnwrap(context.makeImage())
+    }
+
+    let stitcher = ScrollingCaptureStitcher()
+    let viewport = 600
+    let step = 96
+    _ = stitcher.start(with: try frame(offset: 0, height: viewport))
+    for index in 1...9 {
+      let update = try XCTUnwrap(stitcher.append(
+        try frame(offset: index * step, height: viewport),
+        maxOutputHeight: 10_000, expectedSignedDeltaPixels: step, renderMergedImage: false
+      ))
+      XCTAssertEqual(update.outputHeight, viewport + index * step)
+    }
+    let result = try XCTUnwrap(stitcher.mergedImage())
+    let reference = try frame(offset: 0, height: viewport + 9 * step)
+    XCTAssertTrue(TestImageFactory.rgbaRows(of: result, rowCount: result.height)
+      == TestImageFactory.rgbaRows(of: reference, rowCount: reference.height))
+  }
+
   func testStitch_keepsHeaderOnceAtTopAndFooterOnceAtEnd() throws {
     let merged = try stitch(header: 50, footer: 30, footerChromeWidth: nil, step: 40, steps: 8)
     let reference = try XCTUnwrap(

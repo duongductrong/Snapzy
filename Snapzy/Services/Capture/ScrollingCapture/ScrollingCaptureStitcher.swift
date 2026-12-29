@@ -8,6 +8,7 @@
 import AppKit
 import Foundation
 import Vision
+import simd
 
 nonisolated enum ScrollingCaptureMergeDirection {
   case unresolved
@@ -194,6 +195,72 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
         bytesPerRow: bytesPerRow,
         pixels: Array(pixels[start ..< end])
       )
+    }
+
+    /// ScreenCaptureKit can round antialiased text differently in the display
+    /// stream and a still. Keep the offset exact: every channel of every pixel
+    /// must agree to within two levels, even in a narrow line-number gutter.
+    private static func pixelsMatch(_ a: UnsafeRawPointer, _ b: UnsafeRawPointer, count: Int) -> Bool {
+      if memcmp(a, b, count) == 0 { return true }
+      let tolerance: UInt8 = 2
+      var offset = 0
+      while offset + 16 <= count {
+        let lhs = a.loadUnaligned(fromByteOffset: offset, as: SIMD16<UInt8>.self)
+        let rhs = b.loadUnaligned(fromByteOffset: offset, as: SIMD16<UInt8>.self)
+        if simd_reduce_max(simd_max(lhs, rhs) &- simd_min(lhs, rhs)) > tolerance { return false }
+        offset += 16
+      }
+      while offset < count {
+        let lhs = a.load(fromByteOffset: offset, as: UInt8.self)
+        let rhs = b.load(fromByteOffset: offset, as: UInt8.self)
+        if abs(Int(lhs) - Int(rhs)) > tolerance { return false }
+        offset += 1
+      }
+      return true
+    }
+
+    /// A repeating list may differ only in its line numbers, outside the
+    /// sampled columns. Require one unique strip and a match of the
+    /// entire overlap, including both margins, before overruling the grid.
+    func exactScrollDelta(to current: RasterImage) -> Int? {
+      // A missed update can leave less overlap than the usual guided search.
+      // Use the recovery range only with full-width verification.
+      let minimumOverlap = ScrollingCaptureStitcher.recoveryMinimumOverlap(for: height)
+      let stripRows = 16
+      guard width > 1, width == current.width, height == current.height,
+            bytesPerRow == current.bytesPerRow, height > minimumOverlap else { return nil }
+      return pixels.withUnsafeBytes { previousBytes in
+        current.pixels.withUnsafeBytes { currentBytes in
+          guard let previous = previousBytes.baseAddress, let next = currentBytes.baseAddress else { return nil }
+          // Start on a changed, non-uniform row so large blank regions neither
+          // suggest a scroll nor require a full strip comparison at every row.
+          guard let anchor = (0..<(minimumOverlap - stripRows)).first(where: { row in
+            let offset = row * bytesPerRow
+            return !Self.pixelsMatch(previous + offset, next + offset, count: bytesPerRow)
+              && !Self.pixelsMatch(next + offset, next + offset + 4, count: bytesPerRow - 4)
+          }) else { return nil }
+          // Leave room to confirm movement half an overlap below the anchor.
+          // One blinking marker can straddle the midpoint of a short overlap.
+          let maximumDelta = height - max(minimumOverlap, 2 * (anchor + 1))
+          guard maximumDelta > 0 else { return nil }
+          let start = anchor * bytesPerRow
+          var found: Int?
+          for delta in 1...maximumDelta {
+            let candidate = previous + start + delta * bytesPerRow
+            if Self.pixelsMatch(candidate, next + start, count: stripRows * bytesPerRow) {
+              guard found == nil else { return nil }
+              found = delta
+            }
+          }
+          guard let delta = found else { return nil }
+          let overlapRows = height - delta
+          let overlap = overlapRows * bytesPerRow
+          let later = (anchor + overlapRows / 2) * bytesPerRow
+          guard !Self.pixelsMatch(previous + later, next + later, count: overlap - later),
+                Self.pixelsMatch(previous + delta * bytesPerRow, next, count: overlap) else { return nil }
+          return delta
+        }
+      }
     }
 
     func blockDifference(
@@ -727,6 +794,15 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       trailingStaticWidth: inferredTrailingStaticWidth
     )
 
+    // Check outside the sampled margins before declaring a frame stationary
+    // or breaking a tie. A confirmed fast step needs no extra scan.
+    lazy var exactDelta: Int? = {
+      guard !requiresExpectedTravel, let delta = lastRaster.exactScrollDelta(to: raster),
+            delta >= Self.minimumConfirmedDelta else { return nil }
+      if let expectedDeltaPixels, !Self.matchesStep(delta, expected: expectedDeltaPixels) { return nil }
+      return delta
+    }()
+
     // Fast path for visually stationary non-blank frames: when the full 160x64
     // verification grid confirms content exists, zero informative rows moved,
     // <=12 samples changed across the entire content area (tolerating a blinking
@@ -735,7 +811,8 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     // (`totalRowsWithContent < 4`) bypass this so blank-overlap travel still works.
     if useConditionalVision,
        frameDifference < 1.5,
-       verification.isVisuallyStationaryNonBlank
+       verification.isVisuallyStationaryNonBlank,
+       exactDelta == nil
     {
       return currentUpdate(
         outcome: .ignoredNoMovement,
@@ -875,7 +952,16 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       match = fastGuidedMatch
     }
 
-    if !confirmedFastPathWithoutVision {
+    let confirmedExpectedStep = confirmedFastPathWithoutVision && match?.deltaY == expectedDeltaPixels
+    // A single line after a long scroll can look like a duplicate boundary.
+    // Keep the full overlap proof for that check and for sticky-edge voting.
+    let fullOverlapDelta = confirmedExpectedStep ? nil : exactDelta
+    if let fullOverlapDelta {
+      match = Match(
+        direction: .appendFromBottom, deltaY: fullOverlapDelta, pixelScore: 0, totalScore: 0,
+        strongBandCount: 1, bandCount: 1, worstBandScore: 0, bandVariance: 0, confirmedByFrames: true
+      )
+    } else if !confirmedFastPathWithoutVision {
       let strongVisionMovement = hasStrongVisionMovement(visionAlignmentEstimate)
 
       if
@@ -987,7 +1073,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       match: match,
       expectedDeltaPixels: expectedDeltaPixels,
       visionAlignmentEstimate: visionAlignmentEstimate
-    ) {
+    ), fullOverlapDelta == nil {
       return currentUpdate(
         outcome: .ignoredNoMovement,
         includeMergedImage: renderMergedImage,
@@ -1058,13 +1144,16 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
         bootstrapContentSlices(with: baseRaster)
       }
     } else {
-      let votedStickyEdges = voteOnStickyEdgesIfNeeded(
+      // If the entire overlap moved, text that repeats at the same screen
+      // position is not evidence of a fixed header or footer. Counting it
+      // would progressively shrink the space available for the next step.
+      let votedStickyEdges = fullOverlapDelta == nil ? voteOnStickyEdgesIfNeeded(
         previous: previousLuma,
         current: currentLuma,
         deltaY: match.deltaY,
         columnStart: inferredLeadingStaticWidth,
         columnEnd: raster.width - inferredTrailingStaticWidth
-      )
+      ) : .none
 
       measureEdgeDimmingIfNeeded(
         previous: previousLuma,
@@ -1345,13 +1434,20 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     )
   }
 
+  /// A padded footer with only a divider or a small button can stay below
+  /// the contrast threshold even after voting settles. Always take the entire
+  /// possible footer from the newest frame. The measured clearance applies
+  /// above the known footer, so the two reservations can overlap.
+  private func commitBoundary(in raster: RasterImage) -> Int {
+    let possibleFooter = Int(Double(raster.height) * ScrollingCaptureStickyEdgeDetector.maximumEdgeFraction)
+    return raster.height - max(possibleFooter, footerHeight + edgeClearance)
+  }
+
   /// The base frame keeps its header, which is genuine content the first time
   /// it is seen. Its own bottom rows are edge-treated like any other frame's,
   /// so they stay in the tail until a later frame carries them clear.
   private func bootstrapContentSlices(with baseRaster: RasterImage) {
-    let contentBottom = baseRaster.height - footerHeight
-    let contentHeight = max(1, contentBottom - headerHeight)
-    let tailStart = contentBottom - min(edgeClearance, contentHeight - 1)
+    let tailStart = max(headerHeight + 1, commitBoundary(in: baseRaster))
     tailStartRow = tailStart
     contentSlices = [ContentSlice(id: allocateSliceID(), raster: baseRaster, startRow: 0, rowCount: tailStart)]
   }
@@ -1516,7 +1612,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
       return
     }
 
-    let clean = contentBottom - edgeClearance - tailTop
+    let clean = commitBoundary(in: current) - tailTop
     if clean > 0 {
       commitRows(from: current, startRow: tailTop, rowCount: clean)
       tailTop += clean
@@ -1834,7 +1930,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     // What the scroll was asked to travel, confirmed by the frames, is the
     // strongest evidence there is, and the scan measured it to the pixel.
     func matchesExpectedStep(_ deltaY: Int) -> Bool {
-      expectations.contains { abs(deltaY - $0) <= max(12, $0 / 10) }
+      expectations.contains { Self.matchesStep(deltaY, expected: $0) }
     }
 
     // Vision is the tie-breaker on a repeating layout, where a wrong repeat of
@@ -2076,6 +2172,14 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     )
   }
 
+  private static func matchesStep(_ delta: Int, expected: Int) -> Bool {
+    abs(delta - expected) <= max(12, expected / 10)
+  }
+
+  private static func recoveryMinimumOverlap(for height: Int) -> Int {
+    max(96, Int(Double(height) * 0.16))
+  }
+
   private func broadDeltaRange(
     for contentHeight: Int,
     expectedDeltaPixels: Int?,
@@ -2083,7 +2187,7 @@ nonisolated final class ScrollingCaptureStitcher: @unchecked Sendable {
     searchMode: MatchSearchMode
   ) -> ClosedRange<Int>? {
     let defaultMinOverlap = max(160, Int(Double(contentHeight) * 0.26))
-    let aggressiveMinOverlap = max(96, Int(Double(contentHeight) * 0.16))
+    let aggressiveMinOverlap = Self.recoveryMinimumOverlap(for: contentHeight)
     let defaultMinDelta = max(14, min(120, contentHeight / 28))
     let signalMinDelta: Int
     let signalMinOverlap: Int

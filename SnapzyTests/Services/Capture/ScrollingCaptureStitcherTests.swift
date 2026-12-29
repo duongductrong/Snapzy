@@ -344,6 +344,140 @@ final class ScrollingCaptureStitcherTests: XCTestCase {
     XCTAssertEqual(stitcher.outputHeight, height + firstDelta + secondDelta)
   }
 
+  func testAppend_repeatedRowsWithNarrowGutter_preservesEveryRow() throws {
+    // Only the line numbers change when the page moves by a full pattern.
+    var rects: [(CGRect, UInt8)] = []
+    for row in 0..<64 {
+      let y = row * 32 + 8
+      rects.append((CGRect(x: 4, y: y, width: 6, height: 14), UInt8(row * 3)))
+      rects.append((CGRect(x: 40, y: y, width: 70 + row % 4 * 32, height: 14), 40))
+    }
+    let page = try XCTUnwrap(TestImageFactory.solidWithRects(width: 320, height: 2048, rects: rects))
+    func crop(_ offset: Int, height: Int = 512) throws -> CGImage {
+      try XCTUnwrap(page.cropping(to: CGRect(x: 0, y: offset, width: page.width, height: height)))
+    }
+    let cases: [(step: Int, estimate: Int?, settled: Bool)] = [
+      (64, nil, false), (117, nil, false), (128, nil, false),
+      (117, -119, false), (128, -128, true),
+    ]
+    for (step, estimate, settled) in cases {
+      let stitcher = ScrollingCaptureStitcher()
+      _ = stitcher.start(with: try crop(0))
+      for i in 1...4 {
+        let update = try XCTUnwrap(stitcher.append(
+          try crop(i * step), maxOutputHeight: 4096, expectedSignedDeltaPixels: estimate,
+          renderMergedImage: false, allowsSettledPartialStep: settled
+        ))
+        XCTAssertEqual(update.outputHeight, 512 + i * step, "Step \(step), frame \(i)")
+      }
+      let result = try XCTUnwrap(stitcher.mergedImage())
+      let reference = try crop(0, height: 512 + 4 * step)
+      XCTAssertTrue(TestImageFactory.rgbaRows(of: result, rowCount: result.height)
+        == TestImageFactory.rgbaRows(of: reference, rowCount: reference.height))
+    }
+  }
+
+  // Eight rows repeat every 320 px. The only unique content is in the margin.
+  private func numberedRows(offset: Int, tint: UInt8 = 0, height: Int = 800) throws -> CGImage {
+    var rects: [(CGRect, UInt8)] = []
+    for row in 0..<(height / 40) {
+      let number = row + offset / 40
+      let y = row * 40 + 10
+      rects.append((CGRect(x: 35, y: y - 1, width: 70 + number % 8 * 20, height: 16), 40 + tint))
+      // Repeating strokes give the edge detector enough contrast to vote.
+      if number % 8 < 4 {
+        for stroke in 0..<6 {
+          rects.append((CGRect(x: 41 + stroke * 10, y: y - 1, width: 5, height: 16), 245))
+        }
+      }
+      rects.append((CGRect(x: 3, y: y, width: 5, height: 12), UInt8(number * 2) + tint))
+    }
+    return try XCTUnwrap(TestImageFactory.solidWithRects(width: 321, height: height, rects: rects))
+  }
+
+  func testAppend_repeatedRowsAcrossStillAndStream_ignoresOnlyRounding() throws {
+    let stitcher = ScrollingCaptureStitcher()
+    _ = stitcher.start(with: try numberedRows(offset: 0))
+    // The stream can differ from a still by two levels on text edges.
+    for (offset, tint) in [(0, 2), (320, 2), (320, 0), (640, 0), (960, 2)] {
+      let frame = try numberedRows(offset: offset, tint: UInt8(tint))
+      let update = try XCTUnwrap(stitcher.append(frame, maxOutputHeight: 4096))
+      XCTAssertEqual(update.outputHeight, 800 + offset, "Offset \(offset), tint \(tint)")
+    }
+    XCTAssertEqual(stitcher.acceptedFrameCount, 4)
+  }
+
+  func testAppend_repeatedRowsAfterMissingFrame_recoversUsingFourSharedRows() throws {
+    let stitcher = ScrollingCaptureStitcher()
+    _ = stitcher.start(with: try numberedRows(offset: 0))
+    for step in 1...10 where step != 3 {
+      let frame = try numberedRows(offset: step * 320)
+      let update = try XCTUnwrap(stitcher.append(frame, maxOutputHeight: 4096, renderMergedImage: false))
+      XCTAssertEqual(update.outputHeight, 800 + step * 320, "Step \(step)")
+    }
+    let result = try XCTUnwrap(stitcher.mergedImage())
+    let reference = try numberedRows(offset: 0, height: 4000)
+    XCTAssertTrue(TestImageFactory.rgbaRows(of: result, rowCount: result.height)
+      == TestImageFactory.rgbaRows(of: reference, rowCount: reference.height))
+  }
+
+  func testAppend_repeatedLargeSteps_doesNotLearnFixedBarsFromMovingRows() throws {
+    let stitcher = ScrollingCaptureStitcher()
+    _ = stitcher.start(with: try numberedRows(offset: 0))
+    for step in 1...5 {
+      let frame = try numberedRows(offset: step * 640)
+      let update = try XCTUnwrap(stitcher.append(frame, maxOutputHeight: 4096, renderMergedImage: false))
+      XCTAssertEqual(update.outputHeight, 800 + step * 640, "Step \(step)")
+      XCTAssertEqual(stitcher.usableContentHeight, 800, "Step \(step)")
+    }
+    let result = try XCTUnwrap(stitcher.mergedImage())
+    let reference = try numberedRows(offset: 0, height: 4000)
+    XCTAssertTrue(TestImageFactory.rgbaRows(of: result, rowCount: result.height)
+      == TestImageFactory.rgbaRows(of: reference, rowCount: reference.height))
+  }
+
+  func testAppend_oneRowAfterEight_keepsTheVerifiedShortStep() throws {
+    var rects: [(CGRect, UInt8)] = []
+    for row in 0..<29 {
+      let y = row * 40 + 10
+      rects.append((CGRect(x: 3, y: y, width: 5, height: 12), UInt8(row * 7)))
+      rects.append((CGRect(x: 40, y: y, width: 180, height: 14), 40))
+    }
+    let page = try XCTUnwrap(TestImageFactory.solidWithRects(width: 320, height: 1160, rects: rects))
+    func frame(_ offset: Int) throws -> CGImage {
+      try XCTUnwrap(page.cropping(to: CGRect(x: 0, y: offset, width: page.width, height: 800)))
+    }
+    for estimate in [nil, -40] as [Int?] {
+      let stitcher = ScrollingCaptureStitcher()
+      _ = stitcher.start(with: try frame(0))
+      let first = try XCTUnwrap(stitcher.append(try frame(320), maxOutputHeight: 4096))
+      XCTAssertEqual(first.outputHeight, 1120)
+      let next = try XCTUnwrap(stitcher.append(
+        try frame(360), maxOutputHeight: 4096, expectedSignedDeltaPixels: estimate
+      ))
+      XCTAssertEqual(next.outputHeight, 1160)
+    }
+  }
+
+  func testAppend_singleGutterChange_doesNotScrollARepeatingList() throws {
+    // Showing a marker beside the first row makes it identical to a row
+    // farther down. Even a perfect match there is only a local change.
+    let rows: [(CGRect, UInt8)] = (0..<16).map { row in
+      (CGRect(x: 40, y: row * 32 + 8, width: 160, height: 14), 40)
+    }
+    for (source, marker) in [(360, 8), (456, 40)] {
+      let stitcher = ScrollingCaptureStitcher()
+      let before = rows + [(CGRect(x: 4, y: source, width: 6, height: 14), UInt8(0))]
+      let after = before + [(CGRect(x: 4, y: marker, width: 6, height: 14), UInt8(0))]
+      let first = try XCTUnwrap(TestImageFactory.solidWithRects(width: 320, height: 512, rects: before))
+      _ = stitcher.start(with: first)
+      let second = try XCTUnwrap(TestImageFactory.solidWithRects(width: 320, height: 512, rects: after))
+      let update = try XCTUnwrap(stitcher.append(second, maxOutputHeight: 4096))
+      XCTAssertEqual(update.outputHeight, first.height)
+      XCTAssertEqual(stitcher.acceptedFrameCount, 1)
+    }
+  }
+
   func testAppend_repeatedContentIntermediateFrame_isNotAppendedForKnownStep() {
     let stitcher = ScrollingCaptureStitcher()
     let width = 240
