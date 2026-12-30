@@ -40,7 +40,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
 
   private let fileAccessManager = SandboxFileAccessManager.shared
   private var sourceFileAccess: SandboxFileAccessManager.ScopedAccess?
-  private let state: AnnotateState
+  let state: AnnotateState
   private let quickAccessItemId: UUID?
 
   /// The file this window saves back to.
@@ -101,6 +101,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         self.state.restoreCombineSession(combineSession)
       }
       self.state.includesTranslationsInExport = !sessionData.excludesTranslationsFromExport
+      self.state.sourceFileOmitsCommittedEdits = Self.isImportOnlySource(state.sourceURL)
     } else {
       // First open: load image from disk and capture raw file bytes (fast, no re-encoding)
       let image = Self.loadImageWithCorrectScale(from: item.url) ?? item.thumbnail
@@ -214,6 +215,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         self.state.restoreCombineSession(combineSession)
       }
       self.state.includesTranslationsInExport = !sessionData.excludesTranslationsFromExport
+      self.state.sourceFileOmitsCommittedEdits = Self.isImportOnlySource(state.sourceURL)
     } else {
       let image = Self.loadImageWithCorrectScale(from: url)
         ?? NSImage(size: NSSize(width: 400, height: 300))
@@ -588,6 +590,12 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       return
     }
 
+    // Annotate renders a single still image. Pick a new file for import-only formats.
+    if hasImportOnlySource {
+      performSaveAs()
+      return
+    }
+
     // Cloud gate: if the rendered output differs from the uploaded file, require overwrite confirmation.
     if requiresCloudOverwriteConfirmation {
       showCloudOverwriteAlert { [weak self] in
@@ -909,10 +917,11 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       return
     }
 
-    // Manual combine session: the drag already delivered the rendered payload to the target
-    // app; do not overwrite the user's picked source file with the stitched result.
-    if protectsSourceFromImplicitCombineWrite {
-      state.markAsSaved()
+    // Manual combine sessions and import-only formats (GIF/TIFF/BMP) must not overwrite
+    // the source file; the drag already delivered the rendered payload to the target app.
+    if protectsSourceFromImplicitWrite {
+      persistSessionForUnwrittenSource()
+      state.markAsSavedWithoutWritingSource()
       return
     }
 
@@ -1027,12 +1036,71 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       || state.sourceURL == nil
   }
 
-  /// Manual combine sessions have `sourceURL` pointing at the first user-picked file.
-  /// Implicit-write paths (copy, drag-out, cloud) must never silently overwrite it with the
-  /// stitched render — they route to explicit or no-write alternatives instead. Scoped to
-  /// combine mode so ordinary single-image manual annotate saves still overwrite as expected.
-  private var protectsSourceFromImplicitCombineWrite: Bool {
-    state.isCombineMode && state.isManualImportSession
+  /// True when `url` uses a format Annotate can import but not encode back in place
+  /// (for example GIF, TIFF, BMP, or AVIF on macOS without an AVIF encoder).
+  static func isImportOnlySource(_ url: URL?) -> Bool {
+    guard let url else { return false }
+    return !ImageEncoderSupport.canEncode(fileExtension: url.pathExtension)
+  }
+
+  /// Manual combine sessions point `sourceURL` at the first user-picked file, and import-only
+  /// formats cannot be encoded back without flattening them into PNG. Implicit-write paths
+  /// (copy, drag-out, cloud re-upload) must never silently overwrite `sourceURL` — they route
+  /// to explicit or no-write alternatives instead.
+  static func protectsSourceFromImplicitWrite(
+    sourceURL: URL?,
+    isCombineMode: Bool,
+    isManualImportSession: Bool
+  ) -> Bool {
+    (isCombineMode && isManualImportSession) || isImportOnlySource(sourceURL)
+  }
+
+  /// Import-only sources are never rewritten, so uncommitted edits must go to the sidecar to
+  /// survive the window closing. Manual combine sessions are excluded: their `sourceURL` is
+  /// only the first picked file. Unedited sources are skipped so they stay shareable as-is.
+  static func needsSessionForUnwrittenSource(_ state: AnnotateState) -> Bool {
+    isImportOnlySource(state.sourceURL)
+      && !(state.isCombineMode && state.isManualImportSession)
+      && state.requiresRenderedOutputForSharing
+  }
+
+  /// Keep edits restorable when copy or drag closes the window without writing the source.
+  /// Call before `markAsSaved()` or `forceClose()`, which clear the unsaved state.
+  private func persistSessionForUnwrittenSource() {
+    guard Self.needsSessionForUnwrittenSource(state), let sourceURL = state.sourceURL else { return }
+    let snapshot = makeSessionSnapshot()
+    saveSessionCache(snapshot)
+    Task.detached(priority: .userInitiated) {
+      await Self.persistCommittedSessionOffMain(snapshot, for: sourceURL)
+    }
+  }
+
+  static func suggestedSaveAsFileName(
+    for sourceURL: URL?,
+    isCombineMode: Bool,
+    now: Date = Date()
+  ) -> String {
+    if isCombineMode {
+      let formatter = DateFormatter()
+      formatter.dateFormat = "yyyyMMdd-HHmmss"
+      return "combined-\(formatter.string(from: now)).png"
+    }
+    guard let url = sourceURL else { return L10n.AnnotateUI.defaultAnnotatedFileName }
+    let baseName = url.deletingPathExtension().lastPathComponent
+    let ext = ImageEncoderSupport.canEncode(fileExtension: url.pathExtension) ? url.pathExtension : "png"
+    return "\(baseName)_annotated.\(ext)"
+  }
+
+  private var hasImportOnlySource: Bool {
+    Self.isImportOnlySource(state.sourceURL)
+  }
+
+  private var protectsSourceFromImplicitWrite: Bool {
+    Self.protectsSourceFromImplicitWrite(
+      sourceURL: state.sourceURL,
+      isCombineMode: state.isCombineMode,
+      isManualImportSession: state.isManualImportSession
+    )
   }
 
   /// Silent save — renders once, updates thumbnail instantly, closes window, saves in background
@@ -1046,6 +1114,12 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     }
     // Otherwise (pref ON + capture-origin combine session, or not combine at all): fall
     // through and save silently, exactly like a normal annotation edit.
+
+    // Annotate renders a single still image. Pick a new file for import-only formats.
+    if hasImportOnlySource {
+      performSaveAs()
+      return
+    }
 
     // Cloud gate: if the rendered output differs from the uploaded file, require overwrite confirmation.
     if requiresCloudOverwriteConfirmation {
@@ -1147,16 +1221,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private func generateFileName() -> String {
-    if state.isCombineMode {
-      let formatter = DateFormatter()
-      formatter.dateFormat = "yyyyMMdd-HHmmss"
-      return "combined-\(formatter.string(from: Date())).png"
-    }
-    guard let url = state.sourceURL else { return L10n.AnnotateUI.defaultAnnotatedFileName }
-    let baseName = url.deletingPathExtension().lastPathComponent
-    // Use the source file's extension so the default matches the configured format
-    let ext = url.pathExtension.isEmpty ? "png" : url.pathExtension
-    return "\(baseName)_annotated.\(ext)"
+    Self.suggestedSaveAsFileName(for: state.sourceURL, isCombineMode: state.isCombineMode)
   }
 
   private func performCombineSave() {
@@ -1192,10 +1257,10 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
   private func performCopy() {
     guard state.hasImage else { return }
 
-    // Manual combine session: copy only. Skip the cloud-overwrite gate — its re-upload
-    // path writes the stitched render to sourceURL (the user's picked file). executeCopy()
-    // enforces the same protection (clipboard + close, no write).
-    if protectsSourceFromImplicitCombineWrite {
+    // Manual combine sessions and import-only formats: copy only. Skip the cloud-overwrite
+    // gate so we never write over sourceURL or upload an un-annotated original after a
+    // rejected save. executeCopy() enforces the same protection (clipboard + close, no write).
+    if protectsSourceFromImplicitWrite {
       executeCopy()
       return
     }
@@ -1216,13 +1281,15 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     // Render once, use for everything
     let renderedImage = AnnotateExporter.renderFinalImage(state: state)
 
-    // Manual combine sessions upload a temporary render, so any existing cloud URL may
-    // point at an older stitch. Copy the current render and close without touching source.
-    if protectsSourceFromImplicitCombineWrite {
+    // Manual combine sessions and import-only formats upload temporary renders, so any
+    // existing cloud URL may point at an older render and sourceURL must stay intact.
+    // Copy the current render and close without touching source.
+    if protectsSourceFromImplicitWrite {
       if let renderedImage = renderedImage {
         ClipboardHelper.copyImage(renderedImage)
         SoundManager.play("Pop")
       }
+      persistSessionForUnwrittenSource()
       forceClose()
       return
     }

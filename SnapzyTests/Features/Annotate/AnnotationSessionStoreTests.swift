@@ -129,6 +129,24 @@ final class AnnotationSessionStoreTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: sidecarDirectory(for: destinationURL).path))
   }
 
+  func testCleanup_keepsImportOnlySidecarsWithoutHistoryUntilSourceChanges() throws {
+    let keptURL = try writeSourceImage(named: "pages.tiff")
+    let changedURL = try writeSourceImage(named: "motion.gif")
+    let missingURL = try writeSourceImage(named: "drawing.bmp")
+    let sessionData = try makeSessionData()
+    for url in [keptURL, changedURL, missingURL] {
+      XCTAssertTrue(store.persist(sessionData, for: url))
+    }
+    try Data([1]).write(to: changedURL)
+    try FileManager.default.removeItem(at: missingURL)
+
+    store.cleanup(keepingScreenshotFilePaths: [])
+
+    XCTAssertNotNil(store.load(for: keptURL))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarDirectory(for: changedURL).path))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarDirectory(for: missingURL).path))
+  }
+
   func testCleanup_removesMissingAndInactiveSidecarsButKeepsActiveMatches() throws {
     let activeURL = try writeSourceImage(named: "active.png")
     let missingURL = try writeSourceImage(named: "missing.png")

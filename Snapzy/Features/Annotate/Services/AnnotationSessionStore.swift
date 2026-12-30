@@ -222,7 +222,11 @@ final class AnnotationSessionStore {
       }
 
       let sourceURL = URL(fileURLWithPath: manifest.sourceFilePath)
-      let shouldKeep = activePaths.contains(manifest.sourceFilePath)
+      // Import-only sources are never rewritten, so the sidecar is the only copy of their
+      // edits; files opened from Finder have no history record to keep it alive.
+      let isReferenced = activePaths.contains(manifest.sourceFilePath)
+        || AnnotateWindowController.isImportOnlySource(sourceURL)
+      let shouldKeep = isReferenced
         && fileManager.fileExists(atPath: manifest.sourceFilePath)
         && fileSignature(for: sourceURL) == manifest.sourceSignature
       if !shouldKeep {

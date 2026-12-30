@@ -53,7 +53,7 @@ final class AnnotateExporter {
       return false
     }
 
-    guard let data = imageData(from: image, for: url.pathExtension) else { return false }
+    guard let data = fileData(from: image, for: url) else { return false }
 
     do {
       try SandboxFileAccessManager.shared.withScopedAccess(to: url.deletingLastPathComponent()) {
@@ -76,7 +76,7 @@ final class AnnotateExporter {
     guard let image = image, let sourceURL = state.sourceURL else { return false }
     DiagnosticLogger.shared.log(.info, .annotate, "Background save", context: ["file": sourceURL.lastPathComponent])
 
-    guard let data = imageData(from: image, for: sourceURL.pathExtension) else { return false }
+    guard let data = fileData(from: image, for: sourceURL) else { return false }
 
     do {
       try SandboxFileAccessManager.shared.withScopedAccess(to: sourceURL.deletingLastPathComponent()) {
@@ -96,7 +96,7 @@ final class AnnotateExporter {
   nonisolated static func saveToFileOffMain(image: NSImage, sourceURL: URL) async -> Bool {
     DiagnosticLogger.shared.log(.info, .annotate, "Background save", context: ["file": sourceURL.lastPathComponent])
 
-    guard let data = imageData(from: image, for: sourceURL.pathExtension) else { return false }
+    guard let data = fileData(from: image, for: sourceURL) else { return false }
 
     do {
       try await MainActor.run {
@@ -236,6 +236,22 @@ final class AnnotateExporter {
     return bitmapRep
   }
 
+  /// File writes must honor the destination extension. In particular, a flattened
+  /// render cannot replace a GIF animation or a multi-page TIFF with a single PNG.
+  nonisolated private static func fileData(from image: NSImage, for url: URL) -> Data? {
+    let ext = url.pathExtension
+    guard ImageEncoderSupport.canEncode(fileExtension: ext) else {
+      DiagnosticLogger.shared.log(
+        .warning,
+        .export,
+        "Skipped file write for unsupported image extension",
+        context: ["file": url.lastPathComponent, "extension": ext]
+      )
+      return nil
+    }
+    return imageData(from: image, for: ext)
+  }
+
   /// Convert NSImage to Data for any supported format (PNG, JPEG, WebP, HEIC, AVIF).
   /// Unknown extensions fall back to PNG; HEIC/AVIF on a Mac without that encoder return nil.
   nonisolated static func imageData(from image: NSImage, for fileExtension: String) -> Data? {
@@ -263,7 +279,8 @@ final class AnnotateExporter {
       }
       utType = type as CFString
     } else {
-      // Legacy behavior for other opened types (TIFF/GIF/BMP): write PNG data.
+      // Fallback for non-file callers (in-memory rendering, temp copies): write PNG data.
+      // File writes reject unsupported extensions in `fileData(from:for:)`.
       utType = ImageEncoderSupport.pngType as CFString
     }
 
