@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.17] - 2026-12-30
+
+### Bug Fixes
+- prevent PNG data from overwriting GIF, TIFF and BMP files (#945) (cfd5f038)
+
+### Contributors
+- @williamcachamwri
+
 ## [2.4.0-beta.16] - 2026-12-23
 
 ### Features
