@@ -76,7 +76,7 @@ flowchart TD
     R["AutomationRunner.runDefault(default automation, pinToScreen, skipQuickAccess)"]
     R --> H["ScreenshotPresetAutoApplier.applyDefaultPresetIfNeeded (screenshots)"]
     H --> I{"Copy file step?"}
-    I -->|Yes| J["ClipboardHelper.copyImage / copyMediaFile (FIRST in simple mode)"]
+    I -->|Yes| J["ClipboardHelper.copyImageOffMain / copyMediaFile (FIRST in simple mode)"]
     I -->|No| K
     J --> K{"Show Quick Access step?"}
     K -->|Yes| L["QuickAccessManager.addScreenshot / addVideo"]
@@ -155,6 +155,7 @@ Batch variant `handleScreenshotCaptures(urls:)`: filters missing files, delegate
 
 `Snapzy/Services/Clipboard/ClipboardHelper.swift` writes one pasteboard item per capture so receiving apps pick their preferred representation:
 
+- For a single screenshot in simple mode, `copyImageOffMain` reads and decodes the file off the main actor under scoped access. The main actor writes the same representations before Quick Access runs. A newer capture or clipboard change during decoding takes precedence.
 - `copyImage(from:)` — `writeObjects([NSURL])` (grants the receiver a sandbox extension), then augments the same item with the encoded data type (`.png`/JPEG/WebP/HEIC/AVIF UTI) and `.tiff` pixel data. When `NSImage` cannot decode the file (e.g. WebP on macOS 13), the item still carries the file URL and original encoded bytes.
 - `copyMediaFile(from:)` — videos/GIFs: file-URL write plus same-item `.URL` and `.string` fallbacks for Teams/Electron/WebView paste targets.
 - `copyFileURLs(_:)` — batch file-URL copy for multi-display screenshot sets.

@@ -37,7 +37,7 @@ protocol AutomationRunEnvironment: AnyObject {
   /// Bake the default canvas preset into a fresh screenshot (as standard routing does).
   func prepareScreenshot(_ url: URL) -> AnnotationSessionData?
   /// Copies image(s) and returns the pasteboard change count after the write.
-  func copyImages(_ urls: [URL]) -> Int
+  func copyImages(_ urls: [URL]) async -> Int
   /// Copies one video / GIF as a file reference; returns the change count after the write.
   func copyMedia(_ url: URL) -> Int
   /// Writes plain text and returns the pasteboard change count after the write.
@@ -106,7 +106,7 @@ class LiveAutomationRunEnvironment: AutomationRunEnvironment {
     PostCaptureActionHandler.shared.applyDefaultPreset(toScreenshot: url)
   }
 
-  func copyImages(_ urls: [URL]) -> Int {
+  func copyImages(_ urls: [URL]) async -> Int {
     if urls.count == 1, let url = urls.first {
       ClipboardHelper.copyImage(from: url)
     } else {

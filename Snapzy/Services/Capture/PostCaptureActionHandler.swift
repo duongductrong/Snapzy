@@ -162,7 +162,7 @@ final class PostCaptureActionHandler {
 
     if preferences.isActionEnabled(.showQuickAccess, for: .screenshot) {
       for url in validURLs {
-        let item = await quickAccess.addScreenshot(url: url)
+        let item = await quickAccess.addScreenshot(url: url, previewTIFF: nil)
         if let item, let sessionData = sessionDataByURL[url] {
           AnnotateManager.shared.saveSessionData(sessionData, for: item.id)
         }
@@ -337,7 +337,7 @@ final class PostCaptureActionHandler {
     }
 
     if captureType == .recording {
-      copyToClipboard(url: url, isVideo: true)
+      copyVideoToClipboard(url: url)
     } else {
       let previous = editedClipboardTask
       editedClipboardTask = Task.detached(priority: .userInitiated) {
@@ -387,6 +387,7 @@ final class PostCaptureActionHandler {
     logParity(automation, type: type, pinToScreen: pinToScreen, skipQuickAccess: skipQuickAccess)
     let environment = StandardCaptureRunEnvironment(
       quickAccess: quickAccess,
+      screenshotActions: type == .screenshot ? AutomationSystemDefault.project(automation, type: type) : nil,
       prepare: { [weak self] url in self?.applyDefaultPreset(toScreenshot: url) }
     )
     await AutomationRunner.shared.runDefault(
@@ -484,8 +485,13 @@ final class PostCaptureActionHandler {
     // Copy file to clipboard before slower UI actions. Auto-copy is expected
     // to update immediately after capture; it must not depend on thumbnail
     // generation, Quick Access animations, or editor opening.
+    var previewTIFF: Data?
     if preferences.isActionEnabled(.copyFile, for: captureType) {
-      copyToClipboard(url: url, isVideo: captureType == .recording)
+      if captureType == .screenshot {
+        previewTIFF = await ClipboardHelper.copyImageOffMain(from: url)
+      } else {
+        copyVideoToClipboard(url: url)
+      }
       let label = captureType == .screenshot ? "screenshot" : "recording"
       logger.debug("Clipboard copy executed for \(url.lastPathComponent)")
       DiagnosticLogger.shared.log(
@@ -501,7 +507,7 @@ final class PostCaptureActionHandler {
     if !skipQuickAccess && preferences.isActionEnabled(.showQuickAccess, for: captureType) {
       switch captureType {
       case .screenshot:
-        quickAccessItem = await quickAccess.addScreenshot(url: url)
+        quickAccessItem = await quickAccess.addScreenshot(url: url, previewTIFF: previewTIFF)
         if let quickAccessItem, let screenshotSessionData {
           AnnotateManager.shared.saveSessionData(screenshotSessionData, for: quickAccessItem.id)
         }
@@ -561,25 +567,14 @@ final class PostCaptureActionHandler {
     return quickAccessItem
   }
 
-  /// Copy file to clipboard (format-aware image data for screenshots, file URL for videos)
-  private func copyToClipboard(url: URL, isVideo: Bool) {
-    if isVideo {
-      ClipboardHelper.copyMediaFile(from: url)
-      DiagnosticLogger.shared.log(
-        .debug,
-        .clipboard,
-        "File URL written to clipboard",
-        context: ["fileName": url.lastPathComponent, "kind": "video"]
-      )
-    } else {
-      ClipboardHelper.copyImage(from: url)
-      DiagnosticLogger.shared.log(
-        .debug,
-        .clipboard,
-        "Image written to clipboard",
-        context: ["fileName": url.lastPathComponent]
-      )
-    }
+  private func copyVideoToClipboard(url: URL) {
+    ClipboardHelper.copyMediaFile(from: url)
+    DiagnosticLogger.shared.log(
+      .debug,
+      .clipboard,
+      "File URL written to clipboard",
+      context: ["fileName": url.lastPathComponent, "kind": "video"]
+    )
   }
 
   private func persistAnnotationSessionIfNeeded(_ sessionData: AnnotationSessionData, for url: URL) {

@@ -38,8 +38,9 @@ enum ThumbnailGenerator {
   /// - Parameters:
   ///   - url: Source file URL (image or video)
   ///   - maxSize: Maximum dimension for thumbnail
+  ///   - previewTIFF: Optional pixels from auto-copy of this same screenshot.
   /// - Returns: ThumbnailResult with thumbnail and optional duration (for videos)
-  static func generate(from url: URL, maxSize: CGFloat = 200) async -> ThumbnailResult {
+  static func generate(from url: URL, maxSize: CGFloat = 200, previewTIFF: Data? = nil) async -> ThumbnailResult {
     let scopedAccess = await MainActor.run {
       SandboxFileAccessManager.shared.beginAccessingURL(url)
     }
@@ -48,7 +49,7 @@ enum ThumbnailGenerator {
     if isVideoFile(url) {
       return await generateFromVideo(url: url, maxSize: maxSize)
     } else {
-      let thumbnail = await generateFromImage(url: url, maxSize: maxSize)
+      let thumbnail = await generateFromImage(url: url, maxSize: maxSize, previewTIFF: previewTIFF)
       return ThumbnailResult(thumbnail: thumbnail, duration: nil)
     }
   }
@@ -97,7 +98,7 @@ enum ThumbnailGenerator {
 
   // MARK: - Private Methods
 
-  private static func generateFromImage(url: URL, maxSize: CGFloat) async -> NSImage? {
+  private static func generateFromImage(url: URL, maxSize: CGFloat, previewTIFF: Data? = nil) async -> NSImage? {
     let screenScale = max(1, NSScreen.main?.backingScaleFactor ?? 1)
     // Retry with backoff: 0ms, 100ms, 300ms
     let delays: [UInt64] = [0, 100, 300]
@@ -112,7 +113,9 @@ enum ThumbnailGenerator {
         continue
       }
 
-      if let decoded = await decodeImageThumbnail(at: url, maxSize: maxSize, screenScale: screenScale) {
+      if let decoded = await decodeImageThumbnail(
+        at: url, maxSize: maxSize, screenScale: screenScale, previewTIFF: previewTIFF
+      ) {
         return NSImage(cgImage: decoded.image, size: decoded.displaySize)
       }
 
@@ -135,10 +138,12 @@ enum ThumbnailGenerator {
   nonisolated private static func decodeImageThumbnail(
     at url: URL,
     maxSize: CGFloat,
-    screenScale: CGFloat
+    screenScale: CGFloat,
+    previewTIFF: Data?
   ) async -> DecodedImageThumbnail? {
+    let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
     guard
-      let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+      let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
       let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
       let pixelWidth = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
       let pixelHeight = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
@@ -168,6 +173,13 @@ enum ThumbnailGenerator {
       kCGImageSourceShouldCacheImmediately: true,
       kCGImageSourceThumbnailMaxPixelSize: max(1, Int(maxPixelSize)),
     ]
+    // Keep the PNG's original DPI and logical size, but skip a second full
+    // decompression when auto-copy already produced the pixels for this capture.
+    if let previewTIFF, orientation == 1, url.pathExtension.lowercased() == "png",
+       let tiff = CGImageSourceCreateWithData(previewTIFF as CFData, sourceOptions),
+       let image = CGImageSourceCreateThumbnailAtIndex(tiff, 0, options as CFDictionary) {
+      return DecodedImageThumbnail(image: image, displaySize: displaySize)
+    }
     guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
       return nil
     }

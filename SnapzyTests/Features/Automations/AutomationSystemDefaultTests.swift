@@ -103,7 +103,7 @@ final class AutomationSystemDefaultTests: XCTestCase {
             XCTAssertFalse(environment.runUpdates.contains { if case .started = $0 { true } else { false } }, label)
             XCTAssertTrue(environment.runRecords.isEmpty, label)
             XCTAssertTrue(environment.notifications.isEmpty, label)
-            // Video copies go through the file-reference path, like `copyToClipboard(isVideo:)`.
+            // Videos use a file reference. Screenshots also provide image data.
             if matrix[.copyFile]! {
               XCTAssertEqual(type == .screenshot ? environment.copiedImages : environment.copiedMedia.map { [$0] }, [[file]], label)
             }

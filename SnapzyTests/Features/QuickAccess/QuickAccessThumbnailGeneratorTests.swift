@@ -67,6 +67,30 @@ final class QuickAccessThumbnailGeneratorTests: XCTestCase {
     XCTAssertEqual(CGFloat(rep.pixelsHigh), CGFloat(rep.pixelsWide) / 2, accuracy: 1)
   }
 
+  @MainActor
+  func testGenerate_preparedPixelsKeepPNGSizeAndInvalidDataFallsBackToFile() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("preview-\(UUID().uuidString).png")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try writePNG(to: url, width: 600, height: 300)
+    // Distinct colors make it observable which source was decoded.
+    let red = try XCTUnwrap(TestImageFactory.solidColor(width: 600, height: 300, red: 255, green: 0, blue: 0))
+    let tiff = try XCTUnwrap(NSBitmapImageRep(cgImage: red).tiffRepresentation)
+
+    let cached = await ThumbnailGenerator.generate(from: url, previewTIFF: tiff)
+    let fallback = await ThumbnailGenerator.generate(from: url, previewTIFF: Data([0, 1, 2]))
+    let expected = await ThumbnailGenerator.generate(from: url)
+
+    func centerColor(_ result: ThumbnailResult) throws -> NSColor {
+      let data = try XCTUnwrap(result.thumbnail?.tiffRepresentation)
+      let rep = try XCTUnwrap(NSBitmapImageRep(data: data))
+      return try XCTUnwrap(rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+    }
+    XCTAssertEqual(cached.thumbnail?.size, CGSize(width: 200, height: 100))
+    XCTAssertEqual(cached.thumbnail?.size, expected.thumbnail?.size)
+    XCTAssertGreaterThan(try centerColor(cached).redComponent, 0.9)
+    XCTAssertEqual(try centerColor(fallback), try centerColor(expected))
+  }
+
   func testGenerate_missingFile_returnsNil() async {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("missing-\(UUID().uuidString).png")
     let result = await ThumbnailGenerator.generate(from: url)

@@ -12,6 +12,7 @@ import Foundation
 @MainActor
 final class FakeQuickAccessManager: QuickAccessManaging {
   private(set) var addedScreenshots: [URL] = []
+  private(set) var lastPreviewTIFF: Data?
   private(set) var addedVideos: [URL] = []
   private(set) var createdScreenshotItems: [QuickAccessItem] = []
   private(set) var createdVideoItems: [QuickAccessItem] = []
@@ -25,7 +26,8 @@ final class FakeQuickAccessManager: QuickAccessManaging {
   nonisolated deinit {}
 
   @discardableResult
-  func addScreenshot(url: URL) async -> QuickAccessItem? {
+  func addScreenshot(url: URL, previewTIFF: Data? = nil) async -> QuickAccessItem? {
+    lastPreviewTIFF = previewTIFF
     onAddScreenshot?(url)
     addedScreenshots.append(url)
     let item = QuickAccessItem(url: url, thumbnail: NSImage(size: NSSize(width: 1, height: 1)))

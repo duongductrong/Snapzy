@@ -230,6 +230,22 @@ final class PostCaptureActionHandlerTests: XCTestCase {
     await handler.handleScreenshotCapture(url: tempFileURL)
 
     XCTAssertEqual(fakeQuickAccess.addedScreenshots, [tempFileURL])
+    let preview = try XCTUnwrap(fakeQuickAccess.lastPreviewTIFF)
+    XCTAssertEqual(preview, pasteboard.data(forType: .tiff))
+  }
+
+  func testCustomWorkflow_doesNotReusePixelsFromAnEarlierCopy() async throws {
+    let quickAccess = FakeQuickAccessManager()
+    let environment = StandardCaptureRunEnvironment(
+      quickAccess: quickAccess, screenshotActions: nil, prepare: { _ in nil }
+    )
+
+    _ = await environment.copyImages([tempFileURL])
+    try writeTestImage(to: tempFileURL, width: 15, height: 20)
+    _ = await environment.showQuickAccess(tempFileURL, kind: .image, sessionData: nil)
+
+    XCTAssertEqual(quickAccess.addedScreenshots, [tempFileURL])
+    XCTAssertNil(quickAccess.lastPreviewTIFF)
   }
 
   func testHandleVideoCapture_copiesMediaFileToClipboardBeforeQuickAccess() async throws {
@@ -395,6 +411,8 @@ final class PostCaptureActionHandlerTests: XCTestCase {
         let label = "copy=\(bits & 1 != 0) qa=\(bits & 2 != 0) pin=\(pin)"
 
         XCTAssertEqual(newQuickAccess.addedScreenshots, legacyQuickAccess.addedScreenshots, label)
+        XCTAssertEqual(newQuickAccess.lastPreviewTIFF != nil, bits == 3, label)
+        XCTAssertEqual(legacyQuickAccess.lastPreviewTIFF != nil, bits == 3, label)
         XCTAssertEqual(newQuickAccess.pinnedScreenshotIDs.count, legacyQuickAccess.pinnedScreenshotIDs.count, label)
         XCTAssertEqual(newQuickAccess.pinnedScreenshotURLs, legacyQuickAccess.pinnedScreenshotURLs, label)
         XCTAssertEqual(newItem == nil, legacyItem == nil, label)

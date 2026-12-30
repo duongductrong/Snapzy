@@ -292,7 +292,7 @@ final class QuickAccessManager: ObservableObject {
 
   /// Add a new screenshot to the quick access stack
   @discardableResult
-  func addScreenshot(url: URL) async -> QuickAccessItem? {
+  func addScreenshot(url: URL, previewTIFF: Data? = nil) async -> QuickAccessItem? {
     guard isEnabled else {
       DiagnosticLogger.shared.log(
         .debug,
@@ -304,7 +304,7 @@ final class QuickAccessManager: ObservableObject {
     }
     let fileAccess = fileAccessManager.beginAccessingURL(url)
     defer { fileAccess.stop() }
-    let result = await ThumbnailGenerator.generate(from: url)
+    let result = await ThumbnailGenerator.generate(from: url, previewTIFF: previewTIFF)
 
     // Use placeholder if thumbnail generation failed
     let thumbnail: NSImage
