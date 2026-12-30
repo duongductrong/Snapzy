@@ -67,12 +67,22 @@ final class PostCaptureActionHandler {
 
   // MARK: - Public API
 
-  /// Execute all enabled post-capture actions for a screenshot
+  /// A manual path copy needs a durable file. Respect the Save panel when
+  /// enabled, including cancellation, and leave explicit destinations alone.
+  func directoryForCopyingPath(_ directory: URL) -> URL {
+    guard tempCaptures?.isTempFile(directory) == true,
+          defaultAutomation?(.screenshot)?.captureSpec?.askSaveLocation != true else { return directory }
+    return fileAccess.resolvedExportDirectoryURL()
+  }
+
+  /// Execute all enabled post-capture actions for a screenshot. Notify an
+  /// explicit save action only after any automatic clipboard writes finish.
   @discardableResult
   func handleScreenshotCapture(
     url: URL,
     pinToScreen: Bool = false,
-    routing: PostCaptureRouting = .standard
+    routing: PostCaptureRouting = .standard,
+    onSaved: ((URL) -> Void)? = nil
   ) async -> QuickAccessItem? {
     // A folder watch on the export folder must not fire on Snapzy's own capture.
     AutomationFileOriginTracker.shared.markWritten([url])
@@ -87,6 +97,9 @@ final class PostCaptureActionHandler {
       // The run adds the History entry itself.
       let item = await runDefaultAutomation(automation, type: .screenshot, urls: urls, pinToScreen: pinToScreen)
       AutomationEventMonitor.shared.captureSaved(type: .screenshot, urls: urls)
+      if let onSaved, let destination = urls.first, tempCaptures?.isTempFile(destination) != true {
+        onSaved(destination)
+      }
       return item
     }
 
@@ -99,6 +112,7 @@ final class PostCaptureActionHandler {
     // Add to capture history
     await addScreenshotToHistory(url: url)
     AutomationEventMonitor.shared.captureSaved(type: .screenshot, urls: [url])
+    if let onSaved, tempCaptures?.isTempFile(url) != true { onSaved(url) }
 
     return quickAccessItem
   }

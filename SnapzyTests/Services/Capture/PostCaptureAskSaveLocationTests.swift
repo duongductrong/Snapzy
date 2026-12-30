@@ -115,6 +115,54 @@ final class PostCaptureAskSaveLocationTests: XCTestCase {
     return url
   }
 
+  func testCopyPathKeepsExplicitDestinationsAndStagesOnlyForTheSavePanel() throws {
+    let staged = tempRoot.appendingPathComponent("Staged", isDirectory: true)
+    let prompt = makeHandler(ask: true)
+    let direct = makeHandler(ask: false)
+    XCTAssertEqual(prompt.directoryForCopyingPath(staged), staged)
+    XCTAssertEqual(direct.directoryForCopyingPath(staged), SandboxFileAccessManager.shared.resolvedExportDirectoryURL())
+    XCTAssertEqual(direct.directoryForCopyingPath(chosenFolder), chosenFolder)
+    XCTAssertEqual(prompt.directoryForCopyingPath(chosenFolder), chosenFolder)
+  }
+
+  func testCopyPathUsesOnlyTheFinalPathAfterThePipeline() async throws {
+    let temp = try makeTempScreenshot()
+    let destination = chosenFolder.appendingPathComponent("Résumé #1 50%.png")
+    prompter.destination = destination
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    board.setString("previous", forType: .string)
+    let handler = makeHandler(ask: true)
+    var calls = 0
+    await handler.handleScreenshotCapture(url: temp) { url in
+      calls += 1
+      XCTAssertEqual(self.quickAccess.addedScreenshots, [destination])
+      XCTAssertEqual(url, destination)
+      XCTAssertTrue(ClipboardHelper.copyFilePath(url, to: board))
+    }
+    XCTAssertEqual(calls, 1)
+    XCTAssertEqual(board.string(forType: .string), destination.path)
+    XCTAssertEqual(board.pasteboardItems?.first?.types, [.string])
+    XCTAssertEqual(board.pasteboardItems?.count, 1)
+  }
+
+  func testCopyPathSkipsCancelledOrFailedMovesAndInvalidURLs() async throws {
+    let temp = try makeTempScreenshot()
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    board.setString("previous", forType: .string)
+    let handler = makeHandler(ask: true)
+    await handler.handleScreenshotCapture(url: temp) { _ in XCTFail("Save cancelled") }
+    prompter.destination = chosenFolder.appendingPathComponent("capture.png")
+    tempCaptures.failMoves = true
+    await handler.handleScreenshotCapture(url: temp) { _ in XCTFail("Move failed") }
+    XCTAssertFalse(ClipboardHelper.copyFilePath(chosenFolder, to: board))
+    XCTAssertFalse(ClipboardHelper.copyFilePath(try XCTUnwrap(prompter.destination), to: board))
+    let link = try XCTUnwrap(URL(string: "https://example.com/capture.png"))
+    XCTAssertFalse(ClipboardHelper.copyFilePath(link, to: board))
+    XCTAssertEqual(board.string(forType: .string), "previous")
+  }
+
   func testConfirmMovesBeforeTheDefaultAutomationRuns() async throws {
     let temp = try makeTempScreenshot()
     let destination = chosenFolder.appendingPathComponent("receipt-coffee.png")

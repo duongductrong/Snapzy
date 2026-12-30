@@ -1070,6 +1070,16 @@ nonisolated enum L10n {
       defaultValue: "Copied to clipboard",
       comment: "Generic toast shown after copying content to the clipboard"
     )
+    static let copyFilePath = string(
+      "common.copy-file-path",
+      defaultValue: "Copy File Path",
+      comment: "Copy a saved capture's absolute path as plain text"
+    )
+    static let saveAndCopyPath = string(
+      "common.save-and-copy-path",
+      defaultValue: "Save and Copy Path",
+      comment: "Save the capture to disk and copy its absolute path as plain text"
+    )
     static let copy = string(
       "common.copy",
       defaultValue: "Copy",

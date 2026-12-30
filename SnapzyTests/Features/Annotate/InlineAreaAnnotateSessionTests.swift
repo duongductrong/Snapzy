@@ -220,6 +220,29 @@ final class InlineAreaAnnotateSessionTests: XCTestCase {
     XCTAssertFalse(state.canUndo)
   }
 
+  func testInlineCopyPathRequiresAnActiveAnnotationOutsideTextEditing() throws {
+    let path = try makeKeyEvent(keyCode: 8, characters: "C", flags: [.command, .shift])
+    let other = try makeKeyEvent(keyCode: 8, characters: "C", flags: [.command, .shift, .option])
+    let up = try makeKeyEvent(type: .keyUp, keyCode: 8, characters: "C", flags: [.command, .shift])
+
+    func route(
+      _ event: NSEvent, source: InlineAreaKeyEventSource = .local,
+      phase: InlineAreaAnnotatePhase = .annotating, editing: Bool = false, key: Bool = false
+    ) -> InlineAreaKeyAction {
+      InlineAreaAnnotateSession.keyAction(
+        for: event, source: source, phase: phase, hasTextResponder: editing, hasKeyWindow: key
+      )
+    }
+
+    XCTAssertEqual(route(path), .copyFilePath)
+    XCTAssertEqual(route(path, source: .global, key: true), .copyFilePath)
+    XCTAssertEqual(route(path, source: .global), .passThrough)
+    XCTAssertEqual(route(path, editing: true), .passThrough)
+    XCTAssertEqual(route(path, phase: .selecting), .passThrough)
+    XCTAssertEqual(route(other), .passThrough)
+    XCTAssertEqual(route(up), .passThrough)
+  }
+
   func testInlineKeyActionGatesGlobalCopyByKeyWindow() throws {
     let copy = try makeKeyEvent(keyCode: 8, characters: "c", flags: .command)
 

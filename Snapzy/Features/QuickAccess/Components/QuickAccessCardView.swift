@@ -391,6 +391,8 @@ struct QuickAccessCardView: View {
     switch action {
     case .copy:
       return L10n.Common.copy
+    case .copyFilePath:
+      return isTempFile ? L10n.Common.saveAndCopyPath : L10n.Common.copyFilePath
     case .saveOrOpen:
       return saveOrOpenActionTitle
     case .dismiss:
@@ -443,7 +445,7 @@ struct QuickAccessCardView: View {
     on _: QuickAccessActionSurface
   ) -> Bool {
     switch action {
-    case .copy, .dismiss, .edit:
+    case .copy, .copyFilePath, .dismiss, .edit:
       return true
     case .pinToScreen:
       return true
@@ -470,6 +472,8 @@ struct QuickAccessCardView: View {
       // An open editor would write its own pixels back over the optimized file.
       let isEditorOpen = item.isWindowOpen && !item.isPinned
       return QuickAccessOptimizeStore.shared.canOptimize(item) && !isEditorOpen
+    case .copyFilePath:
+      return !item.isWindowOpen || item.isPinned
     case .copy, .saveOrOpen, .dismiss, .delete, .edit, .collapseToEdge:
       return true
     }
@@ -481,6 +485,8 @@ struct QuickAccessCardView: View {
     switch action {
     case .copy:
       copyItem()
+    case .copyFilePath:
+      manager.copyFilePath(id: item.id)
     case .saveOrOpen:
       saveOrOpenItem()
     case .dismiss:

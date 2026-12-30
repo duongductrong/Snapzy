@@ -1331,8 +1331,8 @@ enum InlineAreaLayout {
   }()
   static let minimumSelectionSize: CGFloat = 24
   static let actionRailWidth: CGFloat = InlineAreaToolbarMetrics.iconButtonSize + InlineAreaToolbarMetrics.actionRailPadding * 2
-  static let actionRailHeight: CGFloat = InlineAreaToolbarMetrics.iconButtonSize * 4
-    + InlineAreaToolbarMetrics.actionRailSpacing * 4
+  static let actionRailHeight: CGFloat = InlineAreaToolbarMetrics.iconButtonSize * 5
+    + InlineAreaToolbarMetrics.actionRailSpacing * 5
     + InlineAreaToolbarMetrics.actionRailDividerHeight
     + InlineAreaToolbarMetrics.actionRailDividerVerticalPadding * 2
     + InlineAreaToolbarMetrics.actionRailPadding * 2
@@ -3140,7 +3140,7 @@ private struct InlineAreaPropertyGroup<Content: View>: View {
   }
 }
 
-/// Done first (the one accent control), then the two ways out with the image, and Cancel
+/// Done first (the one accent control), then copy, save and copy path, pin, and Cancel
 /// set apart below the hairline.
 private struct InlineAreaActionRail: View {
   @ObservedObject var session: InlineAreaAnnotateSession
@@ -3160,6 +3160,13 @@ private struct InlineAreaActionRail: View {
         tooltip: L10n.Common.withShortcut(L10n.AnnotateUI.copyToClipboard, "⌘C")
       ) {
         session.copyCurrentImage()
+      }
+
+      InlineAreaIconButton(
+        icon: "link",
+        tooltip: L10n.Common.withShortcut(L10n.Common.saveAndCopyPath, "⌘⇧C")
+      ) {
+        Task { await session.finishAndCopyPath() }
       }
 
       InlineAreaIconButton(icon: "pin", tooltip: L10n.PreferencesQuickAccess.pinToScreenAction) {

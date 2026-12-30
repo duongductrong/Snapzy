@@ -1191,6 +1191,31 @@ final class QuickAccessManager: ObservableObject {
     )
   }
 
+  /// Always use the local file, even if this card also has a cloud link.
+  func copyFilePath(id: UUID, to pasteboard: NSPasteboard = .general) {
+    guard let item = items.first(where: { $0.id == id }) else {
+      DiagnosticLogger.shared.log(.warning, .clipboard, "Copy file path missed Quick Access item")
+      return
+    }
+    var url = item.url
+    if tempCaptureManager.isTempFile(url) {
+      guard let savedURL = saveTemporaryCapture(
+        url,
+        cachedSessionData: AnnotateManager.shared.getSessionData(for: id),
+        cachedVideoSessionData: VideoEditorManager.shared.getSessionData(for: id)
+      ) else {
+        AppToastManager.shared.show(message: L10n.AfterCapture.saveAsMoveFailed, style: .error)
+        return
+      }
+      // Keep a usable card if the clipboard write fails after the move.
+      updateItemURL(id: id, newURL: savedURL)
+      VideoEditorManager.shared.clearSessionData(for: url)
+      url = savedURL
+    }
+    guard ClipboardHelper.copyFilePath(url, to: pasteboard) else { return }
+    dismissCard(id: id)
+  }
+
   /// Copy item to clipboard (cloud link if available, otherwise image or video file URL)
   func copyToClipboard(id: UUID) {
     guard let item = items.first(where: { $0.id == id }) else {
@@ -1319,6 +1344,30 @@ final class QuickAccessManager: ObservableObject {
     }
   }
 
+  private func saveTemporaryCapture(
+    _ tempURL: URL,
+    cachedSessionData: AnnotationSessionData?,
+    cachedVideoSessionData: VideoEditorSessionData?
+  ) -> URL? {
+    guard let savedURL = tempCaptureManager.saveToExportLocation(tempURL: tempURL) else { return nil }
+    // Update history records by original file path. QuickAccess item IDs are
+    // independent from persisted history record IDs.
+    CaptureHistoryStore.shared.updateFilePath(
+      from: tempURL.path,
+      to: savedURL.path
+    )
+    if !AnnotationSessionStore.shared.moveSession(from: tempURL, to: savedURL),
+       let cachedSessionData,
+       AnnotationSessionStore.shared.shouldPersist(for: savedURL) {
+      AnnotationSessionStore.shared.persist(cachedSessionData, for: savedURL)
+    }
+    if !VideoEditorSessionStore.shared.moveSession(from: tempURL, to: savedURL),
+       let cachedVideoSessionData {
+      VideoEditorSessionStore.shared.persist(cachedVideoSessionData, for: savedURL)
+    }
+    return savedURL
+  }
+
   func saveItem(id: UUID) {
     guard let item = items.first(where: { $0.id == id }) else {
       DiagnosticLogger.shared.log(
@@ -1353,23 +1402,11 @@ final class QuickAccessManager: ObservableObject {
 
     // Move file from temp to export location
     Task { @MainActor in
-      if let savedURL = tempCaptureManager.saveToExportLocation(tempURL: tempURL) {
-        // Update history records by original file path. QuickAccess item IDs are
-        // independent from persisted history record IDs.
-        CaptureHistoryStore.shared.updateFilePath(
-          from: tempURL.path,
-          to: savedURL.path
-        )
-        if !AnnotationSessionStore.shared.moveSession(from: tempURL, to: savedURL),
-           let cachedSessionData,
-           AnnotationSessionStore.shared.shouldPersist(for: savedURL) {
-          AnnotationSessionStore.shared.persist(cachedSessionData, for: savedURL)
-        }
-        if !VideoEditorSessionStore.shared.moveSession(from: tempURL, to: savedURL),
-           let cachedVideoSessionData {
-          VideoEditorSessionStore.shared.persist(cachedVideoSessionData, for: savedURL)
-        }
-
+      if let savedURL = saveTemporaryCapture(
+        tempURL,
+        cachedSessionData: cachedSessionData,
+        cachedVideoSessionData: cachedVideoSessionData
+      ) {
         let captureType: CaptureType = item.isVideo ? .recording : .screenshot
         PostCaptureActionHandler.shared.copyEditedCaptureToClipboardIfEnabled(
           for: captureType,
