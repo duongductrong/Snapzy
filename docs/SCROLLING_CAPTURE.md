@@ -13,6 +13,10 @@ For trigger plumbing shared with other capture modes, see [`CAPTURE.md`](CAPTURE
 
 ## Overview
 
+The direction selector starts on **Auto**. Scroll down or right, use Shift-wheel, or drag a scrollbar beside the crop. The input suggests a direction. Before the first extension, the processing queue compares motion in both axes using two 64 × 64 thumbnails. Only the normal full-resolution stitcher can accept an extension. A stationary frame or a tap leaves detection open, and a verified extension fixes the direction until the next capture. The saved image still starts with the original frame.
+
+**Vertical** and **Horizontal** skip detection. The separate **Auto Scroll** action drives the selected or detected axis and defaults to down if started before a manual gesture.
+
 - Entry point: `ScreenCaptureViewModel.captureScrolling()` (`Snapzy/Features/Capture/CaptureViewModel.swift`), fired from the menu bar, the global shortcut (default `⇧⌘6`), or `snapzy://capture/scrolling`.
 - The entry resolves the save directory (`SandboxFileAccessManager.ensureExportDirectoryForOperation` → `TempCaptureManager.resolveSaveDirectory(for: .screenshot)`), hides own windows when excluded, then starts `AreaSelectionController.startSelection(mode: .scrollingCapture)`.
 - The user drags a rect around the scrolling content. The rect can also cover a whole app window: fixed toolbars, headers, footers, floating banners, and static sidebars are detected and kept out of the stitched strips.

@@ -168,6 +168,19 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
     usableViewportHeightPixels = heightPixels
   }
 
+  /// Drop only the travel along the abandoned axis. Keep the captured
+  /// anchor, frame sequence and any in-flight commit intact.
+  func changeUnverifiedAxis(viewport: Int) {
+    guard lockedDirection == nil else { return }
+    unconsumedEvents.removeAll(keepingCapacity: true)
+    pendingDrag = nil
+    residualSignedDeltaPixels = 0
+    hasMixedDirections = false
+    isMomentumActive = false
+    lastInputWasScrollbarDrag = false
+    updateUsableViewportHeight(viewport)
+  }
+
   func recordScrollbarDrag(at time: TimeInterval, ended: Bool) {
     lastInputWasScrollbarDrag = true
     // The first frame delivered after mouse-up can still show the penultimate

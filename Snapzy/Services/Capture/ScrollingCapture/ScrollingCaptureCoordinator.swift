@@ -1586,6 +1586,13 @@ final class ScrollingCaptureCoordinator {
     }
 
     let multiplier: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 18
+    if sessionModel.isDetectingAxis, !isSynthetic, !isZeroDeltaEndSignal,
+       let hint = ScrollingCaptureAxis.gesture(
+         x: event.scrollingDeltaX * multiplier, y: event.scrollingDeltaY * multiplier,
+         shift: event.modifierFlags.contains(.shift)
+       ) {
+      considerAxis(hint, model: sessionModel)
+    }
     let deltaY = axis.scrollDelta(
       x: event.scrollingDeltaX, y: event.scrollingDeltaY, shift: event.modifierFlags.contains(.shift)
     ) * multiplier
@@ -1695,15 +1702,31 @@ final class ScrollingCaptureCoordinator {
     updatePreviewTruthState()
   }
 
+  private func considerAxis(_ hint: ScrollingCaptureAxis, model: ScrollingCaptureSessionModel) {
+    guard model.isDetectingAxis, hint != model.axis else { return }
+    model.suggestAxis(hint)
+    let extent = fallbackViewportHeightPixels()
+    manualScrollEngine.changeUnverifiedAxis(viewport: extent)
+    lastUsableContentHeightPixels = extent
+    pendingScrollDistancePoints = 0
+    pendingScrollDirection = nil
+    pendingMixedDirections = false
+  }
+
   private func handleScrollbarEvent(_ event: NSEvent, in rect: CGRect, model: ScrollingCaptureSessionModel) {
     switch event.type {
     case .leftMouseDown:
       scrollbarDrag.begin(
-        at: AreaSelectionPointerEndpoint.screenPoint(from: event), in: rect, axis: axis, outsideMargin: scrollHitSlop
+        at: AreaSelectionPointerEndpoint.screenPoint(from: event), in: rect,
+        axis: model.isDetectingAxis ? nil : axis, outsideMargin: scrollHitSlop
       )
       return
     case .leftMouseDragged:
       guard scrollbarDrag.moved(to: AreaSelectionPointerEndpoint.screenPoint(from: event)) else { return }
+      if let hint = scrollbarDrag.axis {
+        guard model.isDetectingAxis || hint == axis else { return }
+        considerAxis(hint, model: model)
+      }
     case .leftMouseUp:
       guard scrollbarDrag.end() else { return }
     default:
@@ -2002,6 +2025,9 @@ final class ScrollingCaptureCoordinator {
         return nil
       }
 
+      if let snapshot = stitchOutcome.previewSnapshot, case .appended = update.outcome {
+        sessionModel.acceptAxis(of: snapshot)
+      }
       if update.usableContentHeight > 0 {
         lastUsableContentHeightPixels = update.usableContentHeight
       }
@@ -2222,8 +2248,9 @@ final class ScrollingCaptureCoordinator {
 
   private func bindRegionOverlayGuidance(to model: ScrollingCaptureSessionModel) {
     sessionModelObservation?.cancel()
-    sessionModelObservation = model.$guidanceKind
-      .removeDuplicates()
+    sessionModelObservation = Publishers.CombineLatest3(
+      model.$guidanceKind.removeDuplicates(), model.$isDetectingAxis.removeDuplicates(), model.$isAutoScrolling.removeDuplicates()
+    )
       .sink { [weak self] _ in
         DispatchQueue.main.async {
           self?.syncRegionOverlayGuidance()
@@ -2954,6 +2981,7 @@ final class ScrollingCaptureCoordinator {
       image: capturedImage,
       maxOutputHeight: maxOutputHeight,
       axis: axis,
+      detectAxis: sessionModel?.isDetectingAxis == true && autoScrollController.activeStep == nil,
       isScrollbarDrag: manualScrollEngine.lastInputWasScrollbarDrag && autoScrollController.activeStep == nil,
       expectedSignedDeltaPixels: expectedSignedDeltaPixels,
       allowsSettledPartialStep: allowsSettledPartialStep,

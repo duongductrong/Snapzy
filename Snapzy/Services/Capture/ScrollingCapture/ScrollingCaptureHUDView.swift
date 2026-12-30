@@ -10,6 +10,7 @@
 import SwiftUI
 
 struct ScrollingCaptureHUDView: View {
+  @Environment(\.colorScheme) private var colorScheme
   @ObservedObject var model: ScrollingCaptureSessionModel
   let onStart: () -> Void
   let onDone: () -> Void
@@ -67,21 +68,36 @@ struct ScrollingCaptureHUDView: View {
           .buttonStyle(ScrollingCaptureHUDButtonStyle())
 
         Divider().frame(height: 16)
+        Button {
+          model.selectAxis(nil)
+        } label: {
+          HStack(spacing: 5) {
+            Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+              .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+            Text(L10n.ScrollDirection.automatic)
+          }
+          .fixedSize()
+        }
+        .buttonStyle(ScrollingCaptureHUDButtonStyle(isActive: model.isDetectingAxis))
+        .accessibilityAddTraits(model.isDetectingAxis ? .isSelected : [])
+        .help(L10n.ScrollDirection.hint)
         ForEach(ScrollingCaptureAxis.allCases, id: \.self) { axis in
           let horizontal = axis == .horizontal
+          let selected = !model.isDetectingAxis && model.axis == axis
           let title = horizontal ? L10n.ScrollingCapture.horizontal : L10n.ScrollingCapture.vertical
           Button {
             model.selectAxis(axis)
           } label: {
             HStack(spacing: 5) {
               Image(systemName: horizontal ? "arrow.right" : "arrow.down")
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
               Text(title)
             }
             .fixedSize()
           }
-          .buttonStyle(ScrollingCaptureHUDButtonStyle(isActive: model.axis == axis))
+          .buttonStyle(ScrollingCaptureHUDButtonStyle(isActive: selected))
           .accessibilityLabel(title)
-          .accessibilityAddTraits(model.axis == axis ? .isSelected : [])
+          .accessibilityAddTraits(selected ? .isSelected : [])
           .help(horizontal ? L10n.ScrollingCapture.scrollRight : L10n.ScrollingCapture.guidanceScrollDownSteadily)
         }
         Divider().frame(height: 16)

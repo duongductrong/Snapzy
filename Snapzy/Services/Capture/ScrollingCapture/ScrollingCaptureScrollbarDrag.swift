@@ -10,19 +10,22 @@ import CoreGraphics
 nonisolated struct ScrollingCaptureScrollbarDrag {
   private var origin: CGPoint?
   private var isDragging = false
-  private var axis = ScrollingCaptureAxis.vertical
+  private(set) var axis: ScrollingCaptureAxis?
+  private var candidates: [ScrollingCaptureAxis] = []
 
-  mutating func begin(at point: CGPoint, in region: CGRect, axis: ScrollingCaptureAxis, outsideMargin: CGFloat) {
+  mutating func begin(at point: CGPoint, in region: CGRect, axis: ScrollingCaptureAxis?, outsideMargin: CGFloat) {
     self = Self()
-    self.axis = axis
-    let horizontal = axis == .horizontal
-    let along = horizontal ? point.x - region.minX : point.y - region.minY
-    let across = horizontal ? point.y - region.minY : point.x - region.minX
-    let breadth = horizontal ? region.height : region.width
-    let distanceToEdge = min(across, breadth - across)
-    guard (0...axis.length(of: region.size)).contains(along),
-          (-outsideMargin...min(16, breadth / 4)).contains(distanceToEdge) else { return }
-    origin = point
+    candidates = ScrollingCaptureAxis.allCases.filter { candidate in
+      guard axis == nil || axis == candidate else { return false }
+      let horizontal = candidate == .horizontal
+      let along = horizontal ? point.x - region.minX : point.y - region.minY
+      let across = horizontal ? point.y - region.minY : point.x - region.minX
+      let breadth = horizontal ? region.height : region.width
+      let distanceToEdge = min(across, breadth - across)
+      return (0...candidate.length(of: region.size)).contains(along)
+        && (-outsideMargin...min(16, breadth / 4)).contains(distanceToEdge)
+    }
+    if !candidates.isEmpty { origin = point }
   }
 
   mutating func moved(to point: CGPoint) -> Bool {
@@ -34,10 +37,13 @@ nonisolated struct ScrollingCaptureScrollbarDrag {
       return axis == .horizontal ? dx > 0 : dy > 0
     }
     guard max(dx, dy) >= 1 else { return false }
-    guard axis == .horizontal ? dx > dy : dy > dx else {
+    if dx == dy, candidates.count > 1 { return false }
+    let direction: ScrollingCaptureAxis = dx > dy ? .horizontal : .vertical
+    guard dx != dy, candidates.contains(direction) else {
       self.origin = nil
       return false
     }
+    axis = direction
     self.origin = point
     isDragging = true
     return true

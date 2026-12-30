@@ -214,6 +214,7 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
     image: CGImage,
     maxOutputHeight: Int,
     axis: ScrollingCaptureAxis = .vertical,
+    detectAxis: Bool = false,
     isScrollbarDrag: Bool = false,
     expectedSignedDeltaPixels: Int?,
     allowsSettledPartialStep: Bool,
@@ -234,12 +235,33 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
 
           let previousRevision = self.stitcher?.outputRevision ?? 0
           let update: ScrollingCaptureStitchUpdate?
-          if let existing = self.stitcher {
+          if var existing = self.stitcher {
+            var expected = expectedSignedDeltaPixels
+            if previousRevision == 1, existing.acceptedFrameCount == 1,
+               detectAxis || axis != existing.axis, let anchor = existing.mergedImage() {
+              var candidate = axis
+              if detectAxis, let first = ScrollingCaptureAutoScrollFrameSignature(cgImage: anchor),
+                 let next = ScrollingCaptureAutoScrollFrameSignature(cgImage: image),
+                 let motion = ScrollingCaptureAxis.motion(from: first, to: next) {
+                candidate = motion
+                // An app that redirected the wheel may use a different speed.
+                if candidate != axis { expected = nil }
+              }
+              // An Auto Scroll step already has a direction, even when the
+              // first manual gesture has yet to produce a verified extension.
+              if candidate != existing.axis {
+                let oriented = ScrollingCaptureStitcher(useConditionalVision: self.useConditionalVision, axis: candidate)
+                if oriented.start(with: anchor, traceContext: traceContext) != nil {
+                  existing = oriented
+                  self.stitcher = oriented
+                }
+              }
+            }
             update = existing.append(
               image,
               maxOutputHeight: maxOutputHeight,
               isScrollbarDrag: isScrollbarDrag,
-              expectedSignedDeltaPixels: expectedSignedDeltaPixels,
+              expectedSignedDeltaPixels: expected,
               renderMergedImage: false,
               allowsSettledPartialStep: allowsSettledPartialStep,
               requiresExpectedTravel: requiresExpectedTravel,

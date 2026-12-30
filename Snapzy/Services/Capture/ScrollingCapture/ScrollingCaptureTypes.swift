@@ -479,6 +479,7 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   let sessionID: Int
   var selectedRect: CGRect
   @Published private(set) var axis: ScrollingCaptureAxis = .vertical
+  @Published private(set) var isDetectingAxis = true
   @Published var phase: ScrollingCapturePhase = .ready
   var runtimeState: ScrollingCaptureRuntimeState = .ready
   var statusText = L10n.ScrollingCaptureStatus.adjustRegion
@@ -505,9 +506,23 @@ final class ScrollingCaptureSessionModel: ObservableObject {
     self.selectedRect = selectedRect
   }
 
-  func selectAxis(_ value: ScrollingCaptureAxis) {
-    guard phase == .ready, axis != value else { return }
+  func selectAxis(_ value: ScrollingCaptureAxis?) {
+    guard phase == .ready else { return }
+    isDetectingAxis = value == nil
+    axis = value ?? .vertical
+  }
+
+  func suggestAxis(_ value: ScrollingCaptureAxis) {
+    guard isDetectingAxis, phase == .capturing, axis != value else { return }
     axis = value
+  }
+
+  /// A wheel gesture or a stationary scrollbar alone cannot lock the axis.
+  /// Only a verified extension of the anchor can.
+  func acceptAxis(of snapshot: ScrollingCapturePreviewSnapshot) {
+    guard isDetectingAxis, snapshot.outputRevision > 1 else { return }
+    axis = snapshot.axis
+    isDetectingAxis = false
   }
 
   func setPhase(_ newValue: ScrollingCapturePhase) {
@@ -639,6 +654,14 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   }
 
   var selectionGuidance: ScrollingCaptureSelectionGuidance {
-    guidanceKind.guidance(for: axis)
+    if isDetectingAxis, !isAutoScrolling,
+       guidanceKind == .scrollDownSteadily || guidanceKind == .keepScrollingDown {
+      return ScrollingCaptureSelectionGuidance(
+        title: L10n.ScrollDirection.instruction,
+        detail: L10n.ScrollingCapture.dragScrollbar,
+        tone: .progress
+      )
+    }
+    return guidanceKind.guidance(for: axis)
   }
 }
