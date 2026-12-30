@@ -1574,7 +1574,8 @@ final class ScreenCaptureManager: ObservableObject {
     format: ImageFormat = .png,
     scaleFactor: CGFloat? = nil,
     emitCompletion: Bool = true,
-    context: CaptureContext = .empty
+    context: CaptureContext = .empty,
+    captureOrigin: CGRect? = nil
   ) async -> CaptureResult {
     await saveImage(
       image,
@@ -1583,7 +1584,8 @@ final class ScreenCaptureManager: ObservableObject {
       format: format,
       scaleFactor: scaleFactor,
       emitCompletion: emitCompletion,
-      context: context
+      context: context,
+      captureOrigin: captureOrigin
     )
   }
 

@@ -1208,12 +1208,15 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
 
   /// Capture Markup and frozen All-in-One selections can move across displays
   /// after the first drag. Snapshot every display before either overlay is shown.
+  /// - Parameter buildsPixelCache: build the area selection overlay's pixel cache off the main
+  ///   thread. Capture Markup has its own overlay and does not need it.
   func prepareFrozenAreaSession(
     showCursor: Bool,
     excludeDesktopIcons: Bool,
     excludeDesktopWidgets: Bool,
     excludeOwnApplication: Bool,
-    prefetchedContentTask: ShareableContentPrefetchTask?
+    prefetchedContentTask: ShareableContentPrefetchTask?,
+    buildsPixelCache: Bool = false
   ) async throws -> (session: FrozenAreaCaptureSession, mode: String) {
     // Own normal windows are already hidden by the caller, so CoreGraphics can be
     // used even when the user excludes Snapzy from screenshots (same as fullscreen).
@@ -1248,7 +1251,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               colorSpaceName: input.colorSpaceName,
               excludedWindowIDs: excludedWindowIDs,
               hiding: filter,
-              buildsPixelCache: false
+              buildsPixelCache: buildsPixelCache
             )
           }
         }

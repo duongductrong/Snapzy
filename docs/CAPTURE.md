@@ -144,7 +144,7 @@ flowchart TD
 
 ### All-in-One area screenshots
 
-With **Freeze screen** enabled, All-in-One snapshots the displays before showing the crosshair. An area keeps that backdrop while you move or resize it. Screenshot, Annotate, Copy Image and Pin to Screen crop the final rectangle from those same pixels, including across displays. This preserves hover menus that disappear when the pointer moves. With the setting off, the area stays live. Window and fullscreen captures, delayed captures and recordings still use their own capture paths.
+With **Freeze screen** enabled, All-in-One snapshots the displays before showing the crosshair. An area keeps that backdrop while you move or resize it. Screenshot, Annotate, Copy Image, Pin to Screen, Capture Text, Translate and Object Cutout crop the final rectangle from those same pixels, including across displays. This preserves hover menus that disappear when the pointer moves. The first snapshot also stays in place if another app or Space becomes active during the selection; plain area capture re-freezes on a Space switch instead. If the cursor is included in screenshots, it is part of the snapshot, so text recognition and cutouts see it too. With the setting off, the area stays live. Window and fullscreen captures, delayed captures, scrolling captures and recordings still use their own capture paths.
 
 ### All-in-One framing drags
 

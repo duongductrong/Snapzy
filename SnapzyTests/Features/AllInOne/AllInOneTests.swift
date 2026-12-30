@@ -325,6 +325,37 @@ final class AllInOneTests: XCTestCase {
     XCTAssertEqual(root.sublayers ?? [], originalLayers)
   }
 
+  /// An app switch during the crosshair must not swap the frozen preview for live pixels:
+  /// framing and the crop still use the snapshot.
+  @MainActor
+  func testFrozenSelectionKeepsBackdropAfterAppActivation() async throws {
+    try skipIfRunningInCI("presents the area selection overlay")
+    let screen = try XCTUnwrap(NSScreen.main)
+    let displayID = try XCTUnwrap(screen.displayID)
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 300, height: 200))
+    let suiteName = "AllInOneTests.frozen.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+    let controller = AllInOneCaptureController(configurationStore: AllInOneConfigurationStore(defaults: defaults))
+    controller.start(
+      backdrops: [displayID: AreaSelectionBackdrop(displayID: displayID, image: image, scaleFactor: 1)],
+      onExecuteAction: { _, _, _, _ in },
+      onSessionCleanup: {}
+    )
+    defer { controller.cancel() }
+    XCTAssertTrue(controller.isActive)
+
+    NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+    try await Task.sleep(for: .seconds(1.5))
+
+    let window = try XCTUnwrap(
+      NSApp.windows.compactMap { $0 as? AreaSelectionWindow }.first { $0.isVisible && $0.displayID == displayID }
+    )
+    let snapshotLayer = try XCTUnwrap(window.overlayView.layer?.sublayers?.first)
+    XCTAssertFalse(snapshotLayer.isHidden)
+    XCTAssertTrue(snapshotLayer.contents as AnyObject? === image)
+  }
+
   // MARK: - W×H Inline Input Layout Stability
 
   @MainActor

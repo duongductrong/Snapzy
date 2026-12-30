@@ -173,12 +173,20 @@ final class AllInOneCaptureController: NSObject {
       excludeOwnApplication: excludeOwnApplication
     )
 
+    // Without a recapture handler, the overlay swaps its backdrop for an invisible live one after
+    // any app or Space switch. Framing and the crop keep the first snapshot, so keep it here too.
+    var keepFirstSnapshot: AreaSelectionTransitionRecaptureHandler?
+    if !areaBackdrops.isEmpty { keepFirstSnapshot = {} }
+
+    // The window re-pick keeps the backdrops too: `A` can switch it back to area mode, and an
+    // area is always framed and cropped from the frozen pixels.
     AreaSelectionController.shared.startSelection(
       mode: .screenshot,
-      backdrops: initialInteractionMode == .manualRegion ? areaBackdrops : [:],
+      backdrops: areaBackdrops,
       applicationConfiguration: appConfig,
       initialInteractionMode: initialInteractionMode,
       dismissesAfterSelection: true,
+      onTransitionRecapture: keepFirstSnapshot,
       allowsRepeatAreaCompletion: true
     ) { [weak self] result in
       guard let self else { return }
