@@ -21,6 +21,7 @@ nonisolated enum L10n {
     ("app-identity.", "Common"),
     ("permission-row.", "Permissions"),
     ("crash-report.", "Errors"),
+    ("launch-recovery.", "Errors"),
     ("onboarding.", "Onboarding"),
     ("sponsor.", "Onboarding"),
     ("preferences.tab.", "Settings"),

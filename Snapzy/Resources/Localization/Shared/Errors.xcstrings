@@ -426,6 +426,1488 @@
           }
         }
       }
+    },
+    "launch-recovery.database" : {
+      "comment" : "Database recovery alert title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy konnte die Datenbank nicht öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy couldn’t open its database."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy no ha podido abrir su base de datos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy n’a pas pu ouvrir sa base de données."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן לפתוח את מסד הנתונים של Snapzy."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzyのデータベースを開けませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 데이터베이스를 열지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Snapzy não conseguiu abrir o banco de dados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy не удалось открыть базу данных."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy không thể mở cơ sở dữ liệu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 无法打开数据库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 無法開啟資料庫。"
+          }
+        }
+      }
+    },
+    "launch-recovery.database-options" : {
+      "comment" : "Explain repair and reset before the user chooses one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuchen Sie zuerst eine Reparatur. Beim Zurücksetzen verschiebt Snapzy die bisherigen Dateien in einen Wiederherstellungsordner und erstellt eine leere Datenbank."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a repair first. Resetting moves the existing files to a recovery folder and creates an empty database."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intenta repararla primero. Al restablecerla, se trasladan los archivos a una carpeta de recuperación y se crea una base de datos vacía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayez d’abord de réparer la base. La réinitialisation déplace les fichiers existants dans un dossier de récupération et crée une base vide."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מומלץ לנסות תחילה לתקן את מסד הנתונים. איפוס מעביר את הקבצים הקיימים לתיקיית שחזור ויוצר מסד נתונים ריק."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず修復をお試しください。リセットすると、現在のファイルは復旧用フォルダに移動し、空のデータベースが作成されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 복구를 시도하세요. 초기화하면 기존 파일을 복구 폴더로 옮기고 빈 데이터베이스를 만듭니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primeiro, tente reparar o banco de dados. A redefinição move os arquivos atuais para uma pasta de recuperação e cria um banco de dados vazio."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала попробуйте восстановить базу. При сбросе файлы переместятся в папку восстановления, а вместо старой базы будет создана пустая."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trước hết, hãy thử sửa chữa. Khi đặt lại, ứng dụng chuyển các tệp hiện có vào thư mục khôi phục rồi tạo cơ sở dữ liệu trống."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先尝试修复。重置会将现有文件移至恢复文件夹，然后创建空数据库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先嘗試修復。重置會將現有檔案移至復原檔案夾，然後建立空白資料庫。"
+          }
+        }
+      }
+    },
+    "launch-recovery.database-reason" : {
+      "comment" : "Explain what is stored in the database shown below",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy benötigt diese Datenbank für den Aufnahmeverlauf und die Liste Ihrer Cloud-Uploads."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy needs this database for your capture history and cloud upload records."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy necesita esta base de datos para el historial de capturas y de subidas a la nube."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy utilise cette base de données pour l’historique des captures et des envois dans le cloud."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מסד הנתונים הזה משמש לשמירת היסטוריית הצילומים וההעלאות לענן."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzyはキャプチャとクラウドへのアップロードの履歴をこのデータベースに保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy는 캡처 기록과 클라우드 업로드 기록에 이 데이터베이스를 사용합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Snapzy usa esse banco de dados para manter o histórico de capturas e de envios para a nuvem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой базе данных Snapzy хранит историю снимков и загрузок в облако."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy dùng cơ sở dữ liệu này để lưu lịch sử chụp và tải lên đám mây."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 使用此数据库保存捕获历史记录和云端上传记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 使用此資料庫儲存擷取記錄和雲端上傳記錄。"
+          }
+        }
+      }
+    },
+    "launch-recovery.fresh" : {
+      "comment" : "Confirm starting with default settings",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu beginnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Fresh"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar de cero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repartir de zéro"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התחלה מחדש"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初期設定で開始"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로 시작"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar do zero"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать с нуля"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新開始"
+          }
+        }
+      }
+    },
+    "launch-recovery.fresh-details" : {
+      "comment" : "The path to the sandbox appears on the next line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy startet mit den Standardeinstellungen und einem leeren Aufnahmeverlauf. Ihre bisherigen Daten bleiben in diesem Ordner erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy will use default settings and an empty capture history. Your old data will stay in this folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy se abrirá con los ajustes por omisión y el historial de capturas vacío. Tus datos anteriores se conservarán en esta carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy démarrera avec les réglages par défaut et un historique de captures vide. Vos anciennes données resteront dans ce dossier."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy ייפתח עם הגדרות ברירת המחדל והיסטוריית צילומים ריקה. הנתונים הקודמים יישמרו בתיקייה הזו."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzyは初期設定で起動し、キャプチャ履歴は空になります。以前のデータはこのフォルダに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy가 기본 설정과 빈 캡처 기록으로 시작합니다. 기존 데이터는 이 폴더에 그대로 남습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Snapzy usará os ajustes padrão e um histórico de capturas vazio. Os dados antigos ficarão nesta pasta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy запустится с настройками по умолчанию и пустой историей снимков. Старые данные останутся в этой папке."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy sẽ dùng cài đặt mặc định và lịch sử chụp trống. Dữ liệu cũ vẫn nằm trong thư mục này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 将使用默认设置启动，捕获历史记录为空。旧数据会保留在此文件夹中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 將使用預設設定啟動，擷取記錄為空白。舊資料會保留在此檔案夾中。"
+          }
+        }
+      }
+    },
+    "launch-recovery.fresh-title" : {
+      "comment" : "Confirmation title before skipping data migration",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne bisherige Daten beginnen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start without your old data?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Empezar sin los datos anteriores?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer sans les anciennes données ?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להתחיל ללא הנתונים הקודמים?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前のデータを使わずに始めますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기존 데이터 없이 시작할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar sem os dados antigos?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать без старых данных?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu mà không dùng dữ liệu cũ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不使用旧数据开始？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在不使用舊資料的情況下開始嗎？"
+          }
+        }
+      }
+    },
+    "launch-recovery.migration" : {
+      "comment" : "Alert when data could not leave the app sandbox",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy konnte Ihre bisherigen Daten nicht übertragen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy couldn’t move your existing data."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy no ha podido transferir tus datos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy n’a pas pu transférer vos données."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העברת הנתונים הקיימים של Snapzy נכשלה."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzyで既存のデータを移行できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy에서 기존 데이터를 이전하지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Snapzy não conseguiu mover os dados existentes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy не удалось перенести данные."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy không thể chuyển dữ liệu hiện có của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 无法迁移现有数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 無法移轉現有資料。"
+          }
+        }
+      }
+    },
+    "launch-recovery.migration-options" : {
+      "comment" : "Explain the two recovery choices",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuchen Sie es bei vorübergehenden Problemen erneut. Wenn Sie neu beginnen, startet Snapzy mit den Standardeinstellungen. Ihre bisherigen Daten bleiben in der Sandbox erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again if the problem is temporary. Starting fresh uses the default settings and keeps your old data in the sandbox."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si el problema es temporal, inténtalo de nuevo. Al empezar de cero se aplican los ajustes por omisión y tus datos se conservan en el entorno aislado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si le problème est temporaire, réessayez. Un nouveau départ rétablit les réglages par défaut et conserve vos anciennes données dans le bac à sable."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם הבעיה זמנית, אפשר לנסות שוב. התחלה מחדש מחזירה את הגדרות ברירת המחדל ומשאירה את הנתונים הקודמים בסביבה המבודדת."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時的な問題の場合は、もう一度お試しください。初期設定で始めても、以前のデータはサンドボックスに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시적인 문제라면 다시 시도하세요. 새로 시작하면 기본 설정이 적용되며 기존 데이터는 샌드박스에 남습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se o problema for temporário, tente novamente. Se você começar do zero, o Snapzy usará os ajustes padrão e manterá os dados antigos no ambiente isolado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если проблема временная, повторите попытку. При запуске с нуля вернутся настройки по умолчанию, а старые данные останутся в песочнице."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu đây là lỗi tạm thời, hãy thử lại. Khi bắt đầu lại, ứng dụng dùng cài đặt mặc định và giữ dữ liệu cũ trong vùng cách ly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果问题是暂时的，请重试。重新开始会使用默认设置，旧数据仍保留在沙盒中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果問題是暫時的，請再試一次。重新開始會使用預設設定，舊資料仍保留在沙盒中。"
+          }
+        }
+      }
+    },
+    "launch-recovery.migration-reason" : {
+      "comment" : "Explain why the original data is still safe",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version muss deine Daten aus der bisherigen Sandbox übertragen. Snapzy hat noch keine neue Datenbank geöffnet und keine Daten ersetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version needs to move your data out of the old sandbox. Snapzy hasn’t opened a new database or replaced any data."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión debe trasladar tus datos fuera del entorno aislado anterior. Snapzy aún no ha abierto una base de datos nueva ni ha sustituido tus datos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version doit transférer vos données hors de l’ancien bac à sable. Snapzy n’a ouvert aucune nouvelle base de données et n’a remplacé aucune donnée."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בגרסה זו צריך להעביר את הנתונים אל מחוץ לסביבה המבודדת הקודמת. עדיין לא נפתח מסד נתונים חדש ולא הוחלפו נתונים."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンでは、以前のサンドボックスからデータを移行する必要があります。新しいデータベースはまだ開かれておらず、データも上書きされていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 버전은 기존 샌드박스에서 데이터를 옮겨야 합니다. Snapzy에서 새 데이터베이스를 열거나 데이터를 덮어쓰지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versão precisa mover seus dados para fora do ambiente isolado anterior. O Snapzy ainda não abriu um novo banco de dados nem substituiu dados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этой версии нужно перенести данные из прежней песочницы. Snapzy ещё не открывал новую базу данных и не заменял ваши данные."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên bản này cần chuyển dữ liệu ra khỏi vùng cách ly cũ. Snapzy chưa mở cơ sở dữ liệu mới hay thay thế dữ liệu của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本需要将数据移出旧沙盒。Snapzy 尚未打开新数据库，也未替换任何数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本需要將資料移出舊沙盒。Snapzy 尚未開啟新資料庫，也未取代任何資料。"
+          }
+        }
+      }
+    },
+    "launch-recovery.repair" : {
+      "comment" : "Attempt to recover the existing database",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparatur versuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Repair"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intentar reparar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenter une réparation"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ניסיון תיקון"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修復を試す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복구 시도"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar reparar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановить"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử sửa chữa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝试修复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嘗試修復"
+          }
+        }
+      }
+    },
+    "launch-recovery.repair-failed" : {
+      "comment" : "Repair failed before the user can choose to reset",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Reparatur ist fehlgeschlagen. Sichern Sie die Dateien, bevor Sie die Datenbank zurücksetzen, oder beenden Sie Snapzy."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair failed. Back up the current files before resetting the database, or quit Snapzy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reparación ha fallado. Guarda una copia de los archivos antes de restablecer la base de datos o sal de Snapzy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réparation a échoué. Sauvegardez les fichiers avant de réinitialiser la base ou quittez Snapzy."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התיקון נכשל. יש לגבות את הקבצים לפני איפוס מסד הנתונים או לצאת מ־Snapzy."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修復できませんでした。データベースをリセットする前にファイルをバックアップするか、Snapzyを終了してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복구하지 못했습니다. 데이터베이스를 초기화하기 전에 파일을 백업하거나 Snapzy를 종료하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O reparo falhou. Faça uma cópia dos arquivos atuais antes de redefinir o banco de dados ou encerre o Snapzy."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановить базу не удалось. Сделайте резервную копию файлов перед сбросом или закройте Snapzy."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa chữa không thành công. Hãy sao lưu các tệp trước khi đặt lại cơ sở dữ liệu hoặc thoát Snapzy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复失败。请先备份文件再重置数据库，或退出 Snapzy。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修復失敗。請先備份檔案再重置資料庫，或結束 Snapzy。"
+          }
+        }
+      }
+    },
+    "launch-recovery.reset" : {
+      "comment" : "Confirm moving the old database aside and starting over",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenbank zurücksetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Database"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer la base"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser la base"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "איפוס מסד הנתונים"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データベースをリセット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터베이스 초기화"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir banco de dados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить базу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại cơ sở dữ liệu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置数据库"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置資料庫"
+          }
+        }
+      }
+    },
+    "launch-recovery.reset-details" : {
+      "comment" : "Explain the impact of a reset and which files are kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy verschiebt die Datenbankdateien in einen Wiederherstellungsordner und erstellt eine leere Datenbank. Der Aufnahme- und Uploadverlauf in Snapzy wird geleert. Ihre Aufnahmen auf dem Mac und Dateien in der Cloud bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy will move the database files to a recovery folder and create an empty database. This clears the capture and cloud upload histories in Snapzy. Your local captures and files in the cloud will be kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy moverá los archivos a una carpeta de recuperación y creará una base de datos vacía. Se borrará el historial de capturas y subidas en Snapzy. Se conservarán las capturas del Mac y los archivos de la nube."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy déplacera les fichiers de la base dans un dossier de récupération et créera une base vide. L’historique des captures et des envois sera effacé dans Snapzy. Vos captures sur le Mac et vos fichiers dans le cloud seront conservés."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קובצי מסד הנתונים יועברו לתיקיית שחזור וייווצר מסד נתונים ריק. היסטוריית הצילומים וההעלאות ב־Snapzy תימחק. הצילומים במחשב והקבצים בענן יישמרו."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データベースファイルを復旧用フォルダに移動し、空のデータベースを作成します。Snapzyのキャプチャとアップロードの履歴は消去されます。Mac上のキャプチャとクラウド上のファイルは残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터베이스 파일을 복구 폴더로 옮기고 빈 데이터베이스를 만듭니다. Snapzy의 캡처 및 업로드 기록은 지워지지만 Mac에 저장된 캡처와 클라우드 파일은 그대로 남습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Snapzy moverá os arquivos do banco de dados para uma pasta de recuperação e criará um banco de dados vazio. Isso limpa o histórico de capturas e de envios para a nuvem no Snapzy. As capturas locais e os arquivos na nuvem serão mantidos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy переместит файлы базы в папку восстановления и создаст пустую базу. История снимков и загрузок в Snapzy будет очищена. Снимки на Mac и файлы в облаке сохранятся."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy sẽ chuyển các tệp cơ sở dữ liệu vào thư mục khôi phục và tạo cơ sở dữ liệu trống. Lịch sử chụp và tải lên trong Snapzy sẽ bị xóa. Các bản chụp trên máy và tệp trên đám mây vẫn được giữ lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 会将数据库文件移至恢复文件夹，并创建空数据库。这将清空 Snapzy 中的捕获和云端上传记录。本地的捕获文件和云端文件会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 會將資料庫檔案移至復原檔案夾，並建立空白資料庫。這會清除 Snapzy 中的擷取與雲端上傳記錄。本機的擷取檔和雲端檔案會保留。"
+          }
+        }
+      }
+    },
+    "launch-recovery.reset-failed" : {
+      "comment" : "Reset failed before a new database was created",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Zurücksetzen ist fehlgeschlagen, bevor Snapzy eine neue Datenbank erstellen konnte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reset failed before Snapzy could create a new database."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El restablecimiento ha fallado antes de que Snapzy pudiera crear una base de datos nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réinitialisation a échoué avant la création de la nouvelle base de données."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "האיפוס נכשל לפני שנוצר מסד נתונים חדש."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいデータベースを作成する前にリセットに失敗しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 데이터베이스를 만들기 전에 초기화에 실패했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A redefinição falhou antes que o Snapzy pudesse criar outro banco de dados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сброс завершился ошибкой до создания новой базы данных."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quá trình đặt lại thất bại trước khi Snapzy tạo được cơ sở dữ liệu mới."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置失败，Snapzy 尚未创建新数据库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置失敗，Snapzy 尚未建立新資料庫。"
+          }
+        }
+      }
+    },
+    "launch-recovery.reset-moved" : {
+      "comment" : "Reset failed after the old files had already moved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy hat die bisherigen Dateien verschoben, konnte aber keine neue Datenbank erstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy moved the old files but couldn’t create a new database."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy ha trasladado los archivos anteriores, pero no ha podido crear una base de datos nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy a déplacé les anciens fichiers mais n’a pas pu créer de nouvelle base de données."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקבצים הישנים הועברו, אך יצירת מסד הנתונים החדש נכשלה."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前のファイルを移動しましたが、新しいデータベースは作成できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기존 파일은 옮겼지만 새 데이터베이스를 만들지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Snapzy moveu os arquivos antigos, mas não conseguiu criar outro banco de dados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy переместил старые файлы, но не смог создать новую базу данных."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy đã chuyển các tệp cũ nhưng không thể tạo cơ sở dữ liệu mới."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 已移走旧文件，但无法创建新数据库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 已移走舊檔案，但無法建立新資料庫。"
+          }
+        }
+      }
+    },
+    "launch-recovery.reset-title" : {
+      "comment" : "Database reset confirmation title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy-Datenbank zurücksetzen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset the Snapzy database?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Restablecer la base de datos de Snapzy?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser la base de données de Snapzy ?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לאפס את מסד הנתונים של Snapzy?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzyのデータベースをリセットしますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 데이터베이스를 초기화할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir o banco de dados do Snapzy?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить базу данных Snapzy?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại cơ sở dữ liệu của Snapzy?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置 Snapzy 数据库？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要重置 Snapzy 資料庫嗎？"
+          }
+        }
+      }
+    },
+    "launch-recovery.retry" : {
+      "comment" : "Retry moving existing data",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ניסיון נוסף"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시도"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar novamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторить"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試一次"
+          }
+        }
+      }
+    },
+    "launch-recovery.retry-failed" : {
+      "comment" : "The retry failed too",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch der letzte Versuch ist fehlgeschlagen. Bleibt das Problem bestehen, können Sie neu beginnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last attempt also failed. You can start fresh if this keeps happening."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El último intento también ha fallado. Si el problema persiste, puedes empezar de cero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière tentative a aussi échoué. Si le problème persiste, vous pouvez repartir de zéro."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "גם הניסיון האחרון נכשל. אם הבעיה נמשכת, אפשר להתחיל מחדש."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回の試行も失敗しました。問題が続く場合は初期設定で開始できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 시도도 실패했습니다. 문제가 계속되면 새로 시작할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última tentativa também falhou. Se o problema persistir, você pode começar do zero."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя попытка тоже не удалась. Если проблема не исчезает, можно начать с нуля."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần thử vừa rồi cũng thất bại. Nếu lỗi vẫn tiếp diễn, bạn có thể bắt đầu lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次尝试也失败了。如果问题仍然存在，可以重新开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次嘗試也失敗了。如果問題持續發生，可以重新開始。"
+          }
+        }
+      }
+    },
+    "launch-recovery.skip-failed" : {
+      "comment" : "The user opted out of migration but the preference could not be saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy konnte Ihre Entscheidung, die Übertragung zu überspringen, nicht speichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy couldn’t save your choice to skip the transfer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy no ha podido guardar tu decisión de omitir la transferencia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy n’a pas pu enregistrer votre choix d’ignorer le transfert."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן לשמור את הבחירה לדלג על ההעברה."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移行をスキップする設定を保存できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터 이전을 건너뛰는 설정을 저장하지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Snapzy não conseguiu salvar a opção de pular a transferência."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy не удалось сохранить выбор о пропуске переноса."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy không thể lưu lựa chọn bỏ qua việc chuyển dữ liệu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 无法保存跳过迁移的选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapzy 無法儲存略過移轉的選擇。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -129,7 +129,8 @@
     {
       "file": "Shared/Errors.xcstrings",
       "prefixes": [
-        "crash-report."
+        "crash-report.",
+        "launch-recovery."
       ]
     },
     {
