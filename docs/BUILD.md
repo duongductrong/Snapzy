@@ -18,9 +18,13 @@ open Snapzy.xcodeproj
 
 Press ⌘R to build and run.
 
-## Regenerate App Icon Assets
+## App icon
 
-After editing `Snapzy/SnapzyIcon.icon` in Icon Composer, regenerate the padded macOS asset catalog before building a release:
+Debug and Release use `Snapzy/SnapzyIcon.icon` with the macOS 26 SDK and later. Xcode compiles the layers for system appearances and generates a flat fallback for older macOS releases. The deployment target stays at macOS 13. See [Apple's Icon Composer guide](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer).
+
+### Refresh the legacy asset catalog
+
+The macOS 13–15 SDKs use the padded `AppIcon` catalog. When changing the artwork, keep that copy in sync with the Icon Composer document:
 
 ```bash
 brew install imagemagick # one-time dependency if magick is missing
