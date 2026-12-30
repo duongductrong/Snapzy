@@ -203,7 +203,8 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
           slotEnd: item.slotEnd,
           leadingGap: item.leadingGap,
           isAudioDetached: item.isAudioDetached,
-          leadingTransition: item.leadingTransition
+          leadingTransition: item.leadingTransition,
+          freezeFrame: item.freezeFrame
         )
       }
       seen.insert(item.id)
@@ -230,7 +231,8 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
           fadeIn: item.fadeIn,
           fadeOut: item.fadeOut,
           trackIndex: item.trackIndex,
-          sourceTrack: item.sourceTrack
+          sourceTrack: item.sourceTrack,
+          preservingShortFragment: item.shortFragment == true
         )
       }
       seen.insert(item.id)

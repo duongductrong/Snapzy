@@ -13,7 +13,7 @@ import XCTest
 enum VideoEditorProjectMediaFixtures {
   /// H.264 `.mov` with a single video track and no audio.
   static func makeVideo(
-    in directory: URL, name: String, seconds: Double, striped: Bool = false
+    in directory: URL, name: String, seconds: Double, striped: Bool = false, alternating: Bool = false
   ) async throws -> URL {
     let url = directory.appendingPathComponent(name)
     try? FileManager.default.removeItem(at: url)
@@ -57,7 +57,8 @@ enum VideoEditorProjectMediaFixtures {
                   }
                 }
               } else {
-                memset(base, Int32(40 + (frame * 3) % 150), CVPixelBufferGetDataSize(buffer))
+                let level = alternating ? (frame.isMultiple(of: 2) ? 36 : 213) : (40 + (frame * 3) % 150)
+                memset(base, Int32(level), CVPixelBufferGetDataSize(buffer))
               }
             }
             CVPixelBufferUnlockBaseAddress(buffer, [])
@@ -129,5 +130,51 @@ enum VideoEditorProjectMediaFixtures {
     await exporter.export()
     if let error = exporter.error { throw error }
     return outputURL
+  }
+
+  static func measureAudioRMS(from url: URL, rangeSeconds: ClosedRange<Double>) async throws -> Double {
+    let asset = AVURLAsset(url: url)
+    let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+    let track = try XCTUnwrap(audioTracks.first)
+    let reader = try AVAssetReader(asset: asset)
+    reader.timeRange = CMTimeRange(
+      start: CMTime(seconds: rangeSeconds.lowerBound, preferredTimescale: 600),
+      duration: CMTime(seconds: rangeSeconds.upperBound - rangeSeconds.lowerBound, preferredTimescale: 600)
+    )
+    let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+      AVFormatIDKey: kAudioFormatLinearPCM,
+      AVLinearPCMBitDepthKey: 32,
+      AVLinearPCMIsFloatKey: true,
+      AVLinearPCMIsNonInterleaved: false,
+    ])
+    reader.add(output)
+    reader.startReading()
+    var sumSquares: Double = 0
+    var count = 0
+    while let sampleBuffer = output.copyNextSampleBuffer() {
+      guard let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else { continue }
+      let byteLength = CMBlockBufferGetDataLength(blockBuffer)
+      let floatCount = byteLength / MemoryLayout<Float>.size
+      guard floatCount > 0 else { continue }
+      var floats = [Float](repeating: 0, count: floatCount)
+      let status = floats.withUnsafeMutableBytes { raw -> OSStatus in
+        guard let dst = raw.baseAddress else { return -1 }
+        return CMBlockBufferCopyDataBytes(
+          blockBuffer,
+          atOffset: 0,
+          dataLength: floatCount * MemoryLayout<Float>.size,
+          destination: dst
+        )
+      }
+      guard status == kCMBlockBufferNoErr else { continue }
+      for v in floats {
+        let d = Double(v)
+        sumSquares += d * d
+      }
+      count += floatCount
+    }
+    reader.cancelReading()
+    guard count > 0 else { return 0 }
+    return sqrt(sumSquares / Double(count))
   }
 }

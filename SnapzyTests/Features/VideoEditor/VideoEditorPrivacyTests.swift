@@ -125,6 +125,41 @@ final class VideoEditorPrivacyTests: XCTestCase {
     }
   }
 
+  func testMaskStaysOnTheSameFrameThroughASpeedChangeAndAStill() async throws {
+    let dir = try temporaryDirectory()
+    let source = try await VideoEditorProjectMediaFixtures.makeVideo(
+      in: dir, name: "speed-hold.mov", seconds: 3, striped: true
+    )
+    let destination = dir.appendingPathComponent("speed-hold-export.mov")
+    let state = VideoEditorState(url: source)
+    defer { state.cancelPendingPerformanceWork() }
+    await state.loadMetadata()
+    state.speedSegments = [SpeedSegment(startTime: 0, duration: 2, rate: 2)]
+    state.privacyMasks = [.init(style: .blur, rect: topLeft, startTime: 0.7, duration: 0.45)]
+    state.seek(to: CMTime(seconds: 1, preferredTimescale: 600))
+    let id = try await state.insertFreezeFrame(duration: 0.5)
+    state.resizeFreezeFrame(id: id, duration: 1.35)
+    try await VideoEditorExporter.exportTrimmed(state: state, to: destination) { _ in }
+    let result = AVURLAsset(url: destination)
+    let duration = try await result.load(.duration)
+    XCTAssertEqual(duration.seconds, 3.35, accuracy: 0.05)
+    let generator = AVAssetImageGenerator(asset: result)
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    // The original [0.7, 1.15) mask projects to [0.35, 1.925) including the hold.
+    for (time, active) in [(0.15, false), (0.45, true), (0.7, true), (1.75, true), (2.15, false)] {
+      let (image, _) = try await generator.image(at: CMTime(seconds: time, preferredTimescale: 600))
+      let filtered = try contrast(in: image, x: 0.1, y: 0.25)
+      let beside = try contrast(in: image, x: 0.6, y: 0.25)
+      XCTAssertGreaterThan(beside, 25, "Unmasked pixels at \(time)")
+      if active {
+        XCTAssertLessThan(filtered, beside * 0.65, "Held mask at \(time)")
+      } else {
+        XCTAssertGreaterThan(filtered, beside * 0.8, "Unmasked at \(time)")
+      }
+    }
+  }
+
   private func contrast(in image: CGImage, x: Double, y: Double) throws -> Double {
     let crop = try XCTUnwrap(image.cropping(to: CGRect(
       x: x * Double(image.width), y: y * Double(image.height), width: Double(image.width) * 0.3, height: 8

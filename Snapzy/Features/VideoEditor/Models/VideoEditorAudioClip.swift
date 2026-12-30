@@ -45,6 +45,9 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
   /// Which of the recording's audio tracks a `.primary` clip plays (index into the editor's
   /// `audioTrackRoles`). `nil` plays all of them together.
   var sourceTrack: Int?
+  /// A programmatic silence split may leave less than the manual trim minimum.
+  /// Reopening must not extend that audio back into the silent interval.
+  private(set) var shortFragment: Bool?
 
   init(
     id: UUID = UUID(),
@@ -59,7 +62,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
     fadeIn: TimeInterval = 0,
     fadeOut: TimeInterval = 0,
     trackIndex: Int = 0,
-    sourceTrack: Int? = nil
+    sourceTrack: Int? = nil,
+    preservingShortFragment: Bool = false
   ) {
     self.id = id
     self.source = source
@@ -70,7 +74,9 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
     let clampedStart = max(0, min(sourceStart.isFinite ? sourceStart : 0, self.sourceDuration))
     let requestedEnd = (sourceEnd?.isFinite == true ? sourceEnd : nil) ?? self.sourceDuration
     var clampedEnd = max(clampedStart, min(requestedEnd, self.sourceDuration))
-    if clampedEnd - clampedStart < Self.minDuration, clampedStart + Self.minDuration <= self.sourceDuration {
+    if preservingShortFragment, clampedEnd > clampedStart, clampedEnd - clampedStart < Self.minDuration {
+      shortFragment = true
+    } else if clampedEnd - clampedStart < Self.minDuration, clampedStart + Self.minDuration <= self.sourceDuration {
       clampedEnd = clampedStart + Self.minDuration
     }
     self.sourceStart = clampedStart
@@ -112,7 +118,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
       fadeIn: rawFadeIn,
       fadeOut: rawFadeOut,
       trackIndex: rawTrack,
-      sourceTrack: rawSourceTrack
+      sourceTrack: rawSourceTrack,
+      preservingShortFragment: (try? c.decode(Bool.self, forKey: .shortFragment)) == true
     )
   }
 
@@ -131,7 +138,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
       fadeIn: fadeIn,
       fadeOut: fadeOut,
       trackIndex: trackIndex,
-      sourceTrack: sourceTrack
+      sourceTrack: sourceTrack,
+      preservingShortFragment: shortFragment == true
     )
   }
 
@@ -193,10 +201,14 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
   }
 
   /// Split this audio clip at `timelineTime`, returning `(left, right)` on the same lane
-  /// if the cut leaves both halves >= `minDuration`.
-  func split(at timelineTime: TimeInterval) -> (left: AudioTimelineClip, right: AudioTimelineClip)? {
+  /// Manual edits enforce the minimum. A freeze frame keeps the exact samples.
+  func split(
+    at timelineTime: TimeInterval, preservingShortFragments: Bool = false
+  ) -> (left: AudioTimelineClip, right: AudioTimelineClip)? {
     let offset = timelineTime - timelineStart
-    guard offset >= Self.minDuration, duration - offset >= Self.minDuration else { return nil }
+    guard offset > 0, offset < duration,
+          preservingShortFragments || (offset >= Self.minDuration && duration - offset >= Self.minDuration)
+    else { return nil }
     let splitSourceTime = sourceStart + offset
 
     let left = AudioTimelineClip(
@@ -212,7 +224,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
       fadeIn: min(fadeIn, offset),
       fadeOut: 0,
       trackIndex: trackIndex,
-      sourceTrack: sourceTrack
+      sourceTrack: sourceTrack,
+      preservingShortFragment: preservingShortFragments
     )
     let right = AudioTimelineClip(
       id: UUID(),
@@ -227,7 +240,8 @@ nonisolated struct AudioTimelineClip: Identifiable, Equatable, Hashable, Codable
       fadeIn: 0,
       fadeOut: min(fadeOut, duration - offset),
       trackIndex: trackIndex,
-      sourceTrack: sourceTrack
+      sourceTrack: sourceTrack,
+      preservingShortFragment: preservingShortFragments
     )
     return (left, right)
   }

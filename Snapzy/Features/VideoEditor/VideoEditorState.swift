@@ -692,6 +692,7 @@ final class VideoEditorState: ObservableObject {
   @Published private(set) var autoFocusPathRevision: UInt64 = 0
   /// Assets backing `.file` clips, keyed by URL so duplicated clips share one asset.
   private var clipAssets: [URL: AVAsset] = [:]
+  let freezeFrames = VideoEditorFreezeFrameStore()
 
   private func invalidateTimelineCaches() {
     cachedPlacements = nil
@@ -789,6 +790,7 @@ final class VideoEditorState: ObservableObject {
     }
     if remappedClips != clips {
       clips = remappedClips
+      if activePlacement?.clip.freezeFrame != nil { seek(to: currentTime) }
     }
 
     let audioById = Dictionary(
@@ -1796,7 +1798,7 @@ final class VideoEditorState: ObservableObject {
           height: image.representations.first?.pixelsHigh ?? Int(image.size.height)
         )
       }
-      _ = restoreSessionIfNeeded()
+      _ = await restoreSessionIfNeeded()
       return
     }
 
@@ -1822,7 +1824,7 @@ final class VideoEditorState: ObservableObject {
       let audioTrackCount = audioTracks.count
       audioTrackRoles = Self.audioTrackRoles(for: audioTracks, metadata: recordingMetadata)
       seedPrimaryAudioClipIfNeeded(duration: CMTimeGetSeconds(loadedDuration))
-      if !restoreSessionIfNeeded(primaryDuration: CMTimeGetSeconds(loadedDuration)) {
+      if !(await restoreSessionIfNeeded(primaryDuration: CMTimeGetSeconds(loadedDuration))) {
         // Seed the sequence with one clip spanning the whole recording.
         let primaryDuration = CMTimeGetSeconds(loadedDuration)
         let seed = TimelineClip(source: .primary, sourceDuration: primaryDuration)
@@ -1860,7 +1862,7 @@ final class VideoEditorState: ObservableObject {
   /// duration. The current `sourceURL` remains the visible/replacement target;
   /// `asset` is already backed by the session's private source snapshot.
   @discardableResult
-  private func restoreSessionIfNeeded(primaryDuration: TimeInterval? = nil) -> Bool {
+  private func restoreSessionIfNeeded(primaryDuration: TimeInterval? = nil) async -> Bool {
     guard !didRestoreSession else {
       return restoredSessionData != nil && !sessionRestoreFailed && (!clips.isEmpty || isGIF)
     }
@@ -1881,6 +1883,16 @@ final class VideoEditorState: ObservableObject {
           .editor,
           "Video Editor session ignored; timeline source validation failed"
         )
+        return false
+      }
+
+      do {
+        for clip in sessionData.clips where clip.freezeFrame != nil {
+          try await freezeFrames.restore(clip, from: backingAsset(for: clip.source))
+        }
+      } catch {
+        sessionRestoreFailed = true
+        DiagnosticLogger.shared.logError(.editor, error, "Could not restore a freeze frame")
         return false
       }
 
@@ -1906,7 +1918,7 @@ final class VideoEditorState: ObservableObject {
       }
       selectedClipId = clips.first?.id
       activeClipId = clips.first?.id
-      activeItemSource = clips.first?.source
+      if let first = clips.first { activateItemIfNeeded(for: first) }
       if let savedAudioClips = sessionData.audioClips {
         let existingClips = savedAudioClips.filter { clip in
           switch clip.source {
@@ -1999,9 +2011,9 @@ final class VideoEditorState: ObservableObject {
 
     switch clip.source {
     case .primary:
-      return abs(clip.sourceDuration - primaryDuration) <= 0.05
+      return abs((clip.freezeFrame?.mediaDuration ?? clip.sourceDuration) - primaryDuration) <= 0.05
     case .file(let url):
-      return FileManager.default.fileExists(atPath: url.path)
+      return url.isFileURL && FileManager.default.fileExists(atPath: url.path)
     }
   }
 
@@ -2656,9 +2668,10 @@ final class VideoEditorState: ObservableObject {
   /// one item, so an ordinary split costs a seek rather than a reload.
   private func activateItemIfNeeded(for clip: TimelineClip) {
     defer { syncPrivacyPreview() }
-    guard activeItemSource != clip.source else { return }
+    let incoming = clipAsset(for: clip)
+    guard activeItemSource != clip.source || player.currentItem?.asset !== incoming else { return }
 
-    let item = clip.isPrimary ? primaryPlayerItem : AVPlayerItem(asset: clipAsset(for: clip))
+    let item = clip.isPrimary ? primaryPlayerItem : AVPlayerItem(asset: incoming)
     if player.currentItem !== item {
       player.replaceCurrentItem(with: item)
     }
@@ -3952,6 +3965,31 @@ final class VideoEditorState: ObservableObject {
     return actions
   }
 
+  /// A hold inserts structural time. Resizing it removes or inserts time at
+  /// its trailing edge, preserving the clip ID and every independent track.
+  func applyFreezeFrameEdit(
+    _ updated: [TimelineClip], id: UUID, at time: TimeInterval, delta: TimeInterval,
+    holding referenceTime: TimeInterval
+  ) {
+    let old = clips
+    clips = updated
+    recordAction(.replaceClips(old: old, new: updated))
+    if delta < 0 {
+      for action in applyTimelineRipple(removing: [(time + delta)...time]) {
+        recordAction(action)
+      }
+    } else {
+      insertFrozenTime(at: time, duration: delta, holding: referenceTime)
+    }
+    drawingPrivacyMask = nil
+    selectClip(id: id)
+    syncPlayerAudioWithExportSettings()
+    if let start = placementForClip(id)?.activeStart {
+      seek(to: CMTime(seconds: start, preferredTimescale: 600))
+    }
+    recalculateEstimatedFileSize()
+  }
+
   /// Replace `clips` from feature extensions (Detach Audio, Close Gap, Transitions) while
   /// keeping `clips` `private(set)` and guaranteeing Undo + audio/preview synchronization.
   func applyClipsReplacing(_ updated: [TimelineClip], recordUndo: Bool = true) {
@@ -3981,7 +4019,14 @@ final class VideoEditorState: ObservableObject {
   /// Backing asset for a clip. `.file` assets are cached per URL so duplicated
   /// clips share one decoder.
   func clipAsset(for clip: TimelineClip) -> AVAsset {
-    switch clip.source {
+    if clip.freezeFrame != nil {
+      return freezeFrames.composition(for: clip, url: clip.url ?? assetURL) ?? AVMutableComposition()
+    }
+    return backingAsset(for: clip.source)
+  }
+
+  private func backingAsset(for source: TimelineClip.Source) -> AVAsset {
+    switch source {
     case .primary:
       return asset
     case .file(let url):
@@ -4036,7 +4081,8 @@ final class VideoEditorState: ObservableObject {
       slotStart: original.sourceStart,
       slotEnd: original.sourceEnd,
       leadingGap: 0,
-      isAudioDetached: original.isAudioDetached
+      isAudioDetached: original.isAudioDetached,
+      freezeFrame: original.freezeFrame
     )
     var updated = clips
     // Compact trailing unused slot on the original so the copy lands flush after its visible edge.
@@ -4051,7 +4097,8 @@ final class VideoEditorState: ObservableObject {
         slotEnd: original.sourceEnd,
         leadingGap: original.leadingGap,
         isAudioDetached: original.isAudioDetached,
-        leadingTransition: original.leadingTransition
+        leadingTransition: original.leadingTransition,
+        freezeFrame: original.freezeFrame
       )
     }
     updated.insert(copy, at: idx + 1)
@@ -4089,7 +4136,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: cutPoint,
       leadingGap: original.leadingGap,
       isAudioDetached: original.isAudioDetached,
-      leadingTransition: original.leadingTransition
+      leadingTransition: original.leadingTransition,
+      freezeFrame: original.freezeFrame
     )
     let second = TimelineClip(
       source: original.source,
@@ -4100,7 +4148,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: original.slotEnd,
       leadingGap: 0,
       isAudioDetached: original.isAudioDetached,
-      leadingTransition: nil
+      leadingTransition: nil,
+      freezeFrame: original.freezeFrame
     )
 
     DiagnosticLogger.shared.log(.debug, .editor, "Split clip", context: [
@@ -4266,7 +4315,8 @@ final class VideoEditorState: ObservableObject {
           slotEnd: prevClip.sourceEnd,
           leadingGap: prevClip.leadingGap,
           isAudioDetached: prevClip.isAudioDetached,
-          leadingTransition: prevClip.leadingTransition
+          leadingTransition: prevClip.leadingTransition,
+          freezeFrame: prevClip.freezeFrame
         )
         prevStructuralEnd = prevActiveEnd
       } else {
@@ -4285,7 +4335,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: clip.sourceEnd,
       leadingGap: newLeadingGap,
       isAudioDetached: clip.isAudioDetached,
-      leadingTransition: newLeadingGap > 0.05 ? nil : clip.leadingTransition
+      leadingTransition: newLeadingGap > 0.05 ? nil : clip.leadingTransition,
+      freezeFrame: clip.freezeFrame
     )
 
     if let nextActiveStart, idx + 1 < updated.count {
@@ -4304,7 +4355,8 @@ final class VideoEditorState: ObservableObject {
           slotEnd: nextClip.slotEnd,
           leadingGap: nextGap,
           isAudioDetached: nextClip.isAudioDetached,
-          leadingTransition: nextGap > 0.05 ? nil : nextClip.leadingTransition
+          leadingTransition: nextGap > 0.05 ? nil : nextClip.leadingTransition,
+          freezeFrame: nextClip.freezeFrame
         )
       } else {
         var adjustedNext = nextClip
@@ -4383,7 +4435,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: newSlotEnd,
       leadingGap: newLeadingGap,
       isAudioDetached: old.isAudioDetached,
-      leadingTransition: old.leadingTransition
+      leadingTransition: old.leadingTransition,
+      freezeFrame: old.freezeFrame
     )
     updated[index] = new
     guard updated != oldClips else { return }

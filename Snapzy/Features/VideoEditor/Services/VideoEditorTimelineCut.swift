@@ -70,7 +70,8 @@ nonisolated enum VideoEditorTimelineCut {
           slotEnd: piece.slot.upperBound,
           leadingGap: keptOriginalID ? 0 : clip.leadingGap,
           isAudioDetached: clip.isAudioDetached,
-          leadingTransition: keptOriginalID ? nil : clip.leadingTransition
+          leadingTransition: keptOriginalID ? nil : clip.leadingTransition,
+          freezeFrame: clip.freezeFrame
         ))
         keptOriginalID = true
       }
@@ -119,6 +120,10 @@ nonisolated enum VideoEditorTimelineCut {
     for clip in audioClips {
       let clipStart = clip.timelineStart
       let clipEnd = clip.timelineEnd
+      if clip.shortFragment == true, !spans.contains(where: { $0.lowerBound < clipEnd && $0.upperBound > clipStart }) {
+        output.append(clip.moved(to: shifted(clipStart, removing: spans)))
+        continue
+      }
       var pieces: [ClosedRange<TimeInterval>] = [clipStart ... clipEnd]
 
       for span in spans {

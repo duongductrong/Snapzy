@@ -47,8 +47,10 @@ struct VideoEditorEffectsPanel: View {
         }
         if let selected = state.selectedPrivacyMask {
           Divider()
-          maskControls(selected)
+          maskControls(selected).id(selected.id)
         }
+        Divider()
+        FreezeFrameSection(state: state)
         if !state.privacyMasks.isEmpty {
           Divider()
           ForEach(state.privacyMasks.sorted { $0.startTime < $1.startTime }) { mask in
@@ -138,13 +140,14 @@ struct VideoEditorEffectsPanel: View {
   }
 }
 
-/// Only commit after Return, focus loss or a stepper click. This lets someone
-/// enter a decimal duration without creating an undo step for every digit.
+/// Existing timeline edits commit after Return, focus loss or a stepper click.
+/// A new still's draft must be available even if Insert leaves focus here.
 struct VideoEffectTimeField: View {
   let state: VideoEditorState
   let label: String
   let seconds: Double
   let limits: ClosedRange<Double>
+  var updatesAsTyped = false
   let commit: (Double) -> Void
   @State private var draft = ""
   @State private var token = UUID().uuidString
@@ -158,17 +161,19 @@ struct VideoEffectTimeField: View {
         .labelsHidden()
         .monospacedDigit()
         .multilineTextAlignment(.trailing)
-        .frame(width: 76)
+        .frame(width: 84)
         .focused($focused)
         .onSubmit { focused = false }
+        .onChange(of: draft) { raw in
+          guard updatesAsTyped, focused, let value = Self.parse(raw) else { return }
+          commitIfChanged(clamped(value))
+        }
         .onChange(of: focused) { active in
           if active {
             state.beginTextFieldEditing(token: token)
           } else {
             state.endTextFieldEditing(token: token)
-            let normalized = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-              .replacingOccurrences(of: ",", with: ".")
-            setValue(Double(normalized) ?? seconds)
+            setValue(Self.parse(draft) ?? seconds)
           }
         }
         .onDisappear { state.endTextFieldEditing(token: token) }
@@ -178,7 +183,17 @@ struct VideoEffectTimeField: View {
         .controlSize(.small)
     }
     .onAppear { draft = formatted(seconds) }
-    .onChange(of: seconds) { value in draft = formatted(value) }
+    .onChange(of: seconds) { value in
+      if !focused || !updatesAsTyped { draft = formatted(value) }
+    }
+  }
+
+  static func parse(_ raw: String) -> Double? {
+    let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      .replacingOccurrences(of: ",", with: ".")
+    guard text.allSatisfy({ $0.isNumber || $0 == "." }),
+          let value = Double(text), value.isFinite else { return nil }
+    return value
   }
 
   private func formatted(_ value: Double) -> String {
@@ -186,8 +201,83 @@ struct VideoEffectTimeField: View {
   }
 
   private func setValue(_ requested: Double) {
-    let value = requested.isFinite ? min(limits.upperBound, max(limits.lowerBound, requested)) : seconds
+    let value = clamped(requested)
     draft = formatted(value)
+    commitIfChanged(value)
+  }
+
+  private func clamped(_ value: Double) -> Double {
+    value.isFinite ? min(limits.upperBound, max(limits.lowerBound, value)) : seconds
+  }
+
+  private func commitIfChanged(_ value: Double) {
     if abs(value - seconds) > 0.0001 { commit(value) }
+  }
+}
+
+private struct FreezeFrameSection: View {
+  @ObservedObject var state: VideoEditorState
+  @State private var proposedDuration = 2.0
+  @State private var insertion: Task<Void, Never>?
+  @State private var failed = false
+
+  private var selectedStill: TimelineClip? {
+    guard let clip = state.selectedClip, clip.freezeFrame != nil else { return nil }
+    return clip
+  }
+
+  var body: some View {
+    let selected = selectedStill
+    VStack(alignment: .leading, spacing: 10) {
+      Text(L10n.VideoEffects.freeze).font(.headline)
+      Text(L10n.VideoEffects.freezeHint)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      VideoEffectTimeField(
+        state: state, label: L10n.Common.duration, seconds: selected?.duration ?? proposedDuration,
+        limits: TimelineClip.minDuration...TimelineClip.maxDurationSeconds,
+        updatesAsTyped: selected == nil
+      ) { duration in
+        if let selected {
+          state.resizeFreezeFrame(id: selected.id, duration: duration)
+        } else {
+          proposedDuration = duration
+        }
+      }
+      .id(selected?.id)
+
+      if let selected {
+        Button(role: .destructive) {
+          state.removeClip(id: selected.id)
+        } label: {
+          Label(L10n.Common.delete, systemImage: "trash")
+        }
+        .disabled(state.clips.count <= 1)
+      } else {
+        Button {
+          failed = false
+          insertion = Task { @MainActor in
+            defer { insertion = nil }
+            do {
+              _ = try await state.insertFreezeFrame(duration: proposedDuration)
+            } catch {
+              failed = !(error is CancellationError)
+            }
+          }
+        } label: {
+          Label(L10n.VideoEffects.insert, systemImage: "pause.rectangle")
+        }
+        .disabled(insertion != nil || state.clips.isEmpty || state.drawingPrivacyMask != nil)
+        if failed {
+          Text(L10n.VideoEffects.freezeError)
+            .foregroundStyle(.secondary)
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    }
+    .controlSize(.small)
+    .onDisappear { insertion?.cancel() }
   }
 }

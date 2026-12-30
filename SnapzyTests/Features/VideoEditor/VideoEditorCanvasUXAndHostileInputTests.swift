@@ -730,7 +730,7 @@ final class VideoEditorCanvasUXAndHostileInputTests: XCTestCase {
       accuracy: 0.20,
       "Head-trimmed clip with detached audio must export at 2.5s without black tail"
     )
-    let unfadedHeadRMS = try await measureAudioRMS(from: unfadedURL, rangeSeconds: 0.15 ... 0.45)
+    let unfadedHeadRMS = try await VideoEditorProjectMediaFixtures.measureAudioRMS(from: unfadedURL, rangeSeconds: 0.15 ... 0.45)
     XCTAssertGreaterThan(
       unfadedHeadRMS,
       0.08,
@@ -746,8 +746,8 @@ final class VideoEditorCanvasUXAndHostileInputTests: XCTestCase {
 
     let fadedURL = tempDir.appendingPathComponent("headtrim_faded.mp4")
     try await VideoEditorExporter.exportTrimmed(state: state, to: fadedURL) { _ in }
-    let fadedHeadRMS = try await measureAudioRMS(from: fadedURL, rangeSeconds: 0.10 ... 0.35)
-    let fadedMidRMS = try await measureAudioRMS(from: fadedURL, rangeSeconds: 1.05 ... 1.45)
+    let fadedHeadRMS = try await VideoEditorProjectMediaFixtures.measureAudioRMS(from: fadedURL, rangeSeconds: 0.10 ... 0.35)
+    let fadedMidRMS = try await VideoEditorProjectMediaFixtures.measureAudioRMS(from: fadedURL, rangeSeconds: 1.05 ... 1.45)
     XCTAssertLessThan(
       fadedHeadRMS,
       fadedMidRMS * 0.55,
@@ -954,7 +954,7 @@ final class VideoEditorCanvasUXAndHostileInputTests: XCTestCase {
 
     let midRGB = try await sampleCenterPixelRGB(from: outURL, atSeconds: 2.55)
     let midLuma = 0.2126 * midRGB.r + 0.7152 * midRGB.g + 0.0722 * midRGB.b
-    let midRMS = try await measureAudioRMS(from: outURL, rangeSeconds: 2.45 ... 2.65)
+    let midRMS = try await VideoEditorProjectMediaFixtures.measureAudioRMS(from: outURL, rangeSeconds: 2.45 ... 2.65)
     XCTAssertGreaterThan(midLuma, 0.70)
     XCTAssertGreaterThan(midRMS, 0.08)
   }
@@ -1276,51 +1276,5 @@ final class VideoEditorCanvasUXAndHostileInputTests: XCTestCase {
     let rep = NSBitmapImageRep(cgImage: cg)
     let color = try XCTUnwrap(rep.colorAt(x: cg.width / 2, y: cg.height / 2)?.usingColorSpace(.sRGB))
     return (Double(color.redComponent), Double(color.greenComponent), Double(color.blueComponent))
-  }
-
-  private func measureAudioRMS(from url: URL, rangeSeconds: ClosedRange<Double>) async throws -> Double {
-    let asset = AVURLAsset(url: url)
-    let audioTracks = try await asset.loadTracks(withMediaType: .audio)
-    let track = try XCTUnwrap(audioTracks.first)
-    let reader = try AVAssetReader(asset: asset)
-    reader.timeRange = CMTimeRange(
-      start: CMTime(seconds: rangeSeconds.lowerBound, preferredTimescale: 600),
-      duration: CMTime(seconds: rangeSeconds.upperBound - rangeSeconds.lowerBound, preferredTimescale: 600)
-    )
-    let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-      AVFormatIDKey: kAudioFormatLinearPCM,
-      AVLinearPCMBitDepthKey: 32,
-      AVLinearPCMIsFloatKey: true,
-      AVLinearPCMIsNonInterleaved: false,
-    ])
-    reader.add(output)
-    reader.startReading()
-    var sumSquares: Double = 0
-    var count = 0
-    while let sampleBuffer = output.copyNextSampleBuffer() {
-      guard let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else { continue }
-      let byteLength = CMBlockBufferGetDataLength(blockBuffer)
-      let floatCount = byteLength / MemoryLayout<Float>.size
-      guard floatCount > 0 else { continue }
-      var floats = [Float](repeating: 0, count: floatCount)
-      let status = floats.withUnsafeMutableBytes { raw -> OSStatus in
-        guard let dst = raw.baseAddress else { return -1 }
-        return CMBlockBufferCopyDataBytes(
-          blockBuffer,
-          atOffset: 0,
-          dataLength: floatCount * MemoryLayout<Float>.size,
-          destination: dst
-        )
-      }
-      guard status == kCMBlockBufferNoErr else { continue }
-      for v in floats {
-        let d = Double(v)
-        sumSquares += d * d
-      }
-      count += floatCount
-    }
-    reader.cancelReading()
-    guard count > 0 else { return 0 }
-    return sqrt(sumSquares / Double(count))
   }
 }

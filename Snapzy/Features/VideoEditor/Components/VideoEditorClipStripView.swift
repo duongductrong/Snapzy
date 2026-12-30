@@ -431,7 +431,7 @@ struct VideoEditorClipStripView: View, Equatable {
       Color(red: 0.35, green: 0.65, blue: 0.95).opacity(0.18)
 
       if width > 54 {
-        Text(clip.url?.lastPathComponent ?? "")
+        Text(clip.freezeFrame == nil ? (clip.url?.lastPathComponent ?? "") : L10n.VideoEffects.freeze)
           .font(.system(size: 9, weight: .medium))
           .foregroundColor(.white.opacity(0.9))
           .lineLimit(1)
@@ -514,12 +514,15 @@ struct VideoEditorClipStripView: View, Equatable {
   }
 
   private func images(for clip: TimelineClip) -> [NSImage] {
-    switch clip.source {
+    let frames = switch clip.source {
     case .primary:
       state.frameThumbnails
     case .file(let url):
       thumbnailCache.strip(for: url)
     }
+    guard let frame = clip.freezeFrame, frame.isValid, !frames.isEmpty else { return frames }
+    let index = Int((frame.time / frame.mediaDuration * Double(frames.count - 1)).rounded())
+    return [frames[index]]
   }
 
   private func preloadInsertedThumbnails() {
@@ -1142,6 +1145,16 @@ struct VideoEditorClipStripView: View, Equatable {
 
   @ViewBuilder
   private func contextMenu(_ placement: TimelineSequence.Placement) -> some View {
+    if placement.clip.freezeFrame != nil {
+      Button {
+        state.selectClip(id: placement.clip.id)
+        if !state.isLeftSidebarVisible || state.leftSidebarPanel != .effects {
+          state.selectLeftSidebarPanel(.effects)
+        }
+      } label: {
+        Label(L10n.VideoEffects.freeze, systemImage: "pause.rectangle")
+      }
+    }
     Button {
       state.selectClip(id: placement.clip.id)
       state.splitAtPlayhead()

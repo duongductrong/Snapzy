@@ -218,6 +218,12 @@ Masks use normalized source coordinates and structural timeline seconds. They fo
 
 Check the entire exported interval before sharing. Masks stay at a fixed position in the source and do not track moving objects. Blur and pixelation can leave some information legible. A saved project still contains the original media.
 
+### Freeze frame
+
+Position the playhead over active footage, choose **Effects → Freeze frame**, set the length in seconds and click **Insert at playhead**. Select the resulting still to change its duration, split it or delete it. If a cut would leave less than 0.1 seconds of active footage at either edge, Snapzy places the still on the adjacent seam.
+
+The project stores the exact presentation timestamp of the selected frame with a reference to the original clip. Preview and export stretch a single sample in memory. The still keeps its chosen playback duration inside a speed segment. Audio pauses across the new interval. Later clips, effects and bookmarks shift together. One undo restores the previous timeline.
+
 ## Cursor Layer (Studio recordings)
 
 - Available when the recording's metadata has `cursorCapture` and `isCursorBaked == false` (`VideoEditorState.hasEditableCursor`, Studio recording — see [`RECORDING.md`](RECORDING.md)). The editor then edits the cursor-less source (`studioSourceFileName` or the audio source). Other recordings show a notice in the Cursor panel and no controls.

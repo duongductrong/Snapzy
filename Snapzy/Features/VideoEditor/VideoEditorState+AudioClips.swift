@@ -252,7 +252,8 @@ extension VideoEditorState {
     else { return nil }
 
     let videoClip = clips[idx]
-    guard !videoClip.isAudioDetached, videoClip.duration >= AudioTimelineClip.minDuration else {
+    guard videoClip.freezeFrame == nil, !videoClip.isAudioDetached,
+          videoClip.duration >= AudioTimelineClip.minDuration else {
       return nil
     }
 
@@ -427,7 +428,8 @@ extension VideoEditorState {
 
   /// True when a video clip can still have its embedded audio detached.
   func canDetachAudio(forClipId clipId: UUID) -> Bool {
-    guard !isGIF, let clip = clips.first(where: { $0.id == clipId }), !clip.isAudioDetached else {
+    guard !isGIF, let clip = clips.first(where: { $0.id == clipId }),
+          clip.freezeFrame == nil, !clip.isAudioDetached else {
       return false
     }
     switch clip.source {
@@ -871,7 +873,8 @@ extension VideoEditorState {
       slotEnd: clip.slotEnd,
       leadingGap: 0,
       isAudioDetached: clip.isAudioDetached,
-      leadingTransition: clip.leadingTransition
+      leadingTransition: clip.leadingTransition,
+      freezeFrame: clip.freezeFrame
     )
     if clipIndex > 0 {
       let prev = updated[clipIndex - 1]
@@ -885,7 +888,8 @@ extension VideoEditorState {
         slotEnd: prev.sourceEnd,
         leadingGap: prev.leadingGap,
         isAudioDetached: prev.isAudioDetached,
-        leadingTransition: prev.leadingTransition
+        leadingTransition: prev.leadingTransition,
+        freezeFrame: prev.freezeFrame
       )
     }
     applyClipsReplacing(updated, recordUndo: true)
@@ -905,7 +909,8 @@ extension VideoEditorState {
         slotEnd: clip.sourceEnd,
         leadingGap: 0,
         isAudioDetached: clip.isAudioDetached,
-        leadingTransition: clip.leadingTransition
+        leadingTransition: clip.leadingTransition,
+        freezeFrame: clip.freezeFrame
       )
     }
     applyClipsReplacing(updated, recordUndo: true)
