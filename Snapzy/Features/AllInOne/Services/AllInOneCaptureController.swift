@@ -33,6 +33,7 @@ final class AllInOneCaptureController: NSObject {
   private var phase: Phase = .idle
   private var sessionState: AllInOneSessionState?
   private var regionOverlayWindows: [RecordingRegionOverlayWindow] = []
+  private var areaBackdrops: [CGDirectDisplayID: AreaSelectionBackdrop] = [:]
   private var actionBarWindow: AllInOneActionBarWindow?
 
   private var localKeyMonitor: Any?
@@ -100,10 +101,14 @@ final class AllInOneCaptureController: NSObject {
   func start(
     prefetchedContentTask: ShareableContentPrefetchTask? = nil,
     excludeOwnApplication: Bool = true,
+    backdrops: [CGDirectDisplayID: AreaSelectionBackdrop] = [:],
     onExecuteAction: @escaping ActionExecutionHandler,
     onSessionCleanup: @escaping @MainActor () -> Void
   ) {
-    guard !isActive else { return }
+    guard !isActive else {
+      onSessionCleanup()
+      return
+    }
 
     // Guard against conflicting exclusive overlay/capture sessions
     if RecordingCoordinator.shared.isActive
@@ -116,6 +121,7 @@ final class AllInOneCaptureController: NSObject {
       return
     }
 
+    areaBackdrops = backdrops
     self.onExecuteAction = onExecuteAction
     self.onSessionCleanup = onSessionCleanup
 
@@ -169,7 +175,7 @@ final class AllInOneCaptureController: NSObject {
 
     AreaSelectionController.shared.startSelection(
       mode: .screenshot,
-      backdrops: [:],
+      backdrops: initialInteractionMode == .manualRegion ? areaBackdrops : [:],
       applicationConfiguration: appConfig,
       initialInteractionMode: initialInteractionMode,
       dismissesAfterSelection: true,
@@ -238,6 +244,9 @@ final class AllInOneCaptureController: NSObject {
         highlightRect: target.rect,
         chromeRole: .captureOverlay
       )
+      if editable, let id = screen.displayID {
+        overlay.setFrozenBackdrop(areaBackdrops[id])
+      }
       overlay.setMinimumSelectionSize(AllInOneRectMath.defaultMinimumSize)
       overlay.setAllowsShiftAspectLock(true)
       overlay.setLockedAspectRatio(sessionState?.lockedAspectRatio)
@@ -374,6 +383,7 @@ final class AllInOneCaptureController: NSObject {
     liveUpdateCoalescer.discardPending()
     isLiveDragging = false
     isLiveResizing = false
+    let changedScope = state.scope != newTarget.scope
     state.updateTarget(newTarget)
     state.hasLastAreaToRecall = hasDistinctLastArea(comparingWith: newTarget)
 
@@ -383,6 +393,10 @@ final class AllInOneCaptureController: NSObject {
     }
 
     for overlay in regionOverlayWindows {
+      if changedScope, !areaBackdrops.isEmpty {
+        let backdrop = overlay.screen?.displayID.flatMap { areaBackdrops[$0] }
+        overlay.setFrozenBackdrop(editable ? backdrop : nil)
+      }
       overlay.setMoveAndResizeHandlesVisible(editable)
       overlay.setLockedAspectRatio(state.lockedAspectRatio)
       overlay.updateLiveSizeLabel(nil)
@@ -769,6 +783,7 @@ final class AllInOneCaptureController: NSObject {
     closeHUDWindows()
     closeRegionOverlays()
     sessionState = nil
+    areaBackdrops.removeAll()
     onExecuteAction = nil
     onSessionCleanup = nil
     NSCursor.arrow.set()

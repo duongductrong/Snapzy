@@ -304,6 +304,27 @@ final class AllInOneTests: XCTestCase {
     XCTAssertEqual(imported.dimensionUnit, .pixels)
   }
 
+  // MARK: - Frozen Area
+
+  @MainActor
+  func testFrozenAreaBackdropStaysBehindHandlesAndCanBeRemoved() throws {
+    guard let screen = NSScreen.main else { throw XCTSkip("Requires a display") }
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 300, height: 200))
+    let rect = CGRect(x: screen.frame.midX, y: screen.frame.midY, width: 120, height: 80)
+    let overlay = RecordingRegionOverlayWindow(screen: screen, highlightRect: rect, chromeRole: .captureOverlay)
+    defer { overlay.close() }
+    let root = try XCTUnwrap(overlay.contentView?.layer)
+    let originalLayers = root.sublayers ?? []
+    overlay.setFrozenBackdrop(AreaSelectionBackdrop(displayID: 1, image: image, scaleFactor: 2))
+    overlay.updateHighlightRect(rect.offsetBy(dx: 25, dy: 20))
+    let backdrop = try XCTUnwrap(root.sublayers?.first)
+    XCTAssertTrue(backdrop.contents as AnyObject? === image)
+    XCTAssertEqual(backdrop.frame, root.bounds)
+    XCTAssertEqual(backdrop.contentsScale, 2)
+    overlay.setFrozenBackdrop(nil)
+    XCTAssertEqual(root.sublayers ?? [], originalLayers)
+  }
+
   // MARK: - W×H Inline Input Layout Stability
 
   @MainActor

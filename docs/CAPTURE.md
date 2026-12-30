@@ -142,6 +142,10 @@ flowchart TD
 - `WindowSelectionQueryService` also resolves the exact `SCWindow` at capture time and propagates `ownerPID` into `WindowCaptureTarget` for capture metadata (drives `{appName}` output naming).
 
 
+### All-in-One area screenshots
+
+With **Freeze screen** enabled, All-in-One snapshots the displays before showing the crosshair. An area keeps that backdrop while you move or resize it. Screenshot, Annotate, Copy Image and Pin to Screen crop the final rectangle from those same pixels, including across displays. This preserves hover menus that disappear when the pointer moves. With the setting off, the area stays live. Window and fullscreen captures, delayed captures and recordings still use their own capture paths.
+
 ### All-in-One framing drags
 
 Moving or resizing the framed area in All-in-One must cost about as much as moving the plain region overlay. The Liquid Glass HUD shows the scope, `W × H` and the window title, never the origin, so a drag must not re-render it (#900).

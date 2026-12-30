@@ -30,16 +30,46 @@ extension ScreenCaptureViewModel {
     )
     let hiddenWindowSession = hideVisibleNormalWindowsIfNeeded(excludeOwnApplication)
 
+    let freeze = freezesAreaCapture
     let delay = hiddenWindowSession.didHideWindows ? windowHideSettleDelay : 0
-    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+    isAreaSelectionActive = true
+    Task { @MainActor [weak self] in
+      if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
       guard let self else {
         hiddenWindowSession.restore()
+        return
+      }
+
+      defer { self.isAreaSelectionActive = false }
+
+      // Opening the crosshair can dismiss hover menus. Take the snapshot first,
+      // then use the same pixels for selection, framing and the final area crop.
+      let frozenSession: FrozenAreaCaptureSession?
+      do {
+        if freeze {
+          let prepared = try await self.prepareFrozenAreaSession(
+            showCursor: self.showsCursorInScreenshots,
+            excludeDesktopIcons: excludeDesktopIcons,
+            excludeDesktopWidgets: excludeDesktopWidgets,
+            excludeOwnApplication: excludeOwnApplication,
+            prefetchedContentTask: prefetchedContentTask
+          )
+          frozenSession = prepared.session
+        } else {
+          frozenSession = nil
+        }
+      } catch {
+        hiddenWindowSession.restore()
+        let failure = error as? CaptureError ?? .captureFailed(error.localizedDescription)
+        self.lastCaptureResult = .failure(failure)
+        AppToastManager.shared.show(message: failure.localizedDescription, style: .error, position: .bottomCenter)
         return
       }
 
       AllInOneCaptureController.shared.start(
         prefetchedContentTask: prefetchedContentTask,
         excludeOwnApplication: excludeOwnApplication,
+        backdrops: frozenSession?.backdrops ?? [:],
         onExecuteAction: { [weak self] action, target, config, onSessionEnded in
           guard let self else {
             onSessionEnded()
@@ -49,6 +79,7 @@ extension ScreenCaptureViewModel {
             action,
             target: target,
             configuration: config,
+            frozenSession: frozenSession,
             onSessionEnded: onSessionEnded
           )
         },
@@ -65,20 +96,29 @@ extension ScreenCaptureViewModel {
     _ action: AllInOneActionKind,
     target: AllInOneSelectionTarget,
     configuration: AllInOneConfiguration,
+    frozenSession: FrozenAreaCaptureSession?,
     onSessionEnded: @escaping @MainActor () -> Void
   ) {
     switch action {
     case .screenshot:
-      performAllInOneStillCapture(target: target, mode: .standard, onSessionEnded: onSessionEnded)
+      performAllInOneStillCapture(
+        target: target, mode: .standard, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+      )
 
     case .annotate:
-      performAllInOneStillCapture(target: target, mode: .openAnnotate, onSessionEnded: onSessionEnded)
+      performAllInOneStillCapture(
+        target: target, mode: .openAnnotate, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+      )
 
     case .copyImage:
-      performAllInOneStillCapture(target: target, mode: .copyOnly, onSessionEnded: onSessionEnded)
+      performAllInOneStillCapture(
+        target: target, mode: .copyOnly, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+      )
 
     case .pinToScreen:
-      performAllInOneStillCapture(target: target, mode: .pinOnly, onSessionEnded: onSessionEnded)
+      performAllInOneStillCapture(
+        target: target, mode: .pinOnly, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+      )
 
     case .delayedCapture:
       let seconds = CaptureDelayOption.current().seconds
@@ -145,6 +185,7 @@ extension ScreenCaptureViewModel {
   private func performAllInOneStillCapture(
     target: AllInOneSelectionTarget,
     mode: AllInOneStillMode,
+    frozenSession: FrozenAreaCaptureSession? = nil,
     onSessionEnded: @escaping @MainActor () -> Void
   ) {
     let resolvedSaveDirectory: URL
@@ -169,7 +210,8 @@ extension ScreenCaptureViewModel {
     let excludeDesktopIcons = DesktopIconManager.shared.isIconHidingEnabled
     let excludeDesktopWidgets = DesktopIconManager.shared.isWidgetHidingEnabled
     let excludeOwnApplication = !includesOwnAppInScreenshots
-    let prefetchedContentTask = captureManager.prefetchShareableContent(
+    let usesFrozenArea = target.scope == .area && frozenSession != nil
+    let prefetchedContentTask = usesFrozenArea ? nil : captureManager.prefetchShareableContent(
       includeDesktopWindows: excludeDesktopIcons || excludeDesktopWidgets
     )
     let context: CaptureContext = switch target {
@@ -198,18 +240,32 @@ extension ScreenCaptureViewModel {
       let result: CaptureResult
       switch target {
       case .rect(let rect):
-        result = await self.captureManager.captureArea(
-          rect: rect,
-          saveDirectory: resolvedSaveDirectory,
-          format: self.resolvedFormat,
-          showCursor: showCursor,
-          excludeDesktopIcons: excludeDesktopIcons,
-          excludeDesktopWidgets: excludeDesktopWidgets,
-          excludeOwnApplication: excludeOwnApplication,
-          prefetchedContentTask: prefetchedContentTask,
-          context: context,
-          invocation: invocation
-        )
+        if let frozenSession {
+          do {
+            let crop = try await frozenSession.cropArea(
+              rect, minimumOutputScaleFactor: self.preferredScreenshotOutputScaleFactor
+            )
+            result = await self.captureManager.saveProcessedImage(
+              crop.image, to: resolvedSaveDirectory, format: self.resolvedFormat,
+              scaleFactor: crop.scaleFactor, emitCompletion: invocation.emitsCompletion, context: context
+            )
+          } catch {
+            result = .failure(error as? CaptureError ?? .captureFailed(error.localizedDescription))
+          }
+        } else {
+          result = await self.captureManager.captureArea(
+            rect: rect,
+            saveDirectory: resolvedSaveDirectory,
+            format: self.resolvedFormat,
+            showCursor: showCursor,
+            excludeDesktopIcons: excludeDesktopIcons,
+            excludeDesktopWidgets: excludeDesktopWidgets,
+            excludeOwnApplication: excludeOwnApplication,
+            prefetchedContentTask: prefetchedContentTask,
+            context: context,
+            invocation: invocation
+          )
+        }
 
       case .window(let windowTarget):
         result = await self.captureManager.captureWindow(

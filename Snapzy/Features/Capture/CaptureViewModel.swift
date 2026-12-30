@@ -185,7 +185,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   /// When enabled, area capture selects against a frozen snapshot of the screen. When
   /// disabled (default), the screen stays live during selection (e.g. video keeps playing) and the region is
   /// captured at the moment selection completes.
-  private var freezesAreaCapture: Bool {
+  var freezesAreaCapture: Bool {
     UserDefaults.standard.object(forKey: PreferencesKeys.screenshotFreezeArea) as? Bool ?? false
   }
 
@@ -198,7 +198,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     ImageFormatOption.current.format
   }
 
-  private var preferredScreenshotOutputScaleFactor: CGFloat {
+  var preferredScreenshotOutputScaleFactor: CGFloat {
     // Let crop/composite use each display's native density. Mixed-DPI selections
     // still promote low-density slices to the highest native scale in the selection.
     1.0
@@ -1114,7 +1114,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         do {
           self.isCapturing = true
           let snapshotStartedAt = Date()
-          let preparedSession = try await self.prepareInlineAreaAnnotateFrozenSession(
+          let preparedSession = try await self.prepareFrozenAreaSession(
             showCursor: showCursor,
             excludeDesktopIcons: excludeDesktopIcons,
             excludeDesktopWidgets: excludeDesktopWidgets,
@@ -1206,7 +1206,9 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func prepareInlineAreaAnnotateFrozenSession(
+  /// Capture Markup and frozen All-in-One selections can move across displays
+  /// after the first drag. Snapshot every display before either overlay is shown.
+  func prepareFrozenAreaSession(
     showCursor: Bool,
     excludeDesktopIcons: Bool,
     excludeDesktopWidgets: Bool,

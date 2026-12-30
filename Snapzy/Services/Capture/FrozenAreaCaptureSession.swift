@@ -126,6 +126,27 @@ nonisolated final class FrozenAreaCaptureSession {
     Set(displayIDs.filter { snapshots[$0] == nil })
   }
 
+  /// Framed areas can move or cross displays after selection. Use the final
+  /// rectangle and the original display layout, even if the live screen changed.
+  func cropArea(_ rect: CGRect, minimumOutputScaleFactor: CGFloat = 1) async throws -> FrozenAreaCropResult {
+    let frames = allSnapshots()
+    return try await Task.detached {
+      let ids = Set(frames.values.filter { $0.screenFrame.intersects(rect) }.map(\.displayID))
+      guard let first = ids.min() else {
+        throw CaptureError.captureFailed(L10n.ScreenCapture.selectionOutsideDisplayBounds)
+      }
+      let selection = AreaSelectionResult(target: .rect(rect), displayID: first, mode: .screenshot, displayIDs: ids)
+      if selection.spansMultipleDisplays {
+        return try Self.cropCompositeImage(
+          snapshots: frames, for: selection, minimumOutputScaleFactor: minimumOutputScaleFactor
+        )
+      }
+      return try Self.cropImage(
+        snapshots: frames, for: selection, minimumOutputScaleFactor: minimumOutputScaleFactor
+      )
+    }.value
+  }
+
   func cropImage(
     for selection: AreaSelectionResult,
     minimumOutputScaleFactor: CGFloat = 1
