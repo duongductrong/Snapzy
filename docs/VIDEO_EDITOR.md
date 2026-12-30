@@ -210,6 +210,14 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 - A slim icon rail (`Components/VideoEditorLeftRail.swift`, `VideoEditorLeftRail`) sits on the leading edge of the workspace and owns the left sidebar: **Background** (`paintpalette`) opens `VideoEditorVideoBackgroundSidebarView` (240 pt), **Zoom** (`plus.magnifyingglass`) opens `ZoomSettingsContent` (320 pt), **Cursor** (`cursorarrow.rays`) opens `VideoEditorCursorSettingsPanel` (240 pt), **Camera** (`person.crop.square`) opens `VideoEditorCameraSettingsPanel` (240 pt) — the zoom configuration that used to live in the right sidebar. Inactive icons render in secondary gray; the active icon takes the accent color over a soft accent surface. Tapping the visible panel's icon collapses the sidebar; tapping another entry swaps the panel (`state.selectLeftSidebarPanel`).
 - Selecting a zoom block (`state.openZoomConfiguration`) switches the rail to the Zoom panel and expands the sidebar. The toolbar's sidebar toggle (⌘B) collapses/expands whichever panel is active; the former right-sidebar toggle and its ⌘⇧B shortcut were removed with the right sidebar. GIF mode shows neither (GIF editing is dimension-only).
 
+## Timed video effects
+
+Open **Effects** in the left rail, choose **Pixelate** or **Blur**, then drag a rectangle on the paused video. The inspector sets start time, duration and strength. Drag a block in the effects track to move it, or drag either edge to resize it. Overlapping masks are supported. Select a mask in the list to edit a block hidden behind another one. Delete removes the selected mask.
+
+Masks use normalized source coordinates and structural timeline seconds. They follow the image through zoom and canvas transforms. Trimming, cuts, playback rate changes, undo and saved projects retain this mapping. Preview and export share a Core Image renderer. Export requires the video compositor whenever a mask is present.
+
+Check the entire exported interval before sharing. Masks stay at a fixed position in the source and do not track moving objects. Blur and pixelation can leave some information legible. A saved project still contains the original media.
+
 ## Cursor Layer (Studio recordings)
 
 - Available when the recording's metadata has `cursorCapture` and `isCursorBaked == false` (`VideoEditorState.hasEditableCursor`, Studio recording — see [`RECORDING.md`](RECORDING.md)). The editor then edits the cursor-less source (`studioSourceFileName` or the audio source). Other recordings show a notice in the Cursor panel and no controls.

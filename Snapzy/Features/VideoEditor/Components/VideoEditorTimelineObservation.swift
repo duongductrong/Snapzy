@@ -52,6 +52,7 @@ final class VideoEditorTimelineObservation: ObservableObject {
     case .container:
       changes.append(state.$frameThumbnails.map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$isExtractingFrames.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
+      changes.append(state.$privacyMasks.map(\.isEmpty).removeDuplicates().map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$isZoomTrackVisible.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$isSpeedTrackVisible.removeDuplicates().map { _ in () }.eraseToAnyPublisher())
       changes.append(state.$captions.map(\.isEmpty).removeDuplicates().map { _ in () }.eraseToAnyPublisher())

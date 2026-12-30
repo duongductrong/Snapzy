@@ -27,6 +27,7 @@ nonisolated class ZoomCompositor {
   private let studioRecipe: VideoEditorStudioRecipe
   private let motionBlur: VideoEditorMotionBlurSettings
   let textOverlays: [VideoEditorTextOverlay]
+  let privacyMasks: [VideoEditorPrivacyMask]
   private let exportTransitions: [VideoEditorExportTransition]
   private let blackRanges: [Range<TimeInterval>]
   let paddedRenderSize: CGSize
@@ -45,6 +46,7 @@ nonisolated class ZoomCompositor {
     studioRecipe: VideoEditorStudioRecipe = .empty,
     motionBlur: VideoEditorMotionBlurSettings = .disabled,
     textOverlays: [VideoEditorTextOverlay] = [],
+    privacyMasks: [VideoEditorPrivacyMask] = [],
     exportTransitions: [VideoEditorExportTransition] = [],
     blackRanges: [Range<TimeInterval>] = []
   ) {
@@ -58,6 +60,7 @@ nonisolated class ZoomCompositor {
     self.cornerRadius = cornerRadius
     self.studioRecipe = studioRecipe
     self.motionBlur = motionBlur
+    self.privacyMasks = privacyMasks
     self.textOverlays = textOverlays
       .filter(\.isEnabled)
       .sorted { lhs, rhs in
@@ -135,6 +138,7 @@ nonisolated class ZoomCompositor {
       motionBlur: motionBlur,
       frameDurationSeconds: resolvedFrameDuration,
       textOverlays: textOverlays,
+      privacyMasks: privacyMasks,
       exportTransitions: exportTransitions,
       blackRanges: blackRanges
     )
@@ -220,6 +224,7 @@ nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionI
   let motionBlur: VideoEditorMotionBlurSettings
   let frameDurationSeconds: TimeInterval
   let textOverlays: [VideoEditorTextOverlay]
+  let privacyMasks: [VideoEditorPrivacyMask]
   let exportTransitions: [VideoEditorExportTransition]
   /// Output times without video: gaps between clips and audio past the last frame. A track
   /// holds its last frame there, so these cannot be told from the source frames.
@@ -281,6 +286,7 @@ nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionI
     motionBlur: VideoEditorMotionBlurSettings = .disabled,
     frameDurationSeconds: TimeInterval = 1.0 / 30.0,
     textOverlays: [VideoEditorTextOverlay] = [],
+    privacyMasks: [VideoEditorPrivacyMask] = [],
     exportTransitions: [VideoEditorExportTransition] = [],
     blackRanges: [Range<TimeInterval>] = []
   ) {
@@ -306,6 +312,7 @@ nonisolated class ZoomVideoCompositionInstruction: NSObject, AVVideoCompositionI
     self.motionBlur = motionBlur
     self.frameDurationSeconds = frameDurationSeconds
     self.textOverlays = textOverlays
+    self.privacyMasks = privacyMasks
     self.exportTransitions = exportTransitions
     self.blackRanges = blackRanges
     super.init()
@@ -488,13 +495,19 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       }
     }
 
+    let needsMask = instruction.privacyMasks.contains { $0.contains(currentTime) }
     guard let sourceBuffer else {
       let availableTrackIDs = request.sourceTrackIDs.map(\.int32Value)
       let auxiliaryIDs = Set(instruction.auxiliaryTrackIDs.values)
       if let firstTrackID = availableTrackIDs.first(where: { !auxiliaryIDs.contains($0) }),
          let fallbackBuffer = request.sourceFrame(byTrackID: firstTrackID) {
         print("🔄 [Compositor] Frame \(frameCount): Using fallback trackID \(firstTrackID)")
-        finishPassthrough(fallbackBuffer, for: request)
+        // A track mismatch must never publish an unfiltered sensitive frame.
+        if needsMask {
+          request.finish(with: ZoomCompositor.ZoomCompositorError.compositionFailed)
+        } else {
+          finishPassthrough(fallbackBuffer, for: request)
+        }
         return
       }
 
@@ -575,6 +588,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
        !needsCanvasFit,
        !instruction.hasStudioLayers,
        !hasActiveTextAtTime,
+       !needsMask,
        activeTransition == nil {
       finishPassthrough(sourceBuffer, for: request)
       return
@@ -592,6 +606,10 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       outputTime: currentTime,
       auxiliaryFrames: auxiliaryFrames(for: instruction, request: request)
     ) else {
+      guard !needsMask else {
+        request.finish(with: ZoomCompositor.ZoomCompositorError.compositionFailed)
+        return
+      }
       print("❌ [Compositor] Frame \(frameCount): applyEffects returned nil, passing through")
       if frameCount == 1 || frameCount % 30 == 0 {
         DiagnosticLogger.shared.log(
@@ -662,6 +680,10 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
         break
       }
     }
+
+    // Filter both sides of a dissolve together, before a zoom can move the
+    // underlying pixels. Coordinates never include the background padding.
+    processedImage = VideoEditorPrivacyRenderer.render(processedImage, masks: instruction.privacyMasks, at: outputTime)
 
     // Studio source-space layers (cursor, clicks) ride along with the screen into zoom.
     processedImage = compositeSourceSpaceLayers(

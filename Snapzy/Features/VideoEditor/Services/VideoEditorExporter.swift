@@ -102,6 +102,7 @@ enum VideoEditorExporter {
     let hasStudioLayers = state.studioRecipe.hasActiveLayers
       || !state.clickSoundTimes.isEmpty
       || state.hasTextOverlays
+      || !state.privacyMasks.isEmpty
       || state.hasActiveTransitions
     return hasCameraEffects || hasBackground || hasCustomAudio || hasSpeed || hasSequenceEdits || hasStudioLayers
   }
@@ -743,6 +744,9 @@ enum VideoEditorExporter {
       studioRecipe: state.studioRecipe,
       motionBlur: state.motionBlurSettings,
       textOverlays: adjustedTextOverlays,
+      privacyMasks: state.privacyMasks.flatMap {
+        $0.onOutput(from: state.placements, to: state.playbackPlacements, map: state.sequenceMap)
+      },
       exportTransitions: exportTransitions,
       blackRanges: blackRanges
     )

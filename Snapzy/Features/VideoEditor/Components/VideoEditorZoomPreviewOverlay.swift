@@ -37,6 +37,8 @@ private struct ZoomableVideoPlayerContent: View, Equatable {
     let naturalSize: CGSize
     let exportSize: CGSize
     let hasTextOverlays: Bool
+    let editsMasks: Bool
+    let masks: [VideoEditorPrivacyMask]
     let motionBlurSettings: VideoEditorMotionBlurSettings
     let clips: [TimelineClip]
     let zoomSegments: [ZoomSegment]
@@ -54,6 +56,9 @@ private struct ZoomableVideoPlayerContent: View, Equatable {
       naturalSize = state.naturalSize
       exportSize = state.exportSettings.exportSize(from: state.naturalSize)
       hasTextOverlays = !state.textOverlays.isEmpty
+      masks = state.privacyMasks
+      editsMasks = state.isLeftSidebarVisible && state.leftSidebarPanel == .effects
+        && (state.drawingPrivacyMask != nil || state.selectedPrivacyMaskID != nil)
       motionBlurSettings = state.motionBlurSettings
       clips = state.clips
       zoomSegments = state.zoomSegments
@@ -134,6 +139,15 @@ private struct ZoomableVideoPlayerContent: View, Equatable {
         // Timeline Text / Title overlays (canvas-space, draggable, WYSIWYG with export).
         if inputs.hasTextOverlays {
           VideoEditorTextOverlayHost(state: state, canvasSize: compositeSize)
+        }
+        if inputs.editsMasks {
+          VideoEditorPrivacyOverlay(
+            state: state, playback: playbackState,
+            geometry: VideoMaskGeometry(
+              size: displayedVideoRect.size, zoom: currentZoomLevel,
+              offset: zoomOffset(in: displayedVideoRect.size)
+            )
+          )
         }
       }
       .frame(width: compositeSize.width, height: compositeSize.height)
@@ -268,6 +282,8 @@ private struct ZoomableVideoPlayerContent: View, Equatable {
             .aspectRatio(contentMode: .fill)
             .frame(width: displayedVideoRect.width, height: displayedVideoRect.height)
             .clipped()
+            .scaleEffect(currentZoomLevel)
+            .offset(zoomOffset(in: displayedVideoRect.size))
             .opacity(dissolveOpacity)
             .allowsHitTesting(false)
         }
@@ -507,7 +523,16 @@ private struct ZoomableVideoPlayerContent: View, Equatable {
     guard !images.isEmpty else { return nil }
     let progress = max(0, min(1, transition.outgoingSourceEnd / clip.sourceDuration))
     let idx = max(0, min(images.count - 1, Int(progress * Double(images.count - 1))))
-    return images[idx]
+    let source = images[idx]
+    // This thumbnail sits above the AVPlayer. Do not cover a masked
+    // preview with a raw still from the outgoing side of a dissolve.
+    let time = playbackState.currentTime.seconds
+    guard inputs.masks.contains(where: { $0.contains(time) }) else { return source }
+    guard let frame = source.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+    let image = VideoEditorPrivacyRenderer.render(CIImage(cgImage: frame), masks: inputs.masks, at: time)
+    let preview = NSImage(size: source.size)
+    preview.addRepresentation(NSCIImageRep(ciImage: image))
+    return preview
   }
 }
 

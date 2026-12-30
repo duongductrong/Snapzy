@@ -12,7 +12,9 @@ import XCTest
 
 enum VideoEditorProjectMediaFixtures {
   /// H.264 `.mov` with a single video track and no audio.
-  static func makeVideo(in directory: URL, name: String, seconds: Double) async throws -> URL {
+  static func makeVideo(
+    in directory: URL, name: String, seconds: Double, striped: Bool = false
+  ) async throws -> URL {
     let url = directory.appendingPathComponent(name)
     try? FileManager.default.removeItem(at: url)
     let width = 320
@@ -45,7 +47,18 @@ enum VideoEditorProjectMediaFixtures {
           if let buffer {
             CVPixelBufferLockBaseAddress(buffer, [])
             if let base = CVPixelBufferGetBaseAddress(buffer) {
-              memset(base, Int32(40 + (frame * 3) % 150), CVPixelBufferGetDataSize(buffer))
+              if striped {
+                let stride = CVPixelBufferGetBytesPerRow(buffer)
+                for y in 0..<height {
+                  let row = base.advanced(by: y * stride).assumingMemoryBound(to: UInt32.self)
+                  for x in 0..<width {
+                    let level: UInt32 = (x / 4).isMultiple(of: 2) ? 24 : 232
+                    row[x] = 0xFF000000 | (level * 0x010101)
+                  }
+                }
+              } else {
+                memset(base, Int32(40 + (frame * 3) % 150), CVPixelBufferGetDataSize(buffer))
+              }
             }
             CVPixelBufferUnlockBaseAddress(buffer, [])
             adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps))

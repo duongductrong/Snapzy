@@ -130,6 +130,7 @@ extension VideoEditorState {
     selectedTextOverlayId = id
     selectedTextOverlayIds = id.map { [$0] } ?? []
     if id != nil {
+      selectedPrivacyMaskID = nil
       selectClip(id: nil)
       selectedAudioClipId = nil
       selectedAudioClipIds = []
@@ -145,6 +146,7 @@ extension VideoEditorState {
     selectedCaptionId = id
     selectedCaptionIds = id.map { [$0] } ?? []
     if id != nil {
+      selectedPrivacyMaskID = nil
       selectClip(id: nil)
       selectedTextOverlayId = nil
       selectedTextOverlayIds = []
@@ -221,6 +223,10 @@ extension VideoEditorState {
   /// selected Zoom / Speed / Video clip — always in 1 atomic Undo step.
   @discardableResult
   func deleteSelectedTrackItems() -> Bool {
+    if let id = selectedPrivacyMaskID {
+      removePrivacyMask(id: id)
+      return true
+    }
     if !selectedCaptionIds.isEmpty || selectedCaptionId != nil {
       return deleteSelectedCaptions()
     }

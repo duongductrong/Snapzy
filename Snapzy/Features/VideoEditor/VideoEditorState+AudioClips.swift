@@ -441,6 +441,7 @@ extension VideoEditorState {
   func selectAudioClip(id: UUID?) {
     selectedAudioClipId = id
     if id != nil {
+      selectedPrivacyMaskID = nil
       selectClip(id: nil)
       selectedTextOverlayId = nil
     }
@@ -921,12 +922,14 @@ extension VideoEditorState {
 
   /// True if a selected text overlay, audio clip, or video clip (when >1 clips) can be deleted.
   var canDeleteAnySelected: Bool {
-    selectedTextOverlayId != nil || selectedAudioClipId != nil || canDeleteSelectedClip
+    selectedPrivacyMaskID != nil || selectedTextOverlayId != nil || selectedAudioClipId != nil || canDeleteSelectedClip
   }
 
   /// Unified Delete action for the timeline toolbar.
   func deleteSelectedTimelineItem() {
-    if let textId = selectedTextOverlayId {
+    if let id = selectedPrivacyMaskID {
+      removePrivacyMask(id: id)
+    } else if let textId = selectedTextOverlayId {
       removeTextOverlay(id: textId)
     } else if let audioId = selectedAudioClipId {
       deleteAudioClip(id: audioId)

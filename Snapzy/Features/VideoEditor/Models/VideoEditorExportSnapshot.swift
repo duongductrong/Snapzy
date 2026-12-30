@@ -16,6 +16,7 @@ struct VideoEditorExportSnapshot {
   let clips: [TimelineClip]
   let addedAudioClips: [AudioTimelineClip]
   let textOverlays: [VideoEditorTextOverlay]
+  let privacyMasks: [VideoEditorPrivacyMask]
   let usesIndependentAudioPlayback: Bool
   let primaryAudioSourceURL: URL
   let zoomSegments: [ZoomSegment]
@@ -58,6 +59,7 @@ struct VideoEditorExportSnapshot {
     textOverlays = state.textOverlays.filter {
       $0.isEnabled && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+    privacyMasks = state.privacyMasks
     zoomSegments = state.zoomSegments
     speedSegments = state.speedSegments
     recordingMetadata = state.recordingMetadata
