@@ -8,7 +8,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps und KI-Agenten erlauben, mit dem Befehl snapzy aufzunehmen"
+            "value": "Aufnahmen per snapzy-Befehl für Apps und KI-Agenten zulassen"
           }
         },
         "en": {
@@ -152,7 +152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps, die den Befehl snapzy verwenden wollten"
+            "value": "Apps mit Anfragen für den Befehl snapzy"
           }
         },
         "en": {
@@ -224,7 +224,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine App hat gefragt"
+            "value": "Noch keine Anfragen"
           }
         },
         "en": {
@@ -512,7 +512,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ existiert bereits und ist kein Link. Entferne es und versuche es erneut."
+            "value": "%@ ist bereits vorhanden und kein symbolischer Link. Entfernen Sie die Datei und versuchen Sie es erneut."
           }
         },
         "en": {
@@ -728,7 +728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy wurde mit Homebrew installiert, das den Befehl snapzy hinzufügt. Führe %@ im Terminal aus."
+            "value": "Homebrew hat Snapzy samt Befehl snapzy installiert. Führen Sie %@ im Terminal aus."
           }
         },
         "en": {
@@ -800,7 +800,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ verweist bereits auf %2$@. Entferne diesen Link und versuche es erneut."
+            "value": "%1$@ verweist bereits auf %2$@. Entfernen Sie den Link und versuchen Sie es erneut."
           }
         },
         "en": {
@@ -872,7 +872,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verschiebe Snapzy zuerst in den Ordner „Programme“. Es läuft gerade von einem temporären Ort."
+            "value": "Snapzy läuft in einem temporären Ordner. Verschieben Sie die App zuerst in den Ordner „Programme“."
           }
         },
         "en": {
@@ -944,7 +944,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass Apps und KI-Agenten mit dem snapzy-Befehl aufnehmen und lege fest, wer ihn nutzen darf."
+            "value": "Legen Sie fest, welche Apps und KI-Agenten mit dem Befehl snapzy Aufnahmen machen dürfen."
           }
         },
         "en": {
@@ -1088,7 +1088,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei der Installation wird snapzy zu deinem PATH hinzugefügt, damit du es in jedem Terminal oder KI-Agenten eingeben kannst. Snapzy funktioniert auch ohne."
+            "value": "Die Installation fügt snapzy zum PATH hinzu. Damit ist der Befehl in jedem Terminal und KI-Agenten verfügbar. Die App funktioniert auch ohne den Befehl."
           }
         },
         "en": {
@@ -1448,7 +1448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie hat „snapzy %@“ ausgeführt. Wenn du es erlaubst, können diese App und alles, was sie startet, über Snapzy deine Bildschirme und Fenster aufnehmen. Du kannst das später unter Einstellungen → Befehlszeile ändern."
+            "value": "Die App hat „snapzy %@“ ausgeführt. Mit Ihrer Erlaubnis können diese App und alle Programme, die sie startet, Ihre Bildschirme und Fenster über Snapzy aufnehmen. Das lässt sich unter „Einstellungen → Befehlszeile“ ändern."
           }
         },
         "en": {
@@ -1520,7 +1520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“ möchte deinen Bildschirm mit Snapzy aufnehmen"
+            "value": "„%@“ möchte Ihren Bildschirm mit Snapzy aufnehmen"
           }
         },
         "en": {
@@ -1592,7 +1592,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy konnte nicht prüfen, wer diese App erstellt hat. Erlaube es nur, wenn du der App unter %@ vertraust."
+            "value": "Snapzy konnte den Herausgeber nicht überprüfen. Erlauben Sie den Zugriff nur, wenn Sie der App unter %@ vertrauen."
           }
         },
         "en": {
@@ -2096,7 +2096,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit Homebrew installiert. Führe %@ im Terminal aus, um ihn in den PATH aufzunehmen"
+            "value": "Mit Homebrew installiert. Führen Sie %@ im Terminal aus, um den Befehl zum PATH hinzuzufügen"
           }
         },
         "en": {

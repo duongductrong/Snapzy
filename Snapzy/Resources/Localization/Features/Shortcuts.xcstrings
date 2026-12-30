@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verknüpfungen für allgemeine Aktionen im Anmerkungseditor."
+            "value": "Tastenkürzel für häufige Aktionen im Bildeditor."
           }
         },
         "en": {
@@ -293,7 +293,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Integrierte Editortasten zum Nachschlagen."
+            "value": "Feste Tastenbelegung im Editor."
           }
         },
         "en": {
@@ -436,7 +436,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastenkombinationen zum Wechseln der Werkzeuge im Anmerkungseditor."
+            "value": "Mit einer Taste das Werkzeug im Bildeditor wechseln."
           }
         },
         "en": {
@@ -507,7 +507,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Bereichsaufnahme-Overlay."
+            "value": "A funktioniert bei „Bereich aufnehmen“.\n⇧⌘A funktioniert auch unabhängig davon."
           }
         },
         "en": {
@@ -649,7 +649,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einzeltaste (A) koppelt mit „Bildschirm aufzeichnen“; Modifikator-Kombination (⇧⌘A)\nfunktioniert unabhängig."
+            "value": "A funktioniert bei „Bildschirm aufnehmen“.\n⇧⌘A funktioniert auch unabhängig davon."
           }
         },
         "en": {
@@ -720,7 +720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-Aufzeichnung"
+            "value": "App-Videoaufnahme"
           }
         },
         "en": {
@@ -791,7 +791,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sensiblen Text lokal finden und bearbeitbare Weichzeichnungsanmerkungen hinzufügen"
+            "value": "Sensible Texte lokal erkennen und bearbeitbare Unschärfe hinzufügen"
           }
         },
         "en": {
@@ -862,7 +862,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfasst das fokussierte Fenster sofort, ohne Auswahlschritt"
+            "value": "Aktives Fenster sofort aufnehmen"
           }
         },
         "en": {
@@ -933,7 +933,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Region auswählen, direkt markieren und mit ⌘S oder Eingabetaste abschließen"
+            "value": "Bereich wählen, markieren und mit ⌘S oder der Eingabetaste abschließen"
           }
         },
         "en": {
@@ -1004,7 +1004,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie eine Region zur Erfassung"
+            "value": "Aufnahmebereich wählen"
           }
         },
         "en": {
@@ -1217,7 +1217,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesamten Bildschirm sofort erfassen"
+            "value": "Ganzen Bildschirm sofort aufnehmen"
           }
         },
         "en": {
@@ -1289,7 +1289,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmfotos, scrollende Aufnahme, OCR und mehr."
+            "value": "Screenshots, Scrollaufnahme, OCR und mehr."
           }
         },
         "en": {
@@ -1431,7 +1431,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme-Kurzbefehle"
+            "value": "Kürzel für Screenshots"
           }
         },
         "en": {
@@ -1502,7 +1502,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text aus dem Bildschirmbereich extrahieren"
+            "value": "Text aus Bildschirmbereich extrahieren"
           }
         },
         "en": {
@@ -1573,7 +1573,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Kartenkurzbefehle auf einmal ein- oder ausschalten"
+            "value": "Alle Kartenkürzel ein- oder ausschalten"
           }
         },
         "en": {
@@ -1644,7 +1644,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle für Kartenaktionen"
+            "value": "Kürzel für Kartenaktionen"
           }
         },
         "en": {
@@ -1786,7 +1786,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schnellzugriff-Kartenaktionen"
+            "value": "Aktionen im Schnellzugriff"
           }
         },
         "en": {
@@ -1857,7 +1857,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewege den Zeiger auf eine Schnellzugriff-Karte und drücke einen Kurzbefehl, um die Aktion auszuführen. Diese Tasten wirken nur, solange der Zeiger über einer Karte ist."
+            "value": "Bewegen Sie den Zeiger auf eine Karte im Schnellzugriff und drücken Sie das Tastenkürzel. Es gilt nur, solange der Zeiger auf der Karte liegt."
           }
         },
         "en": {
@@ -1928,7 +1928,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kommentiertes Bild in die Cloud hochladen"
+            "value": "Bearbeitetes Bild in die Cloud laden"
           }
         },
         "en": {
@@ -1999,7 +1999,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Upload-Verlauf ein-/ausblenden"
+            "value": "Cloud-Verlauf ein- oder ausblenden"
           }
         },
         "en": {
@@ -2142,7 +2142,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit Anmerkungen versehenes Bild in die Zwischenablage kopieren und"
+            "value": "Bearbeitetes Bild kopieren und Editor schließen"
           }
         },
         "en": {
@@ -2284,7 +2284,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können Screenshots oder Aufnahmen nicht per Tastaturkürzel aus einer App heraus erfassen. Sie müssen Snapzy manuell öffnen, um die Aufnahmefunktionen zu verwenden."
+            "value": "Ohne globale Tastenkürzel müssen Sie Snapzy zum Erstellen von Screenshots und Videos manuell öffnen."
           }
         },
         "en": {
@@ -2355,7 +2355,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel deaktivieren?"
+            "value": "Tastenkürzel deaktivieren?"
           }
         },
         "en": {
@@ -2432,7 +2432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neueste Erfassung bearbeiten"
+            "value": "Letzte Aufnahme bearbeiten"
           }
         },
         "es": {
@@ -2503,7 +2503,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie den Editor für die letzte Erfassung, während deren Vorschau angezeigt wird."
+            "value": "Letzte Aufnahme im Editor öffnen, solange die Vorschau sichtbar ist"
           }
         },
         "es": {
@@ -2639,7 +2639,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle aktivieren"
+            "value": "Tastenkürzel aktivieren"
           }
         },
         "en": {
@@ -2710,7 +2710,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle mit der Fn-Taste benötigen die Bedienungshilfen-Berechtigung, um aus anderen Apps zu funktionieren."
+            "value": "Für Fn-Kürzel in anderen Apps benötigt Snapzy Zugriff auf die Bedienungshilfen."
           }
         },
         "en": {
@@ -2781,7 +2781,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Globale Kurzbefehle"
+            "value": "Globale Tastenkürzel"
           }
         },
         "en": {
@@ -2852,7 +2852,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwenden Sie Tastaturkürzel, um von überall aus aufzunehmen."
+            "value": "Per Tastenkürzel aus jeder App aufnehmen."
           }
         },
         "en": {
@@ -2924,7 +2924,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede Tastenkombination, auf die Snapzy hört – alles an einem Ort."
+            "value": "Alle Tastenkürzel von Snapzy im Überblick."
           }
         },
         "en": {
@@ -2996,7 +2996,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne den Aufnahmeverlauf und wechsle den Panelmodus."
+            "value": "Verlauf öffnen und Panelmodus wechseln."
           }
         },
         "en": {
@@ -3067,7 +3067,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verlauf-Tastaturkurzbefehle"
+            "value": "Kürzel für den Verlauf"
           }
         },
         "en": {
@@ -3138,7 +3138,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwalten Sie Tastaturkurzbefehle für den Erfassungsverlauf-Browser und das Umschalten des schwebenden Modus."
+            "value": "Tastenkürzel für den Verlauf und das schwebende Panel verwalten."
           }
         },
         "en": {
@@ -3209,7 +3209,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "SO DEAKTIVIEREN SIE ES"
+            "value": "KÜRZEL DEAKTIVIEREN"
           }
         },
         "en": {
@@ -3281,7 +3281,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-interne Kurzbefehle"
+            "value": "Tastenkürzel in der App"
           }
         },
         "en": {
@@ -3495,7 +3495,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für die Snapzy-Verknüpfungen, die Sie derzeit aktiviert haben, wurden keine überlappenden macOS-Screenshot-Verknüpfungen gefunden."
+            "value": "Die aktiven Snapzy-Kürzel überschneiden sich mit keinem Screenshot-Kürzel von macOS."
           }
         },
         "en": {
@@ -3637,7 +3637,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie den Bildanmerkungseditor"
+            "value": "Bildeditor öffnen"
           }
         },
         "en": {
@@ -3708,7 +3708,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfassungsverlauf-Browser öffnen"
+            "value": "Aufnahmeverlauf öffnen"
           }
         },
         "en": {
@@ -3779,7 +3779,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Einstellungen für Tastaturkürzel"
+            "value": "Tastenkürzel in den Einstellungen öffnen"
           }
         },
         "en": {
@@ -3850,7 +3850,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Videobearbeitungstools"
+            "value": "Videoeditor öffnen"
           }
         },
         "en": {
@@ -3921,7 +3921,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine aktive Aufnahme pausieren oder fortsetzen. Optional. Empfohlen: ⌘⇧Space."
+            "value": "Aufnahme pausieren oder fortsetzen (optional). Empfohlen: ⌘⇧Leertaste."
           }
         },
         "en": {
@@ -4064,7 +4064,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbeite die letzte Aufnahme und nutze Aktionen auf der Karte unter dem Zeiger."
+            "value": "Letzte Aufnahme bearbeiten und Aktionen auf der Karte unter dem Zeiger ausführen."
           }
         },
         "en": {
@@ -4212,7 +4212,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verknüpfungen, die aktiv sind, während eine Schnellzugriff-Vorschau auf dem Bildschirm angezeigt wird."
+            "value": "Diese Kürzel gelten, solange die Vorschau im Schnellzugriff sichtbar ist."
           }
         },
         "es": {
@@ -4348,7 +4348,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie auf einen Kurzbefehl, um neue Tasten aufzuzeichnen. Drücken Sie während der Aufnahme Rücktaste/Entf, um die Tasten zu löschen. Drücken Sie Esc, um abzubrechen."
+            "value": "Zum Ändern auf ein Kürzel klicken, dann die neuen Tasten drücken. Rückschritt oder Entf löscht das Kürzel, Esc bricht ab."
           }
         },
         "en": {
@@ -4420,7 +4420,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme"
+            "value": "Videos"
           }
         },
         "en": {
@@ -4492,7 +4492,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starte eine Aufnahme und steuere sie während der Aufnahme."
+            "value": "Bildschirmaufnahme starten und steuern."
           }
         },
         "en": {
@@ -4563,7 +4563,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmeverknüpfungen"
+            "value": "Kürzel für Videos"
           }
         },
         "en": {
@@ -4634,7 +4634,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Anmerkungseditor verwendete Standard-MacOS-Verknüpfungen."
+            "value": "Standardkürzel von macOS im Bildeditor."
           }
         },
         "en": {
@@ -4705,7 +4705,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Standardwerte zurücksetzen"
+            "value": "Zurücksetzen"
           }
         },
         "en": {
@@ -4776,7 +4776,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neustart/Erneut aufnehmen. Optional."
+            "value": "Aufnahme von vorn beginnen (optional)."
           }
         },
         "en": {
@@ -4916,7 +4916,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcut festlegen"
+            "value": "Kürzel festlegen"
           }
         },
         "en": {
@@ -4987,7 +4987,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel-Overlay öffnen"
+            "value": "Übersicht der Tastenkürzel öffnen"
           }
         },
         "en": {
@@ -5059,7 +5059,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle sind deaktiviert. Aktiviere sie mit dem Schalter in der Symbolleiste."
+            "value": "Tastenkürzel sind aus. Aktivieren Sie sie über den Schalter in der Symbolleiste."
           }
         },
         "en": {
@@ -5130,7 +5130,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie zum Aufzeichnen. Drücken Sie während der Aufnahme Rücktaste/Entf, um die Tasten zu löschen. Drücken Sie Esc, um abzubrechen."
+            "value": "Zum Zuweisen klicken. Rückschritt oder Entf löscht das Kürzel, Esc bricht ab."
           }
         },
         "en": {
@@ -5255,7 +5255,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie ein bestimmtes UI-Element aus"
+            "value": "Bedienelement unter dem Zeiger hervorheben und per Klick aufnehmen"
           }
         },
         "he": {
@@ -5272,7 +5272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren Sie die überlappenden macOS-Verknüpfungen, um Konflikte mit den Snapzy-Verknüpfungen zu vermeiden, die Sie aktiviert lassen."
+            "value": "Deaktivieren Sie die betreffenden macOS-Kürzel, um Konflikte mit Snapzy zu vermeiden."
           }
         },
         "en": {
@@ -5343,7 +5343,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Screenshot-Verknüpfungen überschneiden sich mit Snapzy"
+            "value": "Konflikt mit Screenshot-Kürzeln von macOS"
           }
         },
         "en": {
@@ -5414,7 +5414,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Systemverknüpfungen"
+            "value": "Systemkürzel"
           }
         },
         "en": {
@@ -5556,7 +5556,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Anmerkungsfenster anheften oder loslösen"
+            "value": "Bildeditor anheften oder lösen"
           }
         },
         "en": {
@@ -5628,7 +5628,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne die Editoren, Cloud-Uploads und die Farbpipette."
+            "value": "Editoren, Cloud-Uploads und Farbpipette öffnen."
           }
         },
         "en": {
@@ -5699,7 +5699,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tools-Verknüpfungen"
+            "value": "Kürzel für Werkzeuge"
           }
         },
         "en": {
@@ -5770,7 +5770,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktionen kommentieren"
+            "value": "Aktionen im Bildeditor"
           }
         },
         "en": {
@@ -5841,7 +5841,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Referenz mit Anmerkungen versehen"
+            "value": "Tasten im Bildeditor"
           }
         },
         "en": {
@@ -5912,7 +5912,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Werkzeugtasten mit Anmerkungen versehen"
+            "value": "Werkzeugtasten"
           }
         },
         "en": {
@@ -6054,7 +6054,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anwendungsaufnahme: %@"
+            "value": "App-Videoaufnahme: %@"
           }
         },
         "en": {
@@ -6551,7 +6551,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Einstellungen anpassen…"
+            "value": "In Einstellungen anpassen…"
           }
         },
         "en": {
@@ -6622,7 +6622,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkung löschen"
+            "value": "Markierung löschen"
           }
         },
         "en": {
@@ -6693,7 +6693,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Anmerkungseditor"
+            "value": "Im Bildeditor"
           }
         },
         "en": {
@@ -6764,7 +6764,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "10 Pixel verschieben"
+            "value": "Um 10 Pixel verschieben"
           }
         },
         "en": {
@@ -6835,7 +6835,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nudge-Anmerkung"
+            "value": "Markierung verschieben"
           }
         },
         "en": {
@@ -6906,7 +6906,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Aufnahme"
+            "value": "Nur bei Videoaufnahme"
           }
         },
         "en": {
@@ -7332,7 +7332,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfassen"
+            "value": "Screenshots"
           }
         },
         "en": {
@@ -7474,7 +7474,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie Esc oder klicken Sie außerhalb, um"
+            "value": "Zum Schließen Esc drücken oder außerhalb klicken"
           }
         },
         "en": {
@@ -7545,7 +7545,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel"
+            "value": "Tastenkürzel"
           }
         },
         "en": {
@@ -7616,7 +7616,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pin umschalten"
+            "value": "Anheften oder lösen"
           }
         },
         "en": {
@@ -7758,7 +7758,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie, um eine Verknüpfung aufzuzeichnen."
+            "value": "Zum Festlegen eines Kürzels klicken."
           }
         },
         "en": {
@@ -7829,7 +7829,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tasten drücken..."
+            "value": "Tasten drücken…"
           }
         },
         "en": {
@@ -8042,7 +8042,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktivieren Sie diese Verknüpfung, um sie zu bearbeiten."
+            "value": "Aktivieren Sie das Kürzel, um es zu ändern."
           }
         },
         "en": {
@@ -8113,7 +8113,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird von %@"
+            "value": "Belegt durch %@"
           }
         },
         "en": {
@@ -8255,7 +8255,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird bereits von %@ im Anmerkungseditor verwendet."
+            "value": "Im Bildeditor bereits von %@ belegt."
           }
         },
         "en": {
@@ -8326,7 +8326,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entspricht %@. macOS könnte gewinnen."
+            "value": "Entspricht %@. macOS hat eventuell Vorrang."
           }
         },
         "en": {
@@ -8397,7 +8397,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die fn-Taste wird für Kartenkurzbefehle nicht unterstützt."
+            "value": "Die Fn-Taste wird für Kartenkürzel nicht unterstützt."
           }
         },
         "en": {
@@ -8468,7 +8468,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge ⌘, ⌥ oder ⌃ hinzu. Kartenkurzbefehle belegen die Taste, solange du über der Karte bist."
+            "value": "Fügen Sie ⌘, ⌥ oder ⌃ hinzu. Kartenkürzel belegen die Taste, solange der Zeiger über der Karte liegt."
           }
         },
         "en": {
@@ -8539,7 +8539,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überschreibt %@, solange du über einer Karte bist."
+            "value": "Hat über einer Karte Vorrang vor %@."
           }
         },
         "en": {
@@ -8610,7 +8610,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Aufnahmebereich"
+            "value": "macOS: Bereich aufnehmen"
           }
         },
         "en": {
@@ -8681,7 +8681,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Vollbild erfassen"
+            "value": "macOS: Vollbild aufnehmen"
           }
         },
         "en": {
@@ -8752,7 +8752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Bereich kopieren"
+            "value": "macOS: Bereich kopieren"
           }
         },
         "en": {
@@ -8823,7 +8823,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Vollbild kopieren"
+            "value": "macOS: Vollbild kopieren"
           }
         },
         "en": {
@@ -8894,7 +8894,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Screenshot- und Aufnahmeoptionen"
+            "value": "macOS: Aufnahmeoptionen"
           }
         },
         "en": {
@@ -8972,7 +8972,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video-Editor-Aktionen"
+            "value": "Aktionen im Videoeditor"
           }
         },
         "es": {
@@ -9044,7 +9044,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Video-Editor"
+            "value": "Im Videoeditor"
           }
         },
         "es": {
@@ -9116,7 +9116,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereits von %@ im Video-Editor verwendet."
+            "value": "Im Videoeditor bereits von %@ belegt."
           }
         },
         "es": {
@@ -9188,7 +9188,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Video-Editor verwendet dieses Kürzel bereits."
+            "value": "Der Videoeditor verwendet dieses Kürzel bereits."
           }
         },
         "es": {
@@ -9260,7 +9260,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die KI-Eingabe im Video-Editor öffnen."
+            "value": "KI-Eingabe im Videoeditor öffnen."
           }
         },
         "es": {
@@ -9332,7 +9332,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kürzel, die nur im aktiven Video-Editor-Fenster gelten. Eingebaute Editor-Tasten wie ⌘Z, ⌘S, ⌘U und ⌘B lassen sich nicht neu zuweisen."
+            "value": "Diese Kürzel gelten nur im aktiven Videoeditor. Feste Kürzel wie ⌘Z, ⌘S, ⌘U und ⌘B lassen sich nicht ändern."
           }
         },
         "es": {

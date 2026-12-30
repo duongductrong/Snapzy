@@ -146,7 +146,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie auf Fortfahren, um fortzufahren"
+            "value": "Klicken Sie auf „Fortfahren“."
           }
         },
         "en": {
@@ -426,7 +426,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie ein Anmerkungswerkzeug (Pfeil, Rechteck, Weichzeichnen)."
+            "value": "Wählen Sie ein Werkzeug (Pfeil, Rechteck, Unschärfe)."
           }
         },
         "en": {
@@ -496,7 +496,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme landet in der Schnellzugriffskarte."
+            "value": "Die Aufnahme erscheint im Schnellzugriff."
           }
         },
         "en": {
@@ -706,7 +706,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie den Speicherordner für Aufnahmen."
+            "value": "Wählen Sie den Zielordner für Aufnahmen."
           }
         },
         "en": {
@@ -846,7 +846,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewegen Sie den Mauszeiger über die Schnellzugriffskarte."
+            "value": "Zeigen Sie auf die Karte im Schnellzugriff."
           }
         },
         "en": {
@@ -916,7 +916,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie auf die Karte, um das Anmerkungsfenster zu öffnen."
+            "value": "Klicken Sie auf die Karte, um den Bildeditor zu öffnen."
           }
         },
         "en": {
@@ -986,7 +986,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie den Video-Editor über die Karte."
+            "value": "Öffnen Sie den Videoeditor über die Karte."
           }
         },
         "en": {
@@ -1056,7 +1056,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nehmen Sie einen kurzen 3-Sekunden-Videoclip auf."
+            "value": "Nehmen Sie drei Sekunden Video auf."
           }
         },
         "en": {
@@ -1126,7 +1126,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Bereich auf dem Bildschirm aus."
+            "value": "Wählen Sie einen Bildschirmbereich aus."
           }
         },
         "en": {
@@ -1196,7 +1196,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Bereich für die Bildschirmaufnahme aus."
+            "value": "Wählen Sie den Aufnahmebereich aus."
           }
         },
         "en": {
@@ -1616,7 +1616,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einfrieren, zuschneiden und direkt zu Anmerkungen senden oder kopieren."
+            "value": "Einfrieren, zuschneiden und direkt im Bildeditor öffnen oder kopieren."
           }
         },
         "en": {
@@ -1826,7 +1826,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist in Ihrer Menüleiste bereit. Machen Sie Screenshots, nehmen Sie Clips auf, extrahieren Sie Text und annotieren Sie jederzeit."
+            "value": "Snapzy ist über die Menüleiste bereit. Erstellen Sie Screenshots und Videos, extrahieren Sie Text und markieren Sie Details."
           }
         },
         "en": {
@@ -1967,7 +1967,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist fertig. Greifen Sie über die Menüleiste darauf zu oder verwenden Sie Ihre Tastaturkürzel."
+            "value": "Snapzy ist bereit. Nutzen Sie die Menüleiste oder Ihre Tastenkürzel."
           }
         },
         "en": {
@@ -2038,7 +2038,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erste Schritte"
+            "value": "Loslegen"
           }
         },
         "en": {
@@ -2320,7 +2320,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Greifen Sie auf aktuelle Aufnahmen, Verlauf, Kurzbefehle und Einstellungen zu."
+            "value": "Direkt zu Aufnahmen, Verlauf, Tastenkürzeln und Einstellungen."
           }
         },
         "en": {
@@ -2390,7 +2390,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menüleisten-Hub"
+            "value": "Snapzy-Menü"
           }
         },
         "en": {
@@ -2601,7 +2601,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Einstellungen"
+            "value": "Einstellungen öffnen"
           }
         },
         "en": {
@@ -2672,7 +2672,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passen Sie Verknüpfungen, Ausgabeformat und mehr an"
+            "value": "Tastenkürzel, Ausgabeformat und mehr anpassen"
           }
         },
         "en": {
@@ -2742,7 +2742,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie Esc, um vorherige Schritte zu überprüfen"
+            "value": "Mit Esc zu vorherigen Schritten zurückkehren"
           }
         },
         "en": {
@@ -2812,7 +2812,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon, Systemsound und Klicks aufnehmen. Als MP4 oder GIF exportieren."
+            "value": "Mikrofon, Systemton und Klicks aufnehmen. Als MP4 oder GIF exportieren."
           }
         },
         "en": {
@@ -2953,7 +2953,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwenden Sie ⇧⌘3, ⇧⌘4, ⇧⌘5, um jederzeit"
+            "value": "Mit ⇧⌘3, ⇧⌘4 oder ⇧⌘5 jederzeit aufnehmen"
           }
         },
         "en": {
@@ -3093,7 +3093,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf GitHub mit Stern bewerten"
+            "value": "Stern auf GitHub geben"
           }
         },
         "en": {
@@ -3234,7 +3234,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles ist bereit!"
+            "value": "Alles bereit!"
           }
         },
         "en": {
@@ -3374,7 +3374,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gewähre einmal Zugriff. Snapzy erstellt config.toml bei Bedarf und wendet gültige direkte Bearbeitungen beim Start an."
+            "value": "Erlauben Sie einmalig den Zugriff. Snapzy erstellt bei Bedarf config.toml und liest gültige Änderungen beim Start ein."
           }
         },
         "en": {
@@ -3444,7 +3444,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Config-Ordner"
+            "value": "Konfigurationsordner"
           }
         },
         "en": {
@@ -3584,7 +3584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dies gewährt Snapzy nur Zugriff auf seinen Config-Ordner. Es importiert keine Secrets und scannt keine Dateien."
+            "value": "Snapzy erhält nur Zugriff auf den eigenen Konfigurationsordner. Es werden weder Secrets importiert noch Ihre Dateien durchsucht."
           }
         },
         "en": {
@@ -3934,7 +3934,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simulation auf der Testbühne ausführen"
+            "value": "Simulation in der Vorschau starten"
           }
         },
         "en": {
@@ -4005,7 +4005,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy kann anonyme Diagnoseprotokolle sammeln, wenn etwas schief geht. Diese Protokolle helfen uns, Fehler schneller zu finden und zu beheben."
+            "value": "Bei Problemen kann Snapzy anonyme Diagnoseprotokolle sammeln. Sie helfen uns, Fehler schneller zu finden und zu beheben."
           }
         },
         "en": {
@@ -4076,7 +4076,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnoseprotokollierung aktivieren"
+            "value": "Diagnoseprotokolle aktivieren"
           }
         },
         "en": {
@@ -4289,7 +4289,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Helfen Sie uns,"
+            "value": "Snapzy verbessern"
           }
         },
         "en": {
@@ -4431,7 +4431,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folgt macOS. Aktuell %@."
+            "value": "Systemsprache (derzeit %@)."
           }
         },
         "en": {
@@ -4573,7 +4573,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können dies jederzeit unter Einstellungen -> Allgemein ändern."
+            "value": "Jederzeit unter „Einstellungen → Allgemein“ änderbar."
           }
         },
         "en": {
@@ -4644,7 +4644,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy kann Ihrem Mac folgen oder während der Einrichtung eine bestimmte App-Sprache in der Vorschau zeigen."
+            "value": "Übernehmen Sie die Sprache Ihres Mac oder probieren Sie hier eine andere aus."
           }
         },
         "en": {
@@ -5065,7 +5065,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Kurzbefehlskonflikte erkannt (⇧⌘3, ⇧⌘4, ⇧⌘5)"
+            "value": "Konflikte mit macOS-Kürzeln (⇧⌘3, ⇧⌘4, ⇧⌘5)"
           }
         },
         "en": {
@@ -5135,7 +5135,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Absturzberichte, keinerlei Aufnahmeinhalte"
+            "value": "Nur Absturzberichte, keine Aufnahmen"
           }
         },
         "en": {
@@ -5695,7 +5695,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie ⇧⌘4 oder klicken Sie zum Aufnehmen"
+            "value": "Zum Aufnehmen ⇧⌘4 drücken oder klicken"
           }
         },
         "en": {
@@ -5765,7 +5765,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme klicken zum Starten (3s-Demo)"
+            "value": "Klicken Sie auf „Aufnehmen“ (3-Sekunden-Demo)"
           }
         },
         "en": {
@@ -6045,7 +6045,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard wiederherstellen"
+            "value": "Zurücksetzen"
           }
         },
         "en": {
@@ -6115,7 +6115,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle globalen Kurzbefehle aktiv & konfliktfrei"
+            "value": "Alle globalen Tastenkürzel aktiv und konfliktfrei"
           }
         },
         "en": {
@@ -6185,7 +6185,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy-Kurzbefehle bereit"
+            "value": "Snapzy-Tastenkürzel bereit"
           }
         },
         "en": {
@@ -6537,7 +6537,7 @@
       "de": {
         "stringUnit": {
           "state": "translated",
-          "value": "Auf dem Desktop gespeichert (⌘S)"
+          "value": "Auf dem Schreibtisch gespeichert (⌘S)"
         }
       },
       "en": {
@@ -6754,7 +6754,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voll"
+            "value": "Vollbild"
           }
         },
         "es": {
@@ -6824,7 +6824,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme"
+            "value": "Aufnehmen"
           }
         },
         "es": {
@@ -6894,7 +6894,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Karte anklicken, um den Video-Editor zu öffnen"
+            "value": "Karte anklicken, um den Videoeditor zu öffnen"
           }
         },
         "es": {
@@ -7098,7 +7098,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren Sie unten ⇧⌘3, ⇧⌘4, ⇧⌘5, um die standardmäßigen macOS-Kurzbefehle auszuschalten."
+            "value": "Entfernen Sie unten die Häkchen bei den macOS-Kürzeln ⇧⌘3, ⇧⌘4 und ⇧⌘5."
           }
         },
         "en": {
@@ -7168,7 +7168,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren zum Lösen"
+            "value": "Häkchen entfernen"
           }
         },
         "en": {
@@ -7309,7 +7309,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle aktivieren…"
+            "value": "Tastenkürzel aktivieren…"
           }
         },
         "en": {
@@ -7449,7 +7449,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liest niemals Passwörter oder zeichnet Tastatureingaben auf."
+            "value": "Liest keine Passwörter und protokolliert keine Tastatureingaben."
           }
         },
         "en": {
@@ -7589,7 +7589,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reagiert in jeder App auf ⇧⌘4 und Ihre benutzerdefinierten Tastenkombinationen"
+            "value": "Erkennt ⇧⌘4 und Ihre globalen Tastenkürzel in allen Apps."
           }
         },
         "en": {
@@ -7659,7 +7659,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erteilen Sie alle oder nur einige Rechte – Sie können die Berechtigungen jederzeit in den Systemeinstellungen anpassen."
+            "value": "Sie entscheiden, welche Zugriffe Sie erlauben. Alle Berechtigungen sind in den Systemeinstellungen änderbar."
           }
         },
         "en": {
@@ -7870,7 +7870,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Ordner für Snapzy-Aufnahmen (Standard: Desktop/Snapzy)"
+            "value": "Zielordner für Aufnahmen wählen (Standard: Schreibtisch/Snapzy)"
           }
         },
         "en": {
@@ -8012,7 +8012,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Aufbau einer Identität erfordert Aufmerksamkeit"
+            "value": "App-Identität prüfen"
           }
         },
         "en": {
@@ -8083,7 +8083,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Systemeinstellungen gewährt, aber dieser Build kann die Berechtigung nicht verwenden, bis die unten aufgeführten Identitätsprobleme behoben sind."
+            "value": "Der Zugriff ist in den Systemeinstellungen erlaubt. Diese Version kann ihn erst nutzen, wenn die folgenden Probleme mit der App-Identität behoben sind."
           }
         },
         "en": {
@@ -8296,7 +8296,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional für globale Verknüpfungen"
+            "value": "Optional für globale Tastenkürzel"
           }
         },
         "en": {
@@ -8438,7 +8438,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional für Sprachaufzeichnung"
+            "value": "Optional für Sprachaufnahmen"
           }
         },
         "en": {
@@ -8508,7 +8508,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vision OCR, Bildanmerkungen und Audioaufnahme werden vollständig lokal auf der Hardware Ihres Macs verarbeitet."
+            "value": "Apple Vision erkennt Text lokal. Auch Bildmarkierungen und Tonaufnahmen werden auf Ihrem Mac verarbeitet."
           }
         },
         "en": {
@@ -8578,7 +8578,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "100 % lokal auf dem Gerät & privat"
+            "value": "Privat und 100 % lokal"
           }
         },
         "en": {
@@ -8718,7 +8718,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Widerrufen Sie Berechtigungen jederzeit in den Systemeinstellungen; Snapzy funktioniert mit den verbleibenden Tools weiter."
+            "value": "Sie können Zugriffe jederzeit in den Systemeinstellungen widerrufen. Die übrigen Werkzeuge funktionieren weiter."
           }
         },
         "en": {
@@ -8788,7 +8788,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jederzeit in den Einstellungen widerrufen"
+            "value": "Jederzeit widerrufbar"
           }
         },
         "en": {
@@ -8858,7 +8858,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy bleibt vollkommen inaktiv, bis Sie einen Kurzbefehl drücken. Kein Hintergrund-Scannen des Bildschirms."
+            "value": "Snapzy wartet auf Ihr Tastenkürzel. Der Bildschirm wird nie im Hintergrund gescannt."
           }
         },
         "en": {
@@ -9070,7 +9070,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erforderlich für Screenshots und Aufnahmen"
+            "value": "Für Screenshots und Videos erforderlich"
           }
         },
         "en": {
@@ -9141,7 +9141,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicherordner"
+            "value": "Zielordner"
           }
         },
         "en": {
@@ -9351,7 +9351,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichert mit anpassbaren Namensmustern und Unterordnern."
+            "value": "Speichert Dateien mit eigenen Namensvorlagen und Unterordnern."
           }
         },
         "en": {
@@ -9702,7 +9702,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nimmt nur auf, wenn Sie einen Kurzbefehl oder eine Aktion auslösen."
+            "value": "Aufnahmen starten nur per Tastenkürzel oder Aktion."
           }
         },
         "en": {
@@ -9772,7 +9772,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Hintergrund-Streaming oder verdeckte Aufnahmen."
+            "value": "Keine Übertragung im Hintergrund und keine versteckten Aufnahmen."
           }
         },
         "en": {
@@ -9842,7 +9842,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die OCR-Texterkennung läuft komplett lokal auf dem Gerät."
+            "value": "Die Texterkennung (OCR) läuft lokal auf Ihrem Mac."
           }
         },
         "en": {
@@ -9912,7 +9912,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nimmt Ihre Bildschirme, Fenster und Bereiche mit Pixelpräzision auf"
+            "value": "Erfasst Bildschirme, Fenster und Bereiche pixelgenau"
           }
         },
         "en": {
@@ -10337,7 +10337,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können Verknüpfungen jederzeit unter „Einstellungen“ → „Verknüpfungen“ anpassen oder deaktivieren."
+            "value": "Unter „Einstellungen → Tastenkürzel“ können Sie Kürzel ändern oder deaktivieren."
           }
         },
         "en": {
@@ -10408,7 +10408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ja, Verknüpfungen aktivieren"
+            "value": "Ja, Tastenkürzel aktivieren"
           }
         },
         "en": {
@@ -10479,7 +10479,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie Systemeinstellungen → Tastatur → Tastaturkürzel"
+            "value": "Öffnen Sie „Systemeinstellungen → Tastatur → Tastaturkurzbefehle“"
           }
         },
         "en": {
@@ -10550,7 +10550,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie Screenshots aus der Seitenleiste"
+            "value": "Wählen Sie „Bildschirmfotos“ in der Seitenleiste"
           }
         },
         "en": {
@@ -10621,7 +10621,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren Sie die macOS-Screenshot-Verknüpfungen, die sich mit den Snapzy-Verknüpfungen überschneiden, die Sie behalten möchten"
+            "value": "Deaktivieren Sie die macOS-Kürzel, die Sie in Snapzy verwenden möchten."
           }
         },
         "en": {
@@ -10692,7 +10692,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine überlappenden MacOS-Screenshot-Verknüpfungen erkannt – sofort einsatzbereit!"
+            "value": "Keine Konflikte mit Screenshot-Kürzeln von macOS. Alles bereit!"
           }
         },
         "en": {
@@ -10905,7 +10905,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überlappung von macOS-Verknüpfungen beheben"
+            "value": "Konflikte mit macOS-Kürzeln lösen"
           }
         },
         "en": {
@@ -11118,7 +11118,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weisen Sie Snapzy Systemverknüpfungen für den schnellen Zugriff zu."
+            "value": "Mit Systemkürzeln schnell auf Snapzy zugreifen."
           }
         },
         "en": {
@@ -11189,7 +11189,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Standard-Screenshot-Tool festlegen?"
+            "value": "Snapzy als Standard für Screenshots?"
           }
         },
         "en": {
@@ -11260,7 +11260,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle übrigen Einstellungen verwenden ihre Standardeinstellungen. Sie können sie später jederzeit in den Einstellungen ändern."
+            "value": "Für die übrigen Optionen gelten die Standardwerte. Sie können diese später in den Einstellungen ändern."
           }
         },
         "en": {
@@ -11331,7 +11331,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geh zurück"
+            "value": "Zurück"
           }
         },
         "en": {
@@ -11402,7 +11402,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel – Systemstandards"
+            "value": "Standardkürzel von macOS"
           }
         },
         "en": {
@@ -11615,7 +11615,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist jetzt Open Source. Wenn Sie dadurch Zeit sparen, sollten Sie darüber nachdenken, die fortlaufende Entwicklung zu unterstützen."
+            "value": "Snapzy ist jetzt Open Source. Wenn Sie damit Zeit sparen, können Sie die weitere Entwicklung unterstützen."
           }
         },
         "en": {
@@ -11757,7 +11757,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sponsern Sie den Autor"
+            "value": "Entwickler unterstützen"
           }
         },
         "en": {
@@ -11897,7 +11897,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme im Schnellzugriff! Klicken Sie auf die Karte oder ✎, um das Anmerkungsfenster zu öffnen."
+            "value": "Aufnahme im Schnellzugriff. Klicken Sie auf die Karte oder ✎, um den Bildeditor zu öffnen."
           }
         },
         "en": {
@@ -11967,7 +11967,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungsfenster geöffnet! Klicken Sie, um den Ablauf von vorn zu wiederholen."
+            "value": "Bildeditor geöffnet. Zum Wiederholen der Demo klicken."
           }
         },
         "en": {
@@ -12107,7 +12107,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich ausgewählt! Klicken Sie, um die Aufnahme abzuschließen und an den Schnellzugriff zu senden."
+            "value": "Bereich gewählt. Zum Aufnehmen und Senden an den Schnellzugriff klicken."
           }
         },
         "en": {
@@ -12247,7 +12247,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie ⇧⌘4, um den Bildschirm einzufrieren und einen Bereich auszuwählen. Die Aufnahme landet sofort in einer schwebenden Schnellzugriffskarte – bereit zum Kopieren, Speichern oder Bearbeiten."
+            "value": "Drücken Sie ⇧⌘4, um den Bildschirm einzufrieren und einen Bereich zu wählen. Im Schnellzugriff können Sie die Aufnahme direkt kopieren, speichern oder bearbeiten."
           }
         },
         "en": {
@@ -12317,7 +12317,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Klick auf die Schnellzugriffskarte öffnet direkt das vollständige Vektor-Anmerkungsfenster."
+            "value": "Ein Klick auf die Karte im Schnellzugriff öffnet den Bildeditor mit allen Vektorwerkzeugen."
           }
         },
         "en": {
@@ -12387,7 +12387,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmaufnahme & Anmerkungen"
+            "value": "Aufnehmen und markieren"
           }
         },
         "en": {
@@ -12527,7 +12527,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy läuft vollständig auf Ihrem Mac. Diese macOS-Berechtigungen ermöglichen Bildschirmaufnahme, Audioaufzeichnung und globale Kurzbefehle."
+            "value": "Snapzy läuft auf Ihrem Mac. Diese Berechtigungen ermöglichen Screenshots, Tonaufnahmen und globale Tastenkürzel."
           }
         },
         "en": {
@@ -12597,7 +12597,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sämtliche OCR-Texterkennung und Verarbeitung erfolgen lokal auf dem Gerät via Apple Vision."
+            "value": "Apple Vision erkennt und verarbeitet den Text direkt auf dem Mac."
           }
         },
         "en": {
@@ -12737,7 +12737,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme läuft (%ds)... Tippen Sie auf Stopp oder warten Sie 3s."
+            "value": "Aufnahme läuft (%d s). Auf „Stopp“ klicken oder 3 s warten."
           }
         },
         "en": {
@@ -12807,7 +12807,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video im Schnellzugriff! Klicken Sie auf die Karte oder tippen Sie hier, um den Video-Editor zu öffnen."
+            "value": "Video im Schnellzugriff. Klicken Sie hier oder auf die Karte, um den Videoeditor zu öffnen."
           }
         },
         "en": {
@@ -12877,7 +12877,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich festgelegt! Klicken Sie auf „Record MP4“ oder tippen Sie hier, um den 3s-Countdown zu starten."
+            "value": "Bereich gewählt. Klicken Sie hier oder auf „MP4 aufnehmen“, um den Countdown von 3 s zu starten."
           }
         },
         "en": {
@@ -12947,7 +12947,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video-Editor geöffnet! Klicken Sie hier oder auf „Wiederholen“, um die Aufnahme erneut zu testen."
+            "value": "Videoeditor geöffnet. Klicken Sie hier oder auf „Demo wiederholen“, um erneut aufzunehmen."
           }
         },
         "en": {
@@ -13087,7 +13087,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufzeichnung"
+            "value": "Videoaufnahme"
           }
         },
         "en": {
@@ -13157,7 +13157,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie ⇧⌘5, um einen Bereich festzulegen. Nehmen Sie Systemsound & Mikrofon auf, schneiden Sie in der Zeitleiste und exportieren Sie gestochen scharfe MP4 oder GIF."
+            "value": "Wählen Sie mit ⇧⌘5 einen Bereich. Nehmen Sie Systemton und Mikrofon auf, schneiden Sie das Video auf der Zeitleiste und exportieren Sie es als MP4 oder GIF."
           }
         },
         "en": {
@@ -13297,7 +13297,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmaufnahme & Video-Editor"
+            "value": "Bildschirmaufnahme und Videoeditor"
           }
         },
         "en": {
@@ -13437,7 +13437,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konflikte gelöst! Testen Sie die Kurzbefehlstasten oder erlauben Sie unten den Zugriff auf config.toml."
+            "value": "Konflikte gelöst. Testen Sie die Tastenkürzel oder erlauben Sie unten den Zugriff auf config.toml."
           }
         },
         "en": {
@@ -13507,7 +13507,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle"
+            "value": "Tastenkürzel"
           }
         },
         "en": {
@@ -13577,7 +13577,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gehen Sie zu Systemeinstellungen > Tastatur > Tastaturkurzbefehle > Bildschirmfotos und deaktivieren Sie ⇧⌘3, ⇧⌘4 und ⇧⌘5, um Konflikte mit Snapzy zu vermeiden. config.toml sichert portables Arbeiten."
+            "value": "Deaktivieren Sie ⇧⌘3, ⇧⌘4 und ⇧⌘5 unter „Systemeinstellungen > Tastatur > Tastaturkurzbefehle > Bildschirmfotos“. Ihre Einstellungen lassen sich mit config.toml übertragen."
           }
         },
         "en": {
@@ -13647,7 +13647,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können jeden Kurzbefehl jederzeit unter Einstellungen → Kurzbefehle anpassen."
+            "value": "Alle Kürzel lassen sich unter „Einstellungen → Tastenkürzel“ ändern."
           }
         },
         "en": {
@@ -13717,7 +13717,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Kurzbefehle & Konflikte"
+            "value": "macOS-Kürzel und Konflikte"
           }
         },
         "en": {
@@ -13788,7 +13788,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass es uns tun!"
+            "value": "Los geht’s!"
           }
         },
         "en": {
@@ -13859,7 +13859,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kommentieren und bearbeiten Sie Captures"
+            "value": "Aufnahmen markieren und bearbeiten"
           }
         },
         "en": {
@@ -13930,7 +13930,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmebereich oder Vollbild-Screenshots"
+            "value": "Bereich oder ganzen Bildschirm aufnehmen"
           }
         },
         "en": {
@@ -14142,7 +14142,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine leistungsstarke Screenshot- und Bildschirmaufzeichnungs-App für macOS"
+            "value": "Screenshots und Bildschirmaufnahmen für macOS"
           }
         },
         "en": {
@@ -14284,7 +14284,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie die Eingabetaste ↵"
+            "value": "Eingabetaste ↵"
           }
         },
         "en": {
@@ -14355,7 +14355,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Screenshot und Aufnahme, vereinfacht."
+            "value": "Screenshots und Videos leicht gemacht."
           }
         },
         "en": {
@@ -14639,7 +14639,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederkehrender Support"
+            "value": "Regelmäßig unterstützen"
           }
         },
         "en": {

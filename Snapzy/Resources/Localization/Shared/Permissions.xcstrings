@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy konnte den Zugriff auf diesen Ordner nicht aufrechterhalten. Bitte wählen Sie den Ordner erneut aus und bestätigen Sie die Berechtigung."
+            "value": "Snapzy konnte das Zugriffsrecht nicht speichern. Wählen Sie den Ordner erneut und bestätigen Sie den Zugriff."
           }
         },
         "en": {
@@ -78,7 +78,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordnerzugriff nicht gewährt"
+            "value": "Kein Ordnerzugriff"
           }
         },
         "en": {
@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie, wo Snapzy Screenshots und Aufnahmen speichern soll"
+            "value": "Speicherort für Screenshots und Aufnahmen wählen"
           }
         },
         "en": {
@@ -220,7 +220,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie Ordner"
+            "value": "Ordner wählen"
           }
         },
         "en": {
@@ -291,7 +291,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr Speicherordner wurde gelöscht oder befindet sich im Papierkorb. Snapzy hat ihn auf den Standardordner zurückgesetzt."
+            "value": "Der Zielordner wurde gelöscht oder liegt im Papierkorb. Snapzy verwendet wieder den Standardordner."
           }
         },
         "en": {
@@ -433,7 +433,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zugegeben"
+            "value": "Erlaubt"
           }
         },
         "en": {
@@ -646,7 +646,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt bestimmte Berechtigungen, um Ihren Bildschirm und Audio aufzunehmen."
+            "value": "Snapzy benötigt Berechtigungen für Bildschirm- und Tonaufnahmen."
           }
         },
         "en": {

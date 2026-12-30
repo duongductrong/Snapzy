@@ -31,7 +31,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatisches Zusammenfügen"
+            "value": "Auto-Zusammenfügen"
           }
         },
         "es": {
@@ -171,7 +171,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freie Leinwand"
+            "value": "Freie Fläche"
           }
         },
         "es": {
@@ -311,7 +311,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kombinationsmodus"
+            "value": "Anordnung"
           }
         },
         "es": {
@@ -521,7 +521,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie zwei oder mehr Bilder aus."
+            "value": "Mindestens zwei Bilder auswählen."
           }
         },
         "es": {
@@ -591,7 +591,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bilder zum Kombinieren auswählen"
+            "value": "Bilder zum Kombinieren wählen"
           }
         },
         "es": {
@@ -661,7 +661,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie, wie das zusammengefügte Ergebnis exportiert werden soll."
+            "value": "Export für das kombinierte Bild wählen."
           }
         },
         "es": {

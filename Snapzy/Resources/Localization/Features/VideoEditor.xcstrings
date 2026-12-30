@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frames werden extrahiert..."
+            "value": "Einzelbilder werden extrahiert…"
           }
         },
         "en": {
@@ -717,7 +717,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video an der Abspielposition einfügen"
+            "value": "Video am Abspielkopf einfügen"
           }
         },
         "en": {
@@ -788,7 +788,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Videos zum Einfügen in die Timeline auswählen"
+            "value": "Videos zum Einfügen in die Zeitleiste wählen"
           }
         },
         "en": {
@@ -859,7 +859,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschwindigkeit an der Abspielposition hinzufügen"
+            "value": "Tempo am Abspielkopf ändern"
           }
         },
         "en": {
@@ -930,7 +930,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschwindigkeit hier hinzufügen"
+            "value": "Tempo hier ändern"
           }
         },
         "en": {
@@ -1001,7 +1001,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text an Abspielposition hinzufügen"
+            "value": "Text am Abspielkopf einfügen"
           }
         },
         "en": {
@@ -1569,7 +1569,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio Track %d"
+            "value": "Audiospur %d"
           }
         },
         "en": {
@@ -1712,7 +1712,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timeline-Lücken geschlossen"
+            "value": "Lücken in der Zeitleiste geschlossen"
           }
         },
         "en": {
@@ -2000,7 +2000,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warte, bis das Video geladen oder exportiert ist"
+            "value": "Warten Sie, bis das Laden oder Exportieren abgeschlossen ist."
           }
         },
         "en": {
@@ -2072,7 +2072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für die Antwort werden die Timeline des Videos (Clips, Zooms, Tempo, Rahmen- und Audioeinstellungen), auf dem Bildschirm erkannter Text, das Gesprochene (auf diesem Mac transkribiert) und, wenn das Senden von Bildern aktiv ist, Videobilder an %@ gesendet. Snapzy fragt einmal pro Anbieter."
+            "value": "Snapzy sendet die Zeitleiste (Clips, Zooms, Tempo, Rahmen und Ton), erkannten Bildschirmtext und das auf diesem Mac erstellte Transkript an %@. Bei aktivierter Bildübertragung werden auch Videobilder gesendet. Snapzy fragt pro Anbieter einmal."
           }
         },
         "en": {
@@ -2144,7 +2144,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ erhält die Timeline des Videos (Clips, Zooms, Tempo, Rahmen- und Audioeinstellungen), auf dem Bildschirm erkannten Text, das Gesprochene (auf diesem Mac transkribiert) und, wenn das Senden von Bildern aktiv ist, Videobilder und sendet sie an seinen Modellanbieter. Es kann auch deine eigenen MCP-Server, Hooks und Anweisungen laden. Snapzy fragt einmal pro Anbieter."
+            "value": "%@ leitet die Zeitleiste (Clips, Zooms, Tempo, Rahmen und Ton), erkannten Bildschirmtext und das lokale Transkript an den Modellanbieter weiter. Bei aktivierter Bildübertragung gehören auch Videobilder dazu. Der Agent kann Ihre MCP-Server, Hooks und Anweisungen laden. Snapzy fragt pro Anbieter einmal."
           }
         },
         "en": {
@@ -2216,7 +2216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timeline dieses Videos an %@ senden?"
+            "value": "Zeitleiste dieses Videos an %@ senden?"
           }
         },
         "en": {
@@ -2288,7 +2288,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schneide, zoome, beschleunige oder gestalte das Video um. Jede Änderung wird hier aufgelistet und lässt sich in einem Schritt rückgängig machen."
+            "value": "Schneiden, zoomen, beschleunigen oder gestalten Sie das Video neu. Alle Änderungen erscheinen hier und lassen sich in einem Schritt rückgängig machen."
           }
         },
         "en": {
@@ -2360,7 +2360,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbeiten per Beschreibung"
+            "value": "Änderung beschreiben"
           }
         },
         "en": {
@@ -2432,7 +2432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge einen Farbverlauf-Hintergrund mit abgerundeten Ecken hinzu"
+            "value": "Füge einen Farbverlauf und abgerundete Ecken hinzu"
           }
         },
         "en": {
@@ -2648,7 +2648,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoome bei 0:12 auf den Cursor"
+            "value": "Zoome bei 0:12 auf den Mauszeiger"
           }
         },
         "en": {
@@ -2720,7 +2720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Probiere zum Beispiel"
+            "value": "Beispiele"
           }
         },
         "en": {
@@ -2792,7 +2792,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abspielposition hierher bewegen"
+            "value": "Abspielkopf hierher bewegen"
           }
         },
         "en": {
@@ -3512,7 +3512,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiviere Apple Intelligence oder wähle einen Endpunkt bzw. eine Agent-CLI, um Videos mit KI zu bearbeiten"
+            "value": "Aktivieren Sie Apple Intelligence oder wählen Sie einen Endpunkt oder eine Agent-CLI für die Videobearbeitung mit KI."
           }
         },
         "en": {
@@ -3656,7 +3656,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beschreibe, wie das Video bearbeitet werden soll…"
+            "value": "Beschreiben Sie die gewünschte Änderung…"
           }
         },
         "en": {
@@ -3728,7 +3728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbeitung mit einem Klick"
+            "value": "Schnellaktionen"
           }
         },
         "en": {
@@ -3944,7 +3944,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KI-Eingabe öffnen und die Timeline per Beschreibung bearbeiten."
+            "value": "Mit einer KI-Anweisung die Zeitleiste bearbeiten."
           }
         },
         "en": {
@@ -4016,7 +4016,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Leerlaufstellen beschleunigt"
+            "value": "%lld inaktive Abschnitte beschleunigt"
           }
         },
         "en": {
@@ -4376,7 +4376,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamera wird angepasst …"
+            "value": "Kamera wird angepasst…"
           }
         },
         "en": {
@@ -4448,7 +4448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Untertitel werden erstellt …"
+            "value": "Untertitel werden erstellt…"
           }
         },
         "en": {
@@ -4520,7 +4520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cursor wird gestaltet …"
+            "value": "Mauszeiger wird angepasst…"
           }
         },
         "en": {
@@ -4736,7 +4736,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Untertitel werden bearbeitet …"
+            "value": "Untertitel werden bearbeitet…"
           }
         },
         "en": {
@@ -5024,7 +5024,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video wird angesehen…"
+            "value": "Video wird analysiert…"
           }
         },
         "en": {
@@ -5168,7 +5168,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timeline wird gelesen…"
+            "value": "Zeitleiste wird gelesen…"
           }
         },
         "en": {
@@ -5528,7 +5528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Untertitel werden übersetzt …"
+            "value": "Untertitel werden übersetzt…"
           }
         },
         "en": {
@@ -6176,7 +6176,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cursor geändert"
+            "value": "Mauszeiger geändert"
           }
         },
         "en": {
@@ -7904,7 +7904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du"
+            "value": "Sie"
           }
         },
         "en": {
@@ -7975,7 +7975,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effekte werden angewendet..."
+            "value": "Effekte werden angewendet…"
           }
         },
         "en": {
@@ -8188,7 +8188,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio — oben auf + Audio klicken, um Musik oder Voiceover hinzuzufügen"
+            "value": "Über „+ Audio“ Musik oder Kommentar hinzufügen"
           }
         },
         "en": {
@@ -8330,7 +8330,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volume"
+            "value": "Lautstärke"
           }
         },
         "en": {
@@ -8401,7 +8401,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatisch"
+            "value": "Auto"
           }
         },
         "en": {
@@ -8472,7 +8472,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatische Segmente"
+            "value": "Auto-Segmente"
           }
         },
         "en": {
@@ -8756,7 +8756,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien durchsuchen..."
+            "value": "Dateien durchsuchen…"
           }
         },
         "en": {
@@ -9182,7 +9182,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Aufnahmelayout zurücksetzen"
+            "value": "Aufnahmelayout herstellen"
           }
         },
         "en": {
@@ -9466,7 +9466,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doppelklicke in die Kameraspur, um die Kamera dort auszublenden; ziehe einen Block, um den Zeitpunkt zu ändern. Ziehe die Kamera in der Vorschau, um sie zu verschieben."
+            "value": "Doppelklicken Sie auf die Kameraspur, um die Kamera dort auszublenden. Ziehen Sie den Block für die Zeit und das Kamerabild in der Vorschau für die Position."
           }
         },
         "en": {
@@ -9537,7 +9537,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Video hat keine separate Kameraspur. Nimm mit Kamera und aktivierter Studio-Aufnahme auf, um die Kamera hier zu bearbeiten."
+            "value": "Das Video hat keine eigene Kameraspur. Aktivieren Sie zum Bearbeiten bei der Aufnahme die Kamera und die Studio-Aufnahme."
           }
         },
         "en": {
@@ -9608,7 +9608,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy hat keinen Schreibzugriff auf diesen Dateispeicherort. Stattdessen als Kopie speichern.\n\n%@"
+            "value": "Snapzy kann hier nicht schreiben. Speichern Sie eine Kopie.\n\n%@"
           }
         },
         "en": {
@@ -9679,7 +9679,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Original"
+            "value": "Original kann nicht ersetzt werden"
           }
         },
         "en": {
@@ -9963,7 +9963,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masken-Wisch"
+            "value": "Wischblende"
           }
         },
         "en": {
@@ -10107,7 +10107,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masken-Slide"
+            "value": "Gleitende Maske"
           }
         },
         "en": {
@@ -10250,7 +10250,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optischer Fokus"
+            "value": "Optische Unschärfe"
           }
         },
         "en": {
@@ -10322,7 +10322,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klapp-Flip"
+            "value": "Klappeffekt"
           }
         },
         "en": {
@@ -10536,7 +10536,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kino-Tracking"
+            "value": "Buchstabenabstand"
           }
         },
         "en": {
@@ -10680,7 +10680,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whip-Blur"
+            "value": "Wischunschärfe"
           }
         },
         "en": {
@@ -10752,7 +10752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wort-Fokus"
+            "value": "Wortfokus"
           }
         },
         "en": {
@@ -10824,7 +10824,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wort-Welle"
+            "value": "Wortkaskade"
           }
         },
         "en": {
@@ -11464,7 +11464,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Spracherkennung ist für Snapzy deaktiviert. Erlaube sie unter Systemeinstellungen › Datenschutz & Sicherheit › Spracherkennung und versuche es erneut."
+            "value": "Aktivieren Sie für Snapzy die Spracherkennung unter „Systemeinstellungen › Datenschutz & Sicherheit › Spracherkennung“ und versuchen Sie es erneut."
           }
         },
         "en": {
@@ -11535,7 +11535,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Untertitel konnten nicht erstellt werden. Versuche es erneut."
+            "value": "Untertitel konnten nicht erstellt werden. Versuchen Sie es erneut."
           }
         },
         "en": {
@@ -11677,7 +11677,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spracherkennung auf dem Gerät ist für %@ auf diesem Mac nicht verfügbar. Wähle eine andere Sprache."
+            "value": "Die lokale Spracherkennung ist für %@ auf diesem Mac nicht verfügbar. Wählen Sie eine andere Sprache."
           }
         },
         "en": {
@@ -11748,7 +11748,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Untertiteldatei konnte nicht gesichert werden."
+            "value": "Die Untertiteldatei konnte nicht gespeichert werden."
           }
         },
         "en": {
@@ -11819,7 +11819,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "SRT exportieren …"
+            "value": "SRT exportieren…"
           }
         },
         "en": {
@@ -11890,7 +11890,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "WebVTT exportieren …"
+            "value": "WebVTT exportieren…"
           }
         },
         "en": {
@@ -12247,7 +12247,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erstelle Untertitel aus der Sprache in diesem Video. Die Spracherkennung läuft auf diesem Mac."
+            "value": "Erstellen Sie Untertitel aus dem gesprochenen Text. Die Spracherkennung läuft lokal auf diesem Mac."
           }
         },
         "en": {
@@ -12674,7 +12674,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In diesem Video wurde keine Sprache gefunden."
+            "value": "Im Video wurde keine Sprache erkannt."
           }
         },
         "en": {
@@ -12817,7 +12817,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d Teil(e) des Tons konnten nicht erkannt werden und haben keine Untertitel."
+            "value": "Ohne Untertitel wegen fehlender Spracherkennung: %d Abschnitte."
           }
         },
         "en": {
@@ -13245,7 +13245,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editorial"
+            "value": "Druckerschwärze"
           }
         },
         "en": {
@@ -13317,7 +13317,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gold-Slide"
+            "value": "Goldglanz"
           }
         },
         "en": {
@@ -13389,7 +13389,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontur Hero"
+            "value": "Große Kontur"
           }
         },
         "en": {
@@ -13460,7 +13460,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wort-Fokus"
+            "value": "Wortbewegung"
           }
         },
         "en": {
@@ -13532,7 +13532,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Status-Tag"
+            "value": "Mono-Etikett"
           }
         },
         "en": {
@@ -13604,7 +13604,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich-Fokus"
+            "value": "Bereich markieren"
           }
         },
         "en": {
@@ -13820,7 +13820,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dual-Akzent"
+            "value": "Zweifarbig"
           }
         },
         "en": {
@@ -13892,7 +13892,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Violett Kursiv"
+            "value": "Samtviolett"
           }
         },
         "en": {
@@ -14106,7 +14106,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu Text (Aa) umwandeln für eigenen Stil & Position"
+            "value": "In Text (Aa) umwandeln, um Stil und Position frei zu wählen"
           }
         },
         "en": {
@@ -14320,7 +14320,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lichtglanz-Effekt"
+            "value": "Lichtreflex"
           }
         },
         "en": {
@@ -14819,7 +14819,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Status-Tag"
+            "value": "Statusetikett"
           }
         },
         "en": {
@@ -14891,7 +14891,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswahl-Pins"
+            "value": "Bereichsmarken"
           }
         },
         "en": {
@@ -14963,7 +14963,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswahlbox"
+            "value": "Auswahlfeld"
           }
         },
         "en": {
@@ -15035,7 +15035,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Badge-Pille"
+            "value": "Plakette"
           }
         },
         "en": {
@@ -15178,7 +15178,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stil von Text übernehmen"
+            "value": "Textstil übernehmen"
           }
         },
         "en": {
@@ -15321,7 +15321,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wandle einzelne Zeilen oder das gesamte Transkript in Text (Aa) um – für eigene Stile, freie Positionierung und individuelle Animationen."
+            "value": "Wandeln Sie Zeilen oder das ganze Transkript in Text (Aa) um. So lässt sich jedes Element einzeln gestalten, verschieben und animieren."
           }
         },
         "en": {
@@ -15891,7 +15891,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textmodus"
+            "value": "Textfüllung"
           }
         },
         "en": {
@@ -15963,7 +15963,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voll"
+            "value": "Einfarbig"
           }
         },
         "en": {
@@ -16035,7 +16035,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akzent"
+            "value": "Zweifarbig"
           }
         },
         "en": {
@@ -16532,7 +16532,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie aus, wo das bearbeitete Video gespeichert werden soll"
+            "value": "Speicherort für das bearbeitete Video wählen"
           }
         },
         "en": {
@@ -16603,7 +16603,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie, wo die Datei gespeichert werden soll"
+            "value": "Speicherort für die Datei wählen"
           }
         },
         "en": {
@@ -16674,7 +16674,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie, um"
+            "value": "Zum Hinzufügen klicken"
           }
         },
         "en": {
@@ -17313,7 +17313,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip nach links ziehen, um die %@ Schwarzbild-Lücke zu schließen"
+            "value": "Clip links anschließen und Schwarzbild (%@) entfernen"
           }
         },
         "en": {
@@ -17455,7 +17455,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übergangs-Popover schließen"
+            "value": "Übergangseinstellungen schließen"
           }
         },
         "en": {
@@ -18094,7 +18094,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird abgeschlossen..."
+            "value": "Abschluss…"
           }
         },
         "en": {
@@ -18165,7 +18165,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konvertieren Sie"
+            "value": "Konvertieren"
           }
         },
         "en": {
@@ -18307,7 +18307,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datei"
+            "value": "Datei konnte nicht gelesen werden"
           }
         },
         "en": {
@@ -18449,7 +18449,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Zeiger ist Teil der Bildpunkte dieses Videos. Aktiviere vor der Aufnahme die Studio-Aufnahme, um den Zeiger hier zu bearbeiten."
+            "value": "Der Zeiger ist fest ins Video eingebettet. Damit Sie ihn bearbeiten können, aktivieren Sie vor dem Aufnehmen die Studio-Aufnahme."
           }
         },
         "en": {
@@ -19088,7 +19088,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeiger"
+            "value": "Mauszeiger"
           }
         },
         "en": {
@@ -19159,7 +19159,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeiger anzeigen"
+            "value": "Mauszeiger zeigen"
           }
         },
         "en": {
@@ -19372,7 +19372,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzerdefinierte Lautstärke"
+            "value": "Eigene Lautstärke"
           }
         },
         "en": {
@@ -19727,7 +19727,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschwindigkeit löschen"
+            "value": "Tempoänderung löschen"
           }
         },
         "en": {
@@ -20224,7 +20224,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschwindigkeit deaktivieren"
+            "value": "Tempoänderung aus"
           }
         },
         "en": {
@@ -20367,7 +20367,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Backup verwerfen & ersetzen"
+            "value": "Backup verwerfen und ersetzen"
           }
         },
         "en": {
@@ -20651,7 +20651,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen, um Audio-Einblendung anzupassen"
+            "value": "Einblenddauer durch Ziehen ändern"
           }
         },
         "en": {
@@ -20722,7 +20722,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen, um Audio-Ausblendung anzupassen"
+            "value": "Ausblenddauer durch Ziehen ändern"
           }
         },
         "en": {
@@ -20793,7 +20793,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Legen Sie hier ein Video ab, um es zu bearbeiten"
+            "value": "Video zum Bearbeiten hier ablegen"
           }
         },
         "en": {
@@ -21290,7 +21290,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschwindigkeit aktivieren"
+            "value": "Tempoänderung ein"
           }
         },
         "en": {
@@ -21432,7 +21432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frames kodieren..."
+            "value": "Einzelbilder werden kodiert…"
           }
         },
         "en": {
@@ -21716,7 +21716,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exportieren..."
+            "value": "Export läuft…"
           }
         },
         "en": {
@@ -21787,7 +21787,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video exportieren"
+            "value": "Video wird exportiert"
           }
         },
         "en": {
@@ -22426,7 +22426,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalisierung..."
+            "value": "Abschluss…"
           }
         },
         "en": {
@@ -22497,7 +22497,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fokusmarge"
+            "value": "Fokusbereich"
           }
         },
         "en": {
@@ -22568,7 +22568,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fügt eine Stabilitätszone hinzu, damit kleine Cursorbewegungen die Kamera nicht ständig bewegen."
+            "value": "Kleine Zeigerbewegungen innerhalb dieses Bereichs verschieben das Bild nicht."
           }
         },
         "en": {
@@ -22639,7 +22639,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folgen Sie der Maus"
+            "value": "Maus folgen"
           }
         },
         "en": {
@@ -22710,7 +22710,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Kameraposition folgt nur dann dem aufgezeichneten Mauspfad, wenn dieses Zoomelement aktiv ist."
+            "value": "Die Kamera folgt dem aufgezeichneten Mauszeiger nur während dieses Zooms."
           }
         },
         "en": {
@@ -22781,7 +22781,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow Mouse funktioniert nur mit Videos, die von Snapzy aufgenommen wurden, nachdem die Mausverfolgung hinzugefügt wurde."
+            "value": "„Maus folgen“ benötigt eine Snapzy-Aufnahme mit aufgezeichneter Mausbewegung."
           }
         },
         "en": {
@@ -22852,7 +22852,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folgen Sie der Geschwindigkeit"
+            "value": "Folgetempo"
           }
         },
         "en": {
@@ -22923,7 +22923,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niedrigere Werte fühlen sich ruhiger an. Höhere Werte reagieren schneller, wenn der Cursor die Richtung ändert."
+            "value": "Niedrige Werte beruhigen das Bild. Höhere Werte folgen Richtungswechseln schneller."
           }
         },
         "en": {
@@ -23568,7 +23568,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Black (900)"
+            "value": "Extrafett (900)"
           }
         },
         "en": {
@@ -23640,7 +23640,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bold (700)"
+            "value": "Fett (700)"
           }
         },
         "en": {
@@ -23712,7 +23712,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ExtraBold (800)"
+            "value": "Sehr fett (800)"
           }
         },
         "en": {
@@ -23784,7 +23784,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medium (500)"
+            "value": "Mittel (500)"
           }
         },
         "en": {
@@ -23856,7 +23856,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regular (400)"
+            "value": "Normal (400)"
           }
         },
         "en": {
@@ -23928,7 +23928,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "SemiBold (600)"
+            "value": "Halbfett (600)"
           }
         },
         "en": {
@@ -23999,7 +23999,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d Frames"
+            "value": "%d Einzelbilder"
           }
         },
         "en": {
@@ -24141,7 +24141,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die GIF-Abmessungen haben sich nicht geändert. Wählen Sie eine andere Größenvoreinstellung aus, um die Größe zu ändern."
+            "value": "Die GIF-Größe ist unverändert. Wählen Sie eine andere Größenvorlage."
           }
         },
         "en": {
@@ -24353,7 +24353,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Videoinformationen ausblenden (I)"
+            "value": "Videoinfos ausblenden (I)"
           }
         },
         "en": {
@@ -24992,7 +24992,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Handbuch"
+            "value": "Manuell"
           }
         },
         "en": {
@@ -25134,7 +25134,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im manuellen Modus bleibt der Kameraausschnitt unverändert. Wechseln Sie zu „Auto“, wenn dieses Zoomelement der Maus folgen soll."
+            "value": "Im manuellen Modus bleibt der Bildausschnitt fest. Mit „Auto“ folgt der Zoom dem Mauszeiger."
           }
         },
         "en": {
@@ -25205,7 +25205,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microphone"
+            "value": "Mikrofon"
           }
         },
         "en": {
@@ -25276,7 +25276,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mic"
+            "value": "Mik."
           }
         },
         "en": {
@@ -25347,7 +25347,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cursor-Bewegungsunschärfe"
+            "value": "Zeigerunschärfe"
           }
         },
         "en": {
@@ -25418,7 +25418,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fügt GPU-Bewegungsunschärfe bei schnellen Zooms, Kameraschwenks und schnellen Cursorbewegungen hinzu."
+            "value": "Erzeugt bei schnellen Zooms, Schwenks und Zeigerbewegungen per GPU eine natürliche Bewegungsunschärfe."
           }
         },
         "en": {
@@ -25489,7 +25489,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verschlussstärke"
+            "value": "Unschärfe"
           }
         },
         "en": {
@@ -25631,7 +25631,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mausproben"
+            "value": "Mauspositionen"
           }
         },
         "en": {
@@ -25702,7 +25702,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maus-Tracking-Daten nicht verfügbar"
+            "value": "Keine Daten zur Mausbewegung"
           }
         },
         "en": {
@@ -26413,7 +26413,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Datei enthält eine bearbeitbare Sitzung aus einer neueren Snapzy-Version. „Backup verwerfen & ersetzen“ löscht dieses Sitzungs-Backup dauerhaft und überschreibt die Datei."
+            "value": "Die bearbeitbare Sitzung stammt aus einer neueren Snapzy-Version. „Backup verwerfen und ersetzen“ löscht die Sicherung dieser Sitzung endgültig und überschreibt die Datei."
           }
         },
         "en": {
@@ -26698,7 +26698,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herunterladbare Open-Fonts (SIL OFL 1.1)"
+            "value": "Freie Schriften zum Laden (SIL OFL 1.1)"
           }
         },
         "en": {
@@ -26982,7 +26982,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export wird vorbereitet..."
+            "value": "Export wird vorbereitet…"
           }
         },
         "en": {
@@ -27053,7 +27053,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichern wird vorbereitet..."
+            "value": "Speichern wird vorbereitet…"
           }
         },
         "en": {
@@ -27124,7 +27124,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie Z, um einen Zoom am Abspielkopf hinzuzufügen, oder klicken Sie auf ein Zoomelement in der Timeline."
+            "value": "Mit Z fügen Sie am Abspielkopf einen Zoom hinzu. Vorhandene Zooms wählen Sie in der Zeitleiste aus."
           }
         },
         "en": {
@@ -27195,7 +27195,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video wird verarbeitet..."
+            "value": "Video wird verarbeitet…"
           }
         },
         "en": {
@@ -27267,7 +27267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine vorhandene bearbeitbare Sitzung konnte nicht gelesen werden, weshalb das ungerenderte Original-Backup isoliert wurde. „Backup verwerfen & ersetzen“ löscht dieses Backup dauerhaft und überschreibt die Datei."
+            "value": "Die Sitzung war nicht lesbar. Das unbearbeitete Original wurde vorsorglich isoliert. „Backup verwerfen und ersetzen“ löscht diese Sicherung endgültig und überschreibt die Datei."
           }
         },
         "en": {
@@ -27409,7 +27409,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Geschwindigkeiten entfernen"
+            "value": "Alle Tempoänderungen entfernen"
           }
         },
         "en": {
@@ -27906,7 +27906,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Größe von „%@“ von %d×%d auf %d×%d ändern?"
+            "value": "„%@“ von %d×%d auf %d×%d skalieren?"
           }
         },
         "en": {
@@ -27977,7 +27977,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rahmengröße ändern..."
+            "value": "Einzelbilder werden skaliert…"
           }
         },
         "en": {
@@ -28048,7 +28048,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "GIF-Größe ändern..."
+            "value": "GIF wird skaliert…"
           }
         },
         "en": {
@@ -28545,7 +28545,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichern Sie die GIF-Größe geändert"
+            "value": "Skaliertes GIF speichern"
           }
         },
         "en": {
@@ -28829,7 +28829,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte wählen Sie eine gültige Video- oder GIF-Datei aus"
+            "value": "Wählen Sie eine gültige Video- oder GIF-Datei."
           }
         },
         "en": {
@@ -29041,7 +29041,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shuttle-Geschwindigkeit %@"
+            "value": "Suchlauf %@"
           }
         },
         "en": {
@@ -29254,7 +29254,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Zeitleiste enthält bereits eigene Zooms. Möchtest du sie behalten und Lücken füllen oder alle ersetzen?"
+            "value": "Die Zeitleiste enthält eigene Zooms. Möchten Sie diese behalten und Lücken füllen oder alle Zooms ersetzen?"
           }
         },
         "en": {
@@ -29396,7 +29396,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoomt auf Klicks, Ziehen und Eingaben, passt den Ausschnitt an UI-Ergebnisse an und zoomt bei Wechseln aus."
+            "value": "Zoomt auf Klicks, Ziehbewegungen und Eingaben, passt den Ausschnitt an Änderungen an und zoomt bei Übergängen heraus."
           }
         },
         "en": {
@@ -29538,7 +29538,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zooms automatisch erstellen"
+            "value": "Auto-Zooms erstellen"
           }
         },
         "en": {
@@ -29609,7 +29609,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meine Zooms behalten & Lücken füllen"
+            "value": "Zooms behalten und Lücken füllen"
           }
         },
         "en": {
@@ -30106,7 +30106,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glatt"
+            "value": "Sanft"
           }
         },
         "en": {
@@ -30177,7 +30177,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen, um die Geschwindigkeit festzulegen"
+            "value": "Ziehen für Tempo"
           }
         },
         "en": {
@@ -30248,7 +30248,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einen Bereich beschleunigen oder verlangsamen (Zeitraffer)"
+            "value": "Ausschnitt beschleunigen oder verlangsamen (Zeitraffer)"
           }
         },
         "en": {
@@ -30319,7 +30319,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Bereich überschneidet sich mit einem Zoom – der Zoom wird mit der angepassten Geschwindigkeit abgespielt."
+            "value": "Der überlappende Zoom wird im angepassten Tempo abgespielt."
           }
         },
         "en": {
@@ -30390,7 +30390,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschwindigkeit"
+            "value": "Tempo"
           }
         },
         "en": {
@@ -30532,7 +30532,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abspielpunkt teilen (S)"
+            "value": "Am Abspielkopf teilen (S)"
           }
         },
         "en": {
@@ -30603,7 +30603,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio an Abspielposition teilen"
+            "value": "Audio am Abspielkopf teilen"
           }
         },
         "en": {
@@ -30745,7 +30745,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "System Audio"
+            "value": "Systemton"
           }
         },
         "en": {
@@ -30816,7 +30816,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sys"
+            "value": "Sys."
           }
         },
         "en": {
@@ -31242,7 +31242,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewegung auf alle Texte anwenden"
+            "value": "Animation auf alle Texte anwenden"
           }
         },
         "en": {
@@ -31313,7 +31313,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stil & Bewegung auf alle anwenden"
+            "value": "Stil und Animation für alle"
           }
         },
         "en": {
@@ -32090,7 +32090,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu Untertiteln"
+            "value": "Zu Untertiteln verschieben"
           }
         },
         "en": {
@@ -32162,7 +32162,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "2-Stufen-Hierarchie (Lead + Hero)"
+            "value": "Zwei Ebenen (Vorspann und Titel)"
           }
         },
         "en": {
@@ -32233,7 +32233,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge animierte Titel, Hinweise oder Bauchbinden direkt auf deiner Video-Timeline hinzu."
+            "value": "Fügen Sie animierte Titel, Hinweise oder Bauchbinden direkt in die Zeitleiste ein."
           }
         },
         "en": {
@@ -32304,7 +32304,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehe Titel in der Vorschau zum Verschieben oder passe ihre Dauer auf der Timeline an."
+            "value": "Ziehen Sie einen Titel in der Vorschau an die gewünschte Stelle. Die Dauer ändern Sie in der Zeitleiste."
           }
         },
         "en": {
@@ -32376,7 +32376,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Titel auf der Timeline."
+            "value": "Noch keine Titel in der Zeitleiste."
           }
         },
         "en": {
@@ -32448,7 +32448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rahmenbreite (Umbruch)"
+            "value": "Textbreite"
           }
         },
         "en": {
@@ -32520,7 +32520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro Wort"
+            "value": "Wortweise"
           }
         },
         "en": {
@@ -32733,7 +32733,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textgröße skalieren"
+            "value": "Textgröße ändern"
           }
         },
         "en": {
@@ -32799,7 +32799,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farbe & Fläche"
+            "value": "Farbe und Fläche"
           }
         },
         "en": {
@@ -32943,7 +32943,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schriftart"
+            "value": "Typografie"
           }
         },
         "en": {
@@ -33015,7 +33015,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Titel auf der Leinwand aus oder füge einen an der Abspielposition hinzu."
+            "value": "Wählen Sie einen Titel im Bild oder fügen Sie am Abspielkopf einen hinzu, um Stil und Animation anzupassen."
           }
         },
         "en": {
@@ -33087,7 +33087,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rahmen"
+            "value": "Hintergrund"
           }
         },
         "en": {
@@ -33231,7 +33231,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Design"
+            "value": "Stil"
           }
         },
         "en": {
@@ -33303,7 +33303,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effekte"
+            "value": "Animation"
           }
         },
         "en": {
@@ -33519,7 +33519,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wort-Animation"
+            "value": "Wortanimation"
           }
         },
         "en": {
@@ -33590,7 +33590,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textumbruchbreite anpassen"
+            "value": "Zeilenbreite anpassen"
           }
         },
         "en": {
@@ -33726,7 +33726,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lesezeichen an Abspielposition umschalten (M)"
+            "value": "Lesezeichen am Abspielkopf setzen oder entfernen (M)"
           }
         },
         "en": {
@@ -33797,7 +33797,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Magnetisches Einrasten auf der Timeline umschalten (N — oder Wahltaste gedrückt halten zum Umgehen)"
+            "value": "Einrasten in der Zeitleiste umschalten (N). Zum Pausieren die Wahltaste gedrückt halten."
           }
         },
         "en": {
@@ -34010,7 +34010,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprache wird erkannt …"
+            "value": "Sprache wird erkannt…"
           }
         },
         "en": {
@@ -34152,7 +34152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gilt für alle Zoom-Elemente in diesem Editor. Höhere Werte wirken beim Betreten oder Verlassen des Zooms ruhiger."
+            "value": "Gilt für alle Zooms in diesem Editor. Höhere Werte machen das Ein- und Auszoomen sanfter."
           }
         },
         "en": {
@@ -34436,7 +34436,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übergangsglätte"
+            "value": "Weiche Übergänge"
           }
         },
         "en": {
@@ -34507,7 +34507,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ende bis Abspielposition kürzen"
+            "value": "Ende am Abspielkopf kürzen"
           }
         },
         "en": {
@@ -34578,7 +34578,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ende des ausgewählten Clips bis zur Abspielposition kürzen (])"
+            "value": "Clipende am Abspielkopf kürzen (])"
           }
         },
         "en": {
@@ -34649,7 +34649,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anfang bis Abspielposition kürzen"
+            "value": "Anfang am Abspielkopf kürzen"
           }
         },
         "en": {
@@ -34720,7 +34720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anfang des ausgewählten Clips bis zur Abspielposition kürzen ([)"
+            "value": "Clipanfang am Abspielkopf kürzen ([)"
           }
         },
         "en": {
@@ -34791,7 +34791,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rückgängig machen (⌘Z)"
+            "value": "Rückgängig (⌘Z)"
           }
         },
         "en": {
@@ -34933,7 +34933,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stummschaltung des Audioclips aufheben"
+            "value": "Audioclip wieder hörbar machen"
           }
         },
         "en": {
@@ -35004,7 +35004,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stummschaltung für Audiospur %@ aufheben"
+            "value": "Audiospur %@ wieder hörbar machen"
           }
         },
         "en": {
@@ -35075,7 +35075,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spur %@ aktivieren"
+            "value": "Ton von Spur %@ einschalten"
           }
         },
         "en": {
@@ -35146,7 +35146,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie haben nicht gespeicherte Videobearbeitungen. Möchten Sie vor dem Schließen speichern?"
+            "value": "Sie haben das Video geändert. Möchten Sie die Änderungen vor dem Schließen speichern?"
           }
         },
         "en": {
@@ -35501,7 +35501,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoom-Center"
+            "value": "Zoomzentrum"
           }
         },
         "en": {
@@ -35643,7 +35643,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Element zoomen"
+            "value": "Zoomelement"
           }
         },
         "en": {
@@ -36140,7 +36140,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Videodateiformat ist inkompatibel oder beschädigt. Bitte versuchen Sie es erneut."
+            "value": "Die Videodatei ist beschädigt oder inkompatibel. Nehmen Sie das Video erneut auf."
           }
         },
         "en": {
@@ -36211,7 +36211,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht übereinstimmende Track-ID: erwartet %@, verfügbar: %@. Bitte versuchen Sie es erneut."
+            "value": "Falsche Spur-ID (erwartet %@, verfügbar %@). Exportieren Sie das Video erneut."
           }
         },
         "en": {
@@ -36424,7 +36424,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projekt sichern unter (.snapzy)…"
+            "value": "Projekt speichern unter (.snapzy)…"
           }
         },
         "en": {
@@ -36708,7 +36708,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gespeicherte Clips stimmen nicht mit den Medien im .snapzy-Paket überein. Direktes Überschreiben ist gesperrt — nutzen Sie „Projekt sichern unter“."
+            "value": "Die Clips stimmen nicht mit den Medien im .snapzy-Paket überein. Das Original ist vor Überschreiben geschützt. Wählen Sie „Projekt speichern unter“, um eine Kopie anzulegen."
           }
         },
         "en": {
@@ -36779,7 +36779,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projekt-Timeline konnte nicht wiederhergestellt werden"
+            "value": "Zeitleiste konnte nicht wiederhergestellt werden"
           }
         },
         "en": {
@@ -36921,7 +36921,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bündelt Quellmedien, eingefügte Clips, Audiospuren und Timeline-Ebenen in einer portablen .snapzy-Datei."
+            "value": "Speichert Quellmedien, eingefügte Clips, Audiospuren und alle Ebenen der Zeitleiste in einer übertragbaren .snapzy-Datei."
           }
         },
         "en": {
@@ -37276,7 +37276,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie haben ungesicherte Änderungen. Speichern Sie als .snapzy-Projektpaket, um Quellmedien, Textebenen, Untertitel und Timeline-Schnitte zu erhalten."
+            "value": "Sie haben ungespeicherte Änderungen. Speichern Sie das Projekt als .snapzy-Paket, um Quellmedien, Textebenen, Untertitel und alle Änderungen der Zeitleiste zu erhalten."
           }
         },
         "en": {
@@ -37631,7 +37631,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projektverknüpfung entfernen"
+            "value": "Projekt trennen"
           }
         },
         "en": {
@@ -38416,7 +38416,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ steht unter der SIL Open Font License 1.1. Die Schrift wird von github.com/google/fonts (Commit %@) geladen, per SHA-256 geprüft und nur auf diesem Mac für deine eigene Nutzung gespeichert. Snapzy liefert diese Schrift weder mit noch verbreitet sie weiter."
+            "value": "%@ steht unter der SIL Open Font License 1.1. Die Schrift wird von github.com/google/fonts (Commit %@) geladen, per SHA-256 geprüft und nur auf diesem Mac für Ihren persönlichen Gebrauch gespeichert. Snapzy liefert die Schrift weder mit noch gibt es sie weiter."
           }
         },
         "en": {

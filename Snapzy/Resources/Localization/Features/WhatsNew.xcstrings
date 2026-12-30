@@ -19,7 +19,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was ist neu in Snapzy"
+            "value": "Neu in Snapzy"
           }
         },
         "es": {
@@ -90,7 +90,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entdecken Sie die neuesten Funktionen in Version %@."
+            "value": "Entdecken Sie die Neuerungen in Version %@."
           }
         },
         "es": {
@@ -161,7 +161,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Notarisierung"
+            "value": "Von Apple beglaubigt"
           }
         },
         "es": {
@@ -232,7 +232,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist jetzt offiziell beim Apple Developer Program registriert und von Apple zertifiziert, um die Gatekeeper-Schutzfunktionen für einen sicheren Start zu umgehen."
+            "value": "Snapzy ist jetzt im Apple Developer Program registriert und von Apple beglaubigt. Gatekeeper erkennt die App beim Start."
           }
         },
         "es": {

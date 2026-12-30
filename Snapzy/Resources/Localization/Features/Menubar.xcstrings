@@ -7,7 +7,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach Updates suchen..."
+            "value" : "Nach Updates suchen …"
           }
         },
         "en" : {
@@ -149,7 +149,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verzögerte Vollbildaufnahme (%d s)"
+            "value" : "Vollbild mit Timer (%d s)"
           }
         },
         "en" : {
@@ -220,7 +220,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Video bearbeiten..."
+            "value" : "Video bearbeiten …"
           }
         },
         "en" : {
@@ -291,7 +291,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erlaubnis erteilen..."
+            "value" : "Zugriff erlauben …"
           }
         },
         "en" : {
@@ -362,7 +362,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tastaturkürzel"
+            "value" : "Tastenkürzel"
           }
         },
         "en" : {
@@ -433,7 +433,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Präferenzen..."
+            "value" : "Einstellungen …"
           }
         },
         "en" : {
@@ -504,7 +504,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beenden Sie Snapzy"
+            "value" : "Snapzy beenden"
           }
         },
         "en" : {
@@ -575,7 +575,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufnahmebildschirm"
+            "value" : "Bildschirm aufnehmen"
           }
         },
         "en" : {
@@ -646,7 +646,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufzeichnung stoppen (%@)"
+            "value" : "Aufnahme stoppen (%@)"
           }
         },
         "en" : {

@@ -7,7 +7,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log-Bundle auf die Berichtsseite ziehen"
+            "value" : "Protokolldatei auf die Meldeseite ziehen"
           }
         },
         "en" : {
@@ -78,7 +78,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy hat Ihre Diagnoseprotokolle in einer Datei gebündelt. Ziehen Sie die Datei unten auf die Berichtsseite."
+            "value" : "Snapzy hat die Diagnoseprotokolle zusammengefasst. Ziehen Sie die Datei unten auf die Meldeseite."
           }
         },
         "en" : {
@@ -149,7 +149,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy konnte kein Diagnose-Log-Bundle vorbereiten. Sie können die Berichtsseite trotzdem öffnen und das Problem beschreiben."
+            "value" : "Snapzy konnte die Diagnoseprotokolle nicht bündeln. Sie können das Problem trotzdem auf der Meldeseite beschreiben."
           }
         },
         "en" : {
@@ -362,7 +362,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Berichtsseite öffnen"
+            "value" : "Meldeseite öffnen"
           }
         },
         "en" : {

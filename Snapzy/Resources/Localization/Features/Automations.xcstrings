@@ -152,7 +152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die letzten 100 Durchläufe mit Schrittdauern. Es werden keine Bilder gespeichert; Text wird gekürzt."
+            "value": "Die letzten 100 Durchläufe mit der Dauer jedes Schritts. Texte werden gekürzt und Bilder nicht gespeichert."
           }
         },
         "en": {
@@ -440,7 +440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesicherte Datei anzeigen"
+            "value": "Gespeicherte Datei anzeigen"
           }
         },
         "en": {
@@ -584,7 +584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte erlauben"
+            "value": "Skripte und Kurzbefehle erlauben"
           }
         },
         "en": {
@@ -656,7 +656,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skripte und Kurzbefehle können alles, was dein Benutzerkonto kann. Führe nur Automationen aus, die du geschrieben hast oder denen du vertraust. Eine importierte Konfigurationsdatei schaltet das nie ein."
+            "value": "Skripte und Kurzbefehle haben alle Rechte Ihres Benutzerkontos. Führen Sie nur eigene oder vertrauenswürdige Automationen aus. Der Import einer Konfiguration aktiviert diese Option nie."
           }
         },
         "en": {
@@ -800,7 +800,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ereignis-Auslöser pausieren"
+            "value": "Ereignisauslöser pausieren"
           }
         },
         "en": {
@@ -872,7 +872,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stoppt Automationen, die von selbst laufen, wenn eine Aufnahme gesichert, ein Bild kopiert oder eine Datei zu einem Ordner hinzugefügt wird."
+            "value": "Pausiert Automationen, die beim Speichern einer Aufnahme, Kopieren eines Bilds oder Hinzufügen einer Datei zu einem Ordner starten."
           }
         },
         "en": {
@@ -944,7 +944,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswahl überspringen, wenn nur eine Automation passt"
+            "value": "Einzige passende Automation direkt ausführen"
           }
         },
         "en": {
@@ -1016,7 +1016,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finders „Run Snapzy Automation…“ und auf das Menüleistensymbol gezogene Dateien führen sie dann sofort aus."
+            "value": "Der Finder-Befehl „Run Snapzy Automation…“ und das Ablegen von Dateien auf dem Menüleistensymbol starten die Automation sofort."
           }
         },
         "en": {
@@ -1088,7 +1088,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation sendet jede Aufnahme, die sie verarbeitet, zusammen mit deinem Prompt an %@. Stimme nur zu, wenn du diesem Dienst deine Screenshots anvertraust."
+            "value": "Diese Automation sendet jede verarbeitete Aufnahme mit Ihrer Anweisung an %@. Stimmen Sie nur zu, wenn Sie diesem Dienst Ihre Screenshots anvertrauen."
           }
         },
         "en": {
@@ -1160,7 +1160,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation übergibt jede Aufnahme, die sie verarbeitet, zusammen mit deinem Prompt an %@. Das Tool leitet sie an seinen eigenen Modellanbieter weiter und kann deine MCP-Server und Hooks laden."
+            "value": "Diese Automation übergibt jede verarbeitete Aufnahme mit Ihrer Anweisung an %@. Das Tool leitet sie an seinen Modellanbieter weiter und kann Ihre MCP-Server und Hooks laden."
           }
         },
         "en": {
@@ -1304,7 +1304,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence kann keine Bilder sehen. Wähle daher einen KI-Endpunkt oder eine Agent-CLI."
+            "value": "Apple Intelligence kann hier keine Bilder verarbeiten. Wählen Sie einen KI-Endpunkt oder eine Agenten-CLI."
           }
         },
         "en": {
@@ -1376,7 +1376,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Bild verlässt diesen Mac. Snapzy fragt vor dem Senden einmal pro Anbieter; Ausführungen über die CLI oder Kurzbefehle schlagen fehl, bis du zugestimmt hast."
+            "value": "Das Bild verlässt diesen Mac. Snapzy fragt vor dem Senden für jeden Anbieter einmal nach. Bis zur Zustimmung schlagen Aufrufe per CLI oder Kurzbefehle fehl."
           }
         },
         "en": {
@@ -1448,7 +1448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prompt"
+            "value": "Anweisung"
           }
         },
         "en": {
@@ -1808,7 +1808,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zifferntasten 1–9 wählen eine Option, Esc bricht ab. Ausgeschaltete Automationen werden ausgeblendet."
+            "value": "Mit 1–9 auswählen, mit Esc abbrechen. Deaktivierte Automationen sind ausgeblendet."
           }
         },
         "en": {
@@ -2528,7 +2528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf einen anderen Knoten ziehen zum Verbinden oder auf eine freie Fläche, um einen Schritt hinzuzufügen"
+            "value": "Zum Verbinden auf einen Knoten ziehen. Für einen neuen Schritt auf eine freie Fläche ziehen."
           }
         },
         "en": {
@@ -2600,7 +2600,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie wurde in den Einstellungen entfernt, während dieses Fenster offen war. Es gibt nichts, wohin gesichert werden kann."
+            "value": "Die Automation wurde in den Einstellungen gelöscht, während dieses Fenster geöffnet war. Änderungen können nicht mehr gespeichert werden."
           }
         },
         "en": {
@@ -2744,7 +2744,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d Schritt(e) nicht verbunden"
+            "value": "Nicht verbundene Schritte (%d)"
           }
         },
         "en": {
@@ -2816,7 +2816,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht verbunden: Dieser Schritt läuft erst, wenn du ihn in die Kette einbindest."
+            "value": "Dieser Schritt wird erst ausgeführt, wenn Sie ihn mit der Schrittkette verbinden."
           }
         },
         "en": {
@@ -2888,7 +2888,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt ausschalten"
+            "value": "Schritt deaktivieren"
           }
         },
         "en": {
@@ -3032,7 +3032,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Änderungen im Canvas wurden nicht gesichert."
+            "value": "Die Änderungen auf der Arbeitsfläche wurden nicht gespeichert."
           }
         },
         "en": {
@@ -3104,7 +3104,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Änderungen an „%@“ sichern?"
+            "value": "Änderungen an „%@“ speichern?"
           }
         },
         "en": {
@@ -3248,7 +3248,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt einschalten"
+            "value": "Schritt aktivieren"
           }
         },
         "en": {
@@ -3392,7 +3392,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen zum Verschieben · Zusammenziehen oder ⌘-Scrollen zum Zoomen"
+            "value": "Ziehen zum Verschieben · Fingergeste oder ⌘ + Scrollen zum Zoomen"
           }
         },
         "en": {
@@ -3536,7 +3536,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Knoten zum Bearbeiten. Ziehe den Griff eines Knotens auf einen anderen, um sie zu verbinden, oder drücke Tab, um einen Schritt hinzuzufügen."
+            "value": "Wählen Sie einen Knoten zum Bearbeiten. Ziehen Sie seinen Griff auf einen anderen Knoten, um beide zu verbinden. Mit Tab fügen Sie einen Schritt hinzu."
           }
         },
         "en": {
@@ -3608,7 +3608,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übersicht: Klicken oder ziehen, um dich zu bewegen"
+            "value": "Zum Navigieren in der Übersicht klicken oder ziehen"
           }
         },
         "en": {
@@ -3752,7 +3752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Canvas öffnen"
+            "value": "Auf Arbeitsfläche öffnen"
           }
         },
         "en": {
@@ -4040,7 +4040,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesichert"
+            "value": "Gespeichert"
           }
         },
         "en": {
@@ -4256,7 +4256,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt ist aus"
+            "value": "Schritt deaktiviert"
           }
         },
         "en": {
@@ -5048,7 +5048,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access"
+            "value": "Schnellzugriff"
           }
         },
         "en": {
@@ -5120,7 +5120,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht gesicherte Änderungen"
+            "value": "Ungespeicherte Änderungen"
           }
         },
         "en": {
@@ -5336,7 +5336,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Fenstergröße zoomen"
+            "value": "Ins Fenster einpassen"
           }
         },
         "en": {
@@ -5408,7 +5408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Upload ist nicht eingerichtet, daher wird stattdessen das Bild kopiert."
+            "value": "Kein Cloud-Upload eingerichtet. Das Bild wird kopiert."
           }
         },
         "en": {
@@ -6272,7 +6272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswählen …"
+            "value": "Auswählen…"
           }
         },
         "en": {
@@ -6632,7 +6632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hat erkannten Text"
+            "value": "Enthält erkannten Text"
           }
         },
         "en": {
@@ -6776,7 +6776,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfüllen"
+            "value": "Bedingungen"
           }
         },
         "en": {
@@ -6920,7 +6920,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mindestens eine"
+            "value": "Eine oder mehr"
           }
         },
         "en": {
@@ -7208,7 +7208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lauf beenden"
+            "value": "Durchlauf beenden"
           }
         },
         "en": {
@@ -7712,7 +7712,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateigrößenlimit"
+            "value": "Max. Dateigröße"
           }
         },
         "en": {
@@ -8216,7 +8216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Automation und ihr Kurzbefehl werden entfernt."
+            "value": "Die Automation und ihr Tastenkürzel werden entfernt."
           }
         },
         "en": {
@@ -8360,7 +8360,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt eine Auswahl am Zeiger. Die gewählte Automation läuft mit der aktuellen Datei und beendet diesen Lauf; „Fortfahren“ geht zum nächsten Schritt."
+            "value": "Öffnet eine Auswahl am Mauszeiger. Die gewählte Automation übernimmt die Datei und beendet diesen Durchlauf. Mit „Fortfahren“ folgt der nächste Schritt."
           }
         },
         "en": {
@@ -8432,7 +8432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fügt Hintergrund, Abstand und Schatten einer Annotate-Leinwandvorlage hinzu."
+            "value": "Übernimmt Hintergrund, Rand und Schatten einer Vorlage aus dem Bildeditor."
           }
         },
         "en": {
@@ -8504,7 +8504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fährt nur fort, wenn der Lauf passt. Sonst endet der Lauf oder überspringt die nächsten Schritte – „Bedingung · A · Stopp · B“ führt also A oder B aus."
+            "value": "Fährt bei erfüllter Bedingung fort. Andernfalls endet der Durchlauf oder überspringt Schritte. So führt „Bedingung · A · Stopp · B“ entweder A oder B aus."
           }
         },
         "en": {
@@ -8576,7 +8576,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kodiert das Bild mit Format, Qualität und Größenlimit neu oder mit einer Optimierungsvorlage aus dem Schnellzugriff."
+            "value": "Kodiert das Bild mit dem gewählten Format, der Qualität und dem Größenlimit oder mit einer Vorlage aus dem Schnellzugriff neu."
           }
         },
         "en": {
@@ -8792,7 +8792,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiert den hochgeladenen Link im gewählten Format."
+            "value": "Kopiert den Link zur hochgeladenen Datei im gewählten Format."
           }
         },
         "en": {
@@ -9296,7 +9296,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt die gesicherte Datei (oder die Aufnahme) im Finder an."
+            "value": "Zeigt die gespeicherte Datei oder die Aufnahme im Finder an."
           }
         },
         "en": {
@@ -9440,7 +9440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Führt ein Shell-Skript aus; Datei und Werte kommen als Umgebungsvariablen an."
+            "value": "Führt ein Shell-Skript aus und übergibt die Datei und die Werte als Umgebungsvariablen."
           }
         },
         "en": {
@@ -9584,7 +9584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sichert eine Kopie des Ergebnisses. Die ursprüngliche Aufnahme wird nie verändert."
+            "value": "Speichert das Ergebnis als Kopie. Die ursprüngliche Aufnahme bleibt unverändert."
           }
         },
         "en": {
@@ -9728,7 +9728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beendet den Lauf hier erfolgreich. In einer von einer anderen Automation gestarteten Automation geht es dort weiter."
+            "value": "Beendet den Durchlauf erfolgreich und kehrt gegebenenfalls zur aufrufenden Automation zurück."
           }
         },
         "en": {
@@ -9944,7 +9944,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lädt die Datei in deine Cloud hoch. Füge „Link kopieren“ hinzu, um den Link in die Zwischenablage zu legen."
+            "value": "Lädt die Datei in Ihre Cloud hoch. Mit „Link kopieren“ legen Sie den Link in die Zwischenablage."
           }
         },
         "en": {
@@ -10376,7 +10376,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Canvas"
+            "value": "Arbeitsfläche"
           }
         },
         "en": {
@@ -10448,7 +10448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Legt fest, was „Bearbeiten“ und „Neu“ öffnen: den Listeneditor oder den Knoten-Canvas."
+            "value": "Legt fest, ob „Bearbeiten“ und „Neu“ den Listeneditor oder die Arbeitsfläche mit Knoten öffnen."
           }
         },
         "en": {
@@ -10736,7 +10736,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine andere Automation hat denselben Namen. Verwende die ID, um sie über die Befehlszeile oder eine URL auszuführen."
+            "value": "Der Name ist bereits vergeben. Verwenden Sie für Aufrufe per Befehlszeile oder URL die ID."
           }
         },
         "en": {
@@ -10880,7 +10880,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn dieser Schritt fehlschlägt"
+            "value": "Bei Fehler"
           }
         },
         "en": {
@@ -11240,7 +11240,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Schritt aus, um ihn zu bearbeiten."
+            "value": "Schritt zum Bearbeiten auswählen."
           }
         },
         "en": {
@@ -11312,7 +11312,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$d Problem(e): %2$@"
+            "value": "Probleme (%1$d) – %2$@"
           }
         },
         "en": {
@@ -11672,7 +11672,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Schritt hat nichts zu verarbeiten. Behebe die markierten Schritte, um zu sichern."
+            "value": "Einem Schritt fehlen Eingabedaten. Korrigieren Sie die markierten Schritte, um zu speichern."
           }
         },
         "en": {
@@ -11744,7 +11744,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Exportordner sichern"
+            "value": "Im Exportordner speichern"
           }
         },
         "en": {
@@ -11816,7 +11816,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn aus, bleibt die Aufnahme im temporären Ordner von Snapzy, wie beim Ausschalten von „Sichern“ nach der Aufnahme."
+            "value": "Ist diese Option deaktiviert, bleibt die Aufnahme wie bei deaktiviertem Speichern nach der Aufnahme im temporären Snapzy-Ordner."
           }
         },
         "en": {
@@ -11888,7 +11888,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehl"
+            "value": "Tastenkürzel"
           }
         },
         "en": {
@@ -12320,7 +12320,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelle & Auslöser"
+            "value": "Quelle und Auslöser"
           }
         },
         "en": {
@@ -12464,7 +12464,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Senden von Bildern an %@ ist noch nicht erlaubt. Führe diese Automation einmal in Snapzy aus, um zuzustimmen."
+            "value": "Der Versand von Bildern an %@ ist noch nicht erlaubt. Führen Sie die Automation einmal in Snapzy aus, um zuzustimmen."
           }
         },
         "en": {
@@ -12536,7 +12536,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein KI-Anbieter kann Bilder ansehen. Füge unter Einstellungen → KI einen KI-Endpunkt oder eine Agent-CLI hinzu."
+            "value": "Kein eingerichteter KI-Anbieter kann Bilder auswerten. Fügen Sie unter „Einstellungen → KI“ einen KI-Endpunkt oder eine Agenten-CLI hinzu."
           }
         },
         "en": {
@@ -12680,7 +12680,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“ ist nicht verfügbar (gelöscht, ausgeschaltet oder wartet auf Prüfung)."
+            "value": "„%@“ ist gelöscht, deaktiviert oder wartet auf Prüfung."
           }
         },
         "en": {
@@ -12752,7 +12752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Leinwandvorlage existiert nicht mehr"
+            "value": "Die Vorlage des Bildeditors existiert nicht mehr"
           }
         },
         "en": {
@@ -12896,7 +12896,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte sind ausgeschaltet."
+            "value": "Skripte und Kurzbefehle sind deaktiviert."
           }
         },
         "en": {
@@ -13400,7 +13400,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein hochgeladener Link"
+            "value": "Kein Upload-Link"
           }
         },
         "en": {
@@ -13904,7 +13904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Bild konnte nicht geschrieben werden"
+            "value": "Bild konnte nicht gespeichert werden"
           }
         },
         "en": {
@@ -14408,7 +14408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lade die Sprache unter Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen"
+            "value": "Laden Sie die Sprache unter „Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen“."
           }
         },
         "en": {
@@ -14480,7 +14480,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle eine Zielsprache für diesen Schritt oder für „Ausschnitt übersetzen“"
+            "value": "Wählen Sie eine Zielsprache für diesen Schritt oder für „Ausschnitt übersetzen“."
           }
         },
         "en": {
@@ -14552,7 +14552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Übersetzen erfordert macOS 15. Wähle unter Einstellungen → Erfassen einen Übersetzungsendpunkt."
+            "value": "Apple Übersetzen erfordert macOS 15. Wählen Sie unter „Einstellungen → Aufnahmen“ einen Übersetzungsdienst."
           }
         },
         "en": {
@@ -14624,7 +14624,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeitüberschreitung bei der Übersetzung. Lade die Sprache unter Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen."
+            "value": "Zeitüberschreitung bei der Übersetzung. Laden Sie die Sprache unter „Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen“."
           }
         },
         "en": {
@@ -14768,7 +14768,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Übersetzen kann zwischen diesen Sprachen nicht übersetzen"
+            "value": "Apple Übersetzen unterstützt dieses Sprachpaar nicht."
           }
         },
         "en": {
@@ -14984,7 +14984,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“ lief zu oft, seine Ereignis-Auslöser wurden pausiert. Bearbeite die Automation, um sie wieder einzuschalten."
+            "value": "„%@“ wurde zu oft ausgeführt. Die Auslöser pausieren, bis Sie die Automation bearbeiten."
           }
         },
         "en": {
@@ -15200,7 +15200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmen"
+            "value": "Videos"
           }
         },
         "en": {
@@ -15272,7 +15272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn eine Snapzy-Aufnahme gesichert wird"
+            "value": "Beim Speichern einer Snapzy-Aufnahme"
           }
         },
         "en": {
@@ -15344,7 +15344,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmfotos"
+            "value": "Screenshots"
           }
         },
         "en": {
@@ -15488,7 +15488,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft für Bilder, die andere Apps kopieren. Kopien von Snapzy selbst und Passwortmanager werden ignoriert."
+            "value": "Verarbeitet Bilder, die andere Apps kopieren. Kopien aus Snapzy und Passwortmanagern werden ignoriert."
           }
         },
         "en": {
@@ -15560,7 +15560,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn eine Datei zu einem Ordner hinzugefügt wird"
+            "value": "Bei neuer Datei im Ordner"
           }
         },
         "en": {
@@ -15632,7 +15632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ändern …"
+            "value": "Ändern…"
           }
         },
         "en": {
@@ -15704,7 +15704,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordner nicht gefunden. Wähle ihn erneut aus."
+            "value": "Ordner nicht gefunden. Wählen Sie ihn erneut aus."
           }
         },
         "en": {
@@ -15848,7 +15848,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft im Hintergrund mit der neuen Datei. Dateien, die Snapzy selbst sichert, werden übersprungen, und eine Automation, die zu oft auslöst, wird pausiert, bis du sie bearbeitest. Skript- und Kurzbefehl-Schritte laufen nie durch Zwischenablage- oder Ordner-Ereignisse."
+            "value": "Verarbeitet neue Dateien im Hintergrund. Von Snapzy gespeicherte Dateien werden übersprungen. Zu häufig ausgelöste Automationen pausieren, bis Sie sie bearbeiten. Ereignisse aus Ordnern oder der Zwischenablage starten nie Skripte oder Kurzbefehle."
           }
         },
         "en": {
@@ -15992,7 +15992,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ereignis-Auslöser sind unter Einstellungen → Automationen → Erweitert pausiert."
+            "value": "Die Ereignisauslöser sind unter „Einstellungen → Automationen → Erweitert“ pausiert."
           }
         },
         "en": {
@@ -16352,7 +16352,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kann aus anderen Apps ausgeführt werden"
+            "value": "Aus anderen Apps ausführbar"
           }
         },
         "en": {
@@ -16496,7 +16496,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dann könnte ein snapzy://-Link oder ein Kurzbefehl dieses Skript ausführen. Nur einschalten, wenn du allem vertraust, was auf diesem Mac Links öffnen kann."
+            "value": "Ein snapzy://-Link oder ein Kurzbefehl könnte dieses Skript starten. Aktivieren Sie dies nur, wenn Sie allen Apps und Diensten vertrauen, die auf diesem Mac Links öffnen können."
           }
         },
         "en": {
@@ -16568,7 +16568,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anderen Apps erlauben, die Skript-Schritte auszuführen"
+            "value": "Skripte aus anderen Apps erlauben"
           }
         },
         "en": {
@@ -16640,7 +16640,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andere Apps und Skripte können diese Automation starten, einschließlich Bildschirmaufnahme und Upload. Nur für Automationen aktivieren, die du so starten möchtest."
+            "value": "Andere Apps und Skripte können diese Automation samt Bildschirmaufnahme und Upload starten. Aktivieren Sie dies nur, wenn Sie das ausdrücklich wünschen."
           }
         },
         "en": {
@@ -16712,7 +16712,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweiterte Einstellungen öffnen …"
+            "value": "Erweiterte Einstellungen öffnen…"
           }
         },
         "en": {
@@ -17216,7 +17216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Automation passt zu diesen Dateien. Aktiviere „In Finder & bei Menüleisten-Drop anzeigen“ in Einstellungen → Automationen."
+            "value": "Keine passende Automation. Aktivieren Sie unter „Einstellungen → Automationen“ für eine Automation die Option „Finder und Menüleiste“."
           }
         },
         "en": {
@@ -17504,7 +17504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordner wählen …"
+            "value": "Ordner wählen…"
           }
         },
         "en": {
@@ -18440,7 +18440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fensteraufnahme mit deiner Leinwandvorlage, auf 1600 px skaliert, als WebP in deinem Doku-Ordner gesichert, Markdown-Link kopiert."
+            "value": "Übernimmt die Vorlage des Bildeditors, skaliert die Fensteraufnahme auf 1600 px, speichert sie als WebP im Dokumentationsordner und kopiert den Markdown-Link."
           }
         },
         "en": {
@@ -18584,7 +18584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird deaktiviert hinzugefügt, bis du einen Ordner wählst"
+            "value": "Bleibt bis zur Ordnerwahl deaktiviert"
           }
         },
         "en": {
@@ -18728,7 +18728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "E-Mail-Adressen, Telefon- und Kartennummern sowie Tokens auf diesem Mac verdecken, dann hochladen und den Link kopieren."
+            "value": "Schwärzt E-Mail-Adressen, Telefon- und Kartennummern sowie Tokens auf diesem Mac, lädt das Bild hoch und kopiert den Link."
           }
         },
         "en": {
@@ -19232,7 +19232,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit einem Kurzbefehl aufnehmen und teilen. Jede Automation nimmt auf und führt dann ihre Schritte der Reihe nach aus."
+            "value": "Mit einem Tastenkürzel aufnehmen und teilen. Nach der Aufnahme führt jede Automation ihre Schritte der Reihe nach aus."
           }
         },
         "en": {
@@ -19664,7 +19664,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur die ersten passen: Du kannst bis zu 20 Automationen haben."
+            "value": "Maximal 20 Automationen möglich. Nur die ersten können importiert werden."
           }
         },
         "en": {
@@ -19880,7 +19880,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy lädt die Datei und zeigt, was sie enthält. Es wird nichts hinzugefügt oder aktiviert, bis du dich zum Importieren entscheidest."
+            "value": "Snapzy lädt die Datei und zeigt den Inhalt an. Erst wenn Sie den Import bestätigen, werden Automationen hinzugefügt oder aktiviert."
           }
         },
         "en": {
@@ -20240,7 +20240,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte sind aus. Dieser Schritt läuft erst, wenn du sie erlaubst."
+            "value": "Skripte und Kurzbefehle sind deaktiviert. Dieser Schritt wird erst ausgeführt, wenn Sie sie erlauben."
           }
         },
         "en": {
@@ -20960,7 +20960,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Login-Shell verwenden (PATH aus deinem Profil)"
+            "value": "Login-Shell nutzen (PATH aus dem Profil)"
           }
         },
         "en": {
@@ -21392,7 +21392,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim ersten Ausführen wirst du eventuell gefragt, ob der Kurzbefehl die Datei verwenden darf."
+            "value": "Beim ersten Ausführen müssen Sie eventuell den Dateizugriff für den Kurzbefehl erlauben."
           }
         },
         "en": {
@@ -22040,7 +22040,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud (laut Einstellungen)"
+            "value": "Cloud aus Einstellungen"
           }
         },
         "en": {
@@ -22904,7 +22904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In einem JSON-Body werden Werte JSON-maskiert. Lege Tokens als Secret ab und schreibe {secret:NAME}, damit sie nicht in deiner Konfigurationsdatei landen."
+            "value": "Sonderzeichen im JSON-Inhalt werden maskiert. Speichern Sie Tokens als Secret und verwenden Sie {secret:NAME}. So bleiben die Tokens außerhalb der Konfigurationsdatei."
           }
         },
         "en": {
@@ -23480,7 +23480,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slack Incoming Webhook"
+            "value": "Eingehender Slack-Webhook"
           }
         },
         "en": {
@@ -24272,7 +24272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Führt eine Snapzy-Automation aus: nimmt den Bildschirm auf oder nutzt die übergebenen Dateien und führt dann ihre Schritte aus. Gibt den Upload-Link oder den Dateipfad zurück."
+            "value": "Startet eine Snapzy-Automation mit einer Bildschirmaufnahme oder den übergebenen Dateien. Gibt den Link zur hochgeladenen Datei oder den Dateipfad zurück."
           }
         },
         "en": {
@@ -24488,7 +24488,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme gesichert"
+            "value": "Aufnahme gespeichert"
           }
         },
         "en": {
@@ -25496,7 +25496,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Leinwandvorlage wurde gelöscht."
+            "value": "Die Vorlage des Bildeditors wurde gelöscht."
           }
         },
         "en": {
@@ -25784,7 +25784,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt eine Datei zum Verarbeiten."
+            "value": "Datei zur Verarbeitung erforderlich."
           }
         },
         "en": {
@@ -25856,7 +25856,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt ein Bild: Diese Quelle liefert ein Video oder GIF."
+            "value": "Bild erforderlich. Diese Quelle liefert ein Video oder GIF."
           }
         },
         "en": {
@@ -25928,7 +25928,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt einen Link: Füge vor diesem Schritt „Hochladen“ hinzu."
+            "value": "Link erforderlich. Fügen Sie vorher „Hochladen“ ein."
           }
         },
         "en": {
@@ -26000,7 +26000,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt Text: Füge vor diesem Schritt „Text erkennen“ hinzu."
+            "value": "Text erforderlich. Fügen Sie vorher „Text erkennen“ ein."
           }
         },
         "en": {
@@ -26072,7 +26072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt ein Video: Verwende eine Videoaufzeichnung als Quelle."
+            "value": "Video erforderlich. Wählen Sie eine Videoaufnahme als Quelle."
           }
         },
         "en": {
@@ -26216,7 +26216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft erst, nachdem das Bild gesendet wurde; „Schwärzen“ nach oben verschieben"
+            "value": "Das Bild würde vor dem Schwärzen gesendet. Verschieben Sie „Schwärzen“ nach oben."
           }
         },
         "en": {
@@ -26504,7 +26504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überspringt über den letzten Schritt hinaus"
+            "value": "Sprungziel liegt hinter dem letzten Schritt"
           }
         },
         "en": {
@@ -26576,7 +26576,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die gewählte Automation kann mit dieser Eingabe nicht laufen"
+            "value": "Die gewählte Automation kann diese Eingabe nicht verarbeiten"
           }
         },
         "en": {
@@ -26792,7 +26792,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://-URL eingeben"
+            "value": "URL mit https:// eingeben"
           }
         },
         "en": {
@@ -26864,7 +26864,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst bis zu %d Automationen anlegen."
+            "value": "Bis zu %d Automationen möglich."
           }
         },
         "en": {
@@ -27152,7 +27152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weise einer Automation einen Kurzbefehl zu, um sie auszuführen. Ihre Aufnahmen überspringen die Aktionen nach der Aufnahme und folgen ihren Schritten."
+            "value": "Weisen Sie einer Automation ein Tastenkürzel zu. Für ihre Aufnahmen gelten die eigenen Schritte anstelle der Standardaktionen."
           }
         },
         "en": {
@@ -27224,7 +27224,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Automationen"
+            "value": "Ihre Automationen"
           }
         },
         "en": {
@@ -27512,7 +27512,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Bereiche verdeckt"
+            "value": "Bereiche geschwärzt (%lld)"
           }
         },
         "en": {
@@ -27584,7 +27584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Durch Bedingung übersprungen"
+            "value": "Aufgrund der Bedingung übersprungen"
           }
         },
         "en": {
@@ -27656,7 +27656,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automationen verwalten …"
+            "value": "Automationen verwalten…"
           }
         },
         "en": {
@@ -28304,7 +28304,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrollende Aufnahme"
+            "value": "Scrollaufnahme"
           }
         },
         "en": {
@@ -29024,7 +29024,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud einrichten …"
+            "value": "Cloud einrichten…"
           }
         },
         "en": {
@@ -30752,7 +30752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Design-Weiche"
+            "value": "Designs sortieren"
           }
         },
         "en": {
@@ -31688,7 +31688,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmeausgabe"
+            "value": "Ausgabeformat"
           }
         },
         "en": {
@@ -31832,7 +31832,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verdecken"
+            "value": "Schwärzen"
           }
         },
         "en": {
@@ -31904,7 +31904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passwörter & Tokens"
+            "value": "Passwörter und Tokens"
           }
         },
         "en": {
@@ -32408,7 +32408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Erkennung läuft auf diesem Mac. Es wird nichts gesendet, und das Ausführungsprotokoll speichert nur, wie viele Bereiche verdeckt wurden."
+            "value": "Die Erkennung erfolgt lokal auf diesem Mac. Es wird nichts gesendet. Das Protokoll speichert nur die Anzahl der geschwärzten Bereiche."
           }
         },
         "en": {
@@ -32552,7 +32552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unschärfe"
+            "value": "Weichzeichnen"
           }
         },
         "en": {
@@ -32840,7 +32840,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mehrere Automationen haben diesen Namen. Verwende stattdessen die ID."
+            "value": "Mehrere Automationen haben diesen Namen. Verwenden Sie die ID."
           }
         },
         "en": {
@@ -33056,7 +33056,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation führt ein Skript oder einen Kurzbefehl aus; solche Schritte sind unter Einstellungen → Automationen ausgeschaltet."
+            "value": "Diese Automation benötigt Skripte oder Kurzbefehle. Beides ist unter „Einstellungen → Automationen“ deaktiviert."
           }
         },
         "en": {
@@ -33200,7 +33200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte laufen nicht durch Zwischenablage- oder Ordner-Ereignisse."
+            "value": "Ereignisse aus der Zwischenablage oder aus Ordnern starten keine Skripte oder Kurzbefehle."
           }
         },
         "en": {
@@ -33344,7 +33344,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation kann nicht aus anderen Apps ausgeführt werden. Erlaube es unter Einstellungen → Automationen."
+            "value": "Der Start aus anderen Apps ist gesperrt. Erlauben Sie ihn unter „Einstellungen → Automationen“."
           }
         },
         "en": {
@@ -33488,7 +33488,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Schritt dieser Automation hat nichts zu verarbeiten. Behebe das unter Einstellungen → Automationen."
+            "value": "Einem Schritt fehlen Eingabedaten. Korrigieren Sie ihn unter „Einstellungen → Automationen“."
           }
         },
         "en": {
@@ -33560,7 +33560,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation wird auf eine Datei angewendet. Übergib eine Datei."
+            "value": "Übergeben Sie der Automation eine Datei, um sie zu starten."
           }
         },
         "en": {
@@ -33632,7 +33632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation wurde mit Netzwerk- oder Skript-Schritten importiert. Öffne und sichere sie, um sie zuzulassen."
+            "value": "Diese importierte Automation enthält Netzwerkaktionen oder Skripte. Öffnen und speichern Sie sie, um die Ausführung zu erlauben."
           }
         },
         "en": {
@@ -34208,7 +34208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Größe ändern nach"
+            "value": "Skalieren nach"
           }
         },
         "en": {
@@ -35144,7 +35144,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hochgeladen. Der Link ist in Cloud-Uploads."
+            "value": "Hochgeladen. Der Link steht unter „Cloud-Uploads“."
           }
         },
         "en": {
@@ -35216,7 +35216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ gesichert"
+            "value": "%@ gespeichert"
           }
         },
         "en": {
@@ -35432,7 +35432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hochladen fehlgeschlagen. Das Bild ist in der Zwischenablage; versuche es über Quick Access erneut."
+            "value": "Upload fehlgeschlagen. Das Bild ist in der Zwischenablage. Versuchen Sie es im Schnellzugriff erneut."
           }
         },
         "en": {
@@ -35576,7 +35576,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit Netzwerk- oder Skript-Schritten importiert. Prüfe, was jeder Schritt sendet oder ausführt, und sichere dann, um die Automation zuzulassen."
+            "value": "Die importierte Automation enthält Netzwerkaktionen oder Skripte. Prüfen Sie, was jeder Schritt sendet oder ausführt, und speichern Sie die Automation zur Freigabe."
           }
         },
         "en": {
@@ -35720,7 +35720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn die App ist"
+            "value": "Bei folgender App"
           }
         },
         "en": {
@@ -35792,7 +35792,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Danach beenden. Andere Apps überspringen sie und führen die Schritte unter dem Block aus."
+            "value": "Danach beenden. Bei anderen Apps wird mit den Schritten unter diesem Block fortgefahren."
           }
         },
         "en": {
@@ -36008,7 +36008,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach App verzweigen …"
+            "value": "Nach App verzweigen…"
           }
         },
         "en": {
@@ -36080,7 +36080,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation ist ausgeschaltet; der Schritt schlägt fehl, bis sie eingeschaltet ist."
+            "value": "Die Automation ist deaktiviert. Aktivieren Sie sie, damit dieser Schritt funktioniert."
           }
         },
         "en": {
@@ -36440,7 +36440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst bis zu %lld Secrets speichern."
+            "value": "Bis zu %lld Secrets möglich."
           }
         },
         "en": {
@@ -36728,7 +36728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens für Webhooks und eigene Uploader, im Schlüsselbund gespeichert. Mit {secret:NAME} verwenden; Werte werden nie exportiert oder protokolliert."
+            "value": "Tokens für Webhooks und eigene Uploader liegen im Schlüsselbund. Verwenden Sie {secret:NAME}, um ein Token einzufügen. Werte werden nie exportiert oder protokolliert."
           }
         },
         "en": {
@@ -37160,7 +37160,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einrichten …"
+            "value": "Einrichten…"
           }
         },
         "en": {
@@ -37448,7 +37448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus Quick Access und dem Verlauf wird sie auf die Datei des Eintrags angewendet, statt aufzunehmen."
+            "value": "Im Schnellzugriff und im Verlauf verarbeitet die Automation die gewählte Datei und startet keine neue Aufnahme."
           }
         },
         "en": {
@@ -37520,7 +37520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finder & Menüleisten-Drop"
+            "value": "Finder und Menüleiste"
           }
         },
         "en": {
@@ -37664,7 +37664,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird auf die Datei des gewählten Eintrags angewendet. Für die Menüleiste ist eine Automation nötig, die aufnimmt."
+            "value": "Verarbeitet die gewählte Datei. Für die Menüleiste muss die Automation selbst eine Aufnahme starten."
           }
         },
         "en": {
@@ -37808,7 +37808,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menü der Quick-Access-Karte"
+            "value": "Menü der Schnellzugriffskarte"
           }
         },
         "en": {
@@ -38024,7 +38024,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Führt die Schritte mit dem Bild in der Zwischenablage aus. Es wird zuerst als neue Aufnahme gesichert."
+            "value": "Speichert das Bild aus der Zwischenablage als neue Aufnahme und führt die Schritte darauf aus."
           }
         },
         "en": {
@@ -38168,7 +38168,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird auf die übergebene Datei angewendet: aus einer Quick-Access-Karte, dem Verlauf, der Befehlszeile oder Kurzbefehlen. Ohne Tastenkürzel, da nichts aufgenommen wird."
+            "value": "Verarbeitet Dateien aus dem Schnellzugriff, dem Verlauf, der Befehlszeile oder der App „Kurzbefehle“. Ohne eigene Aufnahme steht kein Tastenkürzel zur Verfügung."
           }
         },
         "en": {
@@ -38528,7 +38528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sendet das Bild und deinen Prompt an deinen KI-Anbieter. Die Antwort wird zu {text} für „Text kopieren“, Speichern oder einen Webhook."
+            "value": "Sendet das Bild und Ihre Anweisung an Ihren KI-Anbieter. Die Antwort steht als {text} zum Kopieren, Speichern oder für einen Webhook bereit."
           }
         },
         "en": {
@@ -38600,7 +38600,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leinwandvorlage anwenden"
+            "value": "Bildvorlage anwenden"
           }
         },
         "en": {
@@ -39464,7 +39464,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Annotate öffnen"
+            "value": "Im Bildeditor öffnen"
           }
         },
         "en": {
@@ -39752,7 +39752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Findet E-Mail-Adressen, Telefonnummern, Kartennummern, Tokens, Gesichter oder Personen auf diesem Mac und verdeckt sie. Setze den Schritt vor jedes Hochladen."
+            "value": "Erkennt und schwärzt E-Mail-Adressen, Telefon- und Kartennummern, Tokens, Gesichter oder Personen lokal. Platzieren Sie diesen Schritt vor jedem Upload."
           }
         },
         "en": {
@@ -40184,7 +40184,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Ordner sichern"
+            "value": "In Ordner speichern"
           }
         },
         "en": {
@@ -40328,7 +40328,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access anzeigen"
+            "value": "Schnellzugriff anzeigen"
           }
         },
         "en": {
@@ -41120,7 +41120,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft nach jeder Aufnahme, die keine Automation gestartet hat. Die Option zum Speichern findest du in den Erfassen-Einstellungen."
+            "value": "Gilt für Aufnahmen, die Sie ohne Automation starten. Die Speicheroption befindet sich unter „Aufnahmen“."
           }
         },
         "en": {
@@ -41264,7 +41264,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard nach Aufzeichnung"
+            "value": "Nach Videos"
           }
         },
         "en": {
@@ -41336,7 +41336,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf einfach zurücksetzen"
+            "value": "Zum einfachen Modus"
           }
         },
         "en": {
@@ -41408,7 +41408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritte, die die Kontrollkästchen nicht abbilden können, werden entfernt."
+            "value": "Alle Schritte, die Sie nicht über die Kontrollkästchen auswählen können, werden entfernt."
           }
         },
         "en": {
@@ -41480,7 +41480,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard nach Screenshot"
+            "value": "Nach Screenshots"
           }
         },
         "en": {
@@ -41552,7 +41552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard nach der Aufnahme"
+            "value": "Standardaktionen nach der Aufnahme"
           }
         },
         "en": {
@@ -41624,7 +41624,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeder Screenshot und jede Aufzeichnung, die nicht von einer Automation gestartet wurde, führt diese Schritte aus. Die Optionen „Nach der Aufnahme“ in den Erfassen-Einstellungen bearbeiten dieselben Abläufe."
+            "value": "Diese Schritte gelten für alle Screenshots und Videos, die Sie ohne Automation aufnehmen. Unter „Aufnahmen → Nach der Aufnahme“ bearbeiten Sie dieselben Abläufe."
           }
         },
         "en": {
@@ -41912,7 +41912,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "{text} ist der erkannte oder übersetzte Text. Verwende {saved.relativePath} nach „In Ordner sichern“ für Markdown-Bildlinks."
+            "value": "{text} enthält den erkannten oder übersetzten Text. Verwenden Sie nach „In Ordner speichern“ den Platzhalter {saved.relativePath} für Markdown-Bildlinks."
           }
         },
         "en": {
@@ -41984,7 +41984,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorlagen-Platzhalter"
+            "value": "Platzhalter"
           }
         },
         "en": {
@@ -42560,7 +42560,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit einer neueren Snapzy-Version erstellt. Aktualisiere, um sie auszuführen."
+            "value": "Mit einer neueren Snapzy-Version erstellt. Aktualisieren Sie Snapzy, um die Automation auszuführen."
           }
         },
         "en": {
@@ -42632,7 +42632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge eine Sondertaste wie ⌘, ⌥, ⌃ oder ⇧ hinzu."
+            "value": "Fügen Sie eine Sondertaste wie ⌘, ⌥, ⌃ oder ⇧ hinzu."
           }
         },
         "en": {
@@ -42848,7 +42848,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Datei ist immer noch größer als das Limit."
+            "value": "Die Datei überschreitet das Limit weiterhin."
           }
         },
         "en": {
@@ -42920,7 +42920,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Mac kann dieses Format nicht schreiben, daher wird PNG verwendet."
+            "value": "Dieser Mac unterstützt das Ausgabeformat nicht. Die Datei wird als PNG gespeichert."
           }
         },
         "en": {

@@ -575,7 +575,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bucket-Validierung fehlgeschlagen"
+            "value": "Bucket-Prüfung fehlgeschlagen"
           }
         },
         "en": {
@@ -717,7 +717,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lebenszykluskonfiguration konnte nicht gelöscht werden: %@"
+            "value": "Regeln zum Lebenszyklus nicht gelöscht: %@"
           }
         },
         "en": {
@@ -788,7 +788,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die vorsignierte URL"
+            "value": "Vorsignierte URL konnte nicht erstellt werden"
           }
         },
         "en": {
@@ -1072,7 +1072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lebenszykluskonfiguration konnte nicht abgerufen werden: %@"
+            "value": "Regeln zum Lebenszyklus nicht abrufbar: %@"
           }
         },
         "en": {
@@ -1143,7 +1143,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Google-Drive-Anmeldung ist abgelaufen oder wurde widerrufen. Verbinden Sie Google Drive unter Einstellungen -> Cloud erneut."
+            "value": "Die Google-Drive-Anmeldung ist abgelaufen oder wurde widerrufen. Verbinden Sie Google Drive unter „Einstellungen → Cloud“ erneut."
           }
         },
         "en": {
@@ -1214,7 +1214,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ungültige Cloud-Anmeldeinformationen. Bitte überprüfen Sie Ihren Zugangsschlüssel und Ihren geheimen Schlüssel."
+            "value": "Ungültige Zugangsdaten. Prüfen Sie den Zugriffsschlüssel und den geheimen Schlüssel."
           }
         },
         "en": {
@@ -1427,7 +1427,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ungültige URL zum Vorsignieren von"
+            "value": "Ungültige URL zum Vorsignieren"
           }
         },
         "en": {
@@ -1498,7 +1498,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keychain error: %@"
+            "value": "Schlüsselbundfehler: %@"
           }
         },
         "en": {
@@ -1569,7 +1569,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Network error: %@"
+            "value": "Netzwerkfehler: %@"
           }
         },
         "en": {
@@ -1640,7 +1640,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Speicher ist nicht konfiguriert. Bitte richten Sie Ihre Anmeldeinformationen unter „Einstellungen“ -> „Cloud“ ein."
+            "value": "Cloud-Speicher nicht eingerichtet. Hinterlegen Sie die Zugangsdaten unter „Einstellungen → Cloud“."
           }
         },
         "en": {
@@ -1711,7 +1711,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "SecItemAdd failed: %d"
+            "value": "SecItemAdd fehlgeschlagen: %d"
           }
         },
         "en": {
@@ -1853,7 +1853,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lebenszykluskonfiguration konnte nicht festgelegt werden: %@"
+            "value": "Regeln zum Lebenszyklus nicht gespeichert: %@"
           }
         },
         "en": {
@@ -1924,7 +1924,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anforderungssignatur fehlgeschlagen: %@"
+            "value": "Signieren der Anfrage fehlgeschlagen: %@"
           }
         },
         "en": {
@@ -2208,7 +2208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das gespeicherte Schutzkennwort konnte nicht aus dem Schlüsselbund gelesen werden."
+            "value": "Schutzpasswort im Schlüsselbund nicht lesbar."
           }
         },
         "en": {
@@ -2279,7 +2279,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Zugriff auf den Schlüsselbund wurde nicht gewährt. Erlauben Sie den Zugriff und versuchen Sie es erneut."
+            "value": "Kein Zugriff auf den Schlüsselbund. Erlauben Sie den Zugriff und versuchen Sie es erneut."
           }
         },
         "en": {
@@ -2350,7 +2350,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Schlüsselbundinteraktion ist derzeit nicht verfügbar. Entsperren Sie Ihren Mac und versuchen Sie es erneut."
+            "value": "Schlüsselbund nicht verfügbar. Entsperren Sie den Mac und versuchen Sie es erneut."
           }
         },
         "en": {
@@ -2421,7 +2421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Schutzkennwort ist nicht konfiguriert."
+            "value": "Kein Schutzpasswort eingerichtet."
           }
         },
         "en": {
@@ -2989,7 +2989,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr Cloud-Anbieter-Zugriffsschlüssel"
+            "value": "Zugriffsschlüssel des Anbieters"
           }
         },
         "en": {
@@ -3202,7 +3202,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "S3- oder R2-Bucket-Name"
+            "value": "Name des S3- oder R2-Buckets"
           }
         },
         "en": {
@@ -3273,7 +3273,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konfiguration gespeichert, aber Passwort-Einrichtung ist fehlgeschlagen: %@"
+            "value": "Einstellungen gespeichert. Fehler beim Festlegen des Passworts: %@"
           }
         },
         "en": {
@@ -3415,7 +3415,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie das Schutzpasswort"
+            "value": "Schutzpasswort wiederholen"
           }
         },
         "en": {
@@ -3556,7 +3556,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbindung erfolgreich bestätigt!"
+            "value": "Verbindung geprüft"
           }
         },
         "en": {
@@ -3627,7 +3627,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmeldeinformationen"
+            "value": "Zugangsdaten"
           }
         },
         "en": {
@@ -3698,7 +3698,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzerdefinierte Domäne"
+            "value": "Eigene Domain"
           }
         },
         "en": {
@@ -3769,7 +3769,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffentliche Zugriffsdomäne (optional)"
+            "value": "Öffentliche Domain (optional)"
           }
         },
         "en": {
@@ -3911,7 +3911,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie Ihr Schutzkennwort ein, um die Cloud-Anmeldeinformationen zu bearbeiten."
+            "value": "Geben Sie das Schutzpasswort ein, um die Cloud-Zugangsdaten zu bearbeiten."
           }
         },
         "en": {
@@ -4124,7 +4124,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optionaler benutzerdefinierter S3-Endpunkt für LocalStack oder anderen S3-kompatiblen Speicher"
+            "value": "Optionaler S3-Endpunkt für LocalStack oder kompatiblen Speicher"
           }
         },
         "en": {
@@ -4195,7 +4195,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ablaufzeit"
+            "value": "Ablauffrist"
           }
         },
         "en": {
@@ -4266,7 +4266,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie Ihr Schutzpasswort ein, um die aktuellen Cloud-Anmeldeinformationen zu exportieren."
+            "value": "Geben Sie zum Export der Cloud-Zugangsdaten das Schutzpasswort ein."
           }
         },
         "en": {
@@ -4408,7 +4408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateiablauf"
+            "value": "Dateien löschen nach"
           }
         },
         "en": {
@@ -4479,7 +4479,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn Sie dieses Passwort vergessen, müssen Sie Ihre Cloud-Konfiguration zurücksetzen und alle Anmeldeinformationen erneut eingeben."
+            "value": "Bei Verlust des Passworts müssen Sie die Cloud-Einstellungen zurücksetzen und alle Zugangsdaten neu eingeben."
           }
         },
         "en": {
@@ -4550,7 +4550,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passwort vergessen? Konfiguration zurücksetzen"
+            "value": "Passwort vergessen? Zurücksetzen"
           }
         },
         "en": {
@@ -4621,7 +4621,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Authorization"
+            "value": "Google-Autorisierung"
           }
         },
         "en": {
@@ -4692,7 +4692,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorize with Google"
+            "value": "Mit Google verbinden"
           }
         },
         "en": {
@@ -4763,7 +4763,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorized"
+            "value": "Autorisiert"
           }
         },
         "en": {
@@ -4834,7 +4834,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorizing…"
+            "value": "Autorisierung läuft …"
           }
         },
         "en": {
@@ -4905,7 +4905,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Client ID"
+            "value": "Client-ID"
           }
         },
         "en": {
@@ -4976,7 +4976,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Client Secret"
+            "value": "Clientschlüssel"
           }
         },
         "en": {
@@ -5047,7 +5047,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected as: %@"
+            "value": "Verbunden als %@"
           }
         },
         "en": {
@@ -5118,7 +5118,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Drive Credentials"
+            "value": "Google-Drive-Zugangsdaten"
           }
         },
         "en": {
@@ -5189,7 +5189,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Screenshots and videos will be saved under this folder in your Google Drive (default: Snapzy)."
+            "value": "Screenshots und Videos werden in diesem Google-Drive-Ordner gespeichert (Standard: Snapzy)."
           }
         },
         "en": {
@@ -5260,7 +5260,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folder Name"
+            "value": "Ordnername"
           }
         },
         "en": {
@@ -5331,7 +5331,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Drive Folder"
+            "value": "Google-Drive-Ordner"
           }
         },
         "en": {
@@ -5402,7 +5402,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring your own credentials to protect privacy. Create a Desktop App OAuth Client ID in your Google Cloud Console."
+            "value": "Verwenden Sie eigene Zugangsdaten, um Ihre Privatsphäre zu schützen. Erstellen Sie in der Google Cloud Console eine OAuth-Client-ID für eine Desktop-App."
           }
         },
         "en": {
@@ -5472,7 +5472,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lade Aufnahmen in deinen eigenen Speicher hoch und teile sie per Link."
+            "value": "Aufnahmen im eigenen Speicher ablegen und per Link teilen."
           }
         },
         "en": {
@@ -5614,7 +5614,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein imgbb-API-Schlüssel. Snapzy speichert ihn nur im macOS-Schlüsselbund."
+            "value": "Snapzy speichert Ihren imgbb-API-Schlüssel nur im macOS-Schlüsselbund."
           }
         },
         "en": {
@@ -5756,7 +5756,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "imgbb bietet keine Lösch-API. Wenn du einen Upload in Snapzy löschst, öffnet sich die imgbb-Löschseite im Browser. imgbb akzeptiert Bilder bis 32 MB, keine Videos."
+            "value": "imgbb hat keine Lösch-API. Zum Löschen öffnet Snapzy die entsprechende Seite im Browser. imgbb nimmt nur Bilder bis 32 MB an, keine Videos."
           }
         },
         "en": {
@@ -5827,7 +5827,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "imgbb löscht jedes Bild nach dem gewählten Zeitraum. Bei „Dauerhaft“ bleiben Bilder erhalten, bis du sie löschst."
+            "value": "imgbb löscht Bilder nach der gewählten Frist. Bei „Dauerhaft“ bleiben sie bis zum manuellen Löschen erhalten."
           }
         },
         "en": {
@@ -5969,7 +5969,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "imgbb-Links sind öffentlich. Jeder mit dem Link kann das Bild sehen. Lade also nichts Privates hoch."
+            "value": "imgbb-Links sind öffentlich. Alle mit dem Link können das Bild sehen. Laden Sie keine privaten Inhalte hoch."
           }
         },
         "en": {
@@ -6040,7 +6040,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy lädt die importierten Werte in den Editor. Ihre aktuell gespeicherte Konfiguration bleibt unverändert, bis Sie auf Speichern und Testen klicken."
+            "value": "Snapzy lädt die Werte in den Editor. Die gespeicherten Einstellungen ändern sich erst mit „Speichern und testen“."
           }
         },
         "en": {
@@ -6111,7 +6111,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie Ihr Sicherheitskennwort ein, um Anmeldeinformationen über das aktuelle Cloud-Setup zu importieren."
+            "value": "Geben Sie das Schutzpasswort ein, um die aktuellen Cloud-Zugangsdaten durch den Import zu ersetzen."
           }
         },
         "en": {
@@ -6182,7 +6182,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Anmeldeinformationen importieren?"
+            "value": "Cloud-Zugangsdaten importieren?"
           }
         },
         "en": {
@@ -6324,7 +6324,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden Sie ein zuvor exportiertes Snapzy-Cloud-Archiv, um dieses Formular vorab auszufüllen."
+            "value": "Laden Sie ein exportiertes Snapzy-Archiv, um das Formular auszufüllen."
           }
         },
         "en": {
@@ -6395,7 +6395,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falsches Passwort. Bitte versuchen Sie es erneut. (%d fehlgeschlagene Versuche)"
+            "value": "Falsches Passwort. Bitte erneut versuchen. Fehlversuche: %d"
           }
         },
         "en": {
@@ -6466,7 +6466,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für Ihren Bucket wird eine Lebenszyklusregel konfiguriert, um Dateien nach dem ausgewählten Zeitraum automatisch zu löschen. Die Löschung kann bis zu 24 Stunden nach Ablauf dauern."
+            "value": "Eine Regel im Bucket löscht die Dateien nach der gewählten Frist automatisch. Das Löschen kann nach Ablauf bis zu 24 Stunden dauern."
           }
         },
         "en": {
@@ -6537,7 +6537,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit eingeschränkten Berechtigungen verbunden. Automatische Bereinigung (Lebenszyklusregeln) ist nicht verfügbar — Dateien bleiben erhalten, bis sie manuell gelöscht werden."
+            "value": "Eingeschränkte Rechte. Die automatische Löschung per Lebenszyklusregel ist nicht verfügbar. Dateien bleiben bis zur manuellen Löschung erhalten."
           }
         },
         "en": {
@@ -6608,7 +6608,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es wird keine Lebenszyklusregel festgelegt. Dateien bleiben dauerhaft erhalten, sofern sie nicht manuell gelöscht werden."
+            "value": "Ohne Lebenszyklusregel bleiben die Dateien bis zum manuellen Löschen erhalten."
           }
         },
         "en": {
@@ -6963,7 +6963,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optionales Passwort zum Schutz der Anmeldeinformationen vor unbefugtem Zugriff"
+            "value": "Optionales Passwort zum Schutz Ihrer Zugangsdaten"
           }
         },
         "en": {
@@ -7105,7 +7105,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne Passwort kann jeder, der Zugriff auf Ihren Mac hat, Ihre Cloud-Anmeldeinformationen anzeigen und ändern. Wir empfehlen dringend, ein Passwort festzulegen, um Ihre Konfiguration zu schützen."
+            "value": "Ohne Passwort können alle mit Zugriff auf Ihren Mac die Cloud-Zugangsdaten lesen und ändern. Ein Passwort wird dringend empfohlen."
           }
         },
         "en": {
@@ -7247,7 +7247,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Legen Sie ein Passwort fest, um unbefugten Zugriff auf Ihre Cloud-Konfiguration zu verhindern. Dieses Passwort ist erforderlich, um Ihre Anmeldeinformationen anzuzeigen oder zu bearbeiten."
+            "value": "Schützen Sie Ihre Cloud-Zugangsdaten mit einem Passwort. Es wird zum Anzeigen und Bearbeiten benötigt."
           }
         },
         "en": {
@@ -7318,7 +7318,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schützen Sie Ihre Cloud-Anmeldeinformationen"
+            "value": "Cloud-Zugangsdaten schützen"
           }
         },
         "en": {
@@ -7460,7 +7460,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Schutzkennwort muss mindestens %d Zeichen lang sein."
+            "value": "Das Schutzpasswort muss mindestens %d Zeichen lang sein."
           }
         },
         "en": {
@@ -7673,7 +7673,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wir empfehlen, ein Passwort festzulegen, um Ihre Cloud-Zugangsdaten vor unbefugtem Zugriff zu schützen. Dieses Passwort wird benötigt, um Ihre Konfiguration anzuzeigen oder zu bearbeiten."
+            "value": "Wir empfehlen ein Passwort zum Schutz Ihrer Cloud-Zugangsdaten. Sie benötigen es, um die Einstellungen anzuzeigen oder zu ändern."
           }
         },
         "en": {
@@ -7886,7 +7886,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie Ihren Cloud-Speicheranbieter"
+            "value": "Cloud-Anbieter wählen"
           }
         },
         "en": {
@@ -8170,7 +8170,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden alle Cloud-Anmeldeinformationen, das Schutzkennwort und alle Einstellungen entfernt. Diese Aktion kann nicht rückgängig gemacht werden."
+            "value": "Alle Cloud-Zugangsdaten, das Schutzpasswort und die Einstellungen werden unwiderruflich gelöscht."
           }
         },
         "en": {
@@ -8454,7 +8454,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der geheime Schlüssel Ihres Cloud-Anbieters"
+            "value": "Geheimer Schlüssel des Anbieters"
           }
         },
         "en": {
@@ -9093,7 +9093,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne Passwort kann jeder, der Zugriff auf Ihren Mac hat, Ihre Cloud-Anmeldeinformationen anzeigen und ändern. Wir empfehlen dringend, ein Passwort festzulegen."
+            "value": "Ohne Passwort können alle mit Zugriff auf Ihren Mac die Cloud-Zugangsdaten lesen und ändern. Ein Passwort wird dringend empfohlen."
           }
         },
         "en": {
@@ -9235,7 +9235,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lagerung"
+            "value": "Speicher"
           }
         },
         "en": {
@@ -9306,7 +9306,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sicher im Schlüsselbund"
+            "value": "Sicher im Schlüsselbund gespeichert"
           }
         },
         "en": {
@@ -9377,7 +9377,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird getestet..."
+            "value": "Test läuft …"
           }
         },
         "en": {
@@ -9448,7 +9448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Übertragung"
+            "value": "Cloud-Einstellungen übertragen"
           }
         },
         "en": {
@@ -9732,7 +9732,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, wo Cloud Uploads auf dem Bildschirm geöffnet wird"
+            "value": "Position des Fensters für Cloud-Uploads"
           }
         },
         "en": {
@@ -9803,7 +9803,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schwebende Position"
+            "value": "Fensterposition"
           }
         },
         "en": {
@@ -9945,7 +9945,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploads-Fenster"
+            "value": "Upload-Fenster"
           }
         },
         "en": {
@@ -10016,7 +10016,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verifizieren"
+            "value": "Prüfen"
           }
         },
         "en": {
@@ -10087,7 +10087,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archivinhalte"
+            "value": "Archivinhalt"
           }
         },
         "en": {
@@ -10229,7 +10229,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archiv-Passphrase"
+            "value": "Archivpasswort"
           }
         },
         "en": {
@@ -10371,7 +10371,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie Ziel"
+            "value": "Ziel wählen"
           }
         },
         "en": {
@@ -10442,7 +10442,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie ein mit Snapzy verschlüsseltes Anmeldeinformationsarchiv."
+            "value": "Wählen Sie ein verschlüsseltes Snapzy-Archiv mit Zugangsdaten."
           }
         },
         "en": {
@@ -10513,7 +10513,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passphrase bestätigen"
+            "value": "Passwort bestätigen"
           }
         },
         "en": {
@@ -10584,7 +10584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie die Archiv-Passphrase"
+            "value": "Archivpasswort eingeben"
           }
         },
         "en": {
@@ -10655,7 +10655,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die ausgewählte Datei ist kein gültiges Snapzy-Cloud-Anmeldeinformationsarchiv."
+            "value": "Diese Datei ist kein gültiges Snapzy-Archiv für Cloud-Zugangsdaten."
           }
         },
         "en": {
@@ -10726,7 +10726,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Export-Passphrase muss mindestens %d Zeichen lang sein."
+            "value": "Das Exportpasswort muss mindestens %d Zeichen lang sein."
           }
         },
         "en": {
@@ -10868,7 +10868,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Archiv konnte nicht entsperrt werden. Überprüfen Sie die Passphrase oder wählen Sie ein gültiges Archiv."
+            "value": "Archiv gesperrt. Prüfen Sie das Passwort oder wählen Sie ein gültiges Archiv."
           }
         },
         "en": {
@@ -11081,7 +11081,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erstellen Sie ein verschlüsseltes Archiv, das Sie auf einen anderen Mac importieren können. Snapzy speichert diese Archiv-Passphrase nicht."
+            "value": "Erstellen Sie ein verschlüsseltes Archiv für den Import auf einem anderen Mac. Snapzy speichert das Archivpasswort nicht."
           }
         },
         "en": {
@@ -11152,7 +11152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Anmeldeinformationen exportieren"
+            "value": "Cloud-Zugangsdaten exportieren"
           }
         },
         "en": {
@@ -11223,7 +11223,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entsperren Sie das verschlüsselte Archiv, um seine Werte in das Cloud-Formular zu laden."
+            "value": "Entsperren Sie das Archiv, um die Werte ins Cloud-Formular zu übernehmen."
           }
         },
         "en": {
@@ -11294,7 +11294,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Anmeldeinformationen importieren"
+            "value": "Cloud-Zugangsdaten importieren"
           }
         },
         "en": {
@@ -11365,7 +11365,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importierte Anmeldeinformationen geladen. Überprüfen Sie die Werte und klicken Sie dann auf Speichern und testen, um sie anzuwenden."
+            "value": "Zugangsdaten geladen. Prüfen Sie die Werte und klicken Sie auf „Speichern und testen“."
           }
         },
         "en": {
@@ -11507,7 +11507,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Passphrase muss mindestens %d Zeichen lang sein."
+            "value": "Das Passwort muss mindestens %d Zeichen lang sein."
           }
         },
         "en": {
@@ -11578,7 +11578,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passphrasen stimmen nicht überein."
+            "value": "Die Passwörter stimmen nicht überein."
           }
         },
         "en": {
@@ -11649,7 +11649,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie die Archiv-Passphrase erneut ein"
+            "value": "Archivpasswort wiederholen"
           }
         },
         "en": {
@@ -11720,7 +11720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie aus, wo Snapzy das verschlüsselte Anmeldeinformationsarchiv speichern soll."
+            "value": "Wählen Sie einen Speicherort für das verschlüsselte Archiv mit Ihren Zugangsdaten."
           }
         },
         "en": {
@@ -11862,7 +11862,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "vor"
+            "value": ""
           }
         },
         "en": {
@@ -12004,7 +12004,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Statistiken konnten nicht aktualisiert werden. Zwischengespeicherte Daten werden angezeigt."
+            "value": "Aktualisierung fehlgeschlagen. Die letzten Cloud-Daten werden angezeigt."
           }
         },
         "en": {
@@ -12075,7 +12075,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%dd läuft ab"
+            "value": "Nach %d T."
           }
         },
         "en": {
@@ -12146,7 +12146,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schätzung: Kosten/Monat"
+            "value": "Kosten ca./Monat"
           }
         },
         "en": {
@@ -12217,7 +12217,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kostenloses Kontingent"
+            "value": "Freikontingent"
           }
         },
         "en": {
@@ -12430,7 +12430,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Statistiken werden geladen..."
+            "value": "Statistik wird geladen…"
           }
         },
         "en": {
@@ -12501,7 +12501,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Statusprüfung fehlgeschlagen: Fehlende Bucket-List-Berechtigung (z. B. s3:ListBucket)."
+            "value": "Cloud-Status nicht verfügbar. Die Berechtigung zum Auflisten des Bucket-Inhalts fehlt (z. B. s3:ListBucket)."
           }
         },
         "en": {
@@ -12785,7 +12785,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lagerung"
+            "value": "Speicher"
           }
         },
         "en": {
@@ -12856,7 +12856,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Statusprüfung fehlgeschlagen: nicht autorisiert. Überprüfen Sie Endpunkt, Region und Anmeldeinformationen."
+            "value": "Zugriff verweigert. Prüfen Sie Endpunkt, Region und Zugangsdaten."
           }
         },
         "en": {
@@ -12927,7 +12927,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Statusprüfung fehlgeschlagen: nicht autorisiert. Überprüfen Sie die R2-Endpunkt- und API-Anmeldeinformationen."
+            "value": "Zugriff verweigert. Prüfen Sie den R2-Endpunkt und die API-Zugangsdaten."
           }
         },
         "en": {
@@ -12998,7 +12998,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktualisiert"
+            "value": "Aktualisiert vor"
           }
         },
         "en": {
@@ -13140,7 +13140,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Uploads und Automationen, die diesen Uploader nutzen, schlagen fehl, bis du einen anderen auswählst."
+            "value": "Cloud-Uploads und Automationen mit diesem Uploader schlagen fehl, bis Sie einen anderen auswählen."
           }
         },
         "en": {
@@ -13708,7 +13708,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body"
+            "value": "Anfragetext"
           }
         },
         "en": {
@@ -13779,7 +13779,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body-Typ"
+            "value": "Datenformat"
           }
         },
         "en": {
@@ -14844,7 +14844,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Query-Parameter"
+            "value": "Abfrageparameter"
           }
         },
         "en": {
@@ -15483,7 +15483,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine eigenen Uploader. Lege einen an oder importiere eine ShareX-.sxcu-Datei."
+            "value": "Noch keine eigenen Uploader. Erstellen Sie einen oder importieren Sie eine ShareX-Datei (.sxcu)."
           }
         },
         "en": {
@@ -15909,7 +15909,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst bis zu %lld eigene Uploader anlegen."
+            "value": "Sie können bis zu %lld eigene Uploader anlegen."
           }
         },
         "en": {
@@ -15980,7 +15980,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eigene Uploader können nicht in ein verschlüsseltes Zugangsdaten-Archiv exportiert werden."
+            "value": "Eigene Uploader lassen sich nicht im verschlüsselten Archiv für Zugangsdaten exportieren."
           }
         },
         "en": {
@@ -16051,7 +16051,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Secret „%@“ wurde nicht gefunden. Füge es vor dem Hochladen in den Einstellungen hinzu."
+            "value": "Das Secret „%@“ fehlt. Fügen Sie es vor dem Hochladen in den Einstellungen hinzu."
           }
         },
         "en": {
@@ -16193,7 +16193,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der ausgewählte eigene Uploader existiert nicht mehr. Wähle unter Einstellungen > Cloud einen anderen."
+            "value": "Der gewählte Uploader fehlt. Wählen Sie unter „Einstellungen > Cloud“ einen anderen."
           }
         },
         "en": {
@@ -16335,7 +16335,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle eine eigene ShareX-Uploader-Datei (.sxcu oder .json)."
+            "value": "Wählen Sie eine ShareX-Uploader-Datei (.sxcu oder .json)."
           }
         },
         "en": {
@@ -16548,7 +16548,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einige Einstellungen brauchen Aufmerksamkeit:"
+            "value": "Bitte prüfen Sie diese Einstellungen:"
           }
         },
         "en": {
@@ -16761,7 +16761,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwende 1–64 Buchstaben, Ziffern, _, - oder ."
+            "value": "Erlaubt sind 1–64 Buchstaben, Ziffern, Unterstriche, Bindestriche oder Punkte."
           }
         },
         "en": {
@@ -16974,7 +16974,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Query-Parameter"
+            "value": "Abfrageparameter"
           }
         },
         "en": {
@@ -17187,7 +17187,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Felder sehen nach Zugangsdaten aus. Speichere sie als Secrets, damit die Werte im Schlüsselbund statt im Uploader liegen."
+            "value": "Diese Felder enthalten offenbar Zugangsdaten. Speichern Sie sie als Secrets im Schlüsselbund."
           }
         },
         "en": {
@@ -17329,7 +17329,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lade auf deinen eigenen Server oder einen ShareX-kompatiblen Host hoch. Zugangsdaten werden als {secret:NAME} referenziert und im Schlüsselbund gespeichert."
+            "value": "Laden Sie Dateien auf Ihren Server oder zu einem ShareX-kompatiblen Dienst hoch. Mit {secret:NAME} verweisen Sie auf Zugangsdaten im Schlüsselbund."
           }
         },
         "en": {
@@ -18039,7 +18039,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antwort-Body"
+            "value": "Antworttext"
           }
         },
         "en": {
@@ -18181,7 +18181,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body-Typ „%@“ sendet nur Formularfelder, ohne die Datei."
+            "value": "„%@“ sendet nur die Formularfelder ohne Datei."
           }
         },
         "en": {
@@ -18324,7 +18324,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ in %2$@ wurde entfernt: Eine importierte Datei darf deine gespeicherten Secrets nicht verwenden. Füge deinen eigenen Schlüssel mit „Als Secret speichern“ oder im Editor hinzu."
+            "value": "%1$@ in %2$@ wurde entfernt. Importierte Dateien dürfen gespeicherte Secrets nicht verwenden. Fügen Sie Ihren Schlüssel über „Als Secret speichern“ oder im Editor hinzu."
           }
         },
         "en": {
@@ -18395,7 +18395,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body-Typ „%@“ wird nicht unterstützt; stattdessen werden Multipart-Formulardaten verwendet."
+            "value": "Das Format „%@“ wird nicht unterstützt. Snapzy verwendet Multipart-Formulardaten."
           }
         },
         "en": {
@@ -18679,7 +18679,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„Aus Cloud löschen und löschen“ entfernt Dateien aus dem Cloud-Speicher und dem lokalen Verlauf.\n„Nur Verlauf löschen“ entfernt lokale Datensätze, behält die Dateien jedoch in der Cloud."
+            "value": "„Dateien und Verlauf löschen“ entfernt die Cloud-Dateien und den lokalen Verlauf.\n„Nur Verlauf löschen“ behält die Dateien in der Cloud."
           }
         },
         "en": {
@@ -18963,7 +18963,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus Cloud löschen und löschen"
+            "value": "Dateien und Verlauf löschen"
           }
         },
         "en": {
@@ -19034,7 +19034,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ablehnen"
+            "value": "Schließen"
           }
         },
         "en": {
@@ -19389,7 +19389,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Größter erster"
+            "value": "Größte zuerst"
           }
         },
         "en": {
@@ -19957,7 +19957,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploads suchen..."
+            "value": "Uploads suchen…"
           }
         },
         "en": {
@@ -20028,7 +20028,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kleinster zuerst"
+            "value": "Kleinste zuerst"
           }
         },
         "en": {
@@ -20596,7 +20596,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d Upload(s) mit reiner Web-Löschung blieben im Verlauf, um ihre Löschlinks zu erhalten. Verwenden Sie „Nur Verlauf leeren“, um sie zu entfernen."
+            "value": "%d Upload(s) lassen sich nur im Browser löschen. Ihre Löschlinks bleiben im Verlauf, bis Sie „Nur Verlauf löschen“ wählen."
           }
         },
         "en": {
@@ -20667,7 +20667,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Upload-Verlauf"
+            "value": "Cloud-Uploads"
           }
         },
         "en": {

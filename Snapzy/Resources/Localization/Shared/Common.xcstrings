@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktives Fenster erfassen"
+            "value": "Aktives Fenster aufnehmen"
           }
         },
         "en": {
@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markup-Aufnahme"
+            "value": "Mit Markierungen aufnehmen"
           }
         },
         "en": {
@@ -291,7 +291,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verzögerte Vollbildaufnahme"
+            "value": "Vollbild mit Timer"
           }
         },
         "en": {
@@ -362,7 +362,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vollbild erfassen"
+            "value": "Vollbild aufnehmen"
           }
         },
         "en": {
@@ -504,7 +504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intelligente Elementerfassung"
+            "value": "Element erkennen"
           }
         },
         "en": {
@@ -575,7 +575,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Motiv erfassen"
+            "value": "Motiv aufnehmen"
           }
         },
         "en": {
@@ -930,7 +930,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungen öffnen"
+            "value": "Bildeditor öffnen"
           }
         },
         "en": {
@@ -1072,7 +1072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie den Video-Editor"
+            "value": "Videoeditor öffnen"
           }
         },
         "en": {
@@ -1356,7 +1356,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erneut aufnehmen / Neustart"
+            "value": "Neu aufnehmen / Neustarten"
           }
         },
         "en": {
@@ -1427,7 +1427,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrollende Aufnahme"
+            "value": "Scrollaufnahme"
           }
         },
         "en": {
@@ -1498,7 +1498,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schnellzugriff-Overlay anzeigen"
+            "value": "Schnellzugriff anzeigen"
           }
         },
         "en": {
@@ -1569,7 +1569,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcut-Liste anzeigen"
+            "value": "Tastenkürzel anzeigen"
           }
         },
         "en": {
@@ -1640,7 +1640,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stift/Anmerkungen umschalten"
+            "value": "Stift/Markierungen ein/aus"
           }
         },
         "en": {
@@ -1711,7 +1711,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die App-Identität ist fehlerfrei."
+            "value": "Die App-Identität ist gültig."
           }
         },
         "en": {
@@ -1782,7 +1782,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses App-Bundle besteht die Code-Signatur-Validierung von macOS nicht."
+            "value": "macOS konnte die Signatur dieser App nicht bestätigen."
           }
         },
         "en": {
@@ -1924,7 +1924,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese App hat immer noch die macOS-Quarantäne-Flagge. Führen Sie eine Neuinstallation mit dem Installationsskript durch oder entfernen Sie die Quarantäne, bevor Sie Berechtigungen erteilen."
+            "value": "macOS hat diese App unter Quarantäne gestellt. Installieren Sie sie mit dem Installationsskript neu oder heben Sie die Quarantäne auf, bevor Sie Zugriffsrechte erteilen."
           }
         },
         "en": {
@@ -2137,7 +2137,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Licht"
+            "value": "Hell"
           }
         },
         "en": {
@@ -3131,7 +3131,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Zwischenablage kopieren"
+            "value": "In die Zwischenablage kopieren"
           }
         },
         "en": {
@@ -3415,7 +3415,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzerdefiniert"
+            "value": "Eigene Wahl"
           }
         },
         "en": {
@@ -3486,7 +3486,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Termine"
+            "value": "Datumsangaben"
           }
         },
         "en": {
@@ -3841,7 +3841,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anzeige"
+            "value": "Darstellung"
           }
         },
         "en": {
@@ -4267,7 +4267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschätzte"
+            "value": "Geschätzt"
           }
         },
         "en": {
@@ -4622,7 +4622,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füllen Sie"
+            "value": "Füllung"
           }
         },
         "en": {
@@ -4693,7 +4693,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formatieren"
+            "value": "Format"
           }
         },
         "en": {
@@ -4764,7 +4764,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kostenlos"
+            "value": "Frei"
           }
         },
         "en": {
@@ -5119,7 +5119,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einschub"
+            "value": "Innenabstand"
           }
         },
         "en": {
@@ -5474,7 +5474,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Papierkorb legen"
+            "value": "In den Papierkorb"
           }
         },
         "en": {
@@ -5758,7 +5758,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht gewährt"
+            "value": "Nicht erlaubt"
           }
         },
         "en": {
@@ -5971,7 +5971,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am"
+            "value": "Ein"
           }
         },
         "en": {
@@ -6042,7 +6042,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie"
+            "value": "Öffnen"
           }
         },
         "en": {
@@ -6184,7 +6184,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie Einstellungen"
+            "value": "Einstellungen öffnen"
           }
         },
         "en": {
@@ -6255,7 +6255,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Systemeinstellungen"
+            "value": "Systemeinstellungen öffnen"
           }
         },
         "en": {
@@ -6539,7 +6539,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Polsterung"
+            "value": "Rand"
           }
         },
         "en": {
@@ -7178,7 +7178,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib einen neuen Namen für „%@“ ein. Die Dateiendung bleibt erhalten."
+            "value": "Geben Sie einen neuen Namen für „%@“ ein. Die Dateiendung bleibt erhalten."
           }
         },
         "en": {
@@ -7486,7 +7486,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warte, bis Snapzy die Verarbeitung dieser Datei abgeschlossen hat, und versuche es dann erneut."
+            "value": "Warten Sie, bis Snapzy die Datei verarbeitet hat, und versuchen Sie es erneut."
           }
         },
         "en": {
@@ -7563,7 +7563,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib einen Namen für die Datei ein."
+            "value": "Geben Sie einen Dateinamen ein."
           }
         },
         "en": {
@@ -7948,7 +7948,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließe den Editor für diese Datei und versuche es dann erneut."
+            "value": "Schließen Sie den Editor für diese Datei und versuchen Sie es erneut."
           }
         },
         "en": {
@@ -8676,7 +8676,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichern unter..."
+            "value": "Speichern unter …"
           }
         },
         "en": {
@@ -9031,7 +9031,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solide"
+            "value": "Einfarbig"
           }
         },
         "en": {
@@ -9173,7 +9173,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schlaganfall"
+            "value": "Strichstärke"
           }
         },
         "en": {
@@ -9386,7 +9386,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rückgängig machen"
+            "value": "Rückgängig"
           }
         },
         "en": {

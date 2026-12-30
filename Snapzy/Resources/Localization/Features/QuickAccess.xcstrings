@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Schnellzugriff-Einstellungen deaktiviert"
+            "value": "Im Schnellzugriff deaktiviert"
           }
         },
         "en": {
@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "An Bildschirm anheften"
+            "value": "Am Bildschirm anheften"
           }
         },
         "en": {
@@ -416,7 +416,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie, wie das schwebende Fenster eingeblendet wird"
+            "value": "Wählen Sie, wie Karten im Stapel erscheinen und verschwinden."
           }
         },
         "he": {
@@ -487,7 +487,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skalieren"
+            "value": "Skalieren und blenden"
           }
         },
         "he": {
@@ -1001,7 +1001,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen Sie Aufnahmen in andere Apps"
+            "value": "Aufnahmen in andere Apps ziehen"
           }
         },
         "en": {
@@ -1214,7 +1214,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schwebendes Overlay"
+            "value": "Schwebende Vorschau"
           }
         },
         "en": {
@@ -1339,7 +1339,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Töne abspielen, wenn das Overlay erscheint oder eine Aktion abgeschlossen ist"
+            "value": "Ton bei neuer Vorschau oder abgeschlossener Aktion"
           }
         },
         "he": {
@@ -1552,7 +1552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die gespeicherte Datei im Finder anzeigen, wenn aus dem Overlay gespeichert wird"
+            "value": "Beim Speichern über die Vorschau die Datei im Finder zeigen"
           }
         },
         "he": {
@@ -1623,7 +1623,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blendet die schwebende Karte automatisch aus, wenn Fenster geöffnet werden"
+            "value": "Blendet eine Karte aus dem Stapel aus, solange ihr Fenster offen ist."
           }
         },
         "he": {
@@ -1694,7 +1694,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausblenden wenn offen"
+            "value": "Geöffnete Karten ausblenden"
           }
         },
         "he": {
@@ -1711,7 +1711,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lassen Sie das Overlay geöffnet, bis es geschlossen wird"
+            "value": "Vorschau nur manuell schließen"
           }
         },
         "en": {
@@ -1924,7 +1924,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passen Sie die schwebende Vorschaugröße an"
+            "value": "Größe der schwebenden Vorschau anpassen"
           }
         },
         "en": {
@@ -1995,7 +1995,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Overlay-Größe"
+            "value": "Vorschaugröße"
           }
         },
         "en": {
@@ -2066,7 +2066,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Countdown anhalten, wenn Sie mit der Maus über die Karte fahren"
+            "value": "Countdown anhalten, solange der Zeiger auf der Karte liegt"
           }
         },
         "en": {
@@ -2137,7 +2137,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Darüberfahren pausieren"
+            "value": "Beim Zeigen pausieren"
           }
         },
         "en": {
@@ -2208,7 +2208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehe Listenzeilen, um das Kontextmenü neu anzuordnen. Ziehe Aktionen auf die Vorschau, um Kartenpositionen festzulegen."
+            "value": "Ziehen Sie Zeilen, um das Kontextmenü zu sortieren. Platzieren Sie Aktionen per Drag & Drop auf der Vorschau."
           }
         },
         "en": {
@@ -2421,7 +2421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo das Overlay erscheint"
+            "value": "Position der Vorschau"
           }
         },
         "en": {
@@ -3131,7 +3131,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitte unten"
+            "value": "Unten mittig"
           }
         },
         "en": {
@@ -3202,7 +3202,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitte oben"
+            "value": "Oben mittig"
           }
         },
         "en": {
@@ -3486,7 +3486,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen Sie Aktionen auf die kreisförmigen Wischziele, um auszuwählen, was nach einem Wischen mit zwei Fingern ausgeführt wird."
+            "value": "Ziehen Sie Aktionen auf die Kreise, um sie einer Wischgeste mit zwei Fingern zuzuordnen."
           }
         },
         "en": {
@@ -3698,7 +3698,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passen Sie an, wie schnell die Karte Ihrer Trackpad-Wischbewegung folgt"
+            "value": "Anpassen, wie schnell die Karte der Wischgeste folgt"
           }
         },
         "en": {
@@ -3768,7 +3768,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wisch-Empfindlichkeit"
+            "value": "Wischempfindlichkeit"
           }
         },
         "en": {
@@ -3910,7 +3910,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Schließen zurücksetzen"
+            "value": "Auf „Schließen“ zurücksetzen"
           }
         },
         "en": {
@@ -3980,7 +3980,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, ob die Karte dem Finger folgt oder in die entgegengesetzte Richtung bewegt wird"
+            "value": "Wählen Sie, ob die Karte dem Finger folgt oder sich in Gegenrichtung bewegt."
           }
         },
         "en": {
@@ -4050,7 +4050,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invertiert (Scrollen folgen)"
+            "value": "Umgekehrt (Scrollrichtung)"
           }
         },
         "en": {
@@ -4120,7 +4120,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Natürlich (Finger folgen)"
+            "value": "Natürlich (Fingerrichtung)"
           }
         },
         "en": {
@@ -4616,7 +4616,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Angepinntes Fenster entsperren"
+            "value": "Angeheftetes Fenster entsperren"
           }
         },
         "en": {
@@ -4687,7 +4687,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Angepinntes Fenster zoomen"
+            "value": "Zoom des angehefteten Fensters"
           }
         },
         "en": {
@@ -4883,7 +4883,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fenster mit dem Bild vergrößern"
+            "value": "Fenster an Bildgröße anpassen"
           }
         },
         "he": {
@@ -5471,7 +5471,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzerdefiniert optimieren"
+            "value": "Optimierung anpassen"
           }
         },
         "en": {
@@ -6047,7 +6047,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unter %@ war nicht möglich; dies ist das kleinste Ergebnis."
+            "value": "Die kleinste Datei überschreitet noch %@."
           }
         },
         "en": {
@@ -6119,7 +6119,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Vorlage sichern…"
+            "value": "Als Vorlage speichern…"
           }
         },
         "en": {
@@ -6263,7 +6263,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“ gesichert"
+            "value": "„%@“ gespeichert"
           }
         },
         "en": {
@@ -6623,7 +6623,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorlagen erscheinen im Optimieren-Menü und im Kontextmenü der Karte."
+            "value": "Die Vorlagen stehen unter „Optimieren“ und im Kontextmenü der Karte zur Verfügung."
           }
         },
         "en": {
@@ -7196,7 +7196,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Rand wischen zum Einklappen"
+            "value": "Zum Einklappen an den Rand wischen"
           }
         },
         "en": {
@@ -7267,7 +7267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Vorschau am Bildschirmrand einklappen, statt die Wischaktion dieser Seite auszuführen. Zum Zurückholen auf den Streifen klicken."
+            "value": "Beim Wischen zum Rand klappt die Vorschau dort ein. Ein Klick auf den Streifen holt sie zurück. Die Wischaktion dieser Seite entfällt."
           }
         },
         "en": {

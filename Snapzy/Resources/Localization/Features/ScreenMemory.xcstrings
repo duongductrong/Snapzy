@@ -632,7 +632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippen… [] für Checklisten oder 2 + 2 = testen"
+            "value": "Hier tippen… [] für Checklisten oder 2 + 2 = zum Rechnen"
           }
         },
         "en": {
@@ -710,7 +710,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicherkarte erfassen"
+            "value": "Als Karte aufnehmen"
           }
         },
         "en": {
@@ -866,7 +866,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrollende Speicherkarte"
+            "value": "Scrollaufnahme als Karte"
           }
         },
         "en": {
@@ -1256,7 +1256,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Text erkannt – zum Tippen klicken"
+            "value": "Kein Text erkannt. Zum Schreiben klicken"
           }
         },
         "en": {
@@ -1412,7 +1412,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tab / Scrollen: Modus  ·  S: Scrollen  ·  Esc: Abbrechen"
+            "value": "Tab / Scrollen: Modus  ·  S: Scrollaufnahme  ·  Esc: Abbrechen"
           }
         },
         "en": {
@@ -1490,7 +1490,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich ziehen für Scroll-Speicherkarte  ·  S: Normal  ·  Esc: Abbrechen"
+            "value": "Bereich für Scrollaufnahme aufziehen  ·  S: Normal  ·  Esc: Abbrechen"
           }
         },
         "en": {
@@ -2113,7 +2113,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, ob Screen Memory im zuletzt verwendeten Modus oder immer im Bild- bzw. Textmodus startet."
+            "value": "Legen Sie fest, ob Screen Memory im letzten Modus oder immer mit „Bild“ oder „Text“ startet."
           }
         },
         "en": {
@@ -2190,7 +2190,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letzten merken"
+            "value": "Letzten Modus merken"
           }
         },
         "en": {
@@ -2267,7 +2267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Aufnahmemodus"
+            "value": "Standardmodus"
           }
         },
         "en": {
@@ -2344,7 +2344,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anfangs-Transparenz für neu erstellte schwebende Bild- und Textkarten."
+            "value": "Transparenz neuer Bild- und Textkarten"
           }
         },
         "en": {
@@ -2421,7 +2421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Deckkraft der Karten"
+            "value": "Deckkraft neuer Karten"
           }
         },
         "en": {
@@ -2498,7 +2498,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oberflächenstil für neu aufgenommene Textkarten und leere Notizen."
+            "value": "Hintergrund für neue Textkarten und leere Notizen"
           }
         },
         "en": {
@@ -2575,7 +2575,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Notizfarbe"
+            "value": "Farbe neuer Notizen"
           }
         },
         "en": {
@@ -2652,7 +2652,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, an welcher Seite des Fadenkreuzes die gebogene Bild-/Text-Pille anliegt."
+            "value": "Legen Sie fest, auf welcher Seite des Fadenkreuzes der Bild-/Text-Schalter erscheint."
           }
         },
         "en": {
@@ -2883,7 +2883,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position der Modus-Pille"
+            "value": "Position des Modusschalters"
           }
         },
         "en": {
@@ -3345,7 +3345,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Globaler Kurzbefehl zum Öffnen des Screen-Memory-Aufnahme-Overlays."
+            "value": "Systemweites Tastenkürzel für Screen Memory."
           }
         },
         "en": {
@@ -3422,7 +3422,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme-Kurzbefehl"
+            "value": "Tastenkürzel für Aufnahme"
           }
         },
         "en": {

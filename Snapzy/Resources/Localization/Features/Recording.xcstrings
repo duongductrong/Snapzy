@@ -78,7 +78,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Kameraeingang"
+            "value": "Kamera wählen"
           }
         },
         "en": {
@@ -575,7 +575,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt Kamerazugriff. Bitte aktiviere ihn unter Systemeinstellungen > Datenschutz & Sicherheit > Kamera."
+            "value": "Erlauben Sie Snapzy den Kamerazugriff unter „Systemeinstellungen > Datenschutz & Sicherheit > Kamera“."
           }
         },
         "en": {
@@ -646,7 +646,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt Kamerazugriff, um eine Kamera-Überlagerung zur Aufnahme hinzuzufügen."
+            "value": "Snapzy benötigt Zugriff auf die Kamera, um das Kamerabild einzublenden."
           }
         },
         "en": {
@@ -717,7 +717,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Systemkamera"
+            "value": "Standardkamera"
           }
         },
         "en": {
@@ -859,7 +859,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Erstellung der GIF-Ausgabedatei"
+            "value": "GIF-Datei konnte nicht erstellt werden"
           }
         },
         "en": {
@@ -1001,7 +1001,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "GIF-Datei konnte nicht finalisiert werden"
+            "value": "GIF-Datei konnte nicht fertiggestellt werden"
           }
         },
         "en": {
@@ -1072,7 +1072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die geänderte GIF-Größe konnte nicht finalisiert werden"
+            "value": "GIF konnte nach der Größenänderung nicht fertiggestellt werden"
           }
         },
         "en": {
@@ -1214,7 +1214,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es konnten keine Frames aus dem Video"
+            "value": "Keine Einzelbilder aus dem Video extrahierbar"
           }
         },
         "en": {
@@ -1285,7 +1285,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "GIF enthält keine Frames"
+            "value": "Das GIF enthält keine Einzelbilder"
           }
         },
         "en": {
@@ -1356,7 +1356,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unten in der Mitte"
+            "value": "Unten mittig"
           }
         },
         "en": {
@@ -1569,7 +1569,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oben in der Mitte"
+            "value": "Oben mittig"
           }
         },
         "en": {
@@ -1853,7 +1853,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofoneingang auswählen"
+            "value": "Mikrofon wählen"
           }
         },
         "en": {
@@ -2208,7 +2208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon an"
+            "value": "Mikrofon ein"
           }
         },
         "en": {
@@ -2350,7 +2350,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt eine Mikrofonberechtigung. Bitte aktivieren Sie es in den Systemeinstellungen > Datenschutz und Sicherheit > Mikrofon."
+            "value": "Erlauben Sie Snapzy den Mikrofonzugriff unter „Systemeinstellungen > Datenschutz & Sicherheit > Mikrofon“."
           }
         },
         "en": {
@@ -2421,7 +2421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt eine Mikrofonberechtigung, um Audio aufzunehmen. Bitte gewähren Sie den Zugriff in den Systemeinstellungen."
+            "value": "Für Tonaufnahmen benötigt Snapzy Zugriff auf das Mikrofon. Erlauben Sie ihn in den Systemeinstellungen."
           }
         },
         "en": {
@@ -2492,7 +2492,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Systemstandardmikrofon"
+            "value": "Standardmikrofon"
           }
         },
         "en": {
@@ -2634,7 +2634,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatisches Löschen: %@"
+            "value": "Auto-Löschen: %@"
           }
         },
         "en": {
@@ -2705,7 +2705,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letzter %d"
+            "value": "Letzte %d"
           }
         },
         "en": {
@@ -2776,7 +2776,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrolle (⌃)"
+            "value": "Control (⌃)"
           }
         },
         "en": {
@@ -2918,7 +2918,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Umschalttaste (⇧)"
+            "value": "Umschalt (⇧)"
           }
         },
         "en": {
@@ -2989,7 +2989,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beharren"
+            "value": "Beibehalten"
           }
         },
         "en": {
@@ -3131,7 +3131,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereichsauswahlerfassung"
+            "value": "Bereich aufnehmen"
           }
         },
         "en": {
@@ -3415,7 +3415,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken, um die Aufnahme zu stoppen (%@)"
+            "value": "Zum Stoppen klicken (%@)"
           }
         },
         "en": {
@@ -3556,7 +3556,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht ausgewählten Bereich abdunkeln"
+            "value": "Umgebung abdunkeln"
           }
         },
         "en": {
@@ -3627,7 +3627,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungen deaktivieren"
+            "value": "Markierungen deaktivieren"
           }
         },
         "en": {
@@ -3698,7 +3698,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungen aktivieren"
+            "value": "Markierungen aktivieren"
           }
         },
         "en": {
@@ -3911,7 +3911,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markieren Sie Klicks"
+            "value": "Klicks hervorheben"
           }
         },
         "en": {
@@ -4195,7 +4195,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnet Einstellungen für Format, Qualität und Overlays"
+            "value": "Öffnet die Einstellungen für Format, Qualität und Einblendungen"
           }
         },
         "en": {
@@ -4550,7 +4550,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überlagerungen"
+            "value": "Einblendungen"
           }
         },
         "en": {
@@ -4621,7 +4621,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatisch"
+            "value": "Auto"
           }
         },
         "en": {
@@ -4763,7 +4763,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maximale Auflösung"
+            "value": "Max. Auflösung"
           }
         },
         "en": {
@@ -5189,7 +5189,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufzeichnen"
+            "value": "Aufnehmen"
           }
         },
         "en": {
@@ -5757,7 +5757,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeige Cursor"
+            "value": "Mauszeiger zeigen"
           }
         },
         "en": {
@@ -5828,7 +5828,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastenanschläge anzeigen"
+            "value": "Tastendrücke zeigen"
           }
         },
         "en": {
@@ -5899,7 +5899,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starten Sie die Aufnahme als %@"
+            "value": "Aufnahme als %@ starten"
           }
         },
         "en": {
@@ -5970,7 +5970,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beginnt die Bildschirmaufzeichnung mit den aktuellen Einstellungen"
+            "value": "Startet die Bildschirmaufnahme mit den aktuellen Einstellungen"
           }
         },
         "en": {
@@ -6183,7 +6183,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufzeichnung stoppen – Dauer: %@"
+            "value": "Aufnahme stoppen – Dauer: %@"
           }
         },
         "en": {
@@ -6325,7 +6325,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "System-Audio"
+            "value": "Systemaudio"
           }
         },
         "en": {
@@ -6822,7 +6822,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon-Writer-Eingabe kann nicht hinzugefügt werden"
+            "value": "Mikrofonspur konnte nicht hinzugefügt werden"
           }
         },
         "en": {
@@ -6893,7 +6893,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "System-Audio-Writer-Eingabe"
+            "value": "Systemtonspur konnte nicht hinzugefügt werden"
           }
         },
         "en": {
@@ -6964,7 +6964,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video-Writer-Eingabe kann nicht hinzugefügt werden"
+            "value": "Videospur konnte nicht hinzugefügt werden"
           }
         },
         "en": {
@@ -7106,7 +7106,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofonberechtigung verweigert"
+            "value": "Mikrofonzugriff verweigert"
           }
         },
         "en": {
@@ -7177,7 +7177,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Anzeige gefunden"
+            "value": "Kein Bildschirm gefunden"
           }
         },
         "en": {
@@ -7319,7 +7319,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Erlaubnis zur Bildschirmaufzeichnung wurde verweigert"
+            "value": "Bildschirmaufnahme nicht erlaubt"
           }
         },
         "en": {
@@ -7390,7 +7390,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswahlbereich liegt außerhalb der Anzeigegrenzen"
+            "value": "Die Auswahl ragt über den Bildschirmrand hinaus"
           }
         },
         "en": {
@@ -7461,7 +7461,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setup fehlgeschlagen: %@"
+            "value": "Einrichtung fehlgeschlagen: %@"
           }
         },
         "en": {
@@ -8029,7 +8029,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt eine Berechtigung zum Speichern des Ordners, um fortfahren zu können. Bitte wählen Sie im Onboarding einen Ordner aus oder gewähren Sie ihn jetzt."
+            "value": "Snapzy benötigt Zugriff auf den Zielordner. Wählen Sie bei der Einrichtung einen Ordner oder erlauben Sie jetzt den Zugriff."
           }
         },
         "en": {
@@ -8100,7 +8100,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicherortzugriff erforderlich"
+            "value": "Zugriff auf Zielordner erforderlich"
           }
         },
         "en": {
@@ -8881,7 +8881,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio-Aufnahme: Die Kamera wird separat gesichert, sodass du sie im Editor verschieben, skalieren oder ausblenden kannst."
+            "value": "Im Studiomodus wird das Kamerabild separat gespeichert. Im Editor können Sie es verschieben, skalieren oder ausblenden."
           }
         },
         "en": {
@@ -9096,7 +9096,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Symbolleistenstil"
+            "value": "Stil der Symbolleiste"
           }
         },
         "en": {
@@ -9528,7 +9528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmfoto"
+            "value": "Screenshot"
           }
         },
         "en": {
