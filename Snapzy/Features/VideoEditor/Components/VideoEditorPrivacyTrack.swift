@@ -38,7 +38,8 @@ struct VideoEditorPrivacyTrack: View {
             )
             .overlay {
               if blockWidth > 44 {
-                Label(mask.style.title, systemImage: mask.style.symbol)
+                let symbol = mask.motion == nil ? mask.style.symbol : "viewfinder"
+                Label(mask.style.title, systemImage: mask.firstTrackingLoss == nil ? symbol : "exclamationmark.triangle.fill")
                   .font(.system(size: 10, weight: .medium)).lineLimit(1)
                   .foregroundStyle(.white).padding(.horizontal, 8)
               }

@@ -12,7 +12,7 @@ nonisolated enum VideoEditorPrivacyRenderer {
   static func render(_ input: CIImage, masks: [VideoEditorPrivacyMask], at seconds: TimeInterval) -> CIImage {
     var result = input
     for mask in masks where mask.contains(seconds) {
-      let area = mask.imageRect(in: input.extent)
+      let area = mask.imageRect(in: input.extent, at: seconds)
       guard !area.isEmpty else { continue }
       let crop = result.cropped(to: area).clampedToExtent()
       let unit = max(0.5, min(input.extent.width, input.extent.height) / 1080)

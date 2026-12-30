@@ -160,6 +160,39 @@ final class VideoEditorPrivacyTests: XCTestCase {
     }
   }
 
+  func testExportFollowsMotionAcrossSpeedAndHoldAndCoversLostFrames() async throws {
+    let dir = try temporaryDirectory()
+    let source = try await VideoEditorProjectMediaFixtures.makeVideo(
+      in: dir, name: "moving-mask.mov", seconds: 3, striped: true
+    )
+    let state = VideoEditorState(url: source)
+    defer { state.cancelPendingPerformanceWork() }
+    await state.loadMetadata()
+    let right = topLeft.offsetBy(dx: 0.5, dy: 0)
+    let path = VideoEditorMaskMotion([
+      .init(time: 0, rect: topLeft), .init(time: 0.5, rect: topLeft),
+      .init(time: 1, rect: right), .init(time: 1.4, rect: right), .init(time: 1.6, rect: nil),
+    ])
+    state.privacyMasks = [.init(style: .blur, rect: topLeft, startTime: 0, duration: 3, motion: path)]
+    state.speedSegments = [SpeedSegment(startTime: 0, duration: 3, rate: 2)]
+    state.seek(to: CMTime(seconds: 1, preferredTimescale: 600))
+    _ = try await state.insertFreezeFrame(duration: 0.6)
+    let destination = dir.appendingPathComponent("motion-export.mov")
+    try await VideoEditorExporter.exportTrimmed(state: state, to: destination) { _ in }
+    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: destination))
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    // The still occupies 0.5 to 1.1 output seconds. Tracking is lost at 1.4.
+    for (time, leftClear, rightClear) in [
+      (0.1, false, true), (0.8, true, false), (1.2, true, false), (1.9, false, false),
+    ] {
+      let (image, _) = try await generator.image(at: CMTime(seconds: time, preferredTimescale: 600))
+      XCTAssertEqual(try contrast(in: image, x: 0.1, y: 0.25) > 25, leftClear, "Left at \(time)")
+      XCTAssertEqual(try contrast(in: image, x: 0.6, y: 0.25) > 25, rightClear, "Right at \(time)")
+      XCTAssertEqual(try contrast(in: image, x: 0.6, y: 0.75) > 25, time < 1.4, "Bottom at \(time)")
+    }
+  }
+
   private func contrast(in image: CGImage, x: Double, y: Double) throws -> Double {
     let crop = try XCTUnwrap(image.cropping(to: CGRect(
       x: x * Double(image.width), y: y * Double(image.height), width: Double(image.width) * 0.3, height: 8

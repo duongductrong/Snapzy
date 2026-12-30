@@ -15,6 +15,7 @@ enum VideoEditorProgressOperation: Equatable {
   case uploadToCloud
   case generateCaptions
   case downloadSpeechModel
+  case trackObject
 
   /// Caption work runs in the overlay too and can be cancelled from it.
   var isCaptionWork: Bool { self == .generateCaptions || self == .downloadSpeechModel }
@@ -35,6 +36,8 @@ enum VideoEditorProgressOperation: Equatable {
       L10n.VideoEditor.generatingCaptions
     case .downloadSpeechModel:
       L10n.VideoEditor.downloadingSpeechModel
+    case .trackObject:
+      L10n.MaskTracking.progress
     }
   }
 
@@ -52,6 +55,8 @@ enum VideoEditorProgressOperation: Equatable {
       L10n.VideoEditor.transcribingSpeech
     case .downloadSpeechModel:
       L10n.VideoEditor.downloadingSpeechModelDetail
+    case .trackObject:
+      L10n.MaskTracking.local
     }
   }
 }

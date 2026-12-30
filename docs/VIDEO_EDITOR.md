@@ -216,7 +216,13 @@ Open **Effects** in the left rail, choose **Pixelate** or **Blur**, then drag a 
 
 Masks use normalized source coordinates and structural timeline seconds. They follow the image through zoom and canvas transforms. Trimming, cuts, playback rate changes, undo and saved projects retain this mapping. Preview and export share a Core Image renderer. Export requires the video compositor whenever a mask is present.
 
-Check the entire exported interval before sharing. Masks stay at a fixed position in the source and do not track moving objects. Blur and pixelation can leave some information legible. A saved project still contains the original media.
+### Follow a moving object
+
+Masks stay fixed by default. To follow a moving label or object, pause on a clear frame, draw a tight rectangle around it and set the interval. Choose **Track object**. Snapzy uses Apple Vision on this Mac to follow the selection forwards and backwards from the playhead. Cancelling leaves the original mask in place. One undo removes a completed pass. The project stores timed rectangles so reopening it does not require another analysis.
+
+When tracking loses the object, the effect covers the full frame for the unverified part of the interval. This also applies to new footage exposed by extending the mask. Choose **Show first gap** to review the first affected frame. Shorten the interval and draw a new mask where the object reappears. **Remove tracking** keeps a fixed mask at the current tracked position, or at the original selection if the current frame has no match.
+
+Review the entire exported interval before sharing. A tracker can follow the wrong object without detecting a loss. Blur and pixelation can leave some information legible. A saved project still contains the original media.
 
 ### Freeze frame
 

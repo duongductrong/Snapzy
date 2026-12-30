@@ -59,7 +59,15 @@ struct VideoEditorEffectsPanel: View {
             } label: {
               HStack {
                 Label(mask.style.title, systemImage: mask.style.symbol)
-                Spacer()
+                if mask.firstTrackingLoss != nil {
+                  Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .accessibilityLabel(L10n.MaskTracking.lost)
+                } else if mask.motion != nil {
+                  Image(systemName: "viewfinder")
+                    .accessibilityLabel(L10n.MaskTracking.review)
+                }
+                Spacer(minLength: 2)
                 Text(verbatim: Self.rangeLabel(mask)).monospacedDigit().font(.caption)
               }
               .padding(7)
@@ -124,12 +132,53 @@ struct VideoEditorEffectsPanel: View {
       }
       .accessibilityLabel(L10n.VideoEffects.strength)
     }
-    Button(role: .destructive) {
-      state.removePrivacyMask(id: mask.id)
-    } label: {
-      Label(L10n.Common.delete, systemImage: "trash")
+    HStack(spacing: 6) {
+      if mask.motion == nil {
+        Button {
+          state.trackSelectedMask()
+        } label: {
+          Label(L10n.MaskTracking.track, systemImage: "viewfinder")
+        }
+        .help(L10n.MaskTracking.help)
+      } else {
+        Button {
+          state.removeMaskTracking()
+        } label: {
+          Label(L10n.MaskTracking.stop, systemImage: "xmark.circle")
+        }
+      }
+      Spacer(minLength: 0)
+      Button(role: .destructive) {
+        state.removePrivacyMask(id: mask.id)
+      } label: {
+        Label(L10n.Common.delete, systemImage: "trash").labelStyle(.iconOnly)
+      }
+      .help(L10n.Common.delete)
     }
     .controlSize(.small)
+    if state.maskTrackingFailed {
+      Text(L10n.MaskTracking.failed)
+        .foregroundStyle(.secondary)
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
+    } else if mask.firstTrackingLoss != nil {
+      VStack(alignment: .leading, spacing: 5) {
+        Label {
+          Text(L10n.MaskTracking.lost)
+        } icon: {
+          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
+        Button(L10n.MaskTracking.inspect) { state.showTrackingLoss() }
+          .controlSize(.small)
+      }
+    } else if mask.motion != nil {
+      Text(L10n.MaskTracking.review)
+        .foregroundStyle(.secondary)
+        .font(.caption)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 
   private func edit(_ mask: VideoEditorPrivacyMask, _ change: (inout VideoEditorPrivacyMask) -> Void) {

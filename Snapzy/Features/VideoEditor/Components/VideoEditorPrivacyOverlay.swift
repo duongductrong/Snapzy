@@ -76,6 +76,15 @@ struct VideoEditorPrivacyOverlay: View {
             .position(x: frame.midX, y: frame.midY)
             .allowsHitTesting(false)
         }
+      } else if let mask = state.selectedPrivacyMask, !playback.isPlaying, mask.contains(playback.currentTime.seconds),
+                let motion = mask.motion {
+        let position = motion.position(at: playback.currentTime.seconds)
+        let frame = geometry.displayRect(position ?? VideoEditorMaskMotion.unit)
+        Rectangle()
+          .strokeBorder(position == nil ? Color.orange : Color.accentColor, lineWidth: 2)
+          .frame(width: frame.width, height: frame.height)
+          .position(x: frame.midX, y: frame.midY)
+          .allowsHitTesting(false)
       } else if let mask = state.selectedPrivacyMask, !playback.isPlaying, mask.contains(playback.currentTime.seconds) {
         let frame = geometry.displayRect(draft ?? mask.rect)
         Rectangle()

@@ -95,7 +95,11 @@ extension VideoEditorState {
       recordAction(.replaceAudioClips(old: audioClips, new: audio))
       audioClips = audio
     }
-    let masks = ripple.extending(privacyMasks)
+    let masks = ripple.extending(privacyMasks).map { mask in
+      var adjusted = mask
+      adjusted.motion = mask.motion?.insertingHold(at: time, duration: duration, reference: referenceTime)
+      return adjusted
+    }
     if masks != privacyMasks {
       recordAction(.replacePrivacyMasks(old: privacyMasks, new: masks))
       privacyMasks = masks

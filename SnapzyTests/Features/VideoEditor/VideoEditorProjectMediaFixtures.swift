@@ -13,7 +13,8 @@ import XCTest
 enum VideoEditorProjectMediaFixtures {
   /// H.264 `.mov` with a single video track and no audio.
   static func makeVideo(
-    in directory: URL, name: String, seconds: Double, striped: Bool = false, alternating: Bool = false
+    in directory: URL, name: String, seconds: Double, striped: Bool = false, alternating: Bool = false,
+    movingPatchFrames: Int? = nil
   ) async throws -> URL {
     let url = directory.appendingPathComponent(name)
     try? FileManager.default.removeItem(at: url)
@@ -47,7 +48,23 @@ enum VideoEditorProjectMediaFixtures {
           if let buffer {
             CVPixelBufferLockBaseAddress(buffer, [])
             if let base = CVPixelBufferGetBaseAddress(buffer) {
-              if striped {
+              if let movingPatchFrames {
+                // An asymmetric textured region on a flat background. Its
+                // centre moves right by three pixels per frame, then vanishes.
+                memset(base, 198, CVPixelBufferGetDataSize(buffer))
+                if frame < movingPatchFrames {
+                  let stride = CVPixelBufferGetBytesPerRow(buffer)
+                  let offset = min(width - 84, 20 + 3 * frame)
+                  for y in 0..<48 {
+                    let row = base.advanced(by: (y + 55) * stride).assumingMemoryBound(to: UInt32.self)
+                    for x in 0..<84 {
+                      let bar = (20...38).contains(y) && x > 7 && x < 72 && (x / 6).isMultiple(of: 2)
+                      let badge = (7...13).contains(y) && (10...43).contains(x)
+                      row[x + offset] = bar ? 0xFFF5FAFF : badge ? 0xFF32ADFF : 0xFF14284D
+                    }
+                  }
+                }
+              } else if striped {
                 let stride = CVPixelBufferGetBytesPerRow(buffer)
                 for y in 0..<height {
                   let row = base.advanced(by: y * stride).assumingMemoryBound(to: UInt32.self)

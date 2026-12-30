@@ -181,7 +181,7 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
         if ids.insert(valid.id).inserted { return valid }
         return VideoEditorPrivacyMask(
           style: valid.style, rect: valid.rect, startTime: valid.startTime,
-          duration: valid.duration, strength: valid.strength
+          duration: valid.duration, strength: valid.strength, motion: valid.motion
         )
       }
     }

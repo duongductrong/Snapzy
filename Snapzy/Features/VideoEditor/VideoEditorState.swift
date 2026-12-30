@@ -549,7 +549,16 @@ final class VideoEditorState: ObservableObject {
     }
   }
 
-  @Published var selectedPrivacyMaskID: UUID?
+  @Published var selectedPrivacyMaskID: UUID? {
+    didSet {
+      if oldValue != selectedPrivacyMaskID {
+        cancelMaskTracking()
+        maskTrackingFailed = false
+      }
+    }
+  }
+  @Published var maskTrackingFailed = false
+  var maskTrackingTask: Task<Void, Never>?
   @Published var drawingPrivacyMask: VideoEditorPrivacyMask.Style?
   private weak var privacyPreviewItem: AVPlayerItem?
   private var previewMasks: [VideoEditorPrivacyMask] = []
@@ -5923,6 +5932,7 @@ final class VideoEditorState: ObservableObject {
     clickSoundPlayer.shutdown()
     cameraPreview?.stop()
     cancelCaptionGeneration()
+    cancelMaskTracking()
     speedPreviewRevision &+= 1
     estimateRevision &+= 1
     speedTrackDragInProgress = false
