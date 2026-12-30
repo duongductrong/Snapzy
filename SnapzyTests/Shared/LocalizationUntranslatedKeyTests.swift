@@ -11,6 +11,33 @@ import XCTest
 @testable import Snapzy
 
 final class LocalizationUntranslatedKeyTests: XCTestCase {
+  func testReviewedLanguagesCoverAllEnglishStrings() throws {
+    let resources = try XCTUnwrap(Bundle.main.resourceURL)
+    let tables = try FileManager.default.contentsOfDirectory(
+      at: resources.appendingPathComponent("en.lproj"), includingPropertiesForKeys: nil
+    ).filter { $0.pathExtension == "strings" }
+    XCTAssertFalse(tables.isEmpty)
+
+    func entries(in url: URL) throws -> [String: String] {
+      let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+      return try XCTUnwrap(plist as? [String: String])
+    }
+
+    for table in tables {
+      let expected = try entries(in: table)
+      for language in ["de", "fr", "es", "he"] {
+        let path = "\(language).lproj/\(table.lastPathComponent)"
+        let translated = try entries(in: resources.appendingPathComponent(path))
+        let missing = expected.keys.filter { key in
+          guard let text = translated[key] else { return true }
+          // Relative times can be expressed entirely with a prefix.
+          return key != "cloud-usage.ago-suffix" && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        XCTAssertTrue(missing.isEmpty, "\(path) missing translations for \(missing.sorted())")
+      }
+    }
+  }
+
   func testNoShippedStringEqualsItsOwnKey() throws {
     let bundle = Bundle.main
     let languages = bundle.localizations.filter { $0 != "Base" }

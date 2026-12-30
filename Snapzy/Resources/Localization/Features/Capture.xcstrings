@@ -8026,7 +8026,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrement"
+            "value": "Vidéo"
           }
         },
         "he": {
@@ -8091,13 +8091,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de pantalla"
+            "value": "Captura"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture d'écran"
+            "value": "Capture"
           }
         },
         "he": {

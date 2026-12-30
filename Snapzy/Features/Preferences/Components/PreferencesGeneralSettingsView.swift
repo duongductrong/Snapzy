@@ -62,6 +62,7 @@ struct GeneralSettingsView: View {
           alignment: .top
         ) {
           AppearanceModePicker(selection: $themeManager.preferredAppearance)
+            .fixedSize(horizontal: true, vertical: false)
         }
 
         SettingRow(title: L10n.PreferencesGeneral.liquidGlassTitle, description: L10n.PreferencesGeneral.liquidGlassDescription) {

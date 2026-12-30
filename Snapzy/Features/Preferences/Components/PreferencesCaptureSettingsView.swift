@@ -138,6 +138,15 @@ struct CaptureSettingsView: View {
     )
   }
 
+  private var categoryPicker: some View {
+    Picker(L10n.Preferences.captureTab, selection: $selectedPane) {
+      ForEach(CaptureSettingsPane.allCases) { pane in
+        Text(pane.title).tag(pane)
+      }
+    }
+    .labelsHidden()
+  }
+
   var body: some View {
     VStack(spacing: 0) {
       Form {
@@ -147,20 +156,12 @@ struct CaptureSettingsView: View {
           CaptureSettingsPreview(scene: selectedPane.previewScene)
             .padding(.vertical, 4)
         } footer: {
-          HStack {
-            Spacer()
-
-            Picker("", selection: $selectedPane) {
-              ForEach(CaptureSettingsPane.allCases) { pane in
-                Text(pane.title).tag(pane)
-              }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 560)
-
-            Spacer()
+          ViewThatFits(in: .horizontal) {
+            categoryPicker.pickerStyle(.segmented).fixedSize()
+            categoryPicker.pickerStyle(.segmented).controlSize(.small).fixedSize()
+            categoryPicker.pickerStyle(.menu).fixedSize()
           }
+          .frame(maxWidth: .infinity)
           .padding(.top, 12)
         }
 

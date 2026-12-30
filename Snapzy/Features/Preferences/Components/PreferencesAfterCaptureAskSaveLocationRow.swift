@@ -27,6 +27,7 @@ struct AfterCaptureAskSaveLocationRow: View {
           .font(.caption)
           .foregroundColor(.secondary)
       }
+      .fixedSize(horizontal: false, vertical: true)
 
       Spacer()
 

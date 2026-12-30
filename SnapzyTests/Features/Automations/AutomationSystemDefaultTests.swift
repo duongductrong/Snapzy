@@ -7,6 +7,7 @@
 //  same effects, in the same order, as the legacy `executeActions`.
 //
 
+import SwiftUI
 import XCTest
 @testable import Snapzy
 
@@ -157,6 +158,16 @@ final class AutomationSystemDefaultTests: XCTestCase {
   }
 
   // MARK: - Projection
+
+  func testSummaryFollowsReadingDirectionWithoutReorderingSteps() {
+    let automation = AutomationSystemDefault.make(
+      for: .screenshot, matrix: [.copyFile: true, .showQuickAccess: true]
+    )
+    let labels = automation.activeActions.map(\.kind.displayName)
+    XCTAssertEqual(labels.count, 2)
+    XCTAssertEqual(automation.stepSummary(direction: .leftToRight), labels.joined(separator: " → "))
+    XCTAssertEqual(automation.stepSummary(direction: .rightToLeft), labels.joined(separator: " ← "))
+  }
 
   func testProjectionRoundTripsEveryMatrix() {
     for type in CaptureType.allCases {

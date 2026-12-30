@@ -34,6 +34,14 @@ struct PreferencesSidebarProfileHeader: View {
     isBeta ? L10n.PreferencesAbout.updateChannelBeta : L10n.PreferencesAbout.updateChannelStable
   }
 
+  private var channelLabel: some View {
+    HStack(spacing: 4) {
+      Circle().fill(isBeta ? Color.orange : Color.green).frame(width: 6, height: 6)
+        .accessibilityHidden(true)
+      Text(channelName)
+    }
+  }
+
   var body: some View {
     Button(action: action) {
       HStack(spacing: 10) {
@@ -46,16 +54,21 @@ struct PreferencesSidebarProfileHeader: View {
             .foregroundStyle(.primary)
             .lineLimit(1)
 
-          HStack(spacing: 5) {
-            Circle()
-              .fill(isBeta ? Color.orange : Color.green)
-              .frame(width: 6, height: 6)
-
-            Text(verbatim: "\(appVersion) · \(channelName)")
-              .font(.system(size: 11.5))
-              .foregroundStyle(.secondary)
-              .lineLimit(1)
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+              Text(verbatim: appVersion)
+              channelLabel
+            }
+            .fixedSize()
+            VStack(alignment: .leading, spacing: 0) {
+              Text(verbatim: appVersion)
+              channelLabel
+            }
           }
+          .font(.system(size: 11.5))
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+          .minimumScaleFactor(0.88)
         }
 
         Spacer(minLength: 0)
