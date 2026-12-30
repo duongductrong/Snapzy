@@ -264,6 +264,27 @@ final class AnnotateExportSaveTests: XCTestCase {
     XCTAssertFalse(controller.state.canShareSourceFile)
   }
 
+  func testCommitWithoutWritingSourceKeepsRenderingForLaterDrags() throws {
+    let state = makeAnnotateState()
+    let image = try makeImage(width: 40, height: 30)
+    state.loadImage(image, url: tempDir.appendingPathComponent("pages.tiff"))
+    state.markAsSaved()
+
+    // Uploading an unedited file leaves it shareable as-is.
+    state.markAsSavedWithoutWritingSource()
+    XCTAssertTrue(state.canShareSourceFile)
+
+    state.hasUnsavedChanges = true
+    state.markAsSavedWithoutWritingSource()
+    XCTAssertFalse(state.hasUnsavedChanges)
+    XCTAssertFalse(state.canShareSourceFile)
+
+    // A new base image starts clean.
+    state.loadImage(image, url: tempDir.appendingPathComponent("next.tiff"))
+    state.markAsSaved()
+    XCTAssertTrue(state.canShareSourceFile)
+  }
+
   func testManualCombineSessionIsNotStoredAgainstFirstPickedFile() throws {
     let state = makeAnnotateState()
     state.loadImage(try makeImage(width: 40, height: 30), url: tempDir.appendingPathComponent("first.tiff"))

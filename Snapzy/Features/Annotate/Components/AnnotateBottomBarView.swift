@@ -704,7 +704,11 @@ struct AnnotateBottomBarView: View {
         SoundManager.play("Pop")
 
         // Update QuickAccess thumbnail and mark as saved
-        state.markAsSaved()
+        if usesTemporaryRender {
+          state.markAsSavedWithoutWritingSource()
+        } else {
+          state.markAsSaved()
+        }
         state.isCloudStale = false
         if let itemId = state.quickAccessItemId {
           if let renderedImage = renderedImage {

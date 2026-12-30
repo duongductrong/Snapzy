@@ -509,9 +509,9 @@ final class AnnotateState: ObservableObject {
   /// must never silently overwrite it. Set once at window init; not an image property.
   var isManualImportSession = false
 
-  /// True when a restored session holds edits that were never written to `sourceURL`
-  /// (import-only formats keep their edits in the sidecar). Set once when the session opens.
-  var sourceFileOmitsRestoredEdits = false
+  /// True when the canvas holds committed edits that were never written to `sourceURL`:
+  /// a restored import-only session, or a cloud upload that used a temporary render.
+  var sourceFileOmitsCommittedEdits = false
 
   private var freeCombineBoundsByAnnotationID: [UUID: CGRect] = [:]
 
@@ -1403,7 +1403,7 @@ final class AnnotateState: ObservableObject {
 
   /// Whether the file on disk matches the canvas, so it can be shared without rendering.
   var canShareSourceFile: Bool {
-    sourceURL != nil && !requiresRenderedOutputForSharing && !sourceFileOmitsRestoredEdits
+    sourceURL != nil && !requiresRenderedOutputForSharing && !sourceFileOmitsCommittedEdits
   }
 
   var nextSuggestedCanvasPresetName: String {
@@ -2466,6 +2466,7 @@ final class AnnotateState: ObservableObject {
     loadedSourceImage = image
     transformedSourceImageDataCache = nil
     sourceURL = url
+    sourceFileOmitsCommittedEdits = false
     // Reset annotations for new image
     annotations.removeAll()
     embeddedImageAssets.removeAll()
@@ -4009,6 +4010,15 @@ final class AnnotateState: ObservableObject {
   func markAsSaved() {
     hasUnsavedChanges = false
     isDefaultCanvasPresetAutoApplied = false
+  }
+
+  /// Commit edits that were delivered elsewhere while `sourceURL` stayed untouched, so
+  /// later drags keep rendering the canvas if the window is still open.
+  func markAsSavedWithoutWritingSource() {
+    if requiresRenderedOutputForSharing {
+      sourceFileOmitsCommittedEdits = true
+    }
+    markAsSaved()
   }
 
   /// Cancel crop and reset

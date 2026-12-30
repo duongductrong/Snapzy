@@ -98,7 +98,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         self.state.restoreCombineSession(combineSession)
       }
       self.state.includesTranslationsInExport = !sessionData.excludesTranslationsFromExport
-      self.state.sourceFileOmitsRestoredEdits = Self.isImportOnlySource(state.sourceURL)
+      self.state.sourceFileOmitsCommittedEdits = Self.isImportOnlySource(state.sourceURL)
     } else {
       // First open: load image from disk and capture raw file bytes (fast, no re-encoding)
       let image = Self.loadImageWithCorrectScale(from: item.url) ?? item.thumbnail
@@ -212,7 +212,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         self.state.restoreCombineSession(combineSession)
       }
       self.state.includesTranslationsInExport = !sessionData.excludesTranslationsFromExport
-      self.state.sourceFileOmitsRestoredEdits = Self.isImportOnlySource(state.sourceURL)
+      self.state.sourceFileOmitsCommittedEdits = Self.isImportOnlySource(state.sourceURL)
     } else {
       let image = Self.loadImageWithCorrectScale(from: url)
         ?? NSImage(size: NSSize(width: 400, height: 300))
@@ -918,7 +918,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     // the source file; the drag already delivered the rendered payload to the target app.
     if protectsSourceFromImplicitWrite {
       persistSessionForUnwrittenSource()
-      state.markAsSaved()
+      state.markAsSavedWithoutWritingSource()
       return
     }
 
