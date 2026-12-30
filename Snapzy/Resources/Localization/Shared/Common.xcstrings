@@ -315,7 +315,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מסך מלא מושהה"
+            "value": "צילום מסך מלא מושהה"
           }
         },
         "ja": {
@@ -528,7 +528,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צילום רכיב חכם"
+            "value": "צילום חכם של רכיב"
           }
         },
         "ja": {
@@ -599,7 +599,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צילום נושא"
+            "value": "צילום אובייקט"
           }
         },
         "ja": {
@@ -1167,7 +1167,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השהיה/המשך הקלטה"
+            "value": "השהיה או המשך הקלטה"
           }
         },
         "ja": {
@@ -1806,7 +1806,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חבילת האפליקציה לא עוברת את אימות חתימת הקוד של macOS."
+            "value": "מערכת macOS לא הצליחה לאמת את חתימת האפליקציה."
           }
         },
         "ja": {
@@ -1877,7 +1877,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התקן את Snapzy בתיקייה ‎/Applications לפני מתן הרשאות. הנתיב הנוכחי: %@"
+            "value": "לפני מתן הרשאות יש להתקין את Snapzy בתיקייה ‎/Applications. הנתיב הנוכחי: ‎%@"
           }
         },
         "ja": {
@@ -1948,7 +1948,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לאפליקציה עדיין יש סימון הסגר (quarantine) של macOS. התקן מחדש עם סקריפט ההתקנה או הסר את ההסגר לפני מתן הרשאות."
+            "value": "האפליקציה עדיין בהסגר של macOS. לפני מתן הרשאות יש להתקין אותה מחדש באמצעות תסריט ההתקנה או להסיר את ההסגר."
           }
         },
         "ja": {
@@ -3865,7 +3865,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מסך"
+            "value": "תצוגה"
           }
         },
         "ja": {
@@ -4007,7 +4007,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור צבעים לכאן"
+            "value": "יש לגרור לכאן צבעים"
           }
         },
         "ja": {
@@ -5995,7 +5995,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מופעל"
+            "value": "פעיל"
           }
         },
         "ja": {
@@ -6563,7 +6563,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ריפוד"
+            "value": "שוליים"
           }
         },
         "ja": {
@@ -7202,7 +7202,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזינו שם חדש עבור „%@”. סיומת הקובץ לא תשתנה."
+            "value": "יש להזין שם חדש עבור ״%@״. סיומת הקובץ לא תשתנה."
           }
         },
         "ja": {
@@ -7510,7 +7510,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המתינו עד ש-Snapzy תסיים לעבד את הקובץ ונסו שוב."
+            "value": "יש להמתין לסיום עיבוד הקובץ ולנסות שוב."
           }
         },
         "ja": {
@@ -7587,7 +7587,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזינו שם לקובץ."
+            "value": "יש להזין שם לקובץ."
           }
         },
         "ja": {
@@ -7818,7 +7818,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שם קובץ לא יכול להתחיל ב-„.” או להכיל „/” או „:”."
+            "value": "שם קובץ לא יכול להתחיל בנקודה או להכיל את התווים ״/״ או ״:״."
           }
         },
         "ja": {
@@ -7972,7 +7972,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגרו את העורך של הקובץ ונסו לשנות את שמו שוב."
+            "value": "יש לסגור את עורך הקובץ ולנסות שוב."
           }
         },
         "ja": {
@@ -8197,7 +8197,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השם שונה ל-„%@”"
+            "value": "השם שונה ל־״%@״"
           }
         },
         "ja": {
@@ -8700,7 +8700,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמירה בשם..."
+            "value": "שמירה בשם…"
           }
         },
         "ja": {
@@ -9197,7 +9197,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קו מתאר"
+            "value": "עובי הקו"
           }
         },
         "ja": {

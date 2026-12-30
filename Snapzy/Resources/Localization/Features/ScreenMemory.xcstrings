@@ -32,7 +32,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החל"
+            "value": "החלה"
           }
         },
         "ja": {
@@ -110,7 +110,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העבר להערות"
+            "value": "העברה לפתקים"
           }
         },
         "ja": {
@@ -188,7 +188,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העתק טקסט"
+            "value": "העתקת טקסט"
           }
         },
         "ja": {
@@ -578,7 +578,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תרגם"
+            "value": "תרגום"
           }
         },
         "ja": {
@@ -656,7 +656,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התחל להקליד… נסה [] לרשימה או 2 + 2 ="
+            "value": "אפשר לנסות ‎[]‎ לרשימת משימות או ‎2 + 2 =‎ לחישוב"
           }
         },
         "ja": {
@@ -734,7 +734,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לכידת כרטיס זיכרון"
+            "value": "צילום לכרטיס"
           }
         },
         "ja": {
@@ -812,7 +812,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסתר את כל הכרטיסים"
+            "value": "הסתרת כל הכרטיסים"
           }
         },
         "ja": {
@@ -890,7 +890,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כרטיס זיכרון בגלילה"
+            "value": "כרטיס בצילום גלילה"
           }
         },
         "ja": {
@@ -968,7 +968,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצג את כל הכרטיסים"
+            "value": "הצגת כל הכרטיסים"
           }
         },
         "ja": {
@@ -1280,7 +1280,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא זוהה טקסט — לחץ להקלדה"
+            "value": "לא זוהה טקסט. לחיצה להקלדה"
           }
         },
         "ja": {
@@ -1514,7 +1514,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור אזור ללכידת גלילה  ·  S: רגיל  ·  Esc: ביטול"
+            "value": "בחירת אזור לצילום גלילה  ·  S: רגיל  ·  Esc: ביטול"
           }
         },
         "ja": {
@@ -2137,7 +2137,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר אם Screen Memory ייפתח במצב האחרון או תמיד במצב תמונה או טקסט."
+            "value": "אפשר לפתוח את Screen Memory במצב האחרון או תמיד במצב תמונה או טקסט."
           }
         },
         "ja": {
@@ -2214,7 +2214,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זכור אחרון"
+            "value": "שמירת המצב האחרון"
           }
         },
         "ja": {
@@ -2291,7 +2291,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מצב לכידה ברירת מחדל"
+            "value": "מצב צילום התחלתי"
           }
         },
         "ja": {
@@ -2445,7 +2445,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אטימות ברירת מחדל לכרטיס"
+            "value": "אטימות כרטיסים חדשים"
           }
         },
         "ja": {
@@ -2522,7 +2522,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגנון משטח עבור כרטיסי טקסט חדשים ופתקים ריקים."
+            "value": "רקע לכרטיסי טקסט חדשים ולפתקים ריקים"
           }
         },
         "ja": {
@@ -2599,7 +2599,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צבע פתק ברירת מחדל"
+            "value": "צבע פתקים חדשים"
           }
         },
         "ja": {
@@ -2676,7 +2676,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר לאיזה צד של הכוונת תיצמד קפסולת מצב תמונה/טקסט."
+            "value": "בחירת הצד שבו יופיע מתג תמונה וטקסט ליד הכוונת."
           }
         },
         "ja": {
@@ -3369,7 +3369,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קיצור גלובלי לפתיחת שכבת הלכידה של Screen Memory."
+            "value": "קיצור מקשים כללי לצילום דרך Screen Memory."
           }
         },
         "ja": {
@@ -3446,7 +3446,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קיצור לכידה"
+            "value": "קיצור לצילום"
           }
         },
         "ja": {

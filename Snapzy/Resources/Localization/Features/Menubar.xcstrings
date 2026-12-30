@@ -31,7 +31,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בדיקת עדכונים..."
+            "value" : "בדיקת עדכונים…"
           }
         },
         "ja" : {
@@ -173,7 +173,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מסך מלא מושהה (%d שנ׳)"
+            "value" : "צילום מסך מלא בעוד %d שנ׳"
           }
         },
         "ja" : {
@@ -244,7 +244,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "עריכת וידאו..."
+            "value" : "עריכת וידאו…"
           }
         },
         "ja" : {
@@ -315,7 +315,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מתן הרשאה..."
+            "value" : "מתן הרשאה…"
           }
         },
         "ja" : {
@@ -457,7 +457,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "העדפות..."
+            "value" : "העדפות…"
           }
         },
         "ja" : {

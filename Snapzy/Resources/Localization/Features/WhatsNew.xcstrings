@@ -209,7 +209,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אישור (Notarization) של Apple"
+            "value": "אישור של Apple"
           }
         }
       }
@@ -280,7 +280,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy רשומה כעת רשמית בתוכנית המפתחים של Apple ומאושרת על ידי Apple, כך שהיא נפתחת בבטחה ללא חסימת Gatekeeper."
+            "value": "Snapzy רשומה כעת בתוכנית המפתחים של Apple וקיבלה את אישורה. Gatekeeper מזהה את האפליקציה בעת הפתיחה."
           }
         }
       }

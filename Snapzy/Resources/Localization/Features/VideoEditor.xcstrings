@@ -31,7 +31,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחלץ פריימים..."
+            "value": "חילוץ תמונות…"
           }
         },
         "ja": {
@@ -315,7 +315,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף שמע"
+            "value": "הוספת שמע"
           }
         },
         "ja": {
@@ -386,7 +386,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף רצועת שמע"
+            "value": "הוספת רצועת שמע"
           }
         },
         "ja": {
@@ -457,7 +457,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף רצועת שמע (MP3, M4A, WAV, AAC)"
+            "value": "הוספת רצועת שמע ‎(MP3, M4A, WAV, AAC)‎"
           }
         },
         "ja": {
@@ -528,7 +528,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף רצועת שמע חדשה (%@)"
+            "value": "הוספת רצועת שמע חדשה (%@)"
           }
         },
         "ja": {
@@ -599,7 +599,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף רצועת שמע (%@)"
+            "value": "הוספת רצועת שמע (%@)"
           }
         },
         "ja": {
@@ -670,7 +670,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף סימנייה"
+            "value": "הוספת סימנייה"
           }
         },
         "ja": {
@@ -812,7 +812,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר סרטונים להוספה לציר הזמן"
+            "value": "בחירת סרטונים להוספה לציר הזמן"
           }
         },
         "ja": {
@@ -883,7 +883,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוספת מהירות במיקום הסמן"
+            "value": "שינוי מהירות במיקום הסמן"
           }
         },
         "ja": {
@@ -954,7 +954,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוספת מהירות כאן"
+            "value": "שינוי מהירות כאן"
           }
         },
         "ja": {
@@ -1025,7 +1025,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף טקסט במיקום סמן הנגינה"
+            "value": "הוספת טקסט במיקום הסמן"
           }
         },
         "ja": {
@@ -1096,7 +1096,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף ערוץ טקסט %@"
+            "value": "הוספת רצועת טקסט %@"
           }
         },
         "ja": {
@@ -1167,7 +1167,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף כותרת"
+            "value": "הוספת כותרת"
           }
         },
         "ja": {
@@ -1238,7 +1238,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף מעבר"
+            "value": "הוספת מעבר"
           }
         },
         "ja": {
@@ -1309,7 +1309,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף מעבר הצלבה או דעיכה לשחור"
+            "value": "הוספת מעבר הדרגתי או דעיכה לשחור"
           }
         },
         "ja": {
@@ -1380,7 +1380,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף קליפ וידאו"
+            "value": "הוספת קליפ וידאו"
           }
         },
         "ja": {
@@ -1952,7 +1952,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שאל את ה-AI"
+            "value": "שאלה ל־AI"
           }
         },
         "ja": {
@@ -2024,7 +2024,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המתינו עד שהסרטון יסיים להיטען או להיות מיוצא"
+            "value": "יש להמתין לסיום הטעינה או הייצוא של הסרטון."
           }
         },
         "ja": {
@@ -2096,7 +2096,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כדי לענות, ציר הזמן של הסרטון (קליפים, זומים, מהירויות, הגדרות מסגרת ושמע), טקסט שנקרא מהמסך, מה שנאמר (מתומלל במק הזה) ו – כשהאפשרות לשליחת תמונות פעילה – פריימים מהסרטון נשלחים אל %@. ‏Snapzy שואלת פעם אחת לכל ספק."
+            "value": "למענה נשלחים אל ‎%@‎ ציר הזמן של הסרטון (קליפים, זום, מהירות, הגדרות מסגרת ושמע), הטקסט שזוהה במסך ותמלול הדיבור שנוצר ב־Mac זה. אם שליחת תמונות מופעלת, נשלחות גם תמונות מהסרטון. Snapzy מבקשת אישור פעם אחת לכל ספק."
           }
         },
         "ja": {
@@ -2168,7 +2168,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "‏%@ מקבל את ציר הזמן של הסרטון (קליפים, זומים, מהירויות, הגדרות מסגרת ושמע), טקסט שנקרא מהמסך, מה שנאמר (מתומלל במק הזה) ו – כשהאפשרות לשליחת תמונות פעילה – פריימים מהסרטון, ושולח אותם לספק המודל שלו. הוא עשוי גם לטעון שרתי MCP, hooks והוראות משלכם. ‏Snapzy שואלת פעם אחת לכל ספק."
+            "value": "‏%@ מקבל את ציר הזמן של הסרטון (קליפים, זום, מהירות, הגדרות מסגרת ושמע), הטקסט שזוהה במסך ותמלול הדיבור שנוצר ב־Mac זה, ומעביר אותם לספק המודל שלו. אם שליחת תמונות מופעלת, מועברות גם תמונות מהסרטון. הסוכן עשוי לטעון שרתי MCP, ‏hooks והוראות אישיות. Snapzy מבקשת אישור פעם אחת לכל ספק."
           }
         },
         "ja": {
@@ -2384,7 +2384,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערכו על ידי תיאור"
+            "value": "עריכה לפי תיאור"
           }
         },
         "ja": {
@@ -2456,7 +2456,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף רקע גרדיאנט עם פינות מעוגלות"
+            "value": "הוסף רקע במעבר צבע עם פינות מעוגלות"
           }
         },
         "ja": {
@@ -2744,7 +2744,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נסו לבקש"
+            "value": "דוגמאות"
           }
         },
         "ja": {
@@ -2816,7 +2816,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העבר את ראש ההשמעה לכאן"
+            "value": "העברת סמן הניגון לכאן"
           }
         },
         "ja": {
@@ -2888,7 +2888,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סרגל הצד שומר את כל השיחה ואת כל עריכה לצד העורך. המעגן הוא שדה קלט קומפקטי שצף מעל הנגן."
+            "value": "בסרגל הצד מוצגות כל השיחה וכל עריכה לצד העורך. במעגן מוצג שדה קלט קטן שצף מעל הנגן."
           }
         },
         "ja": {
@@ -3824,7 +3824,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסרו %lld שתיקות (%@ ש׳)"
+            "value": "הוסרו %lld קטעי שקט (%@ שנ׳)"
           }
         },
         "ja": {
@@ -5840,7 +5840,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכל"
+            "value": "הכול"
           }
         },
         "ja": {
@@ -6776,7 +6776,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האודיו הושתק"
+            "value": "השמע הושתק"
           }
         },
         "ja": {
@@ -7136,7 +7136,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פוצל ב-%@"
+            "value": "פיצול בנקודה ‎%@‎"
           }
         },
         "ja": {
@@ -7208,7 +7208,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכתוביות תורגמו ל%@"
+            "value": "הכתוביות תורגמו ל־%@"
           }
         },
         "ja": {
@@ -7352,7 +7352,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זום %@× ב-%@"
+            "value": "זום ‎%@×‎ בנקודה ‎%@‎"
           }
         },
         "ja": {
@@ -7928,7 +7928,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אתה"
+            "value": "אני"
           }
         },
         "ja": {
@@ -7999,7 +7999,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחיל אפקטים..."
+            "value": "החלת אפקטים…"
           }
         },
         "ja": {
@@ -8070,7 +8070,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "יחס גובה־רוחב"
+            "value": "יחס ממדים"
           }
         },
         "ja": {
@@ -8212,7 +8212,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמע — לחץ על + שמע למעלה כדי להוסיף מוזיקה או קריינות"
+            "value": "הוספת מוזיקה או קריינות דרך ״+ שמע״"
           }
         },
         "ja": {
@@ -8780,7 +8780,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עיון בקבצים..."
+            "value": "עיון בקבצים…"
           }
         },
         "ja": {
@@ -8993,7 +8993,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסתרת המצלמה בראש ההפעלה"
+            "value": "הסתרת המצלמה במיקום הסמן"
           }
         },
         "ja": {
@@ -9632,7 +9632,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ל־Snapzy אין הרשאת כתיבה למיקום הקובץ. שמור כעותק במקום זאת.\n\n%@"
+            "value": "ל־Snapzy אין הרשאת כתיבה במיקום זה. יש לשמור עותק.\n\n%@"
           }
         },
         "ja": {
@@ -9774,7 +9774,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף כתובית"
+            "value": "הוספת כתובית"
           }
         },
         "ja": {
@@ -11275,7 +11275,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המר הכל לטקסט (Aa)"
+            "value": "המרת הכול לטקסט (Aa)"
           }
         },
         "ja": {
@@ -12129,7 +12129,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מילוי הדרגתי"
+            "value": "מילוי במעבר צבע"
           }
         },
         "ja": {
@@ -12342,7 +12342,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ייבא SRT/VTT"
+            "value": "ייבוא SRT/VTT"
           }
         },
         "ja": {
@@ -12627,7 +12627,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משך הנפשה"
+            "value": "משך מעבר"
           }
         },
         "ja": {
@@ -12770,7 +12770,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח סטודיו טקסט (Aa)"
+            "value": "פתיחת סטודיו הטקסט (Aa)"
           }
         },
         "ja": {
@@ -13916,7 +13916,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגול נטוי"
+            "value": "סגול קטיפתי"
           }
         },
         "ja": {
@@ -14557,7 +14557,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ללא רקע"
+            "value": "ללא גבול"
           }
         },
         "ja": {
@@ -15202,7 +15202,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סנכרן סגנון מטקסט"
+            "value": "סנכרון סגנון הטקסט"
           }
         },
         "ja": {
@@ -16272,7 +16272,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משפט מלא"
+            "value": "שורה מלאה"
           }
         },
         "ja": {
@@ -16556,7 +16556,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר היכן לשמור את הווידאו הערוך"
+            "value": "בחירת מיקום לשמירת הסרטון הערוך"
           }
         },
         "ja": {
@@ -16627,7 +16627,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר היכן לשמור את הקובץ"
+            "value": "בחירת מיקום לשמירת הקובץ"
           }
         },
         "ja": {
@@ -16698,7 +16698,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ להוספה"
+            "value": "לחיצה להוספה"
           }
         },
         "ja": {
@@ -17124,7 +17124,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגור את כל הרווחים"
+            "value": "סגירת כל המרווחים"
           }
         },
         "ja": {
@@ -17195,7 +17195,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגור רווח"
+            "value": "סגירת מרווח"
           }
         },
         "ja": {
@@ -17266,7 +17266,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגור רווח לפני הקליפ"
+            "value": "סגירת המרווח לפני הקליפ"
           }
         },
         "ja": {
@@ -17337,7 +17337,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצמד את הקליפ לשמאל כדי להסיר רווח מסך שחור של %@"
+            "value": "הצמדת הקליפ לשמאל להסרת מסך שחור באורך ‎%@‎"
           }
         },
         "ja": {
@@ -17408,7 +17408,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגור רווח זה"
+            "value": "סגירת המרווח הזה"
           }
         },
         "ja": {
@@ -17479,7 +17479,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגור חלונית מעבר"
+            "value": "סגירת חלונית המעבר"
           }
         },
         "ja": {
@@ -18118,7 +18118,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משלים..."
+            "value": "השלמה…"
           }
         },
         "ja": {
@@ -19538,7 +19538,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק קליפ שמע"
+            "value": "מחיקת קטע שמע"
           }
         },
         "ja": {
@@ -19680,7 +19680,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק הכול"
+            "value": "מחיקת הכול"
           }
         },
         "ja": {
@@ -19822,7 +19822,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק שכבת טקסט"
+            "value": "מחיקת שכבת טקסט"
           }
         },
         "ja": {
@@ -19893,7 +19893,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק שכבת טקסט"
+            "value": "מחיקת שכבת טקסט"
           }
         },
         "ja": {
@@ -20035,7 +20035,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נתק שמע"
+            "value": "הפרדת שמע"
           }
         },
         "ja": {
@@ -20177,7 +20177,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השבת הצמדה מגנטית"
+            "value": "ביטול הצמדה מגנטית"
           }
         },
         "ja": {
@@ -20391,7 +20391,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק גיבוי והחלף"
+            "value": "מחיקת הגיבוי והחלפה"
           }
         },
         "ja": {
@@ -20675,7 +20675,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור כדי להתאים עמעום כניסת שמע"
+            "value": "גרירה לשינוי משך כניסת השמע"
           }
         },
         "ja": {
@@ -20746,7 +20746,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור כדי להתאים עמעום יציאת שמע"
+            "value": "גרירה לשינוי משך יציאת השמע"
           }
         },
         "ja": {
@@ -20817,7 +20817,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שחרר כאן וידאו לעריכה"
+            "value": "גרירת סרטון לכאן לעריכה"
           }
         },
         "ja": {
@@ -20888,7 +20888,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שכפל"
+            "value": "שכפול"
           }
         },
         "ja": {
@@ -20959,7 +20959,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שכפל קליפ"
+            "value": "שכפול קליפ"
           }
         },
         "ja": {
@@ -21030,7 +21030,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שכפל קליפ נבחר (⌘D)"
+            "value": "שכפול הקליפ הנבחר ‎(⌘D)‎"
           }
         },
         "ja": {
@@ -21101,7 +21101,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שכפל שכבת טקסט"
+            "value": "שכפול שכבת טקסט"
           }
         },
         "ja": {
@@ -21172,7 +21172,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערוך שכבת טקסט"
+            "value": "עריכת שכבת טקסט"
           }
         },
         "ja": {
@@ -21243,7 +21243,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל הצמדה מגנטית"
+            "value": "הפעלת הצמדה מגנטית"
           }
         },
         "ja": {
@@ -21456,7 +21456,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מקודד פריימים..."
+            "value": "קידוד תמונות…"
           }
         },
         "ja": {
@@ -21527,7 +21527,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזן טקסט כותרת…"
+            "value": "הזנת טקסט הכותרת…"
           }
         },
         "ja": {
@@ -21740,7 +21740,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מייצא..."
+            "value": "ייצוא…"
           }
         },
         "ja": {
@@ -21811,7 +21811,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מייצא וידאו"
+            "value": "ייצוא וידאו"
           }
         },
         "ja": {
@@ -22450,7 +22450,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מסיים..."
+            "value": "סיום…"
           }
         },
         "ja": {
@@ -23019,7 +23019,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הורד (OFL)"
+            "value": "הורדה (OFL)"
           }
         },
         "ja": {
@@ -23520,7 +23520,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השתמש בגופן מערכת"
+            "value": "שימוש בגופן המערכת"
           }
         },
         "ja": {
@@ -23592,7 +23592,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שחור (900)"
+            "value": "כבד מאוד (900)"
           }
         },
         "ja": {
@@ -24165,7 +24165,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מידות ה־GIF לא השתנו. בחר גודל אחר כדי לשנות את הגודל."
+            "value": "מידות ה־GIF לא השתנו. יש לבחור גודל אחר."
           }
         },
         "ja": {
@@ -24448,7 +24448,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ייבא שמע אל רצועה %@…"
+            "value": "ייבוא שמע לרצועה ‎%@‎…"
           }
         },
         "ja": {
@@ -24803,7 +24803,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קפוץ לסימנייה (לחיצה ימנית להסרה)"
+            "value": "מעבר לסימנייה (לחיצה ימנית להסרה)"
           }
         },
         "ja": {
@@ -25158,7 +25158,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "במצב ידני מסגור המצלמה קבוע. עבור למצב אוטומטי כשפריט הזום צריך לעקוב אחר העכבר."
+            "value": "במצב ידני המסגור קבוע. כדי שהזום יעקוב אחר הסמן, יש לעבור למצב אוטומטי."
           }
         },
         "ja": {
@@ -25371,7 +25371,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "טשטוש תנועת סמן"
+            "value": "טשטוש תנועת הסמן"
           }
         },
         "ja": {
@@ -25442,7 +25442,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מוסיף טשטוש תנועה מואץ GPU בזום מהיר, תנועות מצלמה ותזוזות סמן מהירות."
+            "value": "טשטוש תנועה בעזרת המעבד הגרפי בזמן זום, תנועות מצלמה ותנועות סמן מהירות."
           }
         },
         "ja": {
@@ -25513,7 +25513,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עוצמת תריס"
+            "value": "עוצמת הטשטוש"
           }
         },
         "ja": {
@@ -25655,7 +25655,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "דגימות עכבר"
+            "value": "דגימות מיקום הסמן"
           }
         },
         "ja": {
@@ -25797,7 +25797,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העבר לרצועה שמעל (%@)"
+            "value": "העברה לרצועה שמעל (%@)"
           }
         },
         "ja": {
@@ -25868,7 +25868,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העבר לרצועה שמתחת (%@)"
+            "value": "העברה לרצועה שמתחת (%@)"
           }
         },
         "ja": {
@@ -26152,7 +26152,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השתק קליפ שמע"
+            "value": "השתקת קליפ השמע"
           }
         },
         "ja": {
@@ -26223,7 +26223,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השתק רצועת שמע %@"
+            "value": "השתקת רצועת שמע %@"
           }
         },
         "ja": {
@@ -26294,7 +26294,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השתק רצועה %@"
+            "value": "השתקת רצועה %@"
           }
         },
         "ja": {
@@ -26437,7 +26437,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לקובץ זה יש הפעלת עריכה שנוצרה בגרסה חדשה יותר של Snapzy. בחירה ב״מחק גיבוי והחלף״ תמחק לצמיתות את גיבוי ההפעלה ותחליף את הקובץ."
+            "value": "הקובץ כולל סשן עריכה שנוצר בגרסה חדשה יותר של Snapzy. בחירה ב״מחיקת הגיבוי והחלפה״ תמחק לצמיתות את גיבוי הסשן ותדרוס את הקובץ."
           }
         },
         "ja": {
@@ -27006,7 +27006,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכין ייצוא..."
+            "value": "הכנה לייצוא…"
           }
         },
         "ja": {
@@ -27077,7 +27077,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכין שמירה..."
+            "value": "הכנה לשמירה…"
           }
         },
         "ja": {
@@ -27148,7 +27148,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ Z כדי להוסיף זום במיקום הסמן, או לחץ על פריט זום בציר הזמן."
+            "value": "לחיצה על Z תוסיף זום במיקום הסמן. אפשר גם לבחור זום בציר הזמן."
           }
         },
         "ja": {
@@ -27219,7 +27219,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מעבד וידאו..."
+            "value": "עיבוד וידאו…"
           }
         },
         "ja": {
@@ -27291,7 +27291,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן היה לקרוא הפעלת עריכה קיימת והגיבוי המקורי שלה הועבר להסגר. בחירה ב״מחק גיבוי והחלף״ תמחק לצמיתות את הגיבוי השמור ותחליף את הקובץ."
+            "value": "לא ניתן לקרוא את סשן העריכה וגיבוי המקור לפני העיבוד הועבר להסגר. בחירה ב״מחיקת הגיבוי והחלפה״ תמחק לצמיתות את הגיבוי ותדרוס את הקובץ."
           }
         },
         "ja": {
@@ -27433,7 +27433,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסרת כל המהירויות"
+            "value": "הסרת כל שינויי המהירות"
           }
         },
         "ja": {
@@ -27575,7 +27575,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסר סימנייה"
+            "value": "הסרת סימנייה"
           }
         },
         "ja": {
@@ -27717,7 +27717,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסר רצועה ריקה %@"
+            "value": "הסרת רצועה ריקה %@"
           }
         },
         "ja": {
@@ -27859,7 +27859,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפס עמעומים"
+            "value": "איפוס מעברי העמעום"
           }
         },
         "ja": {
@@ -28001,7 +28001,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משנה גודל פריימים..."
+            "value": "שינוי גודל הפריימים…"
           }
         },
         "ja": {
@@ -28072,7 +28072,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משנה גודל GIF..."
+            "value": "שינוי גודל ה־GIF…"
           }
         },
         "ja": {
@@ -28711,7 +28711,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שומר וידאו"
+            "value": "שמירת וידאו"
           }
         },
         "ja": {
@@ -28853,7 +28853,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר קובץ וידאו או GIF תקין"
+            "value": "יש לבחור קובץ וידאו או GIF תקין"
           }
         },
         "ja": {
@@ -28923,7 +28923,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצגת סרגל הצד (⌘B)"
+            "value": "הצגת סרגל הצד השמאלי (⌘B)"
           }
         },
         "ja": {
@@ -29136,7 +29136,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מנתח פעולות…"
+            "value": "ניתוח פעולות…"
           }
         },
         "ja": {
@@ -29562,7 +29562,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צור זומים אוטומטית"
+            "value": "יצירת זומים אוטומטיים"
           }
         },
         "ja": {
@@ -29633,7 +29633,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמור את הזומים שלי ומלא פערים"
+            "value": "שמירת הזומים שלי ומילוי הפערים"
           }
         },
         "ja": {
@@ -29775,7 +29775,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צור מחדש זומים חכמים"
+            "value": "יצירה מחדש של זומים חכמים"
           }
         },
         "ja": {
@@ -29846,7 +29846,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החלף הכול"
+            "value": "החלפת הכול"
           }
         },
         "ja": {
@@ -30201,7 +30201,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור כדי לקבוע מהירות"
+            "value": "גרירה לשינוי מהירות"
           }
         },
         "ja": {
@@ -30627,7 +30627,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פצל שמע במיקום סמן הנגינה"
+            "value": "פיצול השמע במיקום הסמן"
           }
         },
         "ja": {
@@ -31266,7 +31266,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החל תנועה על כל הטקסטים"
+            "value": "החלת ההנפשה על כל הטקסטים"
           }
         },
         "ja": {
@@ -31337,7 +31337,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החל סגנון ותנועה על הכול"
+            "value": "החלת העיצוב וההנפשה על הכול"
           }
         },
         "ja": {
@@ -31408,7 +31408,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החל סגנון על כל הטקסטים"
+            "value": "החלת העיצוב על כל הטקסטים"
           }
         },
         "ja": {
@@ -31620,6 +31620,12 @@
             "value": "%lld pt"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld נק׳"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -31683,6 +31689,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Largeur %lld %%"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רוחב %lld%%"
           }
         },
         "ja": {
@@ -32114,7 +32126,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העבר לכתוביות"
+            "value": "העברה לכתוביות"
           }
         },
         "ja": {
@@ -32186,7 +32198,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "היררכיה דו-שכבתית (Lead + Hero)"
+            "value": "שתי רמות (פתיח וכותרת)"
           }
         },
         "ja": {
@@ -32257,7 +32269,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף כותרות מונפשות, הערות או כתוביות תחתונות ישירות על ציר הזמן של הווידאו."
+            "value": "אפשר להוסיף כותרות מונפשות, הערות או כותרות תחתונות ישירות לציר הזמן."
           }
         },
         "ja": {
@@ -32328,7 +32340,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור כל כותרת בתצוגה המקדימה כדי להזיז אותה, או שנה את אורכה על ציר הזמן."
+            "value": "אפשר לגרור כותרת בתצוגה המקדימה כדי להזיז אותה, או לשנות את משך הופעתה בציר הזמן."
           }
         },
         "ja": {
@@ -32472,7 +32484,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רוחב תיבה (גלישה)"
+            "value": "רוחב הטקסט"
           }
         },
         "ja": {
@@ -32686,7 +32698,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רקע"
+            "value": "קפסולה"
           }
         },
         "ja": {
@@ -32752,6 +32764,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Redimensionner le texte"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי גודל הטקסט"
           }
         },
         "ja": {
@@ -33039,7 +33057,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר כותרת על הקנבס או הוסף אחת במיקום הניגון כדי להתאים עיצוב ותנועה."
+            "value": "כדי להתאים את העיצוב וההנפשה, יש לבחור כותרת בתמונה או להוסיף אחת במיקום הסמן."
           }
         },
         "ja": {
@@ -33111,7 +33129,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מסגרת"
+            "value": "רקע"
           }
         },
         "ja": {
@@ -33183,7 +33201,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החל סגנון על כתוביות"
+            "value": "החלת העיצוב על הכתוביות"
           }
         },
         "ja": {
@@ -33327,7 +33345,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפקטים"
+            "value": "תנועה"
           }
         },
         "ja": {
@@ -33611,6 +33629,12 @@
             "value": "Ajuster la largeur des lignes"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי רוחב גלישת הטקסט"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -33679,7 +33703,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החלף הדגשה"
+            "value": "כתב מודגש"
           }
         },
         "ja": {
@@ -33750,7 +33774,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף או הסר סימנייה במיקום סמן הנגינה (M)"
+            "value": "הוספה או הסרה של סימנייה במיקום הסמן (M)"
           }
         },
         "ja": {
@@ -33821,7 +33845,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל או השבת הצמדה מגנטית על ציר הזמן (N — או החזק Option כדי לעקוף זמנית)"
+            "value": "הפעלה או ביטול של הצמדה בציר הזמן (N). החזקת Option מבטלת אותה זמנית."
           }
         },
         "ja": {
@@ -34034,7 +34058,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מזהה דיבור…"
+            "value": "זיהוי דיבור…"
           }
         },
         "ja": {
@@ -34105,7 +34129,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (%@) — לחץ לעריכה"
+            "value": "%@ (%@) — לחיצה לעריכה"
           }
         },
         "ja": {
@@ -34176,7 +34200,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חל על כל פריטי הזום בעורך הזה. ערכים גבוהים רגועים יותר בכניסה ויציאה מזום."
+            "value": "ההגדרה חלה על כל הזומים בעורך. ערכים גבוהים מרככים את הכניסה לזום ואת היציאה ממנו."
           }
         },
         "ja": {
@@ -34531,7 +34555,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חתוך סוף עד סמן הנגינה"
+            "value": "קיצור הסוף עד לסמן"
           }
         },
         "ja": {
@@ -34602,7 +34626,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חתוך את סוף הקליפ הנבחר עד סמן הנגינה (])"
+            "value": "קיצור סוף הקליפ שנבחר עד לסמן (])"
           }
         },
         "ja": {
@@ -34673,7 +34697,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חתוך התחלה עד סמן הנגינה"
+            "value": "קיצור ההתחלה עד לסמן"
           }
         },
         "ja": {
@@ -34744,7 +34768,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חתוך את תחילת הקליפ הנבחר עד סמן הנגינה ([)"
+            "value": "קיצור תחילת הקליפ שנבחר עד לסמן ([)"
           }
         },
         "ja": {
@@ -34886,7 +34910,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל השתקה"
+            "value": "ביטול השתקה"
           }
         },
         "ja": {
@@ -34957,7 +34981,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל השתקת קליפ שמע"
+            "value": "ביטול השתקת קליפ השמע"
           }
         },
         "ja": {
@@ -35028,7 +35052,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל השתקת רצועת שמע %@"
+            "value": "ביטול השתקת רצועת שמע %@"
           }
         },
         "ja": {
@@ -35099,7 +35123,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל השתקת רצועה %@"
+            "value": "ביטול השתקת רצועה %@"
           }
         },
         "ja": {
@@ -36164,7 +36188,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פורמט קובץ הווידאו אינו תואם או שהקובץ פגום. נסה להקליט מחדש."
+            "value": "הווידאו פגום או אינו תואם. יש להקליט שוב."
           }
         },
         "ja": {
@@ -36235,7 +36259,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אי־התאמה במזהה הרצועה: צפוי %@, זמין: %@. נסה לייצא מחדש."
+            "value": "מזהה הרצועה שונה מהצפוי (צפוי %@, זמין %@). יש לייצא שוב."
           }
         },
         "ja": {
@@ -36306,7 +36330,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח פרויקט או וידאו…"
+            "value": "פתיחת פרויקט או וידאו…"
           }
         },
         "ja": {
@@ -36377,7 +36401,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמור פרויקט (‎.snapzy)"
+            "value": "שמירת פרויקט (‎.snapzy)"
           }
         },
         "ja": {
@@ -36448,7 +36472,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמור פרויקט בשם (‎.snapzy)…"
+            "value": "שמירת פרויקט בשם (‎.snapzy)…"
           }
         },
         "ja": {
@@ -36519,7 +36543,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמור פרויקט (‎.snapzy)…"
+            "value": "שמירת פרויקט (‎.snapzy)…"
           }
         },
         "ja": {
@@ -36661,7 +36685,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח פרויקט (‎.snapzy) או וידאו"
+            "value": "פתיחת פרויקט (‎.snapzy) או וידאו"
           }
         },
         "ja": {
@@ -36732,7 +36756,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקליפים השמורים אינם תואמים למדיה שבחבילת ‎.snapzy. שמירה במקום נעולה כדי לא לדרוס את הקובץ המקורי — השתמש בשמירה בשם."
+            "value": "הקליפים אינם תואמים למדיה בחבילת ‎.snapzy. כדי להגן על המקור, אפשר לשמור עותק דרך ״שמירת פרויקט בשם״."
           }
         },
         "ja": {
@@ -37016,7 +37040,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמור פרויקט Snapzy (‎.snapzy)"
+            "value": "שמירת פרויקט Snapzy (‎.snapzy)"
           }
         },
         "ja": {
@@ -37087,7 +37111,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח ‎.snapzy"
+            "value": "פתיחת ‎.snapzy"
           }
         },
         "ja": {
@@ -37158,7 +37182,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמור ‎.snapzy"
+            "value": "שמירת ‎.snapzy"
           }
         },
         "ja": {
@@ -37300,7 +37324,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "יש שינויים שלא נשמרו. שמור כחבילת פרויקט ‎.snapzy כדי לשמור את קובצי המקור, שכבות הטקסט, הכתוביות ועריכות ציר הזמן."
+            "value": "יש שינויים שלא נשמרו. שמירת הפרויקט כחבילת ‎.snapzy תכלול את קובצי המקור, שכבות הטקסט, הכתוביות והעריכות בציר הזמן."
           }
         },
         "ja": {
@@ -37442,7 +37466,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערוך וידאו מקורי"
+            "value": "עריכת הווידאו המקורי"
           }
         },
         "ja": {
@@ -37513,7 +37537,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח פרויקט (‎.snapzy)"
+            "value": "פתיחת פרויקט (‎.snapzy)"
           }
         },
         "ja": {
@@ -37584,7 +37608,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצג פרויקט ב-Finder"
+            "value": "הצגת הפרויקט ב־Finder"
           }
         },
         "ja": {
@@ -37655,7 +37679,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל קישור פרויקט"
+            "value": "ניתוק הקישור לפרויקט"
           }
         },
         "ja": {
@@ -37868,7 +37892,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אתר פרויקט ‎.snapzy מקושר"
+            "value": "איתור פרויקט ‎.snapzy מקושר"
           }
         },
         "ja": {
@@ -38081,7 +38105,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אתר פרויקט…"
+            "value": "איתור פרויקט…"
           }
         },
         "ja": {
@@ -38152,7 +38176,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח וידאו מקורי"
+            "value": "פתיחת הווידאו המקורי"
           }
         },
         "ja": {
@@ -38512,7 +38536,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הורד"
+            "value": "הורדה"
           }
         },
         "ja": {
@@ -38656,7 +38680,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הורד שוב"
+            "value": "הורדה חוזרת"
           }
         },
         "ja": {
@@ -38728,7 +38752,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגור"
+            "value": "סגירה"
           }
         },
         "ja": {
