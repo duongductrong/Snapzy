@@ -86,6 +86,7 @@ enum SnapzyConfigurationExporter {
     writer.value("include_snapzy", defaults.boolValue(PreferencesKeys.screenshotIncludeOwnApp, default: false))
     writer.value("show_cursor", defaults.boolValue(PreferencesKeys.screenshotShowCursor, default: false))
     writer.value("freeze_area", defaults.boolValue(PreferencesKeys.screenshotFreezeArea, default: false))
+    writer.value("close_markup_after_copy", defaults.bool(forKey: PreferencesKeys.closeMarkupAfterCopy))
     writer.value("delayed_capture_seconds", CaptureDelayOption.current(defaults: defaults).seconds)
     writer.value("show_selection_area_overlay", defaults.boolValue(PreferencesKeys.screenshotShowSelectionAreaOverlay, default: true))
     writer.value("reverse_magnifier_zoom_direction", defaults.boolValue(PreferencesKeys.screenshotReverseMagnifierZoomDirection, default: false))

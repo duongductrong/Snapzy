@@ -92,7 +92,8 @@ final class InlineAreaAnnotateSession: ObservableObject {
   private let outputFormat: ImageFormat
   private let defaults: UserDefaults
   private let context: CaptureContext
-  private let onComplete: (CaptureResult) -> Void
+  /// A clipboard-only completion has no exported file.
+  private let onComplete: (CaptureResult?) -> Void
   private let windows = NSHashTable<NSWindow>.weakObjects()
   private var localKeyMonitor: Any?
   private var globalKeyMonitor: Any?
@@ -105,6 +106,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
   private var settingsObserver: NSObjectProtocol?
   private var keyWindowObserver: NSObjectProtocol?
   private var didComplete = false
+  private var isFinishing = false
   /// Populated asynchronously in `init` (see `startWindowSelectionQuery`) — nil until the
   /// query resolves, so hover hit-testing simply has nothing to match until then.
   private var windowSelectionSnapshot: WindowSelectionSnapshot?
@@ -143,7 +145,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
     context: CaptureContext = .empty,
     prefetchedContentTask: ShareableContentPrefetchTask? = nil,
     excludeOwnApplication: Bool = false,
-    onComplete: @escaping (CaptureResult) -> Void
+    onComplete: @escaping (CaptureResult?) -> Void
   ) {
     self.primaryDisplayID = primaryDisplayID
     self.desktopFrame = desktopFrame
@@ -685,7 +687,8 @@ final class InlineAreaAnnotateSession: ObservableObject {
   }
 
   private func finish(pinToScreen: Bool) async {
-    guard phase == .annotating else { return }
+    guard phase == .annotating, !didComplete, !isFinishing else { return }
+    isFinishing = true
     stopIntelligence()
     if let selectionRect, let crop = cropImage(for: selectionRect) {
       self.selectionRect = crop.localRect
@@ -720,9 +723,56 @@ final class InlineAreaAnnotateSession: ObservableObject {
   }
 
   func copyCurrentImage() {
-    guard let image = AnnotateExporter.renderFinalImage(state: state) else { return }
-    ClipboardHelper.copyImage(image)
+    copyCurrentImage(write: { image, content in
+      let board = NSPasteboard.general
+      let before = board.changeCount
+      ClipboardHelper.copyImage(image, content: content)
+      return board.changeCount != before && board.canReadObject(forClasses: [NSImage.self], options: nil)
+    }, keepInHistory: { image in
+      let context = self.context
+      Task {
+        await Self.retainCopy(
+          image, in: TempCaptureManager.shared.tempCaptureDirectory, context: context,
+          addToHistory: { await PostCaptureActionHandler.shared.addScreenshotToHistory(url: $0) }
+        )
+      }
+    })
+  }
+
+  func copyCurrentImage(
+    write: (NSImage, ClipboardImageContentOption?) -> Bool,
+    keepInHistory: (NSImage) -> Void
+  ) {
+    guard !didComplete, !isFinishing, phase == .annotating,
+          let image = AnnotateExporter.renderFinalImage(state: state) else { return }
+    let close = defaults.bool(forKey: PreferencesKeys.closeMarkupAfterCopy)
+    guard write(image, close ? .imageOnly : nil) else { return }
     SoundManager.play("Pop")
+    guard close else { return }
+
+    if defaults.snapzyHistoryEnabled { keepInHistory(image) }
+    complete(nil)
+  }
+
+  /// History needs a backing image. Skip export and the normal completion publisher
+  /// so Quick Access and the after-capture actions cannot run a second copy.
+  static func retainCopy(
+    _ image: NSImage,
+    in directory: URL,
+    context: CaptureContext,
+    addToHistory: (URL) async -> Void
+  ) async {
+    guard let pixels = AnnotateExporter.bestCGImage(from: image) else { return }
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      pixels, to: directory, format: .png, scaleFactor: imageScale(image),
+      emitCompletion: false, context: context
+    )
+    switch result {
+    case .success(let url):
+      await addToHistory(url)
+    case .failure(let error):
+      DiagnosticLogger.shared.logError(.history, error, "Could not retain copied markup in History")
+    }
   }
 
   private func cropImage(for localRect: CGRect) -> InlineAreaCrop? {
@@ -912,7 +962,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
     localDesktopPoint(for: NSEvent.mouseLocation)
   }
 
-  private func complete(_ result: CaptureResult, closeWindow: Bool = true) {
+  private func complete(_ result: CaptureResult?, closeWindow: Bool = true) {
     guard !didComplete else { return }
     didComplete = true
     isMoveModifierActive = false

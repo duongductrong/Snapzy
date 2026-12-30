@@ -301,6 +301,8 @@ flowchart TD
     G --> K
 ```
 
+By default **Copy** and ⌘C keep the overlay open. Turn on **Preferences → Capture → Screenshot → Close Capture Markup after copying** (`capture.screenshot.close_markup_after_copy`) to dismiss it after copying the rendered image. With History enabled, Snapzy keeps a temporary image for the History entry. This action skips the export folder, Quick Access and other after-capture actions. Copying selected text keeps the editor open.
+
 ### Inline shortcuts
 
 | Key | Action | Key | Action |

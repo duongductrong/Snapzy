@@ -43,6 +43,21 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.recordingFPS) as? Int, 60)
   }
 
+  func testCloseMarkupAfterCopyRoundTripsAndDefaultsOff() {
+    let defaults = UserDefaultsFactory.make()
+    let result = SnapzyConfigurationImporter.importTOML("""
+      schema_version = 1
+      [capture.screenshot]
+      close_markup_after_copy = true
+      """, defaults: defaults)
+    XCTAssertFalse(result.hasErrors)
+    XCTAssertTrue(defaults.bool(forKey: PreferencesKeys.closeMarkupAfterCopy))
+    XCTAssertTrue(SnapzyConfigurationExporter.exportTOML(defaults: defaults).contains("close_markup_after_copy = true"))
+    let reset = SnapzyConfigurationImporter.importTOML(SnapzyConfigurationDefaultDocument.toml(), defaults: defaults)
+    XCTAssertFalse(reset.hasErrors)
+    XCTAssertFalse(defaults.bool(forKey: PreferencesKeys.closeMarkupAfterCopy))
+  }
+
   func testImportAcceptsHEICAndAVIFScreenshotFormats() {
     for format in ["heic", "avif"] {
       let defaults = UserDefaultsFactory.make()

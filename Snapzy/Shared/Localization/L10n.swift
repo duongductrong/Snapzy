@@ -3679,6 +3679,16 @@ nonisolated enum L10n {
       defaultValue: "Show the window drop shadow in Application Capture",
       comment: "Capture preferences setting description"
     )
+    static let closeMarkupAfterCopy = string(
+      "preferences-capture.close-markup-after-copy",
+      defaultValue: "Close Capture Markup after copying",
+      comment: "Close the inline screenshot editor after copying the rendered image"
+    )
+    static let closeMarkupAfterCopyDescription = string(
+      "preferences-capture.close-markup-after-copy-description",
+      defaultValue: "Skip the export folder. Keep a copy in History when enabled.",
+      comment: "How the inline editor stores an image after Copy and Close"
+    )
     static let freezeAreaTitle = string(
       "preferences-capture.freeze-area-title",
       defaultValue: "Freeze screen",

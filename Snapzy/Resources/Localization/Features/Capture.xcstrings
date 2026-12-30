@@ -13197,6 +13197,160 @@
         }
       }
     },
+    "preferences-capture.close-markup-after-copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierung nach dem Kopieren schliessen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Capture Markup after copying"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar la anotación de capturas al copiar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer l’annotation après la copie"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירת עורך הסימון לאחר ההעתקה"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピー後にキャプチャのマークアップを閉じる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사 후 캡처 마크업 닫기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fechar a marcação de captura após copiar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрывать разметку снимка после копирования"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng cửa sổ chú thích ảnh sau khi sao chép"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制后关闭截图标注"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製後關閉截圖標註"
+          }
+        }
+      }
+    },
+    "preferences-capture.close-markup-after-copy-description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Datei im Exportordner ablegen. Bei aktiviertem Verlauf bleibt dort eine Kopie."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip the export folder. Keep a copy in History when enabled."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir la carpeta de exportación. Conservar una copia en el historial si está activado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignorer le dossier d’exportation. Conserver une copie dans l’historique s’il est activé."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא שמירה בתיקיית הייצוא. עותק יישמר בהיסטוריה אם היא מופעלת."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出し先には保存しません。履歴が有効な場合は履歴にコピーを残します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보내기 폴더에는 저장하지 않습니다. 기록이 켜져 있으면 기록에 사본을 남깁니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não salvar na pasta de exportação. Manter uma cópia no histórico se estiver ativado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сохранять в папку экспорта. Если история включена, в ней останется копия."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không lưu vào thư mục xuất. Giữ một bản sao trong lịch sử nếu tính năng này đang bật."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不保存到导出文件夹。若已启用历史记录，则在其中保留副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不儲存至輸出檔案夾。若已啟用歷史記錄，則在其中保留副本。"
+          }
+        }
+      }
+    },
     "preferences-capture.combine-save-as-edit-description": {
       "comment": "Annotate preferences toggle description for combine save-as-edit behavior",
       "extractionState": "manual",

@@ -54,6 +54,7 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.screenshotShowCursor) private var screenshotShowCursor = false
   @AppStorage(PreferencesKeys.captureIncludeWindowShadow) private var captureIncludeWindowShadow = true
   @AppStorage(PreferencesKeys.screenshotFreezeArea) private var freezeAreaCapture = false
+  @AppStorage(PreferencesKeys.closeMarkupAfterCopy) private var closeMarkupAfterCopy = false
   @AppStorage(PreferencesKeys.screenshotDelayedCaptureSeconds)
   private var delayedCaptureSeconds = CaptureDelayOption.defaultValue.seconds
   @AppStorage(PreferencesKeys.screenshotLivePassthrough) private var livePassthrough = true
@@ -304,6 +305,15 @@ struct CaptureSettingsView: View {
               description: L10n.PreferencesCapture.freezeAreaDescription
             ) {
               Toggle("", isOn: $freezeAreaCapture)
+                .labelsHidden()
+            }
+
+            SettingRow(
+              title: L10n.PreferencesCapture.closeMarkupAfterCopy,
+              description: L10n.PreferencesCapture.closeMarkupAfterCopyDescription,
+              descriptionStyle: .subtitle
+            ) {
+              Toggle(L10n.PreferencesCapture.closeMarkupAfterCopy, isOn: $closeMarkupAfterCopy)
                 .labelsHidden()
             }
 
