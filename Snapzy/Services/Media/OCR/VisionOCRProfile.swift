@@ -18,7 +18,7 @@ struct VisionOCRProfile {
   let minimumAcceptableConfidence: Float
   let prefersCJKContent: Bool
 
-  static func resolve(for request: OCRRequest) -> VisionOCRProfile {
+  static func resolve(for request: OCRRequest, systemLanguages: [String] = []) -> VisionOCRProfile {
     if request.contentType == .code {
       return .code
     }
@@ -43,7 +43,7 @@ struct VisionOCRProfile {
     case "zh-Hant":
       return .traditionalChineseInterface
     case "en":
-      return .defaultInterface
+      return automaticInterface(systemLanguages: systemLanguages)
     default:
       return request.contentType == .denseDocument ? .denseDocument : .defaultInterface
     }
@@ -133,16 +133,35 @@ private extension VisionOCRProfile {
     "Screenshot"
   ]
 
-  static let defaultInterface = VisionOCRProfile(
-    id: "default-interface",
-    recognitionLanguages: [],
-    customWords: sharedProductWords,
-    usesLanguageCorrection: true,
-    automaticallyDetectsLanguage: true,
-    minimumTextHeight: 0.008,
-    minimumAcceptableConfidence: 0.58,
-    prefersCJKContent: false
-  )
+  static let defaultInterface = automaticInterface(systemLanguages: [])
+
+  static func automaticInterface(systemLanguages: [String]) -> VisionOCRProfile {
+    var hints: [String] = []
+    for identifier in systemLanguages {
+      let language = Locale.Language(identifier: identifier)
+      let hint: String
+      switch language.languageCode?.identifier {
+      case "zh": hint = language.script?.identifier == "Hant" ? "zh-Hant" : "zh-Hans"
+      case "ja": hint = "ja-JP"
+      case "ko": hint = "ko-KR"
+      default: continue
+      }
+      if !hints.contains(hint) { hints.append(hint) }
+    }
+
+    // Keep automatic detection and English first. Forcing Chinese or Japanese
+    // first can turn Hangul into unrelated characters on mixed screenshots.
+    return VisionOCRProfile(
+      id: "default-interface",
+      recognitionLanguages: hints.isEmpty ? [] : ["en-US"] + hints,
+      customWords: sharedProductWords,
+      usesLanguageCorrection: true,
+      automaticallyDetectsLanguage: true,
+      minimumTextHeight: 0.008,
+      minimumAcceptableConfidence: 0.58,
+      prefersCJKContent: false
+    )
+  }
 
   static let englishInterface = VisionOCRProfile(
     id: "english-interface",

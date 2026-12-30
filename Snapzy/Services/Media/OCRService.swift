@@ -35,7 +35,7 @@ enum OCRError: LocalizedError {
 @MainActor
 final class OCRService {
 
-  static let shared = OCRService()
+  static let shared = OCRService(systemLanguages: AppLanguageManager.systemPreferredLanguages)
 
   private typealias OCRCandidate = (result: OCRResult, score: Float)
 
@@ -96,6 +96,7 @@ final class OCRService {
   }
 
   private let modelResolver = OCRModelResolver()
+  private let systemLanguages: [String]
   private let visionRecognizer: VisionRecognizer
   /// `.fast` recognition in another process; nil disables the stall escape.
   private let fastHelper: VisionRecognizer?
@@ -104,12 +105,14 @@ final class OCRService {
   private let clock: () -> TimeInterval
 
   init(
+    systemLanguages: [String] = [],
     visionRecognizer: @escaping VisionRecognizer = { try await VisionOCRWorker.recognizeText(in: $0, configuration: $1) },
     fastHelper: VisionRecognizer? = OCRService.defaultFastHelper,
     stallMonitor: VisionAccurateStallMonitor = .shared,
     tuning: Tuning = Tuning(),
     clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
   ) {
+    self.systemLanguages = systemLanguages
     self.visionRecognizer = visionRecognizer
     self.fastHelper = fastHelper
     self.stallMonitor = stallMonitor
@@ -179,7 +182,7 @@ final class OCRService {
       contentType: request.contentType
     )
 
-    let profile = VisionOCRProfile.resolve(for: request)
+    let profile = VisionOCRProfile.resolve(for: request, systemLanguages: systemLanguages)
     let languageContext = request.preferredLanguageIdentifier ?? "auto"
     let primaryProfiles = uniqueProfiles([profile] + VisionOCRProfile.recoveryProfiles(for: request, primary: profile))
     let primaryPass = await runRecognitionPass(

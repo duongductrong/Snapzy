@@ -72,6 +72,12 @@ nonisolated struct VisionRecognitionConfiguration: Sendable {
     return configuration
   }
 
+  /// Limit the change to 4K-sized captures in either orientation. Smaller
+  /// images, including warm-up, and the fast fallback stay on the legacy path.
+  func prefersSwiftRequest(width: Int, height: Int) -> Bool {
+    !usesFastRecognition && width * height >= 3840 * 2160
+  }
+
   func configure(_ request: VNRecognizeTextRequest) {
     request.recognitionLevel = usesFastRecognition ? .fast : .accurate
     request.usesLanguageCorrection = usesLanguageCorrection
@@ -121,13 +127,24 @@ nonisolated enum VisionOCRWorker {
     return (try? request.supportedRecognitionLanguages()) ?? []
   }()
 
-  /// Runs one text-recognition request on the OCR work queue.
+  /// The legacy request can drop whole rows of dense text at 4K (#847), even
+  /// when the remaining lines score high enough to skip language recovery.
   static func recognizeText(
     in image: CGImage,
     configuration: VisionRecognitionConfiguration,
     qos: DispatchQoS = .unspecified
   ) async throws -> [VisionTextObservation] {
-    try await OCRWorkQueue.run(qos: qos) {
+    if #available(macOS 15, *), configuration.prefersSwiftRequest(width: image.width, height: image.height) {
+      do {
+        return try await recognizeLargeImage(image, configuration: configuration)
+      } catch {
+        // Leave cancellation and model failures to the caller. For request-specific
+        // errors fall back to the same Vision request used on older systems.
+        if Task.isCancelled || error is CancellationError || OCREngineFailure.matches(error) { throw error }
+      }
+    }
+
+    return try await OCRWorkQueue.run(qos: qos) {
       let request = VNRecognizeTextRequest()
       configuration.configure(request)
       let handler = VNImageRequestHandler(cgImage: image, options: [:])
@@ -140,6 +157,33 @@ nonisolated enum VisionOCRWorker {
           boundingBox: observation.boundingBox
         )
       }
+    }
+  }
+
+  @available(macOS 15, *)
+  private static func recognizeLargeImage(
+    _ image: CGImage, configuration: VisionRecognitionConfiguration
+  ) async throws -> [VisionTextObservation] {
+    var request = RecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = configuration.usesLanguageCorrection
+    request.automaticallyDetectsLanguage = configuration.automaticallyDetectsLanguage
+    request.customWords = configuration.customWords
+    if !configuration.recognitionLanguages.isEmpty {
+      request.recognitionLanguages = configuration.recognitionLanguages.map { Locale.Language(identifier: $0) }
+    }
+    if let minimumTextHeight = configuration.minimumTextHeight {
+      request.minimumTextHeightFraction = minimumTextHeight
+    }
+
+    let observations = try await request.perform(on: image)
+    return observations.map { observation in
+      VisionTextObservation(
+        candidates: observation.topCandidates(5).map {
+          VisionTextCandidate(string: $0.string, confidence: $0.confidence)
+        },
+        boundingBox: observation.boundingBox.cgRect
+      )
     }
   }
 
