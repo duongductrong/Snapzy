@@ -79,7 +79,7 @@ struct QuickAccessCardView: View {
       // visually fight the swipe gesture).
       if isHovering && !isSwiping && collapseSwipeProgress == 0 && canPerformCardActions && hasVisibleOverlayActions {
         hoverOverlay
-          .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
+          .transition(.opacity)
       }
 
       // Corner buttons (only visible on hover, hidden during cloud upload and swipe).
