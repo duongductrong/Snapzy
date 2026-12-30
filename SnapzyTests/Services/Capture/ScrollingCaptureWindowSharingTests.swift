@@ -157,6 +157,28 @@ final class ScrollingCaptureAutoScrollPolicyTests: XCTestCase {
     XCTFail("Expected warning guidance tone")
   }
 
+  func testHUDPrefersTheFinishingEdgeAndFlipsWhenOnlyOneSideFits() {
+    let visible = CGRect(x: -1440, y: -360, width: 1440, height: 900)
+    let size = CGSize(width: 300, height: 44)
+    func frame(_ rect: CGRect, below: Bool) -> CGRect {
+      ScrollingCaptureHUDWindow.resolvedContentFrame(
+        near: rect, size: size, visible: visible, prefersBelow: below
+      )
+    }
+
+    let region = visible.insetBy(dx: 120, dy: 120)
+    XCTAssertEqual(frame(region, below: true).maxY, region.minY - 16)
+    XCTAssertEqual(frame(region, below: false).minY, region.maxY + 16)
+
+    let low = region.offsetBy(dx: 0, dy: -100)
+    XCTAssertEqual(frame(low, below: true).minY, low.maxY + 16)
+    let high = region.offsetBy(dx: 0, dy: 100)
+    XCTAssertEqual(frame(high, below: false).maxY, high.minY - 16)
+
+    XCTAssertEqual(frame(visible, below: true).minY, visible.minY + 12)
+    XCTAssertEqual(frame(visible, below: false).maxY, visible.maxY - 12)
+  }
+
   func testHUDWindowContentSize_usesMinimumForCompactContent() {
     XCTAssertEqual(
       ScrollingCaptureHUDWindow.resolvedContentSize(for: CGSize(width: 120.1, height: 32.4)),
