@@ -124,6 +124,9 @@ nonisolated struct WindowCaptureTarget: Equatable, Sendable {
 
   let kind: WindowCaptureTargetKind
 
+  /// Option-click sets this to false on the selected copy only. Nil follows the saved preference.
+  var includeWindowShadowOverride: Bool?
+
   init(
     windowID: CGWindowID,
     frame: CGRect,

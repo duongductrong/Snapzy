@@ -122,11 +122,15 @@ final class AreaSelectionAutoWindowDetectionTests: AreaSelectionOverlayTestCase 
     overlayView.resetSelection()
   }
 
-  private func mouseEvent(_ type: NSEvent.EventType, at localPoint: CGPoint) -> NSEvent {
+  private func mouseEvent(
+    _ type: NSEvent.EventType,
+    at localPoint: CGPoint,
+    modifiers: NSEvent.ModifierFlags = []
+  ) -> NSEvent {
     NSEvent.mouseEvent(
       with: type,
       location: localPoint,
-      modifierFlags: [],
+      modifierFlags: modifiers,
       timestamp: 0,
       windowNumber: hostWindow.windowNumber,
       context: nil,
@@ -218,6 +222,47 @@ final class AreaSelectionAutoWindowDetectionTests: AreaSelectionOverlayTestCase 
     XCTAssertEqual(delegate.selectedWindows, [candidateTarget])
     XCTAssertTrue(delegate.manualSelectionBeganPoints.isEmpty)
     XCTAssertTrue(delegate.manualSelectionEndedPoints.isEmpty)
+  }
+
+  func testApplicationClickUsesOptionAtReleaseForOneScreenshotOnly() {
+    setAutoDetect(false)
+    overlayView.setInteractionMode(.applicationWindow)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint))
+    overlayView.mouseUp(with: mouseEvent(.leftMouseUp, at: insideLocalPoint, modifiers: .option))
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint, modifiers: .option))
+    overlayView.mouseUp(with: mouseEvent(.leftMouseUp, at: insideLocalPoint))
+
+    var shadowless = candidateTarget
+    shadowless.includeWindowShadowOverride = false
+    XCTAssertEqual(delegate.selectedWindows, [shadowless, candidateTarget])
+  }
+
+  func testOptionClickOnAutoDetectedWindowOmitsShadow() {
+    setAutoDetect(true)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: insideLocalPoint))
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint, modifiers: .option))
+    overlayView.mouseUp(with: mouseEvent(.leftMouseUp, at: insideLocalPoint, modifiers: .option))
+
+    // A release delivered to another app comes back through the global monitor.
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint))
+    overlayView.handleUndeliveredMouseUp(atScreenPoint: insideScreenPoint, isOptionDown: true)
+
+    XCTAssertEqual(delegate.selectedWindows.map(\.includeWindowShadowOverride), [false, false])
+  }
+
+  func testOptionClickDoesNotChangeRecordingTarget() {
+    overlayView.selectionMode = .recording
+    setAutoDetect(false)
+    overlayView.setInteractionMode(.applicationWindow)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint, modifiers: .option))
+    overlayView.mouseUp(with: mouseEvent(.leftMouseUp, at: insideLocalPoint, modifiers: .option))
+
+    XCTAssertEqual(delegate.selectedWindows, [candidateTarget])
   }
 
   func testClick_underDragThreshold_stillSelectsHoveredWindow() {

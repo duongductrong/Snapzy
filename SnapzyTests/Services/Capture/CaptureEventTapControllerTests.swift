@@ -13,7 +13,7 @@ import XCTest
 final class CaptureEventTapControllerTests: XCTestCase {
   private final class DelegateSpy: CaptureEventTapDelegate {
     var movedPoints: [CGPoint] = []
-    var buttonEvents: [(CaptureButtonEvent, CGPoint)] = []
+    var buttonEvents: [(kind: CaptureButtonEvent, point: CGPoint, isOptionDown: Bool)] = []
     var keyEvents: [(type: CGEventType, keyCode: Int64)] = []
     var consumesKeys = true
     var scrollEvents: [(deltaY: CGFloat, hasPreciseScrollingDeltas: Bool, isCommandDown: Bool)] = []
@@ -23,8 +23,8 @@ final class CaptureEventTapControllerTests: XCTestCase {
       movedPoints.append(screenPoint)
     }
 
-    func eventTapDidReceiveButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
-      buttonEvents.append((kind, screenPoint))
+    func eventTapDidReceiveButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint, isOptionDown: Bool) {
+      buttonEvents.append((kind, screenPoint, isOptionDown))
     }
 
     func eventTapShouldConsumeKeyEvent(_ event: CGEvent) -> Bool {
@@ -287,12 +287,14 @@ final class CaptureEventTapControllerTests: XCTestCase {
         mouseCursorPosition: point,
         mouseButton: .left
       ))
+      event.flags = eventType == .leftMouseUp ? .maskAlternate : .maskShift
       let result = controller.handleTapEvent(type: eventType, event: event)
       XCTAssertNil(result, "\(eventType) should be consumed")
     }
 
-    XCTAssertEqual(delegate.buttonEvents.map(\.0), cases.map(\.1))
-    XCTAssertTrue(delegate.buttonEvents.allSatisfy { $0.1 == point })
+    XCTAssertEqual(delegate.buttonEvents.map(\.kind), cases.map(\.1))
+    XCTAssertTrue(delegate.buttonEvents.allSatisfy { $0.point == point })
+    XCTAssertEqual(delegate.buttonEvents.filter(\.isOptionDown).map(\.kind), [.leftMouseUp])
   }
 
   func testHandleTapEvent_keyEvents_areRoutedAndConsumedWhenDelegateClaimsThem() throws {
