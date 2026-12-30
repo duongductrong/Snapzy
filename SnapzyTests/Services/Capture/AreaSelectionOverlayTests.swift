@@ -147,6 +147,75 @@ final class AreaSelectionOverlayTests: AreaSelectionOverlayTestCase {
     XCTAssertFalse(overlayView.isManualSelectionInProgress)
   }
 
+  func testAreaDragShowsFullDimensionsAndRestoresCoordinateStyle() {
+    let panel = NSPanel(
+      contentRect: CGRect(x: 100, y: 100, width: 800, height: 600),
+      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
+    )
+    panel.contentView = overlayView
+    panel.ignoresMouseEvents = true
+    panel.orderFrontRegardless()
+    defer {
+      panel.orderOut(nil)
+      panel.contentView = nil
+    }
+
+    let point = panel.convertPoint(toScreen: CGPoint(x: 795, y: 5))
+    overlayView.testMouseLocationOverride = point
+    overlayView.setSelectionEnabled(true)
+    overlayView.testMagnifierZoom = 1
+    let label = overlayView.testSizeIndicatorTextLayer
+
+    // The selection starts on a neighboring display. Show its entire width.
+    let rect = CGRect(x: point.x - 1280, y: point.y, width: 1280, height: 720)
+    overlayView.renderManualSelection(screenRect: rect, currentScreenPoint: point)
+    XCTAssertFalse(label.isHidden)
+    XCTAssertEqual(label.string as? String, "1280 × 720")
+    XCTAssertGreaterThan(label.fontSize, CoordinateBubbleStyle.font.pointSize)
+    XCTAssertTrue(overlayView.bounds.contains(overlayView.testSizeIndicatorBackgroundLayer.frame))
+
+    overlayView.layout()
+    XCTAssertFalse(label.isHidden, "Layout must not hide the in-progress dimensions")
+    let dark = createSolidColorImage(color: .black, size: panel.frame.size)
+    overlayView.applyBackdrop(AreaSelectionBackdrop(displayID: 1, image: dark, scaleFactor: 1))
+    XCTAssertFalse(label.isHidden, "A late backdrop must not hide the in-progress dimensions")
+    XCTAssertEqual(label.string as? String, "1280 × 720")
+    XCTAssertEqual(label.foregroundColor, NSColor.white.cgColor)
+
+    // An inactive display must not bring the label back on its next layout pass.
+    overlayView.renderManualSelection(screenRect: rect, currentScreenPoint: nil)
+    overlayView.layout()
+    XCTAssertTrue(label.isHidden)
+
+    overlayView.renderManualSelection(screenRect: nil, currentScreenPoint: point)
+    XCTAssertFalse(label.isHidden)
+    XCTAssertEqual(label.string as? String, "795\n595")
+    XCTAssertEqual(label.fontSize, CoordinateBubbleStyle.font.pointSize)
+    XCTAssertEqual(label.foregroundColor, CoordinateBubbleStyle.textColor.cgColor)
+  }
+
+  func testAreaDimensionsKeepPaddingAtTheEdgesAndRecordingKeepsItsFormat() {
+    let panel = NSPanel(
+      contentRect: CGRect(x: 100, y: 100, width: 800, height: 600),
+      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
+    )
+    panel.contentView = overlayView
+    defer { panel.contentView = nil }
+    let rect = panel.frame
+    let label = overlayView.testSizeIndicatorTextLayer
+    for y in 0...40 {
+      let point = panel.convertPoint(toScreen: CGPoint(x: 799, y: y))
+      overlayView.renderManualSelection(screenRect: rect, currentScreenPoint: point)
+      XCTAssertFalse(label.isHidden)
+      XCTAssertTrue(overlayView.bounds.contains(overlayView.testSizeIndicatorBackgroundLayer.frame))
+    }
+    overlayView.selectionMode = .recording
+    let point = panel.convertPoint(toScreen: CGPoint(x: 750, y: 50))
+    overlayView.renderManualSelection(screenRect: rect, currentScreenPoint: point)
+    XCTAssertEqual(label.string as? String, "800\n600")
+    XCTAssertEqual(label.fontSize, CoordinateBubbleStyle.font.pointSize)
+  }
+
   /// A fast trackpad drag can deliver its last drag sample short of the pointer, then release
   /// immediately. The committed endpoint is the release, not the lagging drag (#527).
   func testRapidTrackpadDrag_commitsReleaseWhenLastDragLags() {

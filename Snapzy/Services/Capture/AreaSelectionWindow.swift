@@ -3110,6 +3110,9 @@ final class AreaSelectionOverlayView: NSView {
 
     sizeIndicatorTextLayer = CATextLayer()
     configureOverlayTextLayer(sizeIndicatorTextLayer)
+    // Late backdrop updates can switch the ink outside the drag transaction.
+    sizeIndicatorTextLayer.actions?["foregroundColor"] = NSNull()
+    sizeIndicatorTextLayer.actions?["shadowColor"] = NSNull()
     sizeIndicatorTextLayer.font = coordinateIndicatorFont as CTFont
     sizeIndicatorTextLayer.fontSize = coordinateIndicatorFont.pointSize
     sizeIndicatorTextLayer.foregroundColor = CoordinateBubbleStyle.textColor.cgColor
@@ -4006,6 +4009,7 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   private let coordinateIndicatorFont = CoordinateBubbleStyle.font
+  private let areaDimensionFont = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
 
   private var coordinateTextAttributes: [NSAttributedString.Key: Any] {
     [
@@ -4146,43 +4150,65 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   private func updateSizeIndicator(for rect: CGRect, measuredSize: CGSize? = nil) {
-    let displayedSize = measuredSize ?? rect.size
-    let sizeText = "\(Int(displayedSize.width))\n\(Int(displayedSize.height))"
-    let attributes = coordinateTextAttributes
-    let textSize: CGSize
-    // Assigning `CATextLayer.string` re-rasterizes the text even when unchanged, and
-    // this runs per pointer tick — so measure and re-assign only on actual changes.
-    let textChanged = sizeText != lastSizeIndicatorText
+    let size = measuredSize ?? rect.size
+    let width = Int(size.width)
+    let height = Int(size.height)
+    let isArea = selectionMode == .screenshot && interactionMode == .manualRegion
+    let text = isArea ? "\(width) × \(height)" : "\(width)\n\(height)"
+    showIndicator(text, at: currentMousePosition, areaDimensions: isArea)
+  }
+
+  private func updateIndicatorContrast(for rect: CGRect, areaDimensions: Bool) {
+    // Use the cached backdrop only. A live drag must never wait for a screen read.
+    let luma = areaDimensions ? calculateAverageLuminance(for: rect) : nil
+    let lightText = (luma ?? 1) < (showSelectionAreaOverlay ? 0.7 : 0.45)
+    let color = lightText ? NSColor.white : CoordinateBubbleStyle.textColor
+    guard sizeIndicatorTextLayer.foregroundColor != color.cgColor else { return }
+    sizeIndicatorTextLayer.foregroundColor = color.cgColor
+    sizeIndicatorTextLayer.shadowColor = (lightText ? NSColor.black : CoordinateBubbleStyle.shadowColor).cgColor
+  }
+
+  private func showIndicator(_ text: String, at point: CGPoint, areaDimensions: Bool = false) {
+    // Both labels share a layer. Keep the per-tick cache and restore the native
+    // coordinate font when a drag ends.
+    let textChanged = text != lastSizeIndicatorText
     if textChanged {
-      textSize = multiLineTextSize(sizeText, attributes: attributes)
-      lastSizeIndicatorText = sizeText
-      lastSizeIndicatorTextSize = textSize
-    } else {
-      textSize = lastSizeIndicatorTextSize
+      let font = areaDimensions ? areaDimensionFont : coordinateIndicatorFont
+      if sizeIndicatorTextLayer.fontSize != font.pointSize {
+        sizeIndicatorTextLayer.font = font as CTFont
+        sizeIndicatorTextLayer.fontSize = font.pointSize
+      }
+      if areaDimensions {
+        let size = text.size(withAttributes: [.font: font])
+        lastSizeIndicatorTextSize = CGSize(width: ceil(size.width), height: ceil(size.height) + 2)
+      } else {
+        lastSizeIndicatorTextSize = multiLineTextSize(text, attributes: coordinateTextAttributes)
+      }
+      lastSizeIndicatorText = text
     }
 
-    let point = currentMousePosition
+    let size = lastSizeIndicatorTextSize
+    let insetX = CoordinateBubbleStyle.horizontalInset
+    let insetY = CoordinateBubbleStyle.verticalInset
+    let available = areaDimensions ? bounds.insetBy(dx: insetX, dy: insetY) : bounds
     let offset: CGFloat = 12
-    var textRect = CGRect(
-      x: point.x + offset,
-      y: point.y - textSize.height - 4,
-      width: textSize.width,
-      height: textSize.height
+    var x = point.x + offset
+    var y = point.y - size.height - 4
+    if x + size.width > available.maxX { x = point.x - size.width - offset }
+    if y < available.minY { y = point.y + offset }
+    let textRect = CGRect(
+      x: max(available.minX, min(x, available.maxX - size.width)),
+      y: max(available.minY, min(y, available.maxY - size.height)),
+      width: size.width,
+      height: size.height
     )
 
-    if textRect.maxX > bounds.maxX {
-      textRect.origin.x = point.x - textSize.width - offset
-    }
-    if textRect.minY < bounds.minY {
-      textRect.origin.y = point.y + offset
-    }
-
     updateTextLayerScales()
-    sizeIndicatorBackgroundLayer.frame = textRect.insetBy(dx: -4, dy: -2)
+    updateIndicatorContrast(for: textRect, areaDimensions: areaDimensions)
+    sizeIndicatorBackgroundLayer.frame = textRect.insetBy(dx: -insetX, dy: -insetY)
     sizeIndicatorBackgroundLayer.isHidden = false
-
     if textChanged {
-      sizeIndicatorTextLayer.string = sizeText
+      sizeIndicatorTextLayer.string = text
     }
     sizeIndicatorTextLayer.frame = textRect
     sizeIndicatorTextLayer.isHidden = false
@@ -4194,52 +4220,24 @@ final class AreaSelectionOverlayView: NSView {
     // which has no indicator of its own and relies on that panel exclusively. Showing this
     // indicator too would just duplicate it, so this one stands down and leaves the panel as
     // the single source once the magnifier takes over.
+
+    // Layout and late backdrops also refresh coordinates. During a drag the
+    // dimensions own the shared layer, including its visibility on each display.
+    if selectionMode == .screenshot, interactionMode == .manualRegion, hasVisibleSelectionRect {
+      if !sizeIndicatorTextLayer.isHidden {
+        updateIndicatorContrast(for: sizeIndicatorTextLayer.frame, areaDimensions: true)
+      }
+      return
+    }
+
     guard isMouseOver, interactionMode == .manualRegion, !hasVisibleSelectionRect,
           magnifier.zoom <= 1.0 else {
       hideSizeIndicator()
       return
     }
-
     let localX = Int(point.x)
     let localY = Int(bounds.height - point.y)
-    let text = "\(localX)\n\(localY)"
-
-    let attributes = coordinateTextAttributes
-    let textSize: CGSize
-    // Same per-tick re-raster guard as `updateSizeIndicator` (shared layer + cache).
-    let textChanged = text != lastSizeIndicatorText
-    if textChanged {
-      textSize = multiLineTextSize(text, attributes: attributes)
-      lastSizeIndicatorText = text
-      lastSizeIndicatorTextSize = textSize
-    } else {
-      textSize = lastSizeIndicatorTextSize
-    }
-
-    let offset: CGFloat = 12
-    var textRect = CGRect(
-      x: point.x + offset,
-      y: point.y - textSize.height - 4,
-      width: textSize.width,
-      height: textSize.height
-    )
-
-    if textRect.maxX > bounds.maxX {
-      textRect.origin.x = point.x - textSize.width - offset
-    }
-    if textRect.minY < bounds.minY {
-      textRect.origin.y = point.y + offset
-    }
-
-    updateTextLayerScales()
-    sizeIndicatorBackgroundLayer.frame = textRect.insetBy(dx: -4, dy: -2)
-    sizeIndicatorBackgroundLayer.isHidden = false
-
-    if textChanged {
-      sizeIndicatorTextLayer.string = text
-    }
-    sizeIndicatorTextLayer.frame = textRect
-    sizeIndicatorTextLayer.isHidden = false
+    showIndicator("\(localX)\n\(localY)", at: point)
   }
 
   private func updateModeHint() {
