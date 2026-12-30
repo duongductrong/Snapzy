@@ -10126,12 +10126,6 @@
             "value": "호스트 이름에 버킷 이름 포함"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar o bucket no nome do host"
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
