@@ -11,6 +11,67 @@ import XCTest
 
 @MainActor
 final class OCRRecognitionTests: XCTestCase {
+  func testGermanLabels_requireAnIndependentReadingOfTheSameWord() async throws {
+    for (plain, marked) in [("Anderungen", "Änderungen"), ("Offnen", "Öffnen"), ("Uberweisung", "Überweisung")] {
+      let result = try await recognizeLabel(plain, fast: marked)
+      XCTAssertEqual(result.text, marked)
+      XCTAssertEqual(result.lines.map(\.text), [marked])
+      XCTAssertEqual(result.lines.first?.boundingBox, CGRect(x: 0.1, y: 0.4, width: 0.8, height: 0.2))
+      XCTAssertEqual(result.averageConfidence, 0.5)
+    }
+  }
+
+  func testGermanLabels_keepAccurateTextOnFailureOrADifferentWord() async throws {
+    for fast in [nil, "Uber", "Überall", "über", "ÜBer"] {
+      let result = try await recognizeLabel("Uber", fast: fast)
+      XCTAssertEqual(result.text, "Uber")
+      XCTAssertEqual(result.averageConfidence, 1)
+    }
+  }
+
+  func testGermanLabels_ignoreWeakOrUnrelatedObservations() async throws {
+    let weak = try await recognizeLabel("Uber", fast: "Über", confidence: 0.25)
+    let distant = try await recognizeLabel("Uber", fast: "Über", y: 0.05)
+    XCTAssertEqual(weak.text, "Uber")
+    XCTAssertEqual(distant.text, "Uber")
+  }
+
+  func testUmlautCheck_leavesOtherContentAlone() async throws {
+    for (text, language, type) in [
+      ("Uber", "en", OCRContentType.interfaceText), ("Uber", "de", .code),
+      ("Uber", "de", .denseDocument), ("Uber.txt", "de", .interfaceText),
+      ("Uber ist da", "de", .interfaceText), ("UBER", "de", .interfaceText),
+    ] {
+      let result = try await recognizeLabel(text, fast: "Ü" + text.dropFirst(), language: language, type: type)
+      XCTAssertEqual(result.text, text)
+    }
+  }
+
+  private func recognizeLabel(
+    _ plain: String,
+    fast: String?,
+    confidence: Float = 0.5,
+    y: CGFloat = 0.39,
+    language: String = "de",
+    type: OCRContentType = .interfaceText
+  ) async throws -> OCRResult {
+    let service = OCRService(visionRecognizer: { _, configuration in
+      let isFast = configuration.usesFastRecognition
+      guard let text = isFast ? fast : plain else { throw OCRError.noTextFound }
+      return [VisionTextObservation(
+        candidates: [VisionTextCandidate(string: text, confidence: isFast ? confidence : 1)],
+        boundingBox: isFast
+          ? CGRect(x: 0.1, y: y, width: 0.8, height: 0.22)
+          : CGRect(x: 0.1, y: 0.4, width: 0.8, height: 0.2)
+      )]
+    }, fastHelper: nil)
+    return try await service.recognizeWithVision(OCRRequest(
+      image: OCRTestImageRenderer.renderImage(text: plain),
+      preferredLanguageIdentifier: language,
+      contentType: type
+    ))
+  }
+
   func testVisionOCRProfile_routesReadmeSupportedLanguages() throws {
     let cases: [(language: String, primaryVisionLanguage: String?, profileID: String)] = [
       ("en", nil, "default-interface"),
