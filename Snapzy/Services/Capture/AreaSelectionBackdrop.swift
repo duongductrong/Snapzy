@@ -216,17 +216,25 @@ nonisolated struct AreaSelectionResult {
   let displayID: CGDirectDisplayID
   let mode: SelectionMode
   let displayIDs: Set<CGDirectDisplayID>
+  let controlDownOnRelease: Bool
 
   init(
     target: AreaSelectionTarget,
     displayID: CGDirectDisplayID,
     mode: SelectionMode,
-    displayIDs: Set<CGDirectDisplayID>? = nil
+    displayIDs: Set<CGDirectDisplayID>? = nil,
+    controlDownOnRelease: Bool = false
   ) {
     self.target = target
     self.displayID = displayID
     self.mode = mode
     self.displayIDs = displayIDs ?? [displayID]
+    self.controlDownOnRelease = controlDownOnRelease
+  }
+
+  func copiesImageOnly(routing: PostCaptureRouting) -> Bool {
+    guard case .rect = target, case .screenshot = mode, routing == .standard else { return false }
+    return controlDownOnRelease
   }
 
   var rect: CGRect {

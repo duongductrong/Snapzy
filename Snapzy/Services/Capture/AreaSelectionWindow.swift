@@ -1399,7 +1399,9 @@ final class AreaSelectionController: NSObject {
     }
   }
 
-  private func completeSelection(target: AreaSelectionTarget, from window: AreaSelectionWindow) {
+  private func completeSelection(
+    target: AreaSelectionTarget, from window: AreaSelectionWindow, controlDownOnRelease: Bool = false
+  ) {
     QuickAccessManager.shared.resumeAfterCapture()
     let rect = target.rect
     let intersectingDisplayIDs = displayIDsIntersecting(rect)
@@ -1459,7 +1461,8 @@ final class AreaSelectionController: NSObject {
           target: target,
           displayID: displayID,
           mode: selectionMode,
-          displayIDs: displayIDs.isEmpty ? [displayID] : displayIDs
+          displayIDs: displayIDs.isEmpty ? [displayID] : displayIDs,
+          controlDownOnRelease: controlDownOnRelease
         )
       )
     } else {
@@ -1876,7 +1879,9 @@ final class AreaSelectionController: NSObject {
   }
 
   /// Route a consumed button event into the existing selection state machine.
-  private func handleLivePassthroughButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+  private func handleLivePassthroughButton(
+    _ kind: CaptureButtonEvent, at screenPoint: CGPoint, flags: CGEventFlags
+  ) {
     guard isPresenting, isLivePassthroughInputActive else { return }
     switch kind {
     case .leftMouseDown:
@@ -1917,7 +1922,7 @@ final class AreaSelectionController: NSObject {
       switch interactionMode {
       case .manualRegion:
         if manualSelectionStartPoint != nil {
-          endManualSelection(at: screenPoint, source: "eventTap")
+          endManualSelection(at: screenPoint, controlDown: flags.contains(.maskControl), source: "eventTap")
         } else {
           // Mirrors the `leftMouseDragged` case above: no drag ever committed, so resolve the
           // release as a click on whatever the source overlay was hovering (a window, or with
@@ -1939,9 +1944,9 @@ final class AreaSelectionController: NSObject {
     /// Test-only mirror of `eventTapDidReceiveButton`, for exercising `handleLivePassthroughButton`'s
     /// dispatch without a real (Accessibility-gated) event tap running — forces
     /// `isLivePassthroughInputActive` on for the call.
-    func testHandleLivePassthroughButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+    func testHandleLivePassthroughButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint, flags: CGEventFlags = []) {
       isLivePassthroughInputActive = true
-      handleLivePassthroughButton(kind, at: screenPoint)
+      handleLivePassthroughButton(kind, at: screenPoint, flags: flags)
     }
 
     /// Test-only mirror of `eventTapShouldConsumeKeyEvent` — forces passthrough input and
@@ -2157,6 +2162,7 @@ final class AreaSelectionController: NSObject {
   private func endManualSelection(
     at screenPoint: CGPoint,
     eventTimestamp: TimeInterval? = nil,
+    controlDown: Bool,
     source: String
   ) {
     guard manualSelectionStartPoint != nil else { return }
@@ -2195,7 +2201,7 @@ final class AreaSelectionController: NSObject {
     manualSelectionStartPoint = nil
     manualSelectionCurrentPoint = nil
     manualSelectionSourceWindow = nil
-    completeSelection(target: .rect(rect), from: sourceWindow)
+    completeSelection(target: .rect(rect), from: sourceWindow, controlDownOnRelease: controlDown)
   }
 
   private var manualSelectionRect: CGRect? {
@@ -2280,7 +2286,10 @@ final class AreaSelectionController: NSObject {
     case .leftMouseDragged:
       updateManualSelection(to: screenPoint)
     case .leftMouseUp:
-      endManualSelection(at: screenPoint, eventTimestamp: event.timestamp, source: source)
+      endManualSelection(
+        at: screenPoint, eventTimestamp: event.timestamp,
+        controlDown: event.modifierFlags.contains(.control), source: source
+      )
     default:
       break
     }
@@ -2542,7 +2551,8 @@ extension AreaSelectionController: AreaSelectionWindowDelegate {
   }
 
   func areaSelectionWindow(_: AreaSelectionWindow, manualSelectionEndedAt screenPoint: CGPoint) {
-    endManualSelection(at: screenPoint, source: "overlay")
+    let flags = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
+    endManualSelection(at: screenPoint, controlDown: flags.contains(.control), source: "overlay")
   }
 }
 
@@ -2560,10 +2570,10 @@ extension AreaSelectionController: CaptureEventTapDelegate {
     }
   }
 
-  nonisolated func eventTapDidReceiveButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+  nonisolated func eventTapDidReceiveButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint, flags: CGEventFlags) {
     MainActor.assumeIsolated {
       lastLivePassthroughPointerLocation = screenPoint
-      handleLivePassthroughButton(kind, at: appKitScreenPoint(fromQuartzGlobalPoint: screenPoint))
+      handleLivePassthroughButton(kind, at: appKitScreenPoint(fromQuartzGlobalPoint: screenPoint), flags: flags)
     }
   }
 
