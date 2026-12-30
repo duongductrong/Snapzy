@@ -59,7 +59,7 @@
   </p>
 </div>
 
-Snapzy 是一款原生 macOS 菜单栏应用，用于截图、录屏、标注和编辑。需要 macOS 13.0 或更高版本。
+Snapzy 是一款原生 macOS 菜单栏应用，用于截图、录屏、标注和编辑。需要 macOS 13.0 或更高版本。当前稳定版和测试版各提供一个通用版 DMG，适用于搭载 Apple 芯片（`arm64`）和 Intel 处理器（`x86_64`）的 Mac。
 
 <a id="install"></a>
 
