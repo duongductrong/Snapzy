@@ -90,7 +90,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Área de captura"
+            "value": "Capturar área"
           }
         },
         "fr": {
@@ -161,7 +161,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura con marcado"
+            "value": "Capturar y anotar"
           }
         },
         "fr": {
@@ -303,7 +303,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura diferida a pantalla completa"
+            "value": "Pantalla completa con retardo"
           }
         },
         "fr": {
@@ -516,7 +516,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de elemento inteligente"
+            "value": "Captura inteligente de elementos"
           }
         },
         "fr": {
@@ -729,7 +729,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cargas en la nube"
+            "value": "Subidas a la nube"
           }
         },
         "fr": {
@@ -942,7 +942,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Anotar"
+            "value": "Abrir editor de imágenes"
           }
         },
         "fr": {
@@ -1155,7 +1155,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar/Reanudar grabación"
+            "value": "Pausar o reanudar"
           }
         },
         "fr": {
@@ -1510,7 +1510,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar superposición de acceso rápido"
+            "value": "Mostrar acceso rápido"
           }
         },
         "fr": {
@@ -1581,7 +1581,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar lista de accesos directos"
+            "value": "Mostrar atajos"
           }
         },
         "fr": {
@@ -1652,7 +1652,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternar lápiz/anotaciones"
+            "value": "Alternar lápiz y anotaciones"
           }
         },
         "fr": {
@@ -1723,7 +1723,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La identidad de la aplicación es saludable."
+            "value": "La identidad de la app es válida."
           }
         },
         "fr": {
@@ -1794,7 +1794,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este paquete de aplicaciones no pasa la validación de firma de código de macOS."
+            "value": "macOS no ha podido verificar la firma de esta app."
           }
         },
         "fr": {
@@ -1865,7 +1865,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instale Snapzy en /Aplicaciones antes de otorgar permisos. Ruta actual: %@"
+            "value": "Instala Snapzy en /Applications antes de conceder permisos. Ruta actual: %@"
           }
         },
         "fr": {
@@ -1936,7 +1936,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta aplicación todavía tiene la bandera de cuarentena de macOS. Vuelva a instalar con el script del instalador o elimine la cuarentena antes de otorgar permisos."
+            "value": "macOS mantiene esta app en cuarentena. Vuelve a instalarla con el script de instalación o quita la cuarentena antes de conceder permisos."
           }
         },
         "fr": {
@@ -2007,7 +2007,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID de paquete esperado %@, encontrado %@."
+            "value": "Se esperaba el ID de paquete %@ y se encontró %@."
           }
         },
         "fr": {
@@ -2149,7 +2149,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Luz"
+            "value": "Claro"
           }
         },
         "fr": {
@@ -2575,7 +2575,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antecedentes"
+            "value": "Fondo"
           }
         },
         "fr": {
@@ -3569,7 +3569,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Borrar"
+            "value": "Eliminar"
           }
         },
         "fr": {
@@ -3782,7 +3782,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deshabilitado"
+            "value": "Desactivado"
           }
         },
         "fr": {
@@ -3853,7 +3853,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar"
+            "value": "Aspecto"
           }
         },
         "fr": {
@@ -3995,7 +3995,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra los colores aquí"
+            "value": "Arrastra aquí los colores"
           }
         },
         "fr": {
@@ -4208,7 +4208,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habilitado"
+            "value": "Activado"
           }
         },
         "fr": {
@@ -4634,7 +4634,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rellenar"
+            "value": "Relleno"
           }
         },
         "fr": {
@@ -4776,7 +4776,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gratis"
+            "value": "Libre"
           }
         },
         "fr": {
@@ -5131,7 +5131,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recuadro"
+            "value": "Margen interior"
           }
         },
         "fr": {
@@ -5770,7 +5770,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No concedido"
+            "value": "Sin permiso"
           }
         },
         "fr": {
@@ -5841,7 +5841,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagado"
+            "value": "Desactivado"
           }
         },
         "fr": {
@@ -5912,7 +5912,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bueno"
+            "value": "Aceptar"
           }
         },
         "fr": {
@@ -5983,7 +5983,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En"
+            "value": "Activado"
           }
         },
         "fr": {
@@ -6196,7 +6196,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir configuración"
+            "value": "Abrir ajustes"
           }
         },
         "fr": {
@@ -6267,7 +6267,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir configuración del sistema"
+            "value": "Abrir Ajustes del Sistema"
           }
         },
         "fr": {
@@ -6409,7 +6409,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Originales"
+            "value": "Original"
           }
         },
         "fr": {
@@ -6551,7 +6551,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relleno"
+            "value": "Margen"
           }
         },
         "fr": {
@@ -6622,7 +6622,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Camino"
+            "value": "Ruta"
           }
         },
         "fr": {
@@ -6835,7 +6835,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avance"
+            "value": "Vista previa"
           }
         },
         "fr": {
@@ -7267,7 +7267,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambiar nombre del archivo"
+            "value": "Renombrar archivo"
           }
         },
         "fr": {
@@ -8114,7 +8114,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambiar nombre de archivo"
+            "value": "Renombrar archivo"
           }
         },
         "fr": {
@@ -8333,7 +8333,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer los valores predeterminados"
+            "value": "Restaurar valor por omisión"
           }
         },
         "fr": {
@@ -8688,7 +8688,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar como..."
+            "value": "Guardar como…"
           }
         },
         "fr": {
@@ -9043,7 +9043,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sólido"
+            "value": "Color liso"
           }
         },
         "fr": {
@@ -9185,7 +9185,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trazo"
+            "value": "Grosor"
           }
         },
         "fr": {

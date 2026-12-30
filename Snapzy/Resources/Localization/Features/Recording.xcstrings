@@ -90,7 +90,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una entrada de cámara"
+            "value": "Elegir cámara"
           }
         },
         "fr": {
@@ -658,7 +658,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita permiso de cámara para añadir la superposición de cámara a la grabación."
+            "value": "Snapzy necesita acceso a la cámara para superponer su imagen en la grabación."
           }
         },
         "fr": {
@@ -729,7 +729,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cámara predeterminada del sistema"
+            "value": "Cámara predeterminada"
           }
         },
         "fr": {
@@ -871,7 +871,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo crear el archivo de salida GIF"
+            "value": "No se pudo crear el archivo GIF"
           }
         },
         "fr": {
@@ -1226,7 +1226,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo extraer ningún fotograma del video"
+            "value": "No se pudo extraer ningún fotograma del vídeo"
           }
         },
         "fr": {
@@ -1297,7 +1297,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "GIF no contiene marcos"
+            "value": "El GIF no contiene fotogramas"
           }
         },
         "fr": {
@@ -1865,7 +1865,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una entrada de micrófono"
+            "value": "Elegir micrófono"
           }
         },
         "fr": {
@@ -2362,7 +2362,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita permiso del micrófono. Habilítelo en Configuración del sistema > Privacidad y seguridad > Micrófono."
+            "value": "Permite el acceso al micrófono en Ajustes del Sistema > Privacidad y seguridad > Micrófono."
           }
         },
         "fr": {
@@ -2433,7 +2433,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita permiso del micrófono para grabar audio. Conceda acceso en Configuración del sistema."
+            "value": "Para grabar audio, permite a Snapzy acceder al micrófono en Ajustes del Sistema."
           }
         },
         "fr": {
@@ -2504,7 +2504,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Micrófono predeterminado del sistema"
+            "value": "Micrófono predeterminado"
           }
         },
         "fr": {
@@ -2717,7 +2717,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Último %d"
+            "value": "Últimas %d"
           }
         },
         "fr": {
@@ -2788,7 +2788,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controlar (⌃)"
+            "value": "Control (⌃)"
           }
         },
         "fr": {
@@ -3001,7 +3001,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Persistir"
+            "value": "Conservar"
           }
         },
         "fr": {
@@ -3143,7 +3143,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de selección de área"
+            "value": "Capturar área"
           }
         },
         "fr": {
@@ -3356,7 +3356,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de pantalla"
+            "value": "Hacer captura de pantalla"
           }
         },
         "fr": {
@@ -3568,7 +3568,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atenuar el área no seleccionada"
+            "value": "Atenuar fuera de la selección"
           }
         },
         "fr": {
@@ -3639,7 +3639,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deshabilitar anotaciones"
+            "value": "Desactivar anotaciones"
           }
         },
         "fr": {
@@ -3710,7 +3710,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habilitar anotaciones"
+            "value": "Activar anotaciones"
           }
         },
         "fr": {
@@ -4207,7 +4207,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre la configuración de formato, calidad y superposiciones"
+            "value": "Abre los ajustes de formato, calidad y superposiciones"
           }
         },
         "fr": {
@@ -4633,7 +4633,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automático"
+            "value": "Auto"
           }
         },
         "fr": {
@@ -4775,7 +4775,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resolución máxima"
+            "value": "Resolución máx."
           }
         },
         "fr": {
@@ -4917,7 +4917,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alto"
+            "value": "Alta"
           }
         },
         "fr": {
@@ -4988,7 +4988,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bajo"
+            "value": "Baja"
           }
         },
         "fr": {
@@ -5059,7 +5059,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medio"
+            "value": "Media"
           }
         },
         "fr": {
@@ -5201,7 +5201,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registro"
+            "value": "Grabar"
           }
         },
         "fr": {
@@ -5556,7 +5556,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configuración de grabación"
+            "value": "Ajustes de grabación"
           }
         },
         "fr": {
@@ -5698,7 +5698,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edita el cursor después de grabar. Tarda unos segundos más en procesarse al detener."
+            "value": "Edita el cursor después de grabar. Al terminar, el procesamiento tarda unos segundos más."
           }
         },
         "fr": {
@@ -5840,7 +5840,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar pulsaciones de teclas"
+            "value": "Mostrar teclas pulsadas"
           }
         },
         "fr": {
@@ -5982,7 +5982,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comienza la grabación de pantalla con la configuración actual"
+            "value": "Inicia la grabación de pantalla con los ajustes actuales"
           }
         },
         "fr": {
@@ -6479,7 +6479,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija dónde Snapzy debe guardar capturas de pantalla y grabaciones"
+            "value": "Elige dónde guardar las capturas y grabaciones"
           }
         },
         "fr": {
@@ -6834,7 +6834,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede agregar la entrada del escritor de micrófono"
+            "value": "No se pudo añadir la pista del micrófono"
           }
         },
         "fr": {
@@ -6905,7 +6905,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede agregar la entrada del escritor de audio del sistema"
+            "value": "No se pudo añadir la pista de audio del sistema"
           }
         },
         "fr": {
@@ -6976,7 +6976,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede agregar la entrada del escritor de video"
+            "value": "No se pudo añadir la pista de vídeo"
           }
         },
         "fr": {
@@ -7189,7 +7189,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró ninguna visualización"
+            "value": "Pantalla no detectada"
           }
         },
         "fr": {
@@ -7402,7 +7402,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El área de selección está fuera de los límites de visualización"
+            "value": "La selección queda fuera de los límites de la pantalla"
           }
         },
         "fr": {
@@ -7473,7 +7473,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error de instalación: %@"
+            "value": "Error de configuración: %@"
           }
         },
         "fr": {
@@ -8041,7 +8041,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita un permiso para guardar la carpeta para continuar. Elija una carpeta en la incorporación o concédala ahora."
+            "value": "Snapzy necesita acceso a la carpeta de destino. Elige una durante la configuración inicial o permite el acceso ahora."
           }
         },
         "fr": {
@@ -8112,7 +8112,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar ubicación Se requiere acceso"
+            "value": "Se requiere acceso a la carpeta de destino"
           }
         },
         "fr": {
@@ -8325,7 +8325,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado (Rectángulo)"
+            "value": "Por defecto (rectángulo)"
           }
         },
         "fr": {

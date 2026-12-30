@@ -722,7 +722,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturar tarjeta de memoria"
+            "value": "Capturar en una tarjeta"
           }
         },
         "fr": {
@@ -878,7 +878,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tarjeta de captura con desplazamiento"
+            "value": "Tarjeta con desplazamiento"
           }
         },
         "fr": {
@@ -1502,7 +1502,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra una región para captura con desplazamiento  ·  S: Normal  ·  Esc: Cancelar"
+            "value": "Arrastra para capturar con desplazamiento  ·  S: Normal  ·  Esc: Cancelar"
           }
         },
         "fr": {
@@ -2125,7 +2125,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige si Screen Memory abre en el último modo usado o siempre inicia en modo Imagen o Texto."
+            "value": "Elige si Screen Memory se abre en el último modo usado o siempre en Imagen o Texto."
           }
         },
         "fr": {
@@ -2202,7 +2202,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recordar último"
+            "value": "Recordar el último"
           }
         },
         "fr": {
@@ -2279,7 +2279,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo de captura predeterminado"
+            "value": "Modo de captura inicial"
           }
         },
         "fr": {
@@ -2433,7 +2433,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacidad predeterminada de tarjeta"
+            "value": "Opacidad inicial de la tarjeta"
           }
         },
         "fr": {
@@ -2510,7 +2510,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estilo de superficie aplicado a nuevas tarjetas de texto y notas en blanco."
+            "value": "Fondo de las tarjetas de texto nuevas y las notas en blanco"
           }
         },
         "fr": {
@@ -2664,7 +2664,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige a qué lado de la mira se acopla la píldora curva de Imagen/Texto."
+            "value": "Elige a qué lado de la mira se muestra el selector Imagen/Texto."
           }
         },
         "fr": {
@@ -2895,7 +2895,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posición de la píldora de modo"
+            "value": "Posición del selector"
           }
         },
         "fr": {
@@ -3357,7 +3357,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajo global para abrir la superposición de captura de Screen Memory."
+            "value": "Atajo global para iniciar la captura de Screen Memory."
           }
         },
         "fr": {

@@ -161,7 +161,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accesos directos para acciones comunes dentro del editor de anotaciones."
+            "value": "Atajos habituales del editor de imágenes."
           }
         },
         "fr": {
@@ -305,7 +305,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teclas integradas del editor, como referencia."
+            "value": "Teclas predefinidas del editor."
           }
         },
         "fr": {
@@ -448,7 +448,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajos de una sola tecla para cambiar de herramienta en el editor de anotaciones."
+            "value": "Atajos de una tecla para cambiar de herramienta en el editor."
           }
         },
         "fr": {
@@ -519,7 +519,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dentro de la superposición de Captura de Área."
+            "value": "A se usa con «Capturar área».\n⇧⌘A también funciona por separado."
           }
         },
         "fr": {
@@ -661,7 +661,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La tecla única (A) se empareja con Grabar pantalla; la combinación de modificadores (⇧⌘A)\nfunciona de forma independiente."
+            "value": "A se usa con «Grabar pantalla».\n⇧⌘A también funciona por separado."
           }
         },
         "fr": {
@@ -803,7 +803,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar texto confidencial localmente y agregar anotaciones de desenfoque editables"
+            "value": "Detectar texto sensible en el Mac y añadir desenfoques editables"
           }
         },
         "fr": {
@@ -874,7 +874,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura al instante la ventana activa, sin paso de selección"
+            "value": "Capturar directamente la ventana activa"
           }
         },
         "fr": {
@@ -945,7 +945,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccione una región, márquela en el lugar y termine con ⌘S o Intro"
+            "value": "Selecciona un área, haz anotaciones y termina con ⌘S o Intro"
           }
         },
         "fr": {
@@ -1016,7 +1016,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccione una región para capturar"
+            "value": "Seleccionar el área de captura"
           }
         },
         "fr": {
@@ -1229,7 +1229,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture la pantalla completa al instante"
+            "value": "Capturar toda la pantalla al instante"
           }
         },
         "fr": {
@@ -1443,7 +1443,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturar atajos"
+            "value": "Atajos de captura"
           }
         },
         "fr": {
@@ -1514,7 +1514,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraer texto de la región de la pantalla"
+            "value": "Extraer texto de un área de la pantalla"
           }
         },
         "fr": {
@@ -2011,7 +2011,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar u ocultar el historial de cargas en la nube"
+            "value": "Mostrar u ocultar el historial de subidas"
           }
         },
         "fr": {
@@ -2154,7 +2154,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copie la imagen anotada al portapapeles y ciérrela"
+            "value": "Copiar la imagen anotada y cerrar el editor"
           }
         },
         "fr": {
@@ -2296,7 +2296,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No podrás realizar capturas de pantalla ni grabaciones utilizando atajos de teclado desde ninguna aplicación. Deberá abrir Snapzy manualmente para utilizar las funciones de captura."
+            "value": "Sin atajos globales tendrás que abrir Snapzy a mano para hacer capturas o grabar la pantalla."
           }
         },
         "fr": {
@@ -2651,7 +2651,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habilitar atajos"
+            "value": "Activar atajos"
           }
         },
         "fr": {
@@ -2864,7 +2864,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilice atajos de teclado para capturar desde cualquier lugar."
+            "value": "Usa atajos de teclado para capturar desde cualquier app."
           }
         },
         "fr": {
@@ -2936,7 +2936,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas las combinaciones de teclas que Snapzy escucha, en un solo lugar."
+            "value": "Todos los atajos de Snapzy en un solo lugar."
           }
         },
         "fr": {
@@ -3150,7 +3150,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Administrar atajos de teclado para el explorador de historial de capturas y el cambio de modo flotante."
+            "value": "Gestionar los atajos del historial y del panel flotante."
           }
         },
         "fr": {
@@ -3221,7 +3221,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "CÓMO DESHABILITAR"
+            "value": "DESACTIVACIÓN"
           }
         },
         "fr": {
@@ -3507,7 +3507,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontraron atajos de captura de pantalla de macOS superpuestos para los atajos de Snapzy que tienes habilitados actualmente."
+            "value": "Ningún atajo activo de Snapzy coincide con los de captura de macOS."
           }
         },
         "fr": {
@@ -3649,7 +3649,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir editor de anotaciones de imágenes"
+            "value": "Abrir el editor de imágenes"
           }
         },
         "fr": {
@@ -3720,7 +3720,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir el explorador de historial de capturas"
+            "value": "Abrir el historial de capturas"
           }
         },
         "fr": {
@@ -3791,7 +3791,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir configuración de métodos abreviados de teclado"
+            "value": "Abrir ajustes de atajos"
           }
         },
         "fr": {
@@ -3933,7 +3933,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar o reanudar una grabación activa. Opcional. Recomendado: ⌘⇧Space."
+            "value": "Pausar o reanudar la grabación (opcional). Se recomienda ⌘⇧Espacio."
           }
         },
         "fr": {
@@ -4218,7 +4218,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajos activos mientras se muestra una vista previa de acceso rápido en pantalla."
+            "value": "Atajos activos mientras se ve la vista previa de acceso rápido."
           }
         },
         "fr": {
@@ -4360,7 +4360,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en un atajo para grabar nuevas teclas. Pulsa Retroceso/Supr durante la grabación para borrarlas. Pulsa Esc para cancelar."
+            "value": "Haz clic en un atajo y pulsa las nuevas teclas. Retroceso o Supr lo borra y Esc cancela."
           }
         },
         "fr": {
@@ -4575,7 +4575,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grabación de atajos"
+            "value": "Atajos de grabación"
           }
         },
         "fr": {
@@ -4717,7 +4717,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer los valores predeterminados"
+            "value": "Restablecer"
           }
         },
         "fr": {
@@ -4788,7 +4788,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reiniciar/Grabar de nuevo desde cero. Opcional."
+            "value": "Volver a grabar desde el principio (opcional)."
           }
         },
         "fr": {
@@ -4999,7 +4999,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir superposición de atajos de teclado"
+            "value": "Ver los atajos de teclado"
           }
         },
         "fr": {
@@ -5142,7 +5142,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic para grabar. Pulsa Retroceso/Supr durante la grabación para borrar las teclas. Pulsa Esc para cancelar."
+            "value": "Haz clic para asignar un atajo. Retroceso o Supr lo borra y Esc cancela."
           }
         },
         "fr": {
@@ -5225,7 +5225,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecciona un elemento de IU específico como una ventana, menú o botón"
+            "value": "Resaltar un elemento accesible al pasar el cursor y hacer clic para capturarlo"
           }
         },
         "ja": {
@@ -5284,7 +5284,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactive los atajos de macOS superpuestos para evitar conflictos con los atajos de Snapzy que mantiene habilitados."
+            "value": "Desactiva los atajos de macOS que entren en conflicto con Snapzy."
           }
         },
         "fr": {
@@ -5355,7 +5355,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los atajos de captura de pantalla de macOS se superponen con Snapzy"
+            "value": "Conflicto con los atajos de captura de macOS"
           }
         },
         "fr": {
@@ -5782,7 +5782,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar acciones"
+            "value": "Acciones del editor de imágenes"
           }
         },
         "fr": {
@@ -5853,7 +5853,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar referencia"
+            "value": "Teclas del editor de imágenes"
           }
         },
         "fr": {
@@ -5924,7 +5924,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar teclas de herramientas"
+            "value": "Teclas de herramientas"
           }
         },
         "fr": {
@@ -6137,7 +6137,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redactar automáticamente datos confidenciales"
+            "value": "Ocultar datos sensibles automáticamente"
           }
         },
         "fr": {
@@ -6350,7 +6350,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga en la nube"
+            "value": "Subida a la nube"
           }
         },
         "fr": {
@@ -6421,7 +6421,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirmar cultivo"
+            "value": "Confirmar recorte"
           }
         },
         "fr": {
@@ -6563,7 +6563,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personalizar en Configuración…"
+            "value": "Personalizar en Ajustes…"
           }
         },
         "fr": {
@@ -6705,7 +6705,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editor de notas dentro"
+            "value": "En el editor de imágenes"
           }
         },
         "fr": {
@@ -6776,7 +6776,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empujar 10px"
+            "value": "Mover 10 px"
           }
         },
         "fr": {
@@ -6847,7 +6847,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotación de empuje"
+            "value": "Mover anotación"
           }
         },
         "fr": {
@@ -6918,7 +6918,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sólo grabación"
+            "value": "Solo grabación"
           }
         },
         "fr": {
@@ -7486,7 +7486,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presione Esc o haga clic afuera para cerrar"
+            "value": "Pulsa Esc o haz clic fuera para cerrar"
           }
         },
         "fr": {
@@ -7628,7 +7628,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pin de alternancia"
+            "value": "Fijar o soltar"
           }
         },
         "fr": {
@@ -7770,7 +7770,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haga clic para grabar un acceso directo."
+            "value": "Haz clic para definir un atajo."
           }
         },
         "fr": {
@@ -7841,7 +7841,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsar teclas..."
+            "value": "Pulsa las teclas…"
           }
         },
         "fr": {
@@ -8054,7 +8054,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Active este acceso directo para editarlo."
+            "value": "Activa el atajo para editarlo."
           }
         },
         "fr": {
@@ -8267,7 +8267,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya utilizado por %@ en el editor de Anotar."
+            "value": "Ya lo usa %@ en el editor de imágenes."
           }
         },
         "fr": {
@@ -8338,7 +8338,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partidos %@. macOS puede ganar."
+            "value": "Coincide con %@. Es posible que macOS tenga prioridad."
           }
         },
         "fr": {
@@ -8622,7 +8622,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Área de captura de macOS"
+            "value": "macOS: capturar área"
           }
         },
         "fr": {
@@ -8693,7 +8693,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de pantalla completa de macOS"
+            "value": "macOS: capturar pantalla"
           }
         },
         "fr": {
@@ -8764,7 +8764,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Área de copia de macOS"
+            "value": "macOS: copiar área"
           }
         },
         "fr": {
@@ -8835,7 +8835,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Copiar pantalla completa"
+            "value": "macOS: copiar pantalla"
           }
         },
         "fr": {
@@ -8906,7 +8906,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opciones de captura de pantalla y grabación de macOS"
+            "value": "macOS: opciones de captura y grabación"
           }
         },
         "fr": {
@@ -9266,7 +9266,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre el aviso de IA desde el editor de vídeo."
+            "value": "Abrir la entrada de IA desde el editor de vídeo."
           }
         },
         "fr": {

@@ -19,7 +19,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extrayendo fotogramas..."
+            "value": "Extrayendo fotogramas…"
           }
         },
         "fr": {
@@ -729,7 +729,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insertar vídeo en el cabezal"
+            "value": "Insertar vídeo en la posición actual"
           }
         },
         "fr": {
@@ -871,7 +871,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir velocidad en el cabezal"
+            "value": "Cambiar la velocidad en la posición actual"
           }
         },
         "fr": {
@@ -942,7 +942,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir velocidad aquí"
+            "value": "Cambiar velocidad aquí"
           }
         },
         "fr": {
@@ -1013,7 +1013,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir texto en el cabezal"
+            "value": "Añadir texto en la posición actual"
           }
         },
         "fr": {
@@ -1368,7 +1368,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir clip de video"
+            "value": "Añadir clip de vídeo"
           }
         },
         "fr": {
@@ -1439,7 +1439,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agregar zoom en Playhead"
+            "value": "Añadir zoom en la posición actual"
           }
         },
         "fr": {
@@ -1510,7 +1510,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agregar zoom aquí"
+            "value": "Añadir zoom aquí"
           }
         },
         "fr": {
@@ -1581,7 +1581,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio Track %d"
+            "value": "Pista de audio %d"
           }
         },
         "fr": {
@@ -2372,7 +2372,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edita describiéndolo"
+            "value": "Describe el cambio"
           }
         },
         "fr": {
@@ -2732,7 +2732,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prueba a pedir"
+            "value": "Ejemplos"
           }
         },
         "fr": {
@@ -3524,7 +3524,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa Apple Intelligence o elige un endpoint o una CLI de agente para editar vídeos con IA"
+            "value": "Activa Apple Intelligence o elige un servidor o una CLI de agente para editar vídeos con IA."
           }
         },
         "fr": {
@@ -3956,7 +3956,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre el aviso de IA para editar la línea de tiempo describiendo el cambio."
+            "value": "Abre el campo de IA para describir los cambios en la línea de tiempo."
           }
         },
         "fr": {
@@ -7987,7 +7987,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aplicando efectos..."
+            "value": "Aplicando efectos…"
           }
         },
         "fr": {
@@ -8200,7 +8200,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio — haz clic en + Audio arriba para añadir música o voz en off"
+            "value": "Usa «+ Audio» para añadir música o voz en off"
           }
         },
         "fr": {
@@ -8342,7 +8342,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volume"
+            "value": "Volumen"
           }
         },
         "fr": {
@@ -8413,7 +8413,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automático"
+            "value": "Auto"
           }
         },
         "fr": {
@@ -8768,7 +8768,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explorar archivos..."
+            "value": "Explorar archivos…"
           }
         },
         "fr": {
@@ -8981,7 +8981,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar la cámara en el cursor de reproducción"
+            "value": "Ocultar cámara en la posición actual"
           }
         },
         "fr": {
@@ -9194,7 +9194,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer al diseño grabado"
+            "value": "Restaurar diseño original"
           }
         },
         "fr": {
@@ -9478,7 +9478,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz doble clic en la pista Cámara para ocultar la cámara ahí; arrastra un bloque para cambiar cuándo. Arrastra la cámara en la vista previa para moverla."
+            "value": "Haz doble clic en la pista de cámara para ocultarla en ese punto. Arrastra el bloque para ajustar el momento o la cámara en la vista previa para moverla."
           }
         },
         "fr": {
@@ -9620,7 +9620,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy no tiene acceso de escritura a esta ubicación de archivo. Guárdelo como una copia.\n\n%@"
+            "value": "Snapzy no puede escribir en esta ubicación. Guarda una copia.\n\n%@"
           }
         },
         "fr": {
@@ -10047,7 +10047,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rebote Elástico"
+            "value": "Rebote elástico"
           }
         },
         "fr": {
@@ -10119,7 +10119,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deslizar Máscara"
+            "value": "Máscara deslizante"
           }
         },
         "fr": {
@@ -10191,7 +10191,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Destello Neón"
+            "value": "Parpadeo de neón"
           }
         },
         "fr": {
@@ -10334,7 +10334,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giro Persiana"
+            "value": "Giro de persiana"
           }
         },
         "fr": {
@@ -10548,7 +10548,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cierre Cine"
+            "value": "Ajuste de espaciado"
           }
         },
         "fr": {
@@ -10620,7 +10620,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máquina Escribir"
+            "value": "Máquina de escribir"
           }
         },
         "fr": {
@@ -10692,7 +10692,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barrido Veloz"
+            "value": "Barrido rápido"
           }
         },
         "fr": {
@@ -10764,7 +10764,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foco Palabras"
+            "value": "Enfoque por palabra"
           }
         },
         "fr": {
@@ -10836,7 +10836,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cascada Palabras"
+            "value": "Cascada de palabras"
           }
         },
         "fr": {
@@ -11263,7 +11263,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convertir todo a Texto (Aa)"
+            "value": "Convertir todo en texto (Aa)"
           }
         },
         "fr": {
@@ -12117,7 +12117,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texto Degradado"
+            "value": "Relleno degradado"
           }
         },
         "fr": {
@@ -12615,7 +12615,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duración de animación"
+            "value": "Duración de la transición"
           }
         },
         "fr": {
@@ -12686,7 +12686,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró habla en este vídeo."
+            "value": "No se detectó voz en el vídeo."
           }
         },
         "fr": {
@@ -12758,7 +12758,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Estudio de Texto (Aa)"
+            "value": "Abrir el estudio de texto (Aa)"
           }
         },
         "fr": {
@@ -12829,7 +12829,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d parte(s) del audio no se pudieron reconocer y no tienen subtítulos."
+            "value": "Segmentos de audio sin reconocer ni subtitular: %d."
           }
         },
         "fr": {
@@ -13257,7 +13257,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editorial"
+            "value": "Tinta editorial"
           }
         },
         "fr": {
@@ -13329,7 +13329,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oro Deslizante"
+            "value": "Reflejo dorado"
           }
         },
         "fr": {
@@ -13401,7 +13401,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trazo Hero"
+            "value": "Contorno grueso"
           }
         },
         "fr": {
@@ -13472,7 +13472,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palabra activa"
+            "value": "Palabra en movimiento"
           }
         },
         "fr": {
@@ -13544,7 +13544,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etiqueta Tech"
+            "value": "Etiqueta mono"
           }
         },
         "fr": {
@@ -13616,7 +13616,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rango Selección"
+            "value": "Rango destacado"
           }
         },
         "fr": {
@@ -13688,7 +13688,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marco Selección"
+            "value": "Marco de selección"
           }
         },
         "fr": {
@@ -13832,7 +13832,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doble Tono"
+            "value": "Dos tonos"
           }
         },
         "fr": {
@@ -13904,7 +13904,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Violeta Cursiva"
+            "value": "Violeta aterciopelado"
           }
         },
         "fr": {
@@ -14332,7 +14332,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barrido de Luz"
+            "value": "Barrido de luz"
           }
         },
         "fr": {
@@ -14545,7 +14545,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin fondo"
+            "value": "Sin borde"
           }
         },
         "fr": {
@@ -14687,7 +14687,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tarjeta papel"
+            "value": "Tarjeta de papel"
           }
         },
         "fr": {
@@ -14831,7 +14831,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etiqueta Estado"
+            "value": "Etiqueta de estado"
           }
         },
         "fr": {
@@ -14903,7 +14903,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pines Selección"
+            "value": "Marcas de rango"
           }
         },
         "fr": {
@@ -14975,7 +14975,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Caja Selección"
+            "value": "Cuadro de selección"
           }
         },
         "fr": {
@@ -15190,7 +15190,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sincronizar estilo de Texto"
+            "value": "Usar el estilo del texto"
           }
         },
         "fr": {
@@ -15333,7 +15333,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convierte frases clave o todo el guion en Texto (Aa) para usar estilos propios, posición libre y animación individual."
+            "value": "Convierte unas líneas o toda la transcripción en texto (Aa) para elegir el estilo, la posición y la animación de cada elemento."
           }
         },
         "fr": {
@@ -15903,7 +15903,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo Tinta"
+            "value": "Tipo de relleno"
           }
         },
         "fr": {
@@ -16047,7 +16047,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doble"
+            "value": "Dos tonos"
           }
         },
         "fr": {
@@ -16260,7 +16260,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frase"
+            "value": "Línea completa"
           }
         },
         "fr": {
@@ -16615,7 +16615,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija dónde guardar el archivo"
+            "value": "Elige dónde guardar el archivo"
           }
         },
         "fr": {
@@ -16686,7 +16686,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haga clic para agregar"
+            "value": "Haz clic para añadir"
           }
         },
         "fr": {
@@ -17325,7 +17325,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alinea el clip a la izquierda para quitar el espacio negro de %@"
+            "value": "Mover el clip a la izquierda para quitar el intervalo negro de %@"
           }
         },
         "fr": {
@@ -18106,7 +18106,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Completando..."
+            "value": "Finalizando…"
           }
         },
         "fr": {
@@ -18461,7 +18461,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El cursor forma parte de los píxeles de este vídeo. Activa Grabación Studio antes de grabar para editar el cursor aquí."
+            "value": "El cursor está integrado en el vídeo. Activa Grabación Studio antes de grabar para poder editarlo."
           }
         },
         "fr": {
@@ -21373,7 +21373,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habilitar zoom"
+            "value": "Activar zoom"
           }
         },
         "fr": {
@@ -21444,7 +21444,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Codificando fotogramas..."
+            "value": "Codificando fotogramas…"
           }
         },
         "fr": {
@@ -21728,7 +21728,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exportando..."
+            "value": "Exportando…"
           }
         },
         "fr": {
@@ -21799,7 +21799,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exportar vídeo"
+            "value": "Exportando vídeo"
           }
         },
         "fr": {
@@ -22438,7 +22438,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalizando..."
+            "value": "Finalizando…"
           }
         },
         "fr": {
@@ -22580,7 +22580,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agrega una zona de estabilidad para que el pequeño movimiento del cursor no siga empujando la cámara."
+            "value": "Evita que la cámara se mueva con pequeños movimientos del cursor."
           }
         },
         "fr": {
@@ -22651,7 +22651,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seguir ratón"
+            "value": "Seguir al ratón"
           }
         },
         "fr": {
@@ -22722,7 +22722,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La posición de la cámara sigue la ruta grabada del mouse solo mientras este elemento de zoom está activo."
+            "value": "La cámara sigue la trayectoria grabada del cursor solo durante este zoom."
           }
         },
         "fr": {
@@ -22793,7 +22793,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow Mouse solo funciona con videos grabados por Snapzy después de que se agregó el seguimiento del mouse."
+            "value": "«Seguir al ratón» requiere un vídeo de Snapzy grabado con seguimiento del ratón."
           }
         },
         "fr": {
@@ -22864,7 +22864,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seguir velocidad"
+            "value": "Velocidad de seguimiento"
           }
         },
         "fr": {
@@ -22935,7 +22935,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los valores más bajos se sienten más tranquilos. Los valores más altos reaccionan más rápido cuando el cursor cambia de dirección."
+            "value": "Con valores bajos, el movimiento es más suave. Con valores altos, la cámara reacciona antes a los giros."
           }
         },
         "fr": {
@@ -23580,7 +23580,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Black (900)"
+            "value": "Ultranegra (900)"
           }
         },
         "fr": {
@@ -23652,7 +23652,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bold (700)"
+            "value": "Negrita (700)"
           }
         },
         "fr": {
@@ -23724,7 +23724,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ExtraBold (800)"
+            "value": "Extranegrita (800)"
           }
         },
         "fr": {
@@ -23796,7 +23796,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medium (500)"
+            "value": "Medio (500)"
           }
         },
         "fr": {
@@ -23868,7 +23868,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regular (400)"
+            "value": "Normal (400)"
           }
         },
         "fr": {
@@ -23940,7 +23940,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "SemiBold (600)"
+            "value": "Seminegrita (600)"
           }
         },
         "fr": {
@@ -24153,7 +24153,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las dimensiones del GIF no han cambiado. Seleccione un tamaño preestablecido diferente para cambiar el tamaño."
+            "value": "El tamaño del GIF no ha cambiado. Elige otro tamaño."
           }
         },
         "fr": {
@@ -24365,7 +24365,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar información del vídeo (I)"
+            "value": "Ocultar datos del vídeo (I)"
           }
         },
         "fr": {
@@ -25004,7 +25004,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "manuales"
+            "value": "Manual"
           }
         },
         "fr": {
@@ -25146,7 +25146,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modo manual mantiene fijo el encuadre de la cámara. Cambie a Automático cuando este elemento de zoom deba seguir al mouse."
+            "value": "En modo manual, el encuadre es fijo. Cambia a Automático para que el zoom siga al puntero."
           }
         },
         "fr": {
@@ -25217,7 +25217,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microphone"
+            "value": "Micrófono"
           }
         },
         "fr": {
@@ -25288,7 +25288,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mic"
+            "value": "Mic."
           }
         },
         "fr": {
@@ -25359,7 +25359,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desenfoque del cursor"
+            "value": "Desenfoque de movimiento del puntero"
           }
         },
         "fr": {
@@ -25430,7 +25430,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade desenfoque por ángulo de obturación con GPU en zooms rápidos, paneos y movimientos del cursor."
+            "value": "Usa la GPU para simular el desenfoque del obturador en zooms, panorámicas y movimientos rápidos del puntero."
           }
         },
         "fr": {
@@ -25501,7 +25501,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intensidad de obturación"
+            "value": "Intensidad del desenfoque"
           }
         },
         "fr": {
@@ -25643,7 +25643,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestras de ratón"
+            "value": "Posiciones del puntero"
           }
         },
         "fr": {
@@ -25714,7 +25714,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datos de seguimiento del mouse no disponibles"
+            "value": "No hay datos de seguimiento del ratón"
           }
         },
         "fr": {
@@ -26425,7 +26425,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este archivo tiene una sesión editable creada con una versión más reciente de Snapzy. Elegir “Descartar copia y reemplazar” elimina permanentemente esa copia de sesión y sobrescribe el archivo."
+            "value": "Una versión más reciente de Snapzy creó esta sesión editable. «Descartar copia y reemplazar» elimina definitivamente la copia de la sesión y sobrescribe el archivo."
           }
         },
         "fr": {
@@ -26710,7 +26710,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuentes abiertas descargables (SIL OFL 1.1)"
+            "value": "Fuentes libres para descargar (SIL OFL 1.1)"
           }
         },
         "fr": {
@@ -26994,7 +26994,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparando exportación..."
+            "value": "Preparando la exportación…"
           }
         },
         "fr": {
@@ -27065,7 +27065,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparando guardar..."
+            "value": "Preparando el guardado…"
           }
         },
         "fr": {
@@ -27136,7 +27136,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presione Z para agregar un zoom en el cursor de reproducción o haga clic en un elemento de zoom en la línea de tiempo."
+            "value": "Pulsa Z para añadir un zoom en la posición actual o elige uno en la línea de tiempo."
           }
         },
         "fr": {
@@ -27207,7 +27207,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Procesando vídeo..."
+            "value": "Procesando el vídeo…"
           }
         },
         "fr": {
@@ -27279,7 +27279,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer una sesión editable existente y su copia original sin renderizar se puso en cuarentena. Elegir “Descartar copia y reemplazar” elimina permanentemente esa copia conservada y sobrescribe el archivo."
+            "value": "No se pudo leer la sesión. Su copia original sin renderizar se puso en cuarentena. «Descartar copia y reemplazar» elimina definitivamente esa copia y sobrescribe el archivo."
           }
         },
         "fr": {
@@ -27421,7 +27421,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar todas las velocidades"
+            "value": "Eliminar los cambios de velocidad"
           }
         },
         "fr": {
@@ -27918,7 +27918,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Cambiar el tamaño de \"%@\" de %d×%d a %d×%d?"
+            "value": "¿Cambiar el tamaño de «%@» de %d×%d a %d×%d?"
           }
         },
         "fr": {
@@ -27989,7 +27989,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambiar el tamaño de los marcos..."
+            "value": "Redimensionando fotogramas…"
           }
         },
         "fr": {
@@ -28060,7 +28060,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambiando el tamaño del GIF..."
+            "value": "Redimensionando el GIF…"
           }
         },
         "fr": {
@@ -28344,7 +28344,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Cómo te gustaría guardar el vídeo editado \"%@\"?"
+            "value": "¿Cómo quieres guardar el vídeo editado «%@»?"
           }
         },
         "fr": {
@@ -28841,7 +28841,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccione un vídeo o archivo GIF válido"
+            "value": "Selecciona un archivo de vídeo o GIF válido."
           }
         },
         "fr": {
@@ -28982,7 +28982,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar información del vídeo (I)"
+            "value": "Mostrar datos del vídeo (I)"
           }
         },
         "fr": {
@@ -29408,7 +29408,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acerca clics, arrastres y escritura, reencuadra según los resultados de la interfaz y aleja al cambiar de pantalla."
+            "value": "Acerca la imagen al hacer clic, arrastrar o escribir. Ajusta el encuadre a los cambios y aleja la imagen en las transiciones."
           }
         },
         "fr": {
@@ -29550,7 +29550,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Generar zooms automáticamente"
+            "value": "Generar zooms automáticos"
           }
         },
         "fr": {
@@ -29621,7 +29621,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener mis zooms y rellenar huecos"
+            "value": "Conservar mis zooms y rellenar huecos"
           }
         },
         "fr": {
@@ -29976,7 +29976,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-Zoom inteligente"
+            "value": "Zoom automático inteligente"
           }
         },
         "fr": {
@@ -30118,7 +30118,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liso"
+            "value": "Suave"
           }
         },
         "fr": {
@@ -30189,7 +30189,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra para ajustar la velocidad"
+            "value": "Arrastra para ajustar"
           }
         },
         "fr": {
@@ -30260,7 +30260,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acelera o ralentiza una región (timelapse)"
+            "value": "Acelerar o ralentizar un tramo (cámara rápida)"
           }
         },
         "fr": {
@@ -30331,7 +30331,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta región se solapa con un zoom: el zoom se reproduce a la velocidad ajustada."
+            "value": "El zoom que se solapa con este tramo se reproducirá a la velocidad ajustada."
           }
         },
         "fr": {
@@ -30544,7 +30544,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dividir en el cabezal (S)"
+            "value": "Dividir en la posición actual (S)"
           }
         },
         "fr": {
@@ -30615,7 +30615,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dividir audio en el cabezal"
+            "value": "Dividir audio en la posición actual"
           }
         },
         "fr": {
@@ -30686,7 +30686,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Admite MOV, MP4, GIF y otros formatos de video"
+            "value": "Admite MOV, MP4, GIF y otros formatos de vídeo"
           }
         },
         "fr": {
@@ -30757,7 +30757,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "System Audio"
+            "value": "Audio del sistema"
           }
         },
         "fr": {
@@ -30828,7 +30828,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sys"
+            "value": "Sist."
           }
         },
         "fr": {
@@ -31676,7 +31676,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajuste %lld%%"
+            "value": "Ancho %lld %%"
           }
         },
         "fr": {
@@ -32174,7 +32174,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jerarquía de 2 niveles (Lead + Hero)"
+            "value": "Dos niveles (antetítulo y título)"
           }
         },
         "fr": {
@@ -32460,7 +32460,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancho de caja (Ajuste)"
+            "value": "Ancho de texto"
           }
         },
         "fr": {
@@ -32674,7 +32674,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fondo"
+            "value": "Cápsula"
           }
         },
         "fr": {
@@ -32745,7 +32745,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escalar tamaño de texto"
+            "value": "Cambiar tamaño del texto"
           }
         },
         "fr": {
@@ -33027,7 +33027,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecciona un título en el lienzo o añade uno en el cabezal para personalizar su estilo."
+            "value": "Selecciona un título en el lienzo o añade uno en la posición actual para ajustar su estilo y animación."
           }
         },
         "fr": {
@@ -33099,7 +33099,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marco"
+            "value": "Fondo"
           }
         },
         "fr": {
@@ -33243,7 +33243,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diseño"
+            "value": "Estilo"
           }
         },
         "fr": {
@@ -33315,7 +33315,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Efectos"
+            "value": "Movimiento"
           }
         },
         "fr": {
@@ -33531,7 +33531,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Animación de palabra"
+            "value": "Animación por palabra"
           }
         },
         "fr": {
@@ -33602,7 +33602,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajustar ancho de línea de texto"
+            "value": "Ajustar ancho de línea"
           }
         },
         "fr": {
@@ -33738,7 +33738,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternar marcador en el cabezal (M)"
+            "value": "Añadir o quitar un marcador en la posición actual (M)"
           }
         },
         "fr": {
@@ -33809,7 +33809,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternar ajuste magnético en la línea de tiempo (N — o mantén Opción para omitirlo temporalmente)"
+            "value": "Alternar el ajuste magnético en la línea de tiempo (N). Mantén pulsada Opción para suspenderlo."
           }
         },
         "fr": {
@@ -34164,7 +34164,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se aplica a todos los elementos de zoom en este editor. Los valores más altos se sienten más tranquilos al entrar o salir del zoom."
+            "value": "Se aplica a todos los zooms del editor. Los valores altos suavizan la entrada y salida del zoom."
           }
         },
         "fr": {
@@ -34448,7 +34448,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suavidad de transición"
+            "value": "Suavidad de la transición"
           }
         },
         "fr": {
@@ -34519,7 +34519,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recortar final al cabezal"
+            "value": "Recortar final hasta el cabezal"
           }
         },
         "fr": {
@@ -34661,7 +34661,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recortar inicio al cabezal"
+            "value": "Recortar inicio hasta el cabezal"
           }
         },
         "fr": {
@@ -35087,7 +35087,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activar pista %@"
+            "value": "Activar el sonido de la pista %@"
           }
         },
         "fr": {
@@ -35158,7 +35158,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tienes ediciones de video no guardadas. ¿Quieres guardar antes de cerrar?"
+            "value": "Hay cambios sin guardar en el vídeo. ¿Quieres guardarlos antes de cerrar?"
           }
         },
         "fr": {
@@ -35371,7 +35371,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Deseas subir el video exportado a la nube?"
+            "value": "¿Quieres subir el vídeo exportado a la nube?"
           }
         },
         "fr": {
@@ -35655,7 +35655,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ampliar elemento"
+            "value": "Elemento de zoom"
           }
         },
         "fr": {
@@ -35797,7 +35797,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configuración de zoom"
+            "value": "Ajustes del zoom"
           }
         },
         "fr": {
@@ -36152,7 +36152,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El formato del archivo de vídeo es incompatible o está dañado. Intente volver a grabar."
+            "value": "El vídeo está dañado o no es compatible. Vuelve a grabarlo."
           }
         },
         "fr": {
@@ -36223,7 +36223,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El ID de la pista no coincide: esperado %@, disponible: %@. Intente reexportar."
+            "value": "El ID de pista no coincide (se esperaba %@ y está disponible %@). Vuelve a exportar."
           }
         },
         "fr": {
@@ -36720,7 +36720,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los clips guardados no coinciden con los medios del paquete .snapzy. El guardado directo está bloqueado para proteger el archivo original; usa Guardar proyecto como."
+            "value": "Los clips no coinciden con los archivos del paquete .snapzy. Para proteger el original, solo puedes guardar una copia con «Guardar proyecto como»."
           }
         },
         "fr": {
@@ -36933,7 +36933,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empaqueta medios originales, clips insertados, pistas de audio y capas de línea de tiempo en un único archivo .snapzy."
+            "value": "Agrupa archivos originales, clips insertados, pistas de audio y capas de la línea de tiempo en un solo archivo .snapzy."
           }
         },
         "fr": {
@@ -37288,7 +37288,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tienes cambios sin guardar. Guarda como paquete .snapzy para conservar los medios originales, textos, subtítulos y ediciones."
+            "value": "Tienes cambios sin guardar. Guarda el proyecto como paquete .snapzy para conservar los archivos originales, las capas de texto, los subtítulos y los cambios en la línea de tiempo."
           }
         },
         "fr": {
@@ -37430,7 +37430,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editar video original"
+            "value": "Editar vídeo original"
           }
         },
         "fr": {
@@ -38140,7 +38140,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir video original"
+            "value": "Abrir vídeo original"
           }
         },
         "fr": {

@@ -167,7 +167,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notarización de Apple"
+            "value": "Certificación de Apple"
           }
         },
         "fr": {
@@ -238,7 +238,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ahora está oficialmente registrada en el Programa de Desarrolladores de Apple y certificada por Apple, lo que evita las protecciones de Gatekeeper para un inicio seguro."
+            "value": "Snapzy forma parte del programa Apple Developer y cuenta con la certificación de Apple. Gatekeeper reconoce la app al abrirla."
           }
         },
         "fr": {

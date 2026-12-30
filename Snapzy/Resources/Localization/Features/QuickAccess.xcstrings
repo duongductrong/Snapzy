@@ -386,7 +386,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige cómo se anima el panel flotante al aparecer"
+            "value": "Elige cómo aparecen y desaparecen las tarjetas de la pila."
           }
         },
         "ja": {
@@ -457,7 +457,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escalar"
+            "value": "Escala y fundido"
           }
         },
         "ja": {
@@ -528,7 +528,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deslizar"
+            "value": "Deslizamiento"
           }
         },
         "ja": {
@@ -1013,7 +1013,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra capturas a otras aplicaciones"
+            "value": "Arrastrar capturas a otras apps"
           }
         },
         "fr": {
@@ -1155,7 +1155,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar vista previa después de la captura"
+            "value": "Mostrar vista previa tras capturar"
           }
         },
         "fr": {
@@ -1226,7 +1226,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superposición flotante"
+            "value": "Vista previa flotante"
           }
         },
         "fr": {
@@ -1309,7 +1309,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reproducir sonidos cuando aparece la superposición o se completa una acción"
+            "value": "Reproducir un sonido al mostrar la vista previa o completar una acción"
           }
         },
         "ja": {
@@ -1451,7 +1451,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir en Finder después de guardar"
+            "value": "Mostrar en Finder al guardar"
           }
         },
         "ja": {
@@ -1522,7 +1522,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar el archivo guardado en Finder al guardar desde la superposición"
+            "value": "Mostrar el archivo en Finder al guardarlo desde la vista previa"
           }
         },
         "ja": {
@@ -1593,7 +1593,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar automáticamente la tarjeta flotante cuando se abre la ventana Anotar, Editor de Video o Subidas a la Nube"
+            "value": "Oculta la tarjeta de la pila mientras su ventana esté abierta."
           }
         },
         "ja": {
@@ -1664,7 +1664,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar cuando se abran ventanas"
+            "value": "Ocultar tarjetas abiertas"
           }
         },
         "ja": {
@@ -1723,7 +1723,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener la superposición abierta hasta que se cierre"
+            "value": "Mantener la vista previa hasta cerrarla a mano"
           }
         },
         "fr": {
@@ -2007,7 +2007,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamaño de superposición"
+            "value": "Tamaño de vista previa"
           }
         },
         "fr": {
@@ -2078,7 +2078,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar la cuenta regresiva al pasar el cursor sobre la tarjeta"
+            "value": "Pausar la cuenta atrás al pasar el cursor sobre la tarjeta"
           }
         },
         "fr": {
@@ -2220,7 +2220,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra las filas de la lista para reordenar el menú contextual. Arrastra acciones a la vista previa para definir posiciones en la tarjeta."
+            "value": "Arrastra filas para ordenar el menú contextual y acciones a la vista previa para colocarlas en la tarjeta."
           }
         },
         "fr": {
@@ -2433,7 +2433,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Donde aparece la superposición"
+            "value": "Ubicación de la vista previa"
           }
         },
         "fr": {
@@ -2930,7 +2930,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acciones de deslizamiento"
+            "value": "Gestos de deslizamiento"
           }
         },
         "fr": {
@@ -3498,7 +3498,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra acciones a los objetivos de deslizamiento circulares para elegir qué se ejecuta después de un deslizamiento con dos dedos."
+            "value": "Arrastra acciones a los círculos para asignarlas a un gesto de dos dedos."
           }
         },
         "fr": {
@@ -3710,7 +3710,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajusta qué tan rápido la tarjeta sigue tu gesto en el trackpad"
+            "value": "Ajustar la velocidad con la que la tarjeta sigue el gesto en el trackpad"
           }
         },
         "fr": {
@@ -3780,7 +3780,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sensibilidad de deslizamiento"
+            "value": "Sensibilidad del gesto"
           }
         },
         "fr": {
@@ -3922,7 +3922,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer a Descartar"
+            "value": "Restaurar «Descartar»"
           }
         },
         "fr": {
@@ -4062,7 +4062,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invertido (seguir desplazamiento)"
+            "value": "Invertido (desplazamiento)"
           }
         },
         "fr": {
@@ -4132,7 +4132,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Natural (seguir dedo)"
+            "value": "Natural (dedo)"
           }
         },
         "fr": {
@@ -4202,7 +4202,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dirección de deslizamiento del trackpad"
+            "value": "Dirección del gesto en el trackpad"
           }
         },
         "fr": {
@@ -4853,7 +4853,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ampliar ventana junto con la imagen"
+            "value": "Ajustar la ventana al tamaño de la imagen"
           }
         },
         "ja": {
@@ -5483,7 +5483,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optimización personalizada"
+            "value": "Personalizar optimización"
           }
         },
         "fr": {
@@ -6059,7 +6059,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo bajar de %@; este es el resultado más pequeño."
+            "value": "Incluso el archivo más pequeño supera el límite de %@."
           }
         },
         "fr": {
@@ -6131,7 +6131,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar como preajuste…"
+            "value": "Guardar plantilla…"
           }
         },
         "fr": {

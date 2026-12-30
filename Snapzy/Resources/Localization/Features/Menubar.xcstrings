@@ -19,7 +19,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar actualizaciones..."
+            "value" : "Buscar actualizaciones…"
           }
         },
         "fr" : {
@@ -161,7 +161,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Captura diferida a pantalla completa (%d s)"
+            "value" : "Pantalla completa en %d s"
           }
         },
         "fr" : {
@@ -232,7 +232,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar vídeo..."
+            "value" : "Editar vídeo…"
           }
         },
         "fr" : {
@@ -303,7 +303,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conceder permiso..."
+            "value" : "Conceder permiso…"
           }
         },
         "fr" : {
@@ -445,7 +445,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preferencias..."
+            "value" : "Preferencias…"
           }
         },
         "fr" : {

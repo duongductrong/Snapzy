@@ -516,7 +516,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir el editor de anotaciones"
+            "value": "Abrir el editor de imágenes"
           }
         },
         "fr": {
@@ -587,7 +587,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir el editor de anotaciones después de la captura"
+            "value": "Abrir en el editor tras capturar"
           }
         },
         "fr": {
@@ -800,7 +800,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar para exportar ubicación"
+            "value": "Guardar en la carpeta de destino"
           }
         },
         "fr": {
@@ -1013,7 +1013,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar superposición con acciones rápidas"
+            "value": "Mostrar vista previa con acciones rápidas"
           }
         },
         "fr": {
@@ -1084,7 +1084,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Desactivar Preguntar dónde guardar para %@?"
+            "value": "¿Desactivar «Preguntar dónde guardar» para %@?"
           }
         },
         "fr": {
@@ -1155,7 +1155,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Desactivar Guardar para %@?"
+            "value": "¿Desactivar «Guardar» para %@?"
           }
         },
         "fr": {
@@ -1226,7 +1226,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activar Preguntar dónde guardar"
+            "value": "Preguntar dónde guardar"
           }
         },
         "fr": {
@@ -1297,7 +1297,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar y Preguntar dónde guardar no pueden estar activados a la vez. Snapzy pedirá un nombre y una carpeta tras cada captura en lugar de guardar en la ubicación de exportación."
+            "value": "Estas opciones se excluyen entre sí. Snapzy pedirá un nombre y una carpeta tras cada captura."
           }
         },
         "fr": {
@@ -1439,7 +1439,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar y Preguntar dónde guardar no pueden estar activados a la vez. Snapzy guardará cada captura en la ubicación de exportación sin preguntar."
+            "value": "Estas opciones se excluyen entre sí. Snapzy guardará cada captura en la carpeta de destino sin preguntar."
           }
         },
         "fr": {
@@ -3329,7 +3329,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Graba la pantalla que contiene la mayor parte de la selección."
+            "value": "Captura la pantalla que contiene la mayor parte de la selección."
           }
         },
         "fr": {
@@ -4519,7 +4519,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geometría de selección"
+            "value": "Tamaño y posición"
           }
         },
         "fr": {
@@ -6199,7 +6199,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empieza dibujando una nueva selección o reabre de inmediato el último área."
+            "value": "Empieza con una nueva selección o vuelve a abrir la última área."
           }
         },
         "fr": {
@@ -6269,7 +6269,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya está en uso por otra acción o tecla de alcance"
+            "value": "Ya se usa para otra acción o destino"
           }
         },
         "fr": {
@@ -6549,7 +6549,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre los controles de grabación para ajustar audio y cámara, o empieza a grabar al instante."
+            "value": "Ajusta el audio y la cámara o empieza a grabar con los ajustes guardados."
           }
         },
         "fr": {
@@ -6969,7 +6969,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar menú adicional (⋯)"
+            "value": "Mostrar el menú Más (⋯)"
           }
         },
         "fr": {
@@ -7109,7 +7109,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar módulo de tamaño y ratio"
+            "value": "Mostrar tamaño y proporciones"
           }
         },
         "fr": {
@@ -7249,7 +7249,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar selector de alcance"
+            "value": "Mostrar el selector de destino"
           }
         },
         "fr": {
@@ -7529,7 +7529,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cápsulas compactas"
+            "value": "Botones compactos"
           }
         },
         "fr": {
@@ -8233,7 +8233,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede borrar el caché mientras hay una captura o grabación en curso."
+            "value": "No se puede vaciar la caché mientras se captura o graba la pantalla."
           }
         },
         "fr": {
@@ -8304,7 +8304,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error al recortar el fondo: %@"
+            "value": "Error al quitar el fondo: %@"
           }
         },
         "fr": {
@@ -8375,7 +8375,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error al recortar el fondo. Por favor inténtalo de nuevo."
+            "value": "No se pudo quitar el fondo. Inténtalo de nuevo."
           }
         },
         "fr": {
@@ -8588,7 +8588,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se detectó ningún sujeto. Intente seleccionar un área más estrecha alrededor del sujeto."
+            "value": "No se detectó ningún sujeto. Ajusta más la selección al sujeto."
           }
         },
         "fr": {
@@ -8730,7 +8730,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El recorte de fondo requiere macOS 14 o posterior."
+            "value": "Para quitar el fondo se necesita macOS 14 o posterior."
           }
         },
         "fr": {
@@ -8801,7 +8801,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un momento, todavía leyendo el texto…"
+            "value": "Reconociendo texto…"
           }
         },
         "fr": {
@@ -8872,7 +8872,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturando..."
+            "value": "Capturando…"
           }
         },
         "fr": {
@@ -9085,7 +9085,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extrayendo contenido..."
+            "value": "Extrayendo contenido…"
           }
         },
         "fr": {
@@ -10363,7 +10363,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todavía leyendo el texto. Es posible que macOS esté preparando el modelo de reconocimiento, lo que puede tardar más de un minuto."
+            "value": "El reconocimiento sigue en curso. Puede que macOS esté preparando el modelo, lo que puede tardar más de un minuto."
           }
         },
         "fr": {
@@ -10576,7 +10576,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error en el reconocimiento de OCR: %@"
+            "value": "Error de OCR: %@"
           }
         },
         "fr": {
@@ -10648,7 +10648,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El extremo de OCR personalizado devolvió un error (HTTP %d)"
+            "value": "El servidor OCR personalizado devolvió un error (HTTP %d)"
           }
         },
         "fr": {
@@ -10792,7 +10792,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La URL del extremo de OCR personalizado no es válida"
+            "value": "La URL del servidor OCR personalizado no es válida"
           }
         },
         "fr": {
@@ -10864,7 +10864,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El extremo de OCR personalizado devolvió una respuesta vacía o ilegible"
+            "value": "El servidor OCR personalizado devolvió una respuesta vacía o ilegible"
           }
         },
         "fr": {
@@ -10936,7 +10936,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El extremo de OCR personalizado rechazó la solicitud: compruebe la clave de API"
+            "value": "El servidor OCR personalizado rechazó la solicitud. Comprueba la clave de la API."
           }
         },
         "fr": {
@@ -11008,7 +11008,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo acceder al extremo de OCR personalizado: %@"
+            "value": "No se pudo acceder al servidor OCR personalizado: %@"
           }
         },
         "fr": {
@@ -11221,7 +11221,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Velocidad de expansión de ondulación (%@s)"
+            "value": "Velocidad de la onda (%@ s)"
           }
         },
         "fr": {
@@ -11363,7 +11363,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando el editor permanezca abierto, traer Snapzy al frente y enfocar Anotar después de soltar"
+            "value": "Si el editor sigue abierto, volver a enfocarlo tras soltar."
           }
         },
         "fr": {
@@ -11576,7 +11576,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige qué sucede cuando hay una imagen en el portapapeles al abrir Anotar"
+            "value": "Elige qué hacer si hay una imagen en el portapapeles al abrir el editor."
           }
         },
         "fr": {
@@ -11789,7 +11789,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Imagen del portapapeles al abrir Anotar"
+            "value": "Imagen del portapapeles al abrir"
           }
         },
         "fr": {
@@ -11860,7 +11860,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerrar automáticamente el editor de Anotar tras soltar correctamente en otra app"
+            "value": "Cerrar el editor al soltar la imagen en otra app"
           }
         },
         "fr": {
@@ -12075,7 +12075,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herramienta predeterminada"
+            "value": "Herramienta inicial"
           }
         },
         "fr": {
@@ -12147,7 +12147,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa un solo conjunto de valores para herramientas de anotación compatibles. Desactívalo para mantener separados el color, trazo, radio, tamaño de texto y marca de agua de cada herramienta"
+            "value": "Comparte los ajustes entre herramientas compatibles. Desactívalo para guardar por separado el color, trazo, radio, tamaño del texto y marca de agua de cada herramienta."
           }
         },
         "fr": {
@@ -12219,7 +12219,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sincronizar valores de herramientas"
+            "value": "Ajustes compartidos"
           }
         },
         "fr": {
@@ -12434,7 +12434,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se aplica a la eliminación del fondo en Capturar y Anotar"
+            "value": "Se aplica al quitar el fondo durante la captura y en el editor"
           }
         },
         "fr": {
@@ -12505,7 +12505,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asunto de recorte automático"
+            "value": "Recortar al sujeto"
           }
         },
         "fr": {
@@ -12576,7 +12576,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resalta un botón, ventana emergente o elemento web específico al pasar el cursor, en lugar de toda la ventana. Requiere que la opción anterior esté activada."
+            "value": "Resalta el botón, el menú o el elemento web bajo el cursor. Requiere la opción anterior."
           }
         },
         "fr": {
@@ -12647,7 +12647,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detectar también elementos específicos, no solo ventanas"
+            "value": "Detectar también elementos"
           }
         },
         "fr": {
@@ -12718,7 +12718,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resalta y selecciona la ventana bajo el cursor sin necesidad de pulsar una tecla antes; arrastra para dibujar una selección manual"
+            "value": "Selecciona la ventana bajo el cursor sin pulsar teclas. Arrastra para elegir un área."
           }
         },
         "fr": {
@@ -12789,7 +12789,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detectar automáticamente la ventana bajo el cursor"
+            "value": "Detectar la ventana bajo el cursor"
           }
         },
         "fr": {
@@ -12860,7 +12860,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens disponibles: {datetime}, {date}, {year}, {yearShort}, {month}, {monthName}, {monthShort}, {day}, {time}, {ms}, {timestamp}, {type}, {appName}. Usa / para crear subcarpetas."
+            "value": "Variables disponibles: {datetime}, {date}, {year}, {yearShort}, {month}, {monthName}, {monthShort}, {day}, {time}, {ms}, {timestamp}, {type}, {appName}. Usa / para crear subcarpetas."
           }
         },
         "fr": {
@@ -12931,7 +12931,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que se copia al portapapeles al copiar imágenes. Elige Solo imagen si al pegar en un escritorio remoto (Citrix, RDP) o una terminal se añade un archivo en lugar de una imagen insertada"
+            "value": "Elige «Solo imagen» si al pegar en un escritorio remoto (Citrix, RDP) o terminal se añade un archivo en lugar de la imagen."
           }
         },
         "fr": {
@@ -13228,7 +13228,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al unir imágenes en el editor, guardar actualiza la captura actual en lugar de preguntar si exportar una nueva imagen combinada."
+            "value": "Al guardar, la imagen combinada actualiza la captura actual sin pedir exportar otra."
           }
         },
         "ja": {
@@ -13300,7 +13300,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar el resultado combinado como parte de la edición actual"
+            "value": "Integrar la imagen combinada"
           }
         },
         "ja": {
@@ -13358,7 +13358,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aplica un preajuste de Anotar justo después de cada captura de pantalla"
+            "value": "Aplicar un preajuste del editor tras cada captura"
           }
         },
         "fr": {
@@ -13499,7 +13499,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto espera la captura diferida antes de hacer la captura. Abre menús o estados al pasar el cursor durante la cuenta atrás."
+            "value": "Tiempo de espera antes de capturar. Durante la cuenta atrás, abre menús o sitúa el cursor sobre un elemento."
           }
         },
         "fr": {
@@ -13641,7 +13641,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuenta atrás de captura diferida"
+            "value": "Temporizador de captura"
           }
         },
         "fr": {
@@ -13712,7 +13712,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiempo antes de que la insignia desaparezca (%@s)"
+            "value": "Tiempo hasta desaparecer (%@ s)"
           }
         },
         "fr": {
@@ -13854,7 +13854,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamaño del texto de la insignia (%dpt)"
+            "value": "Tamaño del texto (%d pt)"
           }
         },
         "fr": {
@@ -13996,7 +13996,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "FPS más altos para un movimiento más suave"
+            "value": "Más fotogramas por segundo para un movimiento más fluido"
           }
         },
         "fr": {
@@ -14067,7 +14067,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Velocidad de fotogramas"
+            "value": "Fotogramas por segundo"
           }
         },
         "fr": {
@@ -14138,7 +14138,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Congela la pantalla al seleccionar. Actívalo para mantener una captura fija."
+            "value": "Mantener una imagen fija de la pantalla durante la selección."
           }
         },
         "fr": {
@@ -14848,7 +14848,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diámetro del efecto dominó (%dpx)"
+            "value": "Diámetro de la onda de clic (%d px)"
           }
         },
         "fr": {
@@ -15132,7 +15132,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formato de salida para capturas de pantalla capturadas"
+            "value": "Formato de las capturas de pantalla"
           }
         },
         "fr": {
@@ -15416,7 +15416,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar ventanas Snapzy como Anotar en videos grabados"
+            "value": "Incluir ventanas de Snapzy como el editor en los vídeos"
           }
         },
         "fr": {
@@ -15487,7 +15487,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incluir en Grabaciones"
+            "value": "Incluir en grabaciones"
           }
         },
         "fr": {
@@ -15558,7 +15558,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar ventanas Snapzy como Anotar en imágenes capturadas"
+            "value": "Incluir ventanas de Snapzy como el editor en las capturas"
           }
         },
         "fr": {
@@ -15911,7 +15911,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Congela la interacción con las apps situadas debajo para capturar los tooltips y estados de hover visibles. Requiere el permiso de Accesibilidad."
+            "value": "Mantiene visibles las ayudas y los elementos resaltados al pasar el cursor. Requiere permiso de Accesibilidad."
           }
         },
         "fr": {
@@ -15982,7 +15982,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El paso de hover necesita el permiso de Accesibilidad para observar los eventos globales de ratón y teclado."
+            "value": "Para mantener el estado del cursor se necesita permiso de Accesibilidad para observar eventos del ratón y del teclado."
           }
         },
         "fr": {
@@ -16053,7 +16053,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paso de hover"
+            "value": "Conservar estado del cursor"
           }
         },
         "fr": {
@@ -16124,7 +16124,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamaño de la vista previa de la lupa y del panel del selector de color debajo"
+            "value": "Tamaño de la lupa y del selector de color"
           }
         },
         "fr": {
@@ -16763,7 +16763,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar temporizador en la barra de menús"
+            "value": "Temporizador en barra de menús"
           }
         },
         "fr": {
@@ -17262,7 +17262,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reconocimiento en el dispositivo Apple Vision"
+            "value": "Reconocimiento local con Apple Vision"
           }
         },
         "fr": {
@@ -18054,7 +18054,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déjelo en blanco para conservar la clave existente."
+            "value": "Déjalo en blanco para conservar la clave actual."
           }
         },
         "fr": {
@@ -18198,7 +18198,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecte un extremo compatible con OpenAI: API de LLM, Ollama, vLLM o LM Studio."
+            "value": "Conecta un servidor compatible con OpenAI, como una API de LLM, Ollama, vLLM o LM Studio."
           }
         },
         "fr": {
@@ -18486,7 +18486,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Indicación / Prompt (opcional)"
+            "value": "Instrucciones (opcional)"
           }
         },
         "fr": {
@@ -19628,7 +19628,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Colocación de la credencial en el área de grabación"
+            "value": "Posición del indicador en el área de grabación"
           }
         },
         "fr": {
@@ -19770,7 +19770,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mayor calidad = tamaño de archivo más grande"
+            "value": "A mayor calidad, mayor tamaño de archivo"
           }
         },
         "fr": {
@@ -19911,7 +19911,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oscurece todo lo que está fuera de la región de grabación mientras grabas para que el área capturada destaque. Desactívalo para mantener otras ventanas completamente visibles y utilizables durante la grabación."
+            "value": "Atenúa lo que queda fuera de la grabación. Desactívalo para ver y usar las demás ventanas."
           }
         },
         "fr": {
@@ -19981,7 +19981,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atenuar el área no seleccionada"
+            "value": "Atenuar fuera de la selección"
           }
         },
         "fr": {
@@ -20192,7 +20192,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar borde del área de grabación"
+            "value": "Mostrar marco de grabación"
           }
         },
         "fr": {
@@ -20263,7 +20263,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incluir el puntero del mouse en videos y GIF grabados"
+            "value": "Incluir el puntero en vídeos y GIF"
           }
         },
         "fr": {
@@ -20334,7 +20334,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edita el cursor después de grabar en el editor de vídeo. Los vídeos guardados tardan unos segundos más en procesarse al detener."
+            "value": "Edita el cursor después de grabar en el editor de vídeo. El procesamiento tarda unos segundos más al terminar."
           }
         },
         "fr": {
@@ -20476,7 +20476,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Patrón para el nombre de archivo o la ruta de subcarpeta de grabaciones guardadas automáticamente"
+            "value": "Plantilla de nombres y subcarpetas para vídeos guardados automáticamente"
           }
         },
         "fr": {
@@ -20831,7 +20831,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer valores predeterminados de nombres"
+            "value": "Restablecer nombres"
           }
         },
         "fr": {
@@ -20902,7 +20902,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invertir la dirección de zoom de la rueda de desplazamiento (desplazarse hacia abajo para acercar)"
+            "value": "Invertir el zoom de la rueda (desliza hacia abajo para acercar)"
           }
         },
         "fr": {
@@ -20973,7 +20973,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invertir dirección de zoom de la lupa"
+            "value": "Invertir el zoom de la lupa"
           }
         },
         "fr": {
@@ -21115,7 +21115,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conteo de ondas"
+            "value": "Número de ondas"
           }
         },
         "fr": {
@@ -21257,7 +21257,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Patrón para el nombre de archivo o la ruta de subcarpeta de capturas guardadas automáticamente"
+            "value": "Plantilla de nombres y subcarpetas para capturas guardadas automáticamente"
           }
         },
         "fr": {
@@ -21328,7 +21328,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plantilla de captura de pantalla"
+            "value": "Plantilla de captura"
           }
         },
         "fr": {
@@ -21399,7 +21399,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los mejores resultados se obtienen al seleccionar solo el contenido en movimiento y luego desplazarse en una dirección a un ritmo constante."
+            "value": "Selecciona solo el contenido que se mueve y desplázate en una dirección a ritmo constante."
           }
         },
         "fr": {
@@ -21825,7 +21825,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aplicación Windows"
+            "value": "Ventanas de la app"
           }
         },
         "fr": {
@@ -22038,7 +22038,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superposición de pulsaciones de teclas"
+            "value": "Teclas en pantalla"
           }
         },
         "fr": {
@@ -22109,7 +22109,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resaltado del mouse"
+            "value": "Resaltado del puntero"
           }
         },
         "fr": {
@@ -22180,7 +22180,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nomenclatura de salida"
+            "value": "Nombres de archivo"
           }
         },
         "fr": {
@@ -22747,7 +22747,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incluir el puntero del mouse en las capturas de pantalla capturadas"
+            "value": "Incluir el puntero en las capturas"
           }
         },
         "fr": {
@@ -22960,7 +22960,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar lupa de forma predeterminada"
+            "value": "Mostrar lupa por defecto"
           }
         },
         "fr": {
@@ -23031,7 +23031,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra la muestra de color y el valor hexadecimal debajo de la vista previa de la lupa; desactívalo para conservar solo la cuadrícula de píxeles y la mira"
+            "value": "Muestra el color y el valor hexadecimal bajo la lupa. Desactívalo para ver solo la cuadrícula y la mira."
           }
         },
         "fr": {
@@ -23102,7 +23102,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar panel del selector de color"
+            "value": "Mostrar selector de color"
           }
         },
         "fr": {
@@ -23244,7 +23244,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar superposición de la zona de selección"
+            "value": "Atenuar fuera de la selección"
           }
         },
         "fr": {
@@ -23315,7 +23315,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener la guía visible al iniciar una sesión de captura con desplazamiento"
+            "value": "Mostrar la guía al iniciar una captura con desplazamiento"
           }
         },
         "fr": {
@@ -23386,7 +23386,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar sugerencias de sesión"
+            "value": "Mostrar sugerencias"
           }
         },
         "fr": {
@@ -23741,7 +23741,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La codificación WebP es más lenta que otros formatos. Para una velocidad de captura más rápida, considere usar PNG o JPEG."
+            "value": "WebP tarda más en codificarse. Usa PNG o JPEG para capturar más rápido."
           }
         },
         "fr": {
@@ -23812,7 +23812,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsa %@ para capturar una ventana de app"
+            "value": "Pulsa %@ para elegir una ventana"
           }
         },
         "fr": {
@@ -24380,7 +24380,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccionar otro"
+            "value": "Elegir de nuevo"
           }
         },
         "fr": {
@@ -24735,7 +24735,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo crear una imagen a partir del cuadro capturado"
+            "value": "No se pudo crear una imagen del fotograma capturado"
           }
         },
         "fr": {
@@ -25232,7 +25232,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsa %@ para volver a la captura manual de área"
+            "value": "Pulsa %@ para seleccionar un área"
           }
         },
         "fr": {
@@ -25800,7 +25800,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay un área previa — seleccione un área con ⇧⌘4 primero"
+            "value": "Selecciona primero un área con ⇧⌘4."
           }
         },
         "fr": {
@@ -25942,7 +25942,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se requiere permiso para guardar la ubicación."
+            "value": "Se necesita acceso a la carpeta de destino."
           }
         },
         "fr": {
@@ -26084,7 +26084,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clic para fijar · Arrastra para un cuadro · H/V bloquear eje · U unidades · C copiar · Return guardar · Esc salir"
+            "value": "Clic fijar · Arrastrar marco · H/V eje · U unidades · C copiar · ↵ guardar · Esc salir"
           }
         },
         "fr": {
@@ -26297,7 +26297,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El área seleccionada está fuera de los límites de visualización"
+            "value": "La selección supera los límites de la pantalla"
           }
         },
         "fr": {
@@ -26510,7 +26510,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajuste la región para que solo el contenido en movimiento permanezca dentro, luego presione Iniciar captura. Presione Esc para cancelar."
+            "value": "Selecciona solo el contenido que se mueve y pulsa «Iniciar captura». Esc para cancelar."
           }
         },
         "fr": {
@@ -26581,7 +26581,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturando y alineando el contenido visible más reciente..."
+            "value": "Capturando y alineando imágenes…"
           }
         },
         "fr": {
@@ -26652,7 +26652,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alineación pausada. Reduce la velocidad y mantén una dirección para que Snapzy pueda recuperarse."
+            "value": "Alineación en pausa. Avanza más despacio en la misma dirección."
           }
         },
         "fr": {
@@ -26794,7 +26794,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desplazamiento automático en pausa. Vuelve a colocar el puntero dentro de la región seleccionada para continuar."
+            "value": "Desplazamiento automático en pausa. Devuelve el cursor a la selección para continuar."
           }
         },
         "fr": {
@@ -26865,7 +26865,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturando el primer fotograma. Después de eso, sigue desplazándote hacia abajo a un ritmo constante."
+            "value": "Capturando la primera imagen. Luego baja a ritmo constante."
           }
         },
         "fr": {
@@ -26936,7 +26936,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo alinear ese marco. Mantenga la misma dirección y un ritmo más constante."
+            "value": "No se pudo alinear la imagen. Mantén el sentido y un ritmo constante."
           }
         },
         "fr": {
@@ -27007,7 +27007,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo capturar el último fotograma. Snapzy guardará el resultado cosido actual."
+            "value": "Falta la última imagen. Snapzy guardará la captura actual."
           }
         },
         "fr": {
@@ -27078,7 +27078,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo actualizar el último fotograma. Snapzy guardará el resultado cosido actual."
+            "value": "No se actualizó la última imagen. Snapzy guardará la captura actual."
           }
         },
         "fr": {
@@ -27149,7 +27149,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La dirección cambió. Sigue desplazándote de la misma manera o reinicia la sesión."
+            "value": "Cambio de sentido. Vuelve al sentido inicial o reinicia la captura."
           }
         },
         "fr": {
@@ -27220,7 +27220,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se detectó ningún contenido nuevo. Probablemente estés al final del contenido desplazable. Presione Listo para guardar."
+            "value": "Sin contenido nuevo. Quizá hayas llegado al final. Pulsa «Listo» para guardar."
           }
         },
         "fr": {
@@ -27291,7 +27291,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo alinear limpiamente el último fotograma. Snapzy guardará el resultado cosido actual."
+            "value": "No se alineó la última imagen. Snapzy guardará la captura actual."
           }
         },
         "fr": {
@@ -27362,7 +27362,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalizando la captura actual. Snapzy está bloqueando el último resultado cosido antes de guardarlo."
+            "value": "Snapzy está preparando la captura combinada para guardarla."
           }
         },
         "fr": {
@@ -27433,7 +27433,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloqueando la captura actual. Snapzy está sellando %d cuadros cosidos antes de guardarlos."
+            "value": "Snapzy está preparando %d imágenes unidas para guardarlas."
           }
         },
         "fr": {
@@ -27504,7 +27504,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Límite de altura alcanzado. Snapzy está guardando el resultado cosido actual."
+            "value": "Altura máxima alcanzada. Guardando la captura."
           }
         },
         "fr": {
@@ -27575,7 +27575,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se detectó ningún contenido nuevo. Snapzy está guardando el resultado cosido actual."
+            "value": "Sin contenido nuevo. Guardando la captura."
           }
         },
         "fr": {
@@ -27646,7 +27646,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primer fotograma bloqueado. Mantenga el puntero sobre la región resaltada y desplácese hacia abajo de manera constante."
+            "value": "Primera imagen capturada. Mantén el cursor en el área y baja a ritmo constante."
           }
         },
         "fr": {
@@ -27717,7 +27717,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se alcanzó el límite de salida de %d px. Presione Listo para guardar el resultado actual."
+            "value": "Límite de %d px alcanzado. Pulsa «Listo» para guardar."
           }
         },
         "fr": {
@@ -27788,7 +27788,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se detectaron direcciones de desplazamiento mixtas. Mantenga una dirección para que Snapzy pueda alinearse."
+            "value": "Varios sentidos detectados. Mantén uno para alinear las imágenes."
           }
         },
         "fr": {
@@ -27859,7 +27859,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalizando el resultado cosido actual después de direcciones de desplazamiento mixtas."
+            "value": "Cambio de sentido. Finalizando la captura actual."
           }
         },
         "fr": {
@@ -27930,7 +27930,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy aún no pudo bloquear una imagen cosida que se puede guardar. Puede seguir capturando, intentar Listo nuevamente o Cancelar."
+            "value": "Aún no hay imagen para guardar. Sigue capturando, vuelve a pulsar «Listo» o cancela."
           }
         },
         "fr": {
@@ -28072,7 +28072,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Región actualizada. Mantenga solo el contenido en movimiento dentro, luego presione Iniciar captura. Presione Esc para cancelar."
+            "value": "Área actualizada. Incluye solo el contenido móvil y pulsa «Iniciar captura». Esc para cancelar."
           }
         },
         "fr": {
@@ -28143,7 +28143,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suelte para bloquear la región de desplazamiento actualizada."
+            "value": "Suelta para fijar la nueva área."
           }
         },
         "fr": {
@@ -28214,7 +28214,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error al guardar. El resultado cosido se congela, por lo que puede intentar Listo nuevamente o Cancelar."
+            "value": "Error al guardar. La imagen se conserva. Pulsa «Listo» de nuevo o cancela."
           }
         },
         "fr": {
@@ -28285,7 +28285,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardando la imagen larga cosida."
+            "value": "Guardando la captura completa."
           }
         },
         "fr": {
@@ -28356,7 +28356,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesión activa. %d marcos unidos en %d px."
+            "value": "Captura activa. %d imágenes unidas, %d px."
           }
         },
         "fr": {
@@ -28498,7 +28498,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede renderizar la vista previa unida."
+            "value": "No se puede mostrar la vista previa de la captura."
           }
         },
         "fr": {
@@ -28569,7 +28569,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esperando nuevo contenido. Mantenga el desplazamiento moviéndose en una dirección."
+            "value": "Esperando contenido. Sigue en el mismo sentido."
           }
         },
         "fr": {
@@ -28640,7 +28640,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desplazamiento automático"
+            "value": "Desplazamiento auto"
           }
         },
         "fr": {
@@ -28782,7 +28782,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acabado"
+            "value": "Finalizando"
           }
         },
         "fr": {
@@ -28853,7 +28853,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En vivo"
+            "value": "En directo"
           }
         },
         "fr": {
@@ -29066,7 +29066,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sincronizando"
+            "value": "Alineando"
           }
         },
         "fr": {
@@ -29137,7 +29137,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotograma final bloqueado • %d fotogramas • +%d px"
+            "value": "Última imagen • %d imágenes • +%d px"
           }
         },
         "fr": {
@@ -29208,7 +29208,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalizando el resultado cosido actual • se omitió el último fotograma"
+            "value": "Finalizando • última imagen omitida"
           }
         },
         "fr": {
@@ -29279,7 +29279,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalizando el resultado actual • no hay contenido nuevo"
+            "value": "Finalizando • sin contenido nuevo"
           }
         },
         "fr": {
@@ -29350,7 +29350,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalizando el resultado unido • %d fotogramas bloqueados"
+            "value": "Finalizando • %d imágenes incluidas"
           }
         },
         "fr": {
@@ -29421,7 +29421,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finalizando el resultado cosido..."
+            "value": "Finalizando la captura…"
           }
         },
         "fr": {
@@ -29492,7 +29492,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primer fotograma bloqueado"
+            "value": "Primera imagen capturada"
           }
         },
         "fr": {
@@ -29563,7 +29563,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d cuadros unidos • +%d px"
+            "value": "%d imágenes unidas • +%d px"
           }
         },
         "fr": {
@@ -29634,7 +29634,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d cuadros cosidos • límite de altura alcanzado"
+            "value": "%d imágenes • altura máxima alcanzada"
           }
         },
         "fr": {
@@ -29705,7 +29705,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d fotogramas unidos • no hay contenido nuevo"
+            "value": "%d imágenes • sin contenido nuevo"
           }
         },
         "fr": {
@@ -29776,7 +29776,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vista previa en vivo ejecutándose mientras Snapzy bloquea el marco cosido."
+            "value": "Vista en directo mientras se unen las imágenes."
           }
         },
         "fr": {
@@ -29847,7 +29847,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay ningún resultado cosido que se pueda guardar"
+            "value": "Aún no hay imagen para guardar"
           }
         },
         "fr": {
@@ -29918,7 +29918,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error al guardar • el resultado cosido aún está listo"
+            "value": "Error al guardar • imagen disponible"
           }
         },
         "fr": {
@@ -29989,7 +29989,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardando resultado cosido..."
+            "value": "Guardando la captura…"
           }
         },
         "fr": {
@@ -30060,7 +30060,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicie Captura para bloquear el primer fotograma"
+            "value": "Pulsa «Iniciar captura» para la primera imagen"
           }
         },
         "fr": {
@@ -30415,7 +30415,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El resultado actual aún está listo"
+            "value": "Imagen aún disponible"
           }
         },
         "fr": {
@@ -30486,7 +30486,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El resultado cosido actual está listo"
+            "value": "Imagen combinada lista"
           }
         },
         "fr": {
@@ -30557,7 +30557,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encuadre solo el contenido que se desplaza"
+            "value": "Selecciona solo lo que se mueve"
           }
         },
         "fr": {
@@ -30628,7 +30628,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Límite de altura alcanzado"
+            "value": "Altura máxima alcanzada"
           }
         },
         "fr": {
@@ -30699,7 +30699,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantente firme"
+            "value": "No muevas el cursor"
           }
         },
         "fr": {
@@ -30770,7 +30770,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue capturando"
+            "value": "Seguir capturando"
           }
         },
         "fr": {
@@ -30841,7 +30841,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantenga una dirección"
+            "value": "Mantén el sentido"
           }
         },
         "fr": {
@@ -30912,7 +30912,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantenga una dirección para una puntada limpia"
+            "value": "Mantén el sentido para unir las imágenes"
           }
         },
         "fr": {
@@ -30983,7 +30983,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener una dirección o reiniciar"
+            "value": "Mantén el sentido o reinicia"
           }
         },
         "fr": {
@@ -31054,7 +31054,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantenga una dirección para que Snapzy pueda realinearse"
+            "value": "Mantén el sentido para realinear"
           }
         },
         "fr": {
@@ -31125,7 +31125,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantenga solo el contenido desplazable"
+            "value": "Incluye solo lo que se mueve"
           }
         },
         "fr": {
@@ -31196,7 +31196,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue desplazándote hacia abajo"
+            "value": "Sigue bajando"
           }
         },
         "fr": {
@@ -31267,7 +31267,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantenga un ritmo más constante"
+            "value": "Mantén un ritmo constante"
           }
         },
         "fr": {
@@ -31338,7 +31338,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloquear la captura actual"
+            "value": "Preparando captura"
           }
         },
         "fr": {
@@ -31409,7 +31409,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se detectó contenido nuevo"
+            "value": "Sin contenido nuevo"
           }
         },
         "fr": {
@@ -31480,7 +31480,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una dirección, ritmo constante"
+            "value": "Un sentido, ritmo constante"
           }
         },
         "fr": {
@@ -31551,7 +31551,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coloca el ratón dentro del área de captura"
+            "value": "Coloca el cursor en el área"
           }
         },
         "fr": {
@@ -31693,7 +31693,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presione Listo para guardar"
+            "value": "Pulsa «Listo» para guardar"
           }
         },
         "fr": {
@@ -31764,7 +31764,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presione Listo cuando esté listo"
+            "value": "Al terminar, pulsa «Listo»"
           }
         },
         "fr": {
@@ -31835,7 +31835,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La vista previa necesita recuperación"
+            "value": "Recuperar vista previa"
           }
         },
         "fr": {
@@ -31906,7 +31906,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liberar al área de bloqueo"
+            "value": "Suelta para fijar el área"
           }
         },
         "fr": {
@@ -31977,7 +31977,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelve a colocar el puntero dentro de la selección para continuar el desplazamiento automático"
+            "value": "Devuelve el cursor al área para reanudar el desplazamiento automático"
           }
         },
         "fr": {
@@ -32048,7 +32048,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El desplazamiento inverso puede romper la puntada"
+            "value": "Retroceder puede desalinear las imágenes"
           }
         },
         "fr": {
@@ -32119,7 +32119,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardando el resultado actual"
+            "value": "Guardando imagen"
           }
         },
         "fr": {
@@ -32190,7 +32190,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardando captura de pantalla larga"
+            "value": "Guardando la captura completa"
           }
         },
         "fr": {
@@ -32261,7 +32261,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desplácese hacia abajo de manera constante"
+            "value": "Baja a ritmo constante"
           }
         },
         "fr": {
@@ -32332,7 +32332,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desacelerar"
+            "value": "Más despacio"
           }
         },
         "fr": {
@@ -32403,7 +32403,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy está bloqueando el primer cuadro"
+            "value": "Capturando la primera imagen"
           }
         },
         "fr": {
@@ -32474,7 +32474,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy está sellando el resultado cosido"
+            "value": "Uniendo las imágenes"
           }
         },
         "fr": {
@@ -32545,7 +32545,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manténgase en una dirección"
+            "value": "Mantén el sentido"
           }
         },
         "fr": {
@@ -32616,7 +32616,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Luego presione Iniciar captura"
+            "value": "Pulsa «Iniciar captura»"
           }
         },
         "fr": {
@@ -32687,7 +32687,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Luego intenta Listo de nuevo"
+            "value": "Luego pulsa «Listo» de nuevo"
           }
         },
         "fr": {
@@ -32758,7 +32758,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inténtalo Listo de nuevo"
+            "value": "Vuelve a pulsar «Listo»"
           }
         },
         "fr": {
@@ -32900,7 +32900,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terminando: guardando tu captura."
+            "value": "Guardando la captura."
           }
         },
         "fr": {
@@ -33042,7 +33042,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vista previa en pausa: desplácese lentamente para que Snapzy pueda realinearse."
+            "value": "Vista previa en pausa. Avanza despacio para realinear las imágenes."
           }
         },
         "fr": {
@@ -33113,7 +33113,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presione Iniciar captura para comenzar."
+            "value": "Pulsa «Iniciar captura»."
           }
         },
         "fr": {
@@ -33184,7 +33184,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardando tu captura..."
+            "value": "Guardando la captura…"
           }
         },
         "fr": {
@@ -33255,7 +33255,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrando la última captura cosida."
+            "value": "Vista previa de la última captura combinada."
           }
         },
         "fr": {
@@ -33326,7 +33326,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrando el último resultado cosido mientras Snapzy bloquea el contenido más nuevo."
+            "value": "Se muestra la última captura mientras se añaden imágenes."
           }
         },
         "fr": {
@@ -33468,7 +33468,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acabado"
+            "value": "Finalizando"
           }
         },
         "fr": {
@@ -33539,7 +33539,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En vivo"
+            "value": "En directo"
           }
         },
         "fr": {
@@ -33823,7 +33823,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahorro"
+            "value": "Guardando"
           }
         },
         "fr": {
@@ -34036,7 +34036,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay ningún marco cosido listo."
+            "value": "Todavía no hay imágenes combinadas."
           }
         },
         "fr": {
@@ -34107,7 +34107,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La captura con desplazamiento guardó la imagen unida."
+            "value": "Captura con desplazamiento guardada."
           }
         },
         "fr": {
@@ -34898,7 +34898,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traducido por %@. El texto se envió a este extremo."
+            "value": "Traducción de %@. El texto se envió a este servidor."
           }
         },
         "fr": {
@@ -35402,7 +35402,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para traducir en este Mac, añade un extremo compatible con OpenAI en Ajustes y elígelo como motor de traducción."
+            "value": "Para traducir en este Mac, añade un servidor compatible con OpenAI en Ajustes y elígelo como motor de traducción."
           }
         },
         "fr": {
@@ -35546,7 +35546,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para traducir en este Mac, elige uno de tus extremos personalizados como motor de traducción en Ajustes."
+            "value": "Para traducir en este Mac, elige un servidor personalizado como motor de traducción en Ajustes."
           }
         },
         "fr": {
@@ -36842,7 +36842,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Traducción de Apple se ejecuta en este Mac. Los extremos personalizados (de la lista de modelos OCR) envían el texto a ese servidor."
+            "value": "La traducción de Apple se ejecuta en este Mac. Los servidores personalizados de la lista de modelos OCR reciben el texto para traducirlo."
           }
         },
         "fr": {
@@ -36914,7 +36914,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traducción de Apple funciona en este Mac. Las CLI de agentes y los endpoints personalizados envían el texto a su proveedor de modelos."
+            "value": "La traducción de Apple se ejecuta en este Mac. Las CLI de agentes y los servidores personalizados envían el texto al proveedor del modelo."
           }
         },
         "fr": {
@@ -37202,7 +37202,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Endpoints personalizados"
+            "value": "Servidores personalizados"
           }
         },
         "fr": {
@@ -37562,7 +37562,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preguntar la primera vez"
+            "value": "Preguntar al inicio"
           }
         },
         "fr": {
@@ -38066,7 +38066,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto se enviará a este extremo."
+            "value": "El texto se enviará a este servidor."
           }
         },
         "fr": {

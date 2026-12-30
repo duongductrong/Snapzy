@@ -161,7 +161,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "3 dias"
+            "value": "3 días"
           }
         },
         "fr": {
@@ -587,7 +587,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La validación del depósito falló"
+            "value": "No se pudo validar el bucket"
           }
         },
         "fr": {
@@ -800,7 +800,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo construir la URL prefirmada"
+            "value": "No se pudo crear la URL prefirmada"
           }
         },
         "fr": {
@@ -1155,7 +1155,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El inicio de sesión de Google Drive caducó o se revocó. Vuelva a conectar Google Drive en Preferencias -> Nube."
+            "value": "La sesión de Google Drive ha caducado o se ha revocado. Vuelve a conectar Google Drive en Preferencias → Nube."
           }
         },
         "fr": {
@@ -1226,7 +1226,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Credenciales de nube no válidas. Verifique su clave de acceso y clave secreta."
+            "value": "Credenciales no válidas. Comprueba las claves de acceso y secreta."
           }
         },
         "fr": {
@@ -1652,7 +1652,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El almacenamiento en la nube no está configurado. Configure sus credenciales en Preferencias -> Nube."
+            "value": "El almacenamiento en la nube no está configurado. Introduce tus credenciales en Preferencias → Nube."
           }
         },
         "fr": {
@@ -2007,7 +2007,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ solo acepta imágenes. No se pueden subir videos."
+            "value": "%@ solo acepta imágenes. No se pueden subir vídeos."
           }
         },
         "fr": {
@@ -2149,7 +2149,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error al cargar (HTTP %d): %@"
+            "value": "Error al subir (HTTP %d): %@"
           }
         },
         "fr": {
@@ -2220,7 +2220,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer la contraseña de protección guardada en Keychain."
+            "value": "No se pudo leer la contraseña de protección del llavero."
           }
         },
         "fr": {
@@ -2291,7 +2291,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se concedió el acceso al llavero. Permita el acceso y vuelva a intentarlo."
+            "value": "No hay acceso al llavero. Permite el acceso e inténtalo de nuevo."
           }
         },
         "fr": {
@@ -2362,7 +2362,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La interacción con llavero no está disponible en este momento. Desbloquea tu Mac e inténtalo de nuevo."
+            "value": "El llavero no está disponible. Desbloquea el Mac e inténtalo de nuevo."
           }
         },
         "fr": {
@@ -2646,7 +2646,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploader personalizado"
+            "value": "Subida personalizada"
           }
         },
         "fr": {
@@ -3001,7 +3001,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La clave de acceso de su proveedor de nube"
+            "value": "Clave de acceso del proveedor"
           }
         },
         "fr": {
@@ -3072,7 +3072,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Depósito: %@"
+            "value": "Bucket: %@"
           }
         },
         "fr": {
@@ -3143,7 +3143,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nombre del depósito"
+            "value": "Nombre del bucket"
           }
         },
         "fr": {
@@ -3214,7 +3214,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nombre del depósito S3 o R2"
+            "value": "Nombre del bucket S3 o R2"
           }
         },
         "fr": {
@@ -3285,7 +3285,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configuración guardada, pero falló la configuración de la contraseña: %@"
+            "value": "Ajustes guardados. Error al definir la contraseña: %@"
           }
         },
         "fr": {
@@ -3427,7 +3427,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelva a ingresar la contraseña de protección"
+            "value": "Repite la contraseña de protección"
           }
         },
         "fr": {
@@ -3568,7 +3568,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Conexión verificada exitosamente!"
+            "value": "Conexión verificada"
           }
         },
         "fr": {
@@ -3923,7 +3923,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingrese su contraseña de protección para editar las credenciales de la nube."
+            "value": "Introduce la contraseña de protección para editar las credenciales de la nube."
           }
         },
         "fr": {
@@ -3994,7 +3994,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punto final"
+            "value": "Endpoint"
           }
         },
         "fr": {
@@ -4065,7 +4065,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "URL del punto final de la cuenta R2"
+            "value": "URL del endpoint de R2"
           }
         },
         "fr": {
@@ -4136,7 +4136,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punto final S3 personalizado opcional para LocalStack u otro almacenamiento compatible con S3"
+            "value": "Endpoint S3 opcional para LocalStack u otro almacenamiento compatible"
           }
         },
         "fr": {
@@ -4207,7 +4207,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiempo de caducidad"
+            "value": "Caducidad"
           }
         },
         "fr": {
@@ -4278,7 +4278,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingrese su contraseña de protección para exportar las credenciales actuales de la nube."
+            "value": "Introduce la contraseña de protección para exportar las credenciales de la nube."
           }
         },
         "fr": {
@@ -4491,7 +4491,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si olvida esta contraseña, deberá restablecer la configuración de su nube y volver a ingresar todas las credenciales."
+            "value": "Si olvidas la contraseña, tendrás que restablecer los ajustes de la nube e introducir de nuevo las credenciales."
           }
         },
         "fr": {
@@ -4562,7 +4562,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Has olvidado tu contraseña? Restablecer configuración"
+            "value": "¿Contraseña olvidada? Restablecer ajustes"
           }
         },
         "fr": {
@@ -4633,7 +4633,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Authorization"
+            "value": "Autorización de Google"
           }
         },
         "fr": {
@@ -4704,7 +4704,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorize with Google"
+            "value": "Autorizar con Google"
           }
         },
         "fr": {
@@ -4775,7 +4775,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorized"
+            "value": "Autorizado"
           }
         },
         "fr": {
@@ -4846,7 +4846,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorizing…"
+            "value": "Autorizando…"
           }
         },
         "fr": {
@@ -4917,7 +4917,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Client ID"
+            "value": "ID de cliente"
           }
         },
         "fr": {
@@ -4988,7 +4988,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Client Secret"
+            "value": "Secreto de cliente"
           }
         },
         "fr": {
@@ -5059,7 +5059,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected as: %@"
+            "value": "Conectado como %@"
           }
         },
         "fr": {
@@ -5130,7 +5130,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Drive Credentials"
+            "value": "Credenciales de Google Drive"
           }
         },
         "fr": {
@@ -5201,7 +5201,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Screenshots and videos will be saved under this folder in your Google Drive (default: Snapzy)."
+            "value": "Las capturas y los vídeos se guardan en esta carpeta de Google Drive (por omisión, Snapzy)."
           }
         },
         "fr": {
@@ -5272,7 +5272,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folder Name"
+            "value": "Nombre de carpeta"
           }
         },
         "fr": {
@@ -5343,7 +5343,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Drive Folder"
+            "value": "Carpeta de Google Drive"
           }
         },
         "fr": {
@@ -5414,7 +5414,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring your own credentials to protect privacy. Create a Desktop App OAuth Client ID in your Google Cloud Console."
+            "value": "Para proteger tu privacidad, usa tus propias credenciales. Crea un ID de cliente OAuth de tipo «Aplicación de escritorio» en Google Cloud Console."
           }
         },
         "fr": {
@@ -5768,7 +5768,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "imgbb no tiene API de eliminación. Al eliminar una subida en Snapzy se abre su página de eliminación de imgbb en el navegador. imgbb acepta imágenes de hasta 32 MB, no videos."
+            "value": "imgbb no tiene API de eliminación. Al eliminar una subida se abre la página de eliminación en el navegador. imgbb admite imágenes de hasta 32 MB, pero no vídeos."
           }
         },
         "fr": {
@@ -6052,7 +6052,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy cargará los valores importados en el editor. Su configuración guardada actual permanece sin cambios hasta que haga clic en Guardar y probar."
+            "value": "Snapzy carga los valores en el editor. Los ajustes guardados no cambian hasta que pulses «Guardar y probar»."
           }
         },
         "fr": {
@@ -6123,7 +6123,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingrese su contraseña de protección para importar credenciales a través de la configuración actual de la nube."
+            "value": "Introduce la contraseña de protección para sustituir las credenciales actuales por las importadas."
           }
         },
         "fr": {
@@ -6336,7 +6336,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cargue un archivo en la nube Snapzy previamente exportado para completar previamente este formulario."
+            "value": "Carga un archivo de la nube exportado por Snapzy para rellenar el formulario."
           }
         },
         "fr": {
@@ -6407,7 +6407,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contraseña incorrecta. Por favor inténtalo de nuevo. (%d intentos fallidos)"
+            "value": "Contraseña incorrecta. Inténtalo de nuevo. Intentos fallidos: %d"
           }
         },
         "fr": {
@@ -6478,7 +6478,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se configurará una regla de ciclo de vida en su depósito para eliminar automáticamente archivos después del período seleccionado. La eliminación puede tardar hasta 24 horas después del vencimiento."
+            "value": "Una regla del bucket eliminará los archivos al vencer el plazo. La eliminación puede tardar hasta 24 horas desde el vencimiento."
           }
         },
         "fr": {
@@ -6549,7 +6549,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectado con permisos limitados. La limpieza automática (reglas de ciclo de vida) no está disponible; los archivos permanecerán hasta que se eliminen manualmente."
+            "value": "Conexión con permisos limitados. No se pueden aplicar reglas de ciclo de vida. Los archivos se conservarán hasta que los elimines manualmente."
           }
         },
         "fr": {
@@ -7117,7 +7117,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin contraseña, cualquier persona con acceso a su Mac puede ver y modificar sus credenciales en la nube. Recomendamos encarecidamente establecer una contraseña para proteger su configuración."
+            "value": "Sin contraseña, cualquiera con acceso al Mac puede ver y cambiar las credenciales de la nube. Te recomendamos que definas una contraseña."
           }
         },
         "fr": {
@@ -7259,7 +7259,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Establezca una contraseña para evitar el acceso no autorizado a su configuración en la nube. Esta contraseña será necesaria para ver o editar sus credenciales."
+            "value": "Define una contraseña para proteger las credenciales de la nube. La necesitarás para verlas o editarlas."
           }
         },
         "fr": {
@@ -7330,7 +7330,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteja sus credenciales en la nube"
+            "value": "Proteger credenciales de la nube"
           }
         },
         "fr": {
@@ -7685,7 +7685,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recomendamos establecer una contraseña para proteger sus credenciales de la nube del acceso no autorizado. Esta contraseña será necesaria para ver o editar su configuración."
+            "value": "Te recomendamos proteger las credenciales de la nube con una contraseña. La necesitarás para consultar o editar los ajustes."
           }
         },
         "fr": {
@@ -7898,7 +7898,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccione su proveedor de almacenamiento en la nube"
+            "value": "Elige tu proveedor de almacenamiento"
           }
         },
         "fr": {
@@ -8466,7 +8466,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La clave secreta de su proveedor de nube"
+            "value": "Clave secreta de tu proveedor"
           }
         },
         "fr": {
@@ -8963,7 +8963,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saltar"
+            "value": "Omitir"
           }
         },
         "fr": {
@@ -9034,7 +9034,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saltar por ahora"
+            "value": "Omitir por ahora"
           }
         },
         "fr": {
@@ -9105,7 +9105,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin contraseña, cualquier persona con acceso a su Mac puede ver y modificar sus credenciales en la nube. Recomendamos encarecidamente establecer una contraseña."
+            "value": "Sin contraseña, cualquiera con acceso al Mac puede ver y modificar tus credenciales de la nube. Te recomendamos que definas una contraseña."
           }
         },
         "fr": {
@@ -9318,7 +9318,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Almacenado de forma segura en Llavero"
+            "value": "Guardado en el llavero de forma segura"
           }
         },
         "fr": {
@@ -9389,7 +9389,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Probando..."
+            "value": "Probando…"
           }
         },
         "fr": {
@@ -9460,7 +9460,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transferencia a la nube"
+            "value": "Transferir ajustes de la nube"
           }
         },
         "fr": {
@@ -9744,7 +9744,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige dónde se abre Cloud Uploads en pantalla"
+            "value": "Elige dónde se abre la ventana de subidas"
           }
         },
         "fr": {
@@ -9815,7 +9815,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posición flotante"
+            "value": "Posición de la ventana"
           }
         },
         "fr": {
@@ -10170,7 +10170,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ • Depósito: %@"
+            "value": "%@ • Bucket: %@"
           }
         },
         "fr": {
@@ -10241,7 +10241,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frase de contraseña de archivo"
+            "value": "Contraseña del archivo"
           }
         },
         "fr": {
@@ -10383,7 +10383,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige Destino"
+            "value": "Elegir destino"
           }
         },
         "fr": {
@@ -10454,7 +10454,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija un archivo de credenciales cifrado Snapzy."
+            "value": "Elige un archivo de credenciales cifrado de Snapzy."
           }
         },
         "fr": {
@@ -10525,7 +10525,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirmar frase de contraseña"
+            "value": "Confirmar contraseña"
           }
         },
         "fr": {
@@ -10596,7 +10596,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingrese la contraseña del archivo"
+            "value": "Introduce la contraseña del archivo"
           }
         },
         "fr": {
@@ -10667,7 +10667,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El archivo seleccionado no es un archivo de credenciales de nube Snapzy válido."
+            "value": "El archivo no contiene credenciales de nube válidas de Snapzy."
           }
         },
         "fr": {
@@ -10738,7 +10738,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La frase de contraseña de exportación debe tener al menos %d caracteres."
+            "value": "La contraseña de exportación debe tener al menos %d caracteres."
           }
         },
         "fr": {
@@ -10880,7 +10880,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo desbloquear el archivo. Verifique la frase de contraseña o elija un archivo válido."
+            "value": "No se pudo abrir el archivo. Comprueba la contraseña o elige un archivo válido."
           }
         },
         "fr": {
@@ -11093,7 +11093,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cree un archivo cifrado que pueda importar en otra Mac. Snapzy no almacena esta frase de contraseña de archivo."
+            "value": "Crea un archivo cifrado para importarlo en otro Mac. Snapzy no guarda la contraseña del archivo."
           }
         },
         "fr": {
@@ -11235,7 +11235,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desbloquee el archivo cifrado para cargar sus valores en el formulario de la nube."
+            "value": "Desbloquea el archivo cifrado para cargar los datos en el formulario de la nube."
           }
         },
         "fr": {
@@ -11377,7 +11377,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Credenciales importadas cargadas. Revise los valores, luego haga clic en Guardar y probar para aplicarlos."
+            "value": "Credenciales cargadas. Revisa los valores y pulsa «Guardar y probar» para aplicarlos."
           }
         },
         "fr": {
@@ -11519,7 +11519,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La frase de contraseña debe tener al menos %d caracteres."
+            "value": "La contraseña debe tener al menos %d caracteres."
           }
         },
         "fr": {
@@ -11590,7 +11590,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las frases de contraseña no coinciden."
+            "value": "Las contraseñas no coinciden."
           }
         },
         "fr": {
@@ -11661,7 +11661,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelva a ingresar la contraseña del archivo"
+            "value": "Repite la contraseña del archivo"
           }
         },
         "fr": {
@@ -11732,7 +11732,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija dónde Snapzy debe guardar el archivo de credenciales cifradas."
+            "value": "Elige dónde guardar el archivo cifrado de credenciales."
           }
         },
         "fr": {
@@ -11874,7 +11874,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "hace"
+            "value": ""
           }
         },
         "fr": {
@@ -12016,7 +12016,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudieron actualizar las estadísticas de la nube. Mostrando datos almacenados en caché."
+            "value": "No se pudieron actualizar las estadísticas. Se muestran los datos guardados."
           }
         },
         "fr": {
@@ -12087,7 +12087,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%dd caducan"
+            "value": "A los %d días"
           }
         },
         "fr": {
@@ -12158,7 +12158,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Est. Costo/mes"
+            "value": "Coste est./mes"
           }
         },
         "fr": {
@@ -12442,7 +12442,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cargando estadísticas..."
+            "value": "Cargando estadísticas…"
           }
         },
         "fr": {
@@ -12868,7 +12868,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error en la verificación del estado de la nube: no autorizado. Verifique el punto final, la región y las credenciales."
+            "value": "Acceso denegado. Comprueba el punto de conexión, la región y las credenciales."
           }
         },
         "fr": {
@@ -12939,7 +12939,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error en la verificación del estado de la nube: no autorizado. Verifique el punto final de R2 y las credenciales de API."
+            "value": "Acceso denegado. Comprueba el punto de conexión de R2 y las credenciales de la API."
           }
         },
         "fr": {
@@ -13010,7 +13010,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualizado"
+            "value": "Actualizado hace"
           }
         },
         "fr": {
@@ -13081,7 +13081,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploader activo"
+            "value": "Servicio de subida activo"
           }
         },
         "fr": {
@@ -13152,7 +13152,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las subidas a la nube y automatizaciones que usan este uploader fallarán hasta que elijas otro."
+            "value": "Las subidas y automatizaciones que usan este servicio fallarán hasta que elijas otro."
           }
         },
         "fr": {
@@ -13578,7 +13578,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formulario URL-encoded (sin archivo)"
+            "value": "Formulario codificado en URL (sin archivo)"
           }
         },
         "fr": {
@@ -13649,7 +13649,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multipart form data"
+            "value": "Formulario multiparte"
           }
         },
         "fr": {
@@ -13933,7 +13933,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editar uploader personalizado"
+            "value": "Editar servicio de subida"
           }
         },
         "fr": {
@@ -14785,7 +14785,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuevo uploader personalizado"
+            "value": "Nuevo servicio de subida"
           }
         },
         "fr": {
@@ -15495,7 +15495,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay uploaders personalizados. Crea uno o importa un archivo .sxcu de ShareX."
+            "value": "No hay servicios de subida personalizados. Crea uno o importa un archivo .sxcu de ShareX."
           }
         },
         "fr": {
@@ -15566,7 +15566,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este archivo no es un uploader personalizado de ShareX (.sxcu) válido."
+            "value": "Este archivo no define un servicio de subida válido de ShareX (.sxcu)."
           }
         },
         "fr": {
@@ -15921,7 +15921,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puedes tener hasta %lld uploaders personalizados."
+            "value": "Puedes crear hasta %lld servicios de subida personalizados."
           }
         },
         "fr": {
@@ -15992,7 +15992,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los uploaders personalizados no se pueden exportar en un archivo cifrado de credenciales."
+            "value": "Los servicios de subida personalizados no se pueden exportar en un archivo cifrado de credenciales."
           }
         },
         "fr": {
@@ -16205,7 +16205,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El uploader personalizado seleccionado ya no existe. Elige otro en Ajustes > Nube."
+            "value": "Este servicio de subida ya no existe. Elige otro en Ajustes > Nube."
           }
         },
         "fr": {
@@ -16347,7 +16347,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un archivo de uploader personalizado de ShareX (.sxcu o .json)."
+            "value": "Elige un archivo de servicio de subida de ShareX (.sxcu o .json)."
           }
         },
         "fr": {
@@ -16418,7 +16418,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importar uploader de ShareX"
+            "value": "Importar servicio de ShareX"
           }
         },
         "fr": {
@@ -16631,7 +16631,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploader importado"
+            "value": "Servicio importado"
           }
         },
         "fr": {
@@ -17128,7 +17128,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún uploader seleccionado"
+            "value": "Ningún servicio seleccionado"
           }
         },
         "fr": {
@@ -17199,7 +17199,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estos campos parecen credenciales. Guárdalos como secretos para que los valores estén en el llavero y no en el uploader."
+            "value": "Estos campos parecen contener credenciales. Guárdalas como secretos en el llavero."
           }
         },
         "fr": {
@@ -17341,7 +17341,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sube a tu propio servidor o a cualquier servicio compatible con ShareX. Las credenciales se referencian como {secret:NAME} y se guardan en el llavero."
+            "value": "Sube archivos a tu servidor o a un servicio compatible con ShareX. Usa {secret:NAME} para acceder a las credenciales del llavero."
           }
         },
         "fr": {
@@ -17412,7 +17412,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploaders personalizados"
+            "value": "Servicios de subida personalizados"
           }
         },
         "fr": {
@@ -18407,7 +18407,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El tipo de cuerpo «%@» no es compatible; se usará multipart form data."
+            "value": "El formato «%@» no es compatible. Se usará un formulario multiparte."
           }
         },
         "fr": {
@@ -18691,7 +18691,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"Eliminar de la nube y borrar\" elimina archivos del almacenamiento en la nube y del historial local.\n\"Borrar solo historial\" elimina los registros locales pero mantiene los archivos en la nube."
+            "value": "«Eliminar archivos e historial» borra los archivos de la nube y el historial local.\n«Borrar solo el historial» conserva los archivos en la nube."
           }
         },
         "fr": {
@@ -18762,7 +18762,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Borrar todo el historial de carga?"
+            "value": "¿Borrar todo el historial de subidas?"
           }
         },
         "fr": {
@@ -18833,7 +18833,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Borrar solo historial"
+            "value": "Borrar solo el historial"
           }
         },
         "fr": {
@@ -18975,7 +18975,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar de la nube y borrar"
+            "value": "Eliminar archivos e historial"
           }
         },
         "fr": {
@@ -19046,7 +19046,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descartar"
+            "value": "Cerrar"
           }
         },
         "fr": {
@@ -19401,7 +19401,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El más grande primero"
+            "value": "De mayor a menor"
           }
         },
         "fr": {
@@ -19472,7 +19472,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más reciente primero"
+            "value": "Más recientes"
           }
         },
         "fr": {
@@ -19614,7 +19614,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay cargas"
+            "value": "Aún no hay subidas"
           }
         },
         "fr": {
@@ -19685,7 +19685,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El más antiguo primero"
+            "value": "Más antiguos"
           }
         },
         "fr": {
@@ -19969,7 +19969,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar cargas..."
+            "value": "Buscar subidas…"
           }
         },
         "fr": {
@@ -20040,7 +20040,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El más pequeño primero"
+            "value": "De menor a mayor"
           }
         },
         "fr": {
@@ -20466,7 +20466,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Venció"
+            "value": "Caducado"
           }
         },
         "fr": {
@@ -20537,7 +20537,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d cargas"
+            "value": "%d subidas"
           }
         },
         "fr": {
@@ -20608,7 +20608,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se conservaron %d subida(s) con eliminación solo web en el historial para preservar sus enlaces de eliminación. Usa «Solo borrar historial» para quitarlas."
+            "value": "Se conservaron %d subidas que solo se pueden eliminar en la web para mantener sus enlaces de eliminación. Pulsa «Borrar solo el historial» para quitarlas."
           }
         },
         "fr": {
@@ -20679,7 +20679,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Historial de carga en la nube"
+            "value": "Historial de subidas a la nube"
           }
         },
         "fr": {

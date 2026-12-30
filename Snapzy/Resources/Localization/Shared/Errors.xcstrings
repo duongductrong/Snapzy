@@ -19,7 +19,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrastra el paquete de logs a la página de informe"
+            "value" : "Arrastra los registros a la página del informe"
           }
         },
         "fr" : {
@@ -90,7 +90,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy agrupó tus logs de diagnóstico en un archivo. Arrastra el archivo siguiente a la página de informe."
+            "value" : "Snapzy ha reunido los registros de diagnóstico en un archivo. Arrástralo a la página del informe."
           }
         },
         "fr" : {
@@ -161,7 +161,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy no pudo preparar un paquete de logs de diagnóstico. Aun así puedes abrir la página de informe y describir el problema."
+            "value" : "Snapzy no ha podido agrupar los registros de diagnóstico. Aun así puedes describir el problema en la página del informe."
           }
         },
         "fr" : {
@@ -374,7 +374,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir página de informe"
+            "value" : "Abrir página del informe"
           }
         },
         "fr" : {

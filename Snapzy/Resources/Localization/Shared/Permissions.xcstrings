@@ -19,7 +19,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy no pudo mantener el acceso a esta carpeta. Elija la carpeta nuevamente y confirme el permiso."
+            "value": "Snapzy no ha podido conservar el acceso a esta carpeta. Vuelve a elegirla y confirma el permiso."
           }
         },
         "fr": {
@@ -90,7 +90,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acceso a la carpeta no concedido"
+            "value": "Sin acceso a la carpeta"
           }
         },
         "fr": {
@@ -161,7 +161,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija dónde Snapzy debe guardar capturas de pantalla y grabaciones"
+            "value": "Elige dónde guardar capturas y grabaciones"
           }
         },
         "fr": {
@@ -303,7 +303,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu carpeta de guardado se eliminó o está en la Papelera. Snapzy la restableció a la carpeta predeterminada."
+            "value": "La carpeta se ha eliminado o está en la papelera. Snapzy vuelve a usar la carpeta predeterminada."
           }
         },
         "fr": {
@@ -587,7 +587,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requerido"
+            "value": "Obligatorio"
           }
         },
         "fr": {
@@ -658,7 +658,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy requiere ciertos permisos para capturar su pantalla y audio."
+            "value": "Snapzy necesita permisos para grabar la pantalla y el audio."
           }
         },
         "fr": {

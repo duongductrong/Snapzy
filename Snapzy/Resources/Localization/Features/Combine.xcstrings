@@ -317,7 +317,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo de combinación"
+            "value": "Disposición"
           }
         },
         "fr": {
@@ -667,7 +667,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige cómo exportar el resultado combinado."
+            "value": "Elige cómo exportar la imagen combinada."
           }
         },
         "fr": {

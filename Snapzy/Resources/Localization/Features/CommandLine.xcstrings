@@ -20,7 +20,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite que apps y agentes de IA capturen con el comando snapzy"
+            "value": "Permitir capturas con snapzy a apps y agentes de IA"
           }
         },
         "fr": {
@@ -236,7 +236,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna app lo ha pedido todavía"
+            "value": "Aún no hay solicitudes"
           }
         },
         "fr": {
@@ -956,7 +956,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite que apps y agentes de IA capturen con el comando snapzy y elige quién puede usarlo."
+            "value": "Elige qué apps y agentes de IA pueden hacer capturas con el comando snapzy."
           }
         },
         "fr": {
@@ -1460,7 +1460,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejecutó “snapzy %@”. Si lo permites, esta app y todo lo que ejecute podrá capturar tus pantallas y ventanas con Snapzy. Puedes cambiarlo más tarde en Ajustes → Línea de comandos."
+            "value": "Ejecutó «snapzy %@». Si lo permites, esta app y todo lo que ejecute podrán capturar tus pantallas y ventanas con Snapzy. Puedes cambiarlo en Ajustes → Línea de comandos."
           }
         },
         "fr": {
