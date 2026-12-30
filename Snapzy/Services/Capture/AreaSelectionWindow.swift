@@ -252,6 +252,8 @@ final class AreaSelectionController: NSObject {
   /// stored area-screenshot rect. Opt-in per session so OCR/cutout selections
   /// (which share `.screenshot` mode) are unaffected.
   private var allowsRepeatAreaCompletion = false
+  private var recentSelections = RecentScreenshotSelections()
+  private var previewedSelection: (target: AreaSelectionTarget, hint: String)?
 
   // MARK: - Initialization
 
@@ -349,6 +351,7 @@ final class AreaSelectionController: NSObject {
 
   /// Refresh window pool when screens change
   private func refreshWindowPool() {
+    clearRecentPreview()
     manualSelectionDisplayActivationSettled = false
     let currentDisplayIDs = Set(NSScreen.screens.compactMap(\.displayID))
     let pooledDisplayIDs = Set(windowPool.keys)
@@ -470,6 +473,7 @@ final class AreaSelectionController: NSObject {
     window.overlayView.resetMagnifierZoomForNewSession()
     window.selectionDelegate = self
     window.orderFrontRegardless()
+    window.overlayView.onRecentSelectionMouseDown = { [weak self] in self?.clearRecentPreview() }
     window.overlayView.setAllowsApplicationWindowSelection(allowsApplicationWindowSelection)
     window.overlayView.setWindowSelectionSnapshot(windowSelectionSnapshot)
     window.overlayView.setRetainedMenuBarPopoverCaptures(
@@ -478,6 +482,9 @@ final class AreaSelectionController: NSObject {
     window.overlayView.setInteractionMode(interactionMode, resetSelection: false)
     window.overlayView.setSelectionEnabled(selectionEnabled(for: displayID))
     window.overlayView.resetSelection()
+    if let previewedSelection {
+      window.overlayView.showRecentSelection(previewedSelection.target.rect, hint: previewedSelection.hint)
+    }
     // A window attached mid-session (display hot-plug) must match the current dim
     // state, not the hidden initial state — and its display joins the cursor
     // hide/show balance (the hider guards against double-hiding covered displays).
@@ -492,6 +499,7 @@ final class AreaSelectionController: NSObject {
 
   /// Reset window interaction state without hiding.
   private func resetPooledWindows() {
+    previewedSelection = nil
     for (_, window) in windowPool {
       window.setReceivesKeyboardInput(false)
       // Clear the passthrough flag only AFTER `resetSelection()`: its `refreshCursor()`
@@ -1092,9 +1100,13 @@ final class AreaSelectionController: NSObject {
       return completeWithLastAreaSelection()
     }
 
-    guard isApplicationToggleEvent(event) else { return false }
-    switchInteractionMode(with: .applicationToggle)
-    return true
+    if isApplicationToggleEvent(event) {
+      switchInteractionMode(with: .applicationToggle)
+      return true
+    }
+    guard allowsRepeatAreaCompletion, selectionMode == .screenshot,
+          let direction = RecentScreenshotSelections.Direction(event: event) else { return false }
+    return previewRecentSelection(direction)
   }
 
   /// Return or keypad Enter toggles whole-display mode. Recording sessions only; the key is
@@ -1112,15 +1124,59 @@ final class AreaSelectionController: NSObject {
     event.keyCode == 36 && allowsRepeatAreaCompletion // Return key
   }
 
+  private var recentTargets: [AreaSelectionTarget] {
+    recentSelections.targets(
+      for: interactionMode,
+      lastArea: ScreenshotLastAreaStore.load(),
+      screens: NSScreen.screens.map(\.frame),
+      snapshot: windowSelectionSnapshot
+    )
+  }
+
+  private func previewRecentSelection(_ direction: RecentScreenshotSelections.Direction) -> Bool {
+    guard isPresenting, manualSelectionStartPoint == nil,
+          windowPool.values.allSatisfy({ $0.overlayView.canBrowseRecentSelections }) else { return false }
+    let choices = recentTargets
+    guard let index = RecentScreenshotSelections.index(
+      moving: direction, from: previewedSelection?.target, in: choices
+    ) else { return false }
+
+    let target = choices[index]
+    let hint = L10n.ScreenCapture.recentSelectionHint(index + 1, choices.count)
+    previewedSelection = (target, hint)
+    for window in windowPool.values {
+      window.overlayView.showRecentSelection(target.rect, hint: hint)
+    }
+    return true
+  }
+
+  private func clearRecentPreview() {
+    guard previewedSelection != nil else { return }
+    previewedSelection = nil
+    for window in windowPool.values {
+      window.overlayView.clearRecentSelection()
+    }
+  }
+
   private func completeWithLastAreaSelection() -> Bool {
     guard manualSelectionStartPoint == nil,
-          !windowPool.values.contains(where: \.overlayView.isManualSelectionInProgress),
-          let rect = ScreenshotLastAreaStore.load() else {
+          !windowPool.values.contains(where: \.overlayView.isManualSelectionInProgress) else { return false }
+    let target: AreaSelectionTarget
+    if let previewedSelection {
+      // Never substitute the last rectangle when a previewed window or display vanished.
+      guard recentTargets.contains(previewedSelection.target) else {
+        clearRecentPreview()
+        return true
+      }
+      target = previewedSelection.target
+    } else if let rect = ScreenshotLastAreaStore.load() {
+      target = .rect(rect)
+    } else {
       return false
     }
-    let center = CGPoint(x: rect.midX, y: rect.midY)
+    let center = CGPoint(x: target.rect.midX, y: target.rect.midY)
     guard let sourceWindow = window(containing: center) ?? activeWindow else { return false }
-    completeSelection(target: .rect(rect), from: sourceWindow)
+    completeSelection(target: target, from: sourceWindow)
     return true
   }
 
@@ -1156,6 +1212,7 @@ final class AreaSelectionController: NSObject {
       "Area selection interaction mode toggled",
       context: ["mode": modeName]
     )
+    clearRecentPreview()
     interactionMode = nextMode
     refreshPooledWindowsForInteractionModeChange()
   }
@@ -1448,6 +1505,9 @@ final class AreaSelectionController: NSObject {
     completion?(rect)
     completionWithMode?(rect, selectionMode)
     if let displayID {
+      if selectionMode == .screenshot, allowsRepeatAreaCompletion {
+        recentSelections.remember(target)
+      }
       let displayIDs: Set<CGDirectDisplayID> = switch target {
       case .window, .display:
         [displayID]
@@ -2838,6 +2898,8 @@ protocol AreaSelectionOverlayViewDelegate: AnyObject {
 final class AreaSelectionOverlayView: NSView {
   weak var delegate: AreaSelectionOverlayViewDelegate?
   var keyEventHandler: ((NSEvent) -> Bool)?
+  var onRecentSelectionMouseDown: (() -> Void)?
+  private var recentPreview: (rect: CGRect, hint: String)?
   var selectionMode: SelectionMode = .screenshot {
     didSet {
       needsDisplay = true
@@ -3236,6 +3298,7 @@ final class AreaSelectionOverlayView: NSView {
 
   /// Reset selection state for window pool reuse
   func resetSelection() {
+    recentPreview = nil
     isSelecting = false
     hasVisibleSelectionRect = false
     hasManualSelectionContentOnScreen = true
@@ -4194,7 +4257,7 @@ final class AreaSelectionOverlayView: NSView {
     // which has no indicator of its own and relies on that panel exclusively. Showing this
     // indicator too would just duplicate it, so this one stands down and leaves the panel as
     // the single source once the magnifier takes over.
-    guard isMouseOver, interactionMode == .manualRegion, !hasVisibleSelectionRect,
+    guard recentPreview == nil, isMouseOver, interactionMode == .manualRegion, !hasVisibleSelectionRect,
           magnifier.zoom <= 1.0 else {
       hideSizeIndicator()
       return
@@ -4243,6 +4306,10 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   private func updateModeHint() {
+    if let recentPreview {
+      showModeHint(recentPreview.hint)
+      return
+    }
     if selectionMode == .recording {
       showModeHint(recordingModeHint)
       return
@@ -4365,7 +4432,7 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   func renderManualSelection(screenRect: CGRect?, currentScreenPoint: CGPoint?) {
-    guard interactionMode == .manualRegion else { return }
+    guard recentPreview == nil, interactionMode == .manualRegion else { return }
 
     let pointerIsOverView = isMouseOver
     guard AreaSelectionRenderGate.shouldRender(
@@ -4514,7 +4581,28 @@ final class AreaSelectionOverlayView: NSView {
     CATransaction.commit()
   }
 
+  var canBrowseRecentSelections: Bool {
+    !isSelecting && pendingSelectionStartPoint == nil && !hasPendingClick
+  }
+
+  func showRecentSelection(_ rect: CGRect, hint: String) {
+    recentPreview = (rect, hint)
+    hideMagnifier()
+    renderHighlight(localRect: convertToLocalRect(rect).intersection(bounds))
+  }
+
+  func clearRecentSelection() {
+    guard recentPreview != nil else { return }
+    recentPreview = nil
+    renderHighlight(localRect: nil)
+    refreshInteractionState()
+  }
+
   private func refreshInteractionState() {
+    if let recentPreview {
+      showRecentSelection(recentPreview.rect, hint: recentPreview.hint)
+      return
+    }
     switch interactionMode {
     case .manualRegion:
       hoveredWindowCandidate = nil
@@ -4614,6 +4702,7 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   private func updateApplicationSelectionLayers() {
+    guard recentPreview == nil else { return }
     let highlightScreenRect: CGRect? = (isAutoElementDetectionActive ? hoveredSmartElementRect : nil)
       ?? hoveredWindowCandidate?.target.frame
     renderHighlight(localRect: highlightScreenRect.map { convertToLocalRect($0).intersection(bounds) })
@@ -4752,6 +4841,10 @@ final class AreaSelectionOverlayView: NSView {
   // MARK: - Shared Mouse Handling
 
   private func handlePrimaryMouseDown(at point: CGPoint) {
+    if recentPreview != nil {
+      onRecentSelectionMouseDown?()
+      if isAutoWindowDetectionActive { updateWindowHover(at: point) }
+    }
     currentMousePosition = point
     if let areaWindow = window as? AreaSelectionWindow {
       DiagnosticLogger.shared.log(
@@ -4904,8 +4997,9 @@ final class AreaSelectionOverlayView: NSView {
     currentMousePosition = point
     delegate?.overlayViewDidRequestDisplayActivation(self)
     applyActiveCursor()
-    updateCoordinateIndicator(at: point)
     updateCursorProxy()
+    guard recentPreview == nil else { return }
+    updateCoordinateIndicator(at: point)
     guard selectionEnabled else { return }
     switch interactionMode {
     case .manualRegion:

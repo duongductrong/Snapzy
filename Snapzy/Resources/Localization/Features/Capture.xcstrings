@@ -25427,6 +25427,77 @@
         }
       }
     },
+    "screen-capture.recent-selection-hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d von %d ›   ·   Mit Return aufnehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d of %d ›   ·   Return to capture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d de %d ›   ·   Pulsa Retorno para capturar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d sur %d ›   ·   Entrée pour capturer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d מתוך %d ›   ·   לחיצה על Return לצילום"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d / %d ›   ·   Return で撮影"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d / %d ›   ·   Return 키로 캡처"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d из %d ›   ·   Return для снимка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d / %d ›   ·   Nhấn Return để chụp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d / %d ›   ·   按回车键截图"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ %d / %d ›   ·   按 Return 鍵截圖"
+          }
+        }
+      }
+    },
     "screen-capture.recording-click-display-hint": {
       "extractionState": "manual",
       "localizations": {

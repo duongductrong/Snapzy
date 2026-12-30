@@ -9934,6 +9934,15 @@ nonisolated enum L10n {
       defaultValue: "Capture timed out. Please try again.",
       comment: "Error shown when the capture stream does not deliver a frame within the time limit"
     )
+    static func recentSelectionHint(_ position: Int, _ count: Int) -> String {
+      format(
+        "screen-capture.recent-selection-hint",
+        defaultValue: "‹ %d of %d ›   ·   Return to capture",
+        comment: "Screenshot overlay while browsing recent selections. The first number is the position, the second is the total.",
+        position, count
+      )
+    }
+
     static func applicationModeHint(_ shortcut: String) -> String {
       format(
         "screen-capture.application-mode-hint",

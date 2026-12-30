@@ -79,6 +79,7 @@ In Smart Element capture, hover over an element and scroll up to select a larger
 - Independent mode (modifiers ≠ 0): registered as its own global hotkey (`applicationCaptureHotkeyRef` / `applicationRecordingHotkeyRef`) firing `.captureApplication` / `.recordApplication`.
 - Keys: `shortcuts.area.applicationCapture`, `shortcuts.recording.applicationCapture`.
 - During an area-screenshot selection, **Return** instantly completes with the last selected area (per-session opt-in `allowsRepeatAreaCompletion`; OCR/cutout selections are unaffected). See [CAPTURE.md](CAPTURE.md).
+- In **Capture Area**, press **,** to preview the last area and press it again for older areas. **.** goes the other way. **<** and **>** also work. Press **Return** to capture the preview, **Esc** to cancel, or drag a fresh area instead. In **Application Capture** the same keys browse previously selected windows still present in the current window list. A custom window-mode shortcut takes precedence.
 - During a recording selection, **Return** or keypad **Enter** toggles whole-display mode: the display under the pointer is highlighted and a click records it. The key is fixed (not remappable) and ignored with ⌘/⌥/⌃ held. A plain click without Enter also selects the display under the pointer. See [RECORDING.md](RECORDING.md#picking-a-target-in-the-recording-overlay).
 
 ## Recording-behavior notes
