@@ -144,6 +144,8 @@ flowchart TD
 
 ### All-in-One framing drags
 
+Drag an edge or corner to resize the area. Hold Option to keep the center fixed, Shift to preserve the aspect ratio, or both to resize proportionally around the center.
+
 Moving or resizing the framed area in All-in-One must cost about as much as moving the plain region overlay. The Liquid Glass HUD shows the scope, `W × H` and the window title, never the origin, so a drag must not re-render it (#900).
 
 - `AllInOneSessionState.target` is **not** `@Published`. `updateTarget(_:)` publishes the whole HUD (`objectWillChange`) only when the scope or window identity changes. Size goes to `AllInOneLiveDimensions`, which only the `AllInOneLiveDimensionText` readouts observe, so a resize re-renders those texts and nothing else. Every change, origin-only moves included, fires `targetDidChange` for AppKit consumers such as `AllInOneActionBarWindow`.

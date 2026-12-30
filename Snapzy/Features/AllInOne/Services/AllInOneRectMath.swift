@@ -16,11 +16,14 @@ nonisolated enum AllInOneRectMath {
   static func resizedRect(
     from startRect: CGRect,
     handle: RecordingResizeHandle,
-    delta: CGPoint,
+    delta dragDelta: CGPoint,
     minSize: CGFloat = defaultMinimumSize,
     aspectRatio: CGFloat? = nil,
-    desktopFrame: CGRect? = nil
+    desktopFrame: CGRect? = nil,
+    fromCenter: Bool = false
   ) -> CGRect {
+    // Both edges move by the pointer delta when resizing around the center.
+    let delta = fromCenter ? CGPoint(x: 2 * dragDelta.x, y: 2 * dragDelta.y) : dragDelta
     var rect = startRect
 
     if let ratio = aspectRatio, ratio > 0 {
@@ -73,6 +76,25 @@ nonisolated enum AllInOneRectMath {
         }
         rect.size.height = minSize
       }
+    }
+
+    if fromCenter {
+      // Clamp both sides to the nearer desktop edge so the center never drifts.
+      // Use signed sizes here: dragging past the center must stop at the minimum.
+      var width = max(minSize, rect.size.width)
+      var height = max(minSize, rect.size.height)
+      if let desktop = desktopFrame, !desktop.isNull, !desktop.isEmpty {
+        let maxWidth = 2 * min(startRect.midX - desktop.minX, desktop.maxX - startRect.midX)
+        let maxHeight = 2 * min(startRect.midY - desktop.minY, desktop.maxY - startRect.midY)
+        if let ratio = aspectRatio, ratio > 0 {
+          width = min(width, maxWidth, maxHeight * ratio)
+          height = width / ratio
+        } else {
+          width = min(width, maxWidth)
+          height = min(height, maxHeight)
+        }
+      }
+      return CGRect(x: startRect.midX - width / 2, y: startRect.midY - height / 2, width: width, height: height)
     }
 
     if let desktopFrame, !desktopFrame.isNull, !desktopFrame.isEmpty {

@@ -239,7 +239,7 @@ final class AllInOneCaptureController: NSObject {
         chromeRole: .captureOverlay
       )
       overlay.setMinimumSelectionSize(AllInOneRectMath.defaultMinimumSize)
-      overlay.setAllowsShiftAspectLock(true)
+      overlay.setAllowsResizeModifiers(true)
       overlay.setLockedAspectRatio(sessionState?.lockedAspectRatio)
       overlay.setMoveAndResizeHandlesVisible(editable)
       overlay.interactionDelegate = self
