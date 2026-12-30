@@ -203,7 +203,9 @@ final class CloudCoreTests: XCTestCase {
     defaults.set("r2", forKey: PreferencesKeys.cloudProviderType)
     defaults.set(CloudUploadFloatingPosition.center.rawValue, forKey: PreferencesKeys.cloudUploadsFloatingPosition)
 
+    defaults.set(true, forKey: PreferencesKeys.cloudVirtualHostedStyle)
     CloudManager.clearConfigurationDefaults(defaults)
+    XCTAssertNil(defaults.object(forKey: PreferencesKeys.cloudVirtualHostedStyle))
 
     XCTAssertNil(defaults.string(forKey: PreferencesKeys.cloudShareLinkStyle))
     XCTAssertEqual(CloudShareLinkStyle.stored(userDefaults: defaults), .descriptive)
@@ -364,6 +366,56 @@ final class CloudCoreTests: XCTestCase {
 
   // MARK: - URLSession Injection
 
+  func testS3VirtualHostUsesBucketForRequestsAndPublicURLs() async throws {
+    let data = Data("""
+      {"providerType":"aws_s3","bucket":"shots","region":"custom","endpoint":"https://s3.example.test:9443//",
+       "expireTime":"7d","virtualHostedStyle":true}
+      """.utf8)
+    let config = try JSONDecoder().decode(CloudConfiguration.self, from: data)
+    let mock = MockURLSession { _ in MockURLSession.makeResponse(statusCode: 200) }
+    let provider = try S3CloudProvider(config: config, accessKey: "test", secretKey: "test", session: mock)
+    let host = "shots.s3.example.test:9443"
+    let url = "https://\(host)/snapzy/shot.png"
+
+    try await provider.validate()
+    try await provider.delete(key: "snapzy/shot.png")
+    try await provider.setExpiration(days: 7)
+
+    XCTAssertEqual(provider.generatePublicURL(for: "snapzy/shot.png").absoluteString, url)
+    XCTAssertEqual(mock.requests.map(\.httpMethod), ["HEAD", "DELETE", "GET", "PUT"])
+    XCTAssertEqual(mock.requests.first { $0.httpMethod == "DELETE" }?.url?.absoluteString, url)
+    for request in mock.requests {
+      XCTAssertEqual(request.value(forHTTPHeaderField: "Host"), host)
+      XCTAssertEqual(request.url?.path, request.httpMethod == "DELETE" ? "/snapzy/shot.png" : "/")
+    }
+  }
+
+  func testS3AddressingDefaultsToPathStyleAndIgnoresR2Flag() throws {
+    let data = Data("""
+      {"providerType":"aws_s3","bucket":"shots","region":"us-east-1","expireTime":"7d"}
+      """.utf8)
+    var config = try JSONDecoder().decode(CloudConfiguration.self, from: data)
+    XCTAssertEqual(try config.s3BucketURL().absoluteString, "https://s3.us-east-1.amazonaws.com/shots")
+    config.virtualHostedStyle = true
+    XCTAssertEqual(try config.s3BucketURL().absoluteString, "https://shots.s3.us-east-1.amazonaws.com/")
+
+    let r2 = CloudConfiguration(
+      providerType: .cloudflareR2, bucket: "shots", region: "auto",
+      endpoint: "https://r2.example.test/", customDomain: nil, expireTime: .day7, virtualHostedStyle: true
+    )
+    XCTAssertEqual(try r2.s3BucketURL().absoluteString, "https://r2.example.test/shots")
+  }
+
+  func testVirtualHostRejectsInvalidBucketLabels() {
+    for bucket in ["", "bad/name", "..", "bad..name", "-name", "bad@name", "bad:999"] {
+      let config = CloudConfiguration(
+        providerType: .awsS3, bucket: bucket, region: "us-east-1", endpoint: nil,
+        customDomain: nil, expireTime: .day7, virtualHostedStyle: true
+      )
+      XCTAssertThrowsError(try config.s3BucketURL(), bucket)
+    }
+  }
+
   func testS3CloudProvider_validate_sendsHEADToBucket() async throws {
     let config = CloudConfiguration(
       providerType: .awsS3,
@@ -376,7 +428,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 200)
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     try await provider.validate()
 
@@ -397,7 +449,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 403)
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     do {
       try await provider.validate()
@@ -421,7 +473,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 204)
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     try await provider.delete(key: "snapzy/test.png")
 
@@ -535,7 +587,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 403, data: Data("AccessDenied".utf8))
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     // Should not throw despite 403 on both GET and PUT lifecycle
     try await provider.setExpiration(days: 7)
@@ -557,7 +609,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 403, data: Data("AccessDenied".utf8))
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     // Should not throw despite 403 on both GET and DELETE lifecycle
     try await provider.removeExpiration()
@@ -579,7 +631,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 200)
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     try await provider.setExpiration(days: 7)
 
@@ -610,7 +662,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 200, data: Data(rulesXML.utf8))
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     try await provider.removeExpiration()
 
@@ -632,7 +684,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { request in
       MockURLSession.makeResponse(statusCode: 200, data: Data(rulesXML.utf8))
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     try await provider.removeExpiration()
 
@@ -666,7 +718,7 @@ final class CloudCoreTests: XCTestCase {
   }
 
   /// Regression: trailing slashes in customDomain or endpoint must not produce double slashes.
-  func testS3CloudProvider_trimsTrailingSlashInCustomDomainAndEndpoint() async {
+  func testS3CloudProvider_trimsTrailingSlashInCustomDomainAndEndpoint() async throws {
     let mockSession = MockURLSession { _ in
       MockURLSession.makeResponse(statusCode: 200)
     }
@@ -678,7 +730,7 @@ final class CloudCoreTests: XCTestCase {
       customDomain: "https://cdn.example.com/",
       expireTime: .permanent
     )
-    let providerWithCustomDomain = S3CloudProvider(
+    let providerWithCustomDomain = try S3CloudProvider(
       config: configWithCustomDomain,
       accessKey: "k",
       secretKey: "s",
@@ -697,7 +749,7 @@ final class CloudCoreTests: XCTestCase {
       customDomain: nil,
       expireTime: .permanent
     )
-    let providerWithoutCustomDomain = S3CloudProvider(
+    let providerWithoutCustomDomain = try S3CloudProvider(
       config: configWithoutCustomDomain,
       accessKey: "k",
       secretKey: "s",
@@ -731,7 +783,7 @@ final class CloudCoreTests: XCTestCase {
     let mockSession = MockURLSession { _ in
       MockURLSession.makeResponse(statusCode: 200)
     }
-    let provider = S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
+    let provider = try S3CloudProvider(config: config, accessKey: "AKIATEST", secretKey: "SECRET", session: mockSession)
 
     try await provider.validate()
     try await provider.removeExpiration()

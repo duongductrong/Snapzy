@@ -920,6 +920,7 @@ private struct CloudCredentialFormView: View {
   @State private var bucket = ""
   @State private var region = "us-east-1"
   @State private var endpoint = ""
+  @State private var virtualHostedStyle = false
   @State private var customDomain = ""
   @State private var expireTime: CloudExpireTime = .day7
   @State private var showSecretKey = false
@@ -1199,6 +1200,12 @@ private struct CloudCredentialFormView: View {
               TextField("", text: $endpoint)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 240)
+            }
+
+            SettingRow(title: L10n.CloudSettings.virtualHostedStyle, description: "https://bucket.endpoint/key") {
+              Toggle(L10n.CloudSettings.virtualHostedStyle, isOn: $virtualHostedStyle)
+                .labelsHidden()
+                .toggleStyle(.switch)
             }
           }
 
@@ -1502,7 +1509,8 @@ private struct CloudCredentialFormView: View {
       region: usesObjectStorage ? region.trimmingCharacters(in: .whitespaces) : "",
       endpoint: usesObjectStorage && !trimmedEndpoint.isEmpty ? trimmedEndpoint : nil,
       customDomain: usesObjectStorage && !trimmedCustomDomain.isEmpty ? trimmedCustomDomain : nil,
-      expireTime: isGoogle ? .permanent : expireTime
+      expireTime: isGoogle ? .permanent : expireTime,
+      virtualHostedStyle: providerType == .awsS3 && virtualHostedStyle
     )
 
     Task {
@@ -1601,6 +1609,7 @@ private struct CloudCredentialFormView: View {
     bucket = config.bucket
     region = config.region
     endpoint = config.endpoint ?? ""
+    virtualHostedStyle = config.usesVirtualHostedStyle
     customDomain = config.customDomain ?? ""
     expireTime = config.expireTime
 
@@ -1646,6 +1655,7 @@ private struct CloudCredentialFormView: View {
     bucket = payload.configuration.bucket
     region = payload.configuration.region
     endpoint = payload.configuration.endpoint ?? ""
+    virtualHostedStyle = payload.configuration.usesVirtualHostedStyle
     customDomain = payload.configuration.customDomain ?? ""
     expireTime = payload.configuration.expireTime
     accessKey = payload.accessKey

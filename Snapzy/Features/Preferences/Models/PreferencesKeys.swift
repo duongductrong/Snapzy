@@ -257,6 +257,7 @@ enum PreferencesKeys {
   static let cloudBucket = "cloud.bucket"
   static let cloudRegion = "cloud.region"
   static let cloudEndpoint = "cloud.endpoint"
+  static let cloudVirtualHostedStyle = "cloud.virtualHostedStyle"
   static let cloudCustomDomain = "cloud.customDomain"
   static let cloudExpireTime = "cloud.expireTime"
   static let cloudConfigured = "cloud.configured"

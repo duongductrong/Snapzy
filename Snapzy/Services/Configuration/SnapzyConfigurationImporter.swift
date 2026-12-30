@@ -731,6 +731,9 @@ enum SnapzyConfigurationImporter {
     collectString(&reader, "cloud", "endpoint", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.cloudEndpoint)
     }
+    collectBool(&reader, "cloud", "virtual_hosted_style", mutations: &mutations) {
+      defaults.set($0, forKey: PreferencesKeys.cloudVirtualHostedStyle)
+    }
     collectString(&reader, "cloud", "custom_domain", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.cloudCustomDomain)
     }

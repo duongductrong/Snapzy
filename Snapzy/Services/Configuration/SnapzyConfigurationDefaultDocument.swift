@@ -202,6 +202,7 @@ enum SnapzyConfigurationDefaultDocument {
     writer.value("bucket", "")
     writer.value("region", "us-east-1")
     writer.value("endpoint", "")
+    writer.value("virtual_hosted_style", false)
     writer.value("custom_domain", "")
     writer.value("expire_time", CloudExpireTime.day7.rawValue)
     writer.value("share_link_style", CloudShareLinkStyle.defaultStyle.rawValue)

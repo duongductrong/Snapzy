@@ -84,12 +84,50 @@ struct CloudConfiguration: Codable, Equatable {
   let customDomain: String?
   let expireTime: CloudExpireTime
 
+  // Older credential archives omit this field. R2 always uses path-style requests.
+  var virtualHostedStyle: Bool? = nil
+
+  nonisolated var usesVirtualHostedStyle: Bool {
+    providerType == .awsS3 && virtualHostedStyle == true
+  }
+
+  nonisolated var s3Region: String {
+    if providerType == .cloudflareR2 { return "auto" }
+    let value = region.trimmingCharacters(in: .whitespacesAndNewlines)
+    return value.isEmpty ? "us-east-1" : value
+  }
+
+  /// Resolve once, before signing, so object, lifecycle and usage requests agree.
+  nonisolated func s3BucketURL() throws -> URL {
+    var base = endpoint?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if base.isEmpty { base = "https://s3.\(s3Region).amazonaws.com" }
+    if !base.contains("://") { base = "https://" + base }
+    guard var parts = URLComponents(string: S3CloudProvider.trimmingTrailingSlashes(base)),
+      let host = parts.host, !host.isEmpty, ["http", "https"].contains(parts.scheme?.lowercased() ?? ""),
+      parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil
+    else { throw URLError(.badURL) }
+
+    if usesVirtualHostedStyle {
+      let labels = bucket.split(separator: ".", omittingEmptySubsequences: false)
+      guard labels.allSatisfy({ label in
+        (1...63).contains(label.count) && label.first != "-" && label.last != "-"
+          && label.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == "-") }
+      }), !host.contains(":"), bucket.count + host.count + 1 <= 253
+      else { throw URLError(.badURL) }
+      parts.host = "\(bucket).\(host)"
+      if parts.path.isEmpty { parts.path = "/" }
+    }
+    guard let url = parts.url else { throw URLError(.badURL) }
+    return usesVirtualHostedStyle ? url : url.appendingPathComponent(bucket)
+  }
+
   /// Validate that required fields are present
   var isValid: Bool {
     switch providerType {
     case .awsS3:
       return !bucket.trimmingCharacters(in: .whitespaces).isEmpty
         && !region.trimmingCharacters(in: .whitespaces).isEmpty
+        && (!usesVirtualHostedStyle || (try? s3BucketURL()) != nil)
     case .cloudflareR2:
       return !bucket.trimmingCharacters(in: .whitespaces).isEmpty
         && !(endpoint ?? "").trimmingCharacters(in: .whitespaces).isEmpty

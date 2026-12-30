@@ -260,6 +260,9 @@ enum SnapzyConfigurationExporter {
       writer.value("bucket", defaults.string(forKey: PreferencesKeys.cloudBucket) ?? "")
       writer.value("region", defaults.string(forKey: PreferencesKeys.cloudRegion) ?? "us-east-1")
       writer.value("endpoint", defaults.string(forKey: PreferencesKeys.cloudEndpoint) ?? "")
+      if providerRaw == CloudProviderType.awsS3.rawValue {
+        writer.value("virtual_hosted_style", defaults.bool(forKey: PreferencesKeys.cloudVirtualHostedStyle))
+      }
       writer.value("custom_domain", defaults.string(forKey: PreferencesKeys.cloudCustomDomain) ?? "")
       writer.value("expire_time", defaults.string(forKey: PreferencesKeys.cloudExpireTime) ?? CloudExpireTime.day7.rawValue)
       writer.value("share_link_style", CloudShareLinkStyle.stored(userDefaults: defaults).rawValue)
