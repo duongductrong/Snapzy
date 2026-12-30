@@ -191,6 +191,22 @@ final class FrozenAreaCaptureSessionTests: XCTestCase {
     (y * width + x) * 4
   }
 
+  // MARK: - Pixel cache
+
+  /// ScreenCaptureKit snapshots arrive without a cache; the overlay would build it on the main thread.
+  func testAddingPixelCachesFillsMissingCachesAndKeepsPixels() async throws {
+    let first = try XCTUnwrap(makeSnapshot(displayID: 1))
+    let second = try XCTUnwrap(makeSnapshot(displayID: 2, screenOriginX: 200))
+    XCTAssertNil(first.pixelCache)
+
+    let cached = await FrozenAreaCaptureSession.addingPixelCaches(to: [1: first, 2: second])
+
+    XCTAssertEqual(Set(cached.keys), [1, 2])
+    XCTAssertNotNil(cached[1]?.pixelCache)
+    XCTAssertNotNil(cached[2]?.pixelCache)
+    XCTAssertTrue(cached[1]?.image === first.image)
+  }
+
   // MARK: - Framed areas
 
   func testFramedAreaCropsFinalRectAcrossOriginalDisplays() async throws {

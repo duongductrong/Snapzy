@@ -2769,7 +2769,7 @@ final class ScreenCaptureManager: ObservableObject {
     }
   }
 
-  private func ensureCaptureAvailability(promptsForPermission: Bool = true) async -> CaptureError? {
+  func ensureCaptureAvailability(promptsForPermission: Bool = true) async -> CaptureError? {
     // The full permission check re-reads app identity — strict bundle signature
     // validation, hundreds of milliseconds on the main actor whenever the bundle
     // changed — and churns published state, so it used to freeze the UI in front

@@ -996,6 +996,10 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           self.isCapturing = true
           let snapshotStartedAt = Date()
           let captureMode: String
+          // The fast snapshot never checks access itself, so check before using it.
+          if let unavailableError = await self.captureManager.ensureCaptureAvailability() {
+            throw unavailableError
+          }
           if let fastSnapshotTask = fastSnapshotTask ?? makeFastSnapshotTask(),
              let fastSnapshot = await fastSnapshotTask.value
           {
@@ -1013,7 +1017,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               excludeDesktopIcons: excludeDesktopIcons,
               excludeDesktopWidgets: excludeDesktopWidgets,
               excludeOwnApplication: excludeOwnApplication,
-              prefetchedContentTask: shareableContentTask
+              prefetchedContentTask: shareableContentTask,
+              buildsPixelCache: true
             )
             captureMode = "screencapturekit"
           }
@@ -1218,6 +1223,11 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     prefetchedContentTask: ShareableContentPrefetchTask?,
     buildsPixelCache: Bool = false
   ) async throws -> (session: FrozenAreaCaptureSession, mode: String) {
+    // The CoreGraphics path below never checks access itself, and nothing after it does.
+    if let unavailableError = await captureManager.ensureCaptureAvailability() {
+      throw unavailableError
+    }
+
     // Own normal windows are already hidden by the caller, so CoreGraphics can be
     // used even when the user excludes Snapzy from screenshots (same as fullscreen).
     if let filter = DesktopIconManager.shared.coreGraphicsFilter(
@@ -1278,7 +1288,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       excludeDesktopIcons: excludeDesktopIcons,
       excludeDesktopWidgets: excludeDesktopWidgets,
       excludeOwnApplication: excludeOwnApplication,
-      prefetchedContentTask: shareableContentTask
+      prefetchedContentTask: shareableContentTask,
+      buildsPixelCache: buildsPixelCache
     )
     return (session, "screencapturekit-all")
   }
@@ -1439,7 +1450,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 to: actualSaveDirectory,
                 format: self.resolvedFormat,
                 scaleFactor: cropResult.scaleFactor,
-                context: selectionContext
+                context: selectionContext,
+                captureOrigin: selection.rect
               )
 
               frozenSession.invalidate()
@@ -1847,7 +1859,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         to: saveDirectory,
         format: resolvedFormat,
         scaleFactor: cropResult.scaleFactor,
-        context: selectionContext
+        context: selectionContext,
+        captureOrigin: selection.rect
       )
       let durationMs = Int(Date().timeIntervalSince(mouseUpStartedAt) * 1000)
       DiagnosticLogger.shared.log(
@@ -2641,7 +2654,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         to: actualSaveDirectory,
         format: resolvedFormat,
         scaleFactor: scaleFactor,
-        context: captureContext
+        context: captureContext,
+        captureOrigin: rect
       )
       lastCaptureResult = result
 

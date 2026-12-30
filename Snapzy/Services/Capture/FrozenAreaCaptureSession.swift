@@ -66,7 +66,8 @@ nonisolated final class FrozenAreaCaptureSession {
     excludeDesktopIcons: Bool,
     excludeDesktopWidgets: Bool,
     excludeOwnApplication: Bool,
-    prefetchedContentTask: ShareableContentPrefetchTask? = nil
+    prefetchedContentTask: ShareableContentPrefetchTask? = nil,
+    buildsPixelCache: Bool = false
   ) async throws -> FrozenAreaCaptureSession {
     let captureManager = captureManager ?? .shared
     let snapshots = try await captureManager.captureDisplaySnapshots(
@@ -77,7 +78,23 @@ nonisolated final class FrozenAreaCaptureSession {
       excludeOwnApplication: excludeOwnApplication,
       prefetchedContentTask: prefetchedContentTask
     )
-    return FrozenAreaCaptureSession(snapshots: snapshots)
+    guard buildsPixelCache else { return FrozenAreaCaptureSession(snapshots: snapshots) }
+    return await FrozenAreaCaptureSession(snapshots: addingPixelCaches(to: snapshots))
+  }
+
+  /// ScreenCaptureKit snapshots come without the overlay's pixel cache. Without this, the
+  /// overlay builds it on the main thread when it appears.
+  static func addingPixelCaches(
+    to snapshots: [CGDirectDisplayID: FrozenDisplaySnapshot]
+  ) async -> [CGDirectDisplayID: FrozenDisplaySnapshot] {
+    await Task.detached {
+      snapshots.mapValues { snapshot in
+        guard snapshot.pixelCache == nil else { return snapshot }
+        var cached = snapshot
+        cached.pixelCache = AreaSelectionBackdropPixelCache.build(from: snapshot.image)
+        return cached
+      }
+    }.value
   }
 
   var backdrops: [CGDirectDisplayID: AreaSelectionBackdrop] {

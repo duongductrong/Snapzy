@@ -356,6 +356,66 @@ final class AllInOneTests: XCTestCase {
     XCTAssertTrue(snapshotLayer.contents as AnyObject? === image)
   }
 
+  /// Snapshots only match the display layout they were taken in, so a frozen crosshair ends when
+  /// the displays change. A live crosshair has nothing to go stale and stays.
+  @MainActor
+  func testDisplayChangeEndsFrozenSelectionButNotLiveSelection() async throws {
+    try skipIfRunningInCI("presents the area selection overlay")
+    let displayID = try XCTUnwrap(NSScreen.main?.displayID)
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 300, height: 200))
+    let suiteName = "AllInOneTests.displayChange.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+
+    for isFrozen in [true, false] {
+      let controller = AllInOneCaptureController(configurationStore: AllInOneConfigurationStore(defaults: defaults))
+      var cleanupCount = 0
+      controller.start(
+        backdrops: isFrozen
+          ? [displayID: AreaSelectionBackdrop(displayID: displayID, image: image, scaleFactor: 1)]
+          : [:],
+        onExecuteAction: { _, _, _, _ in },
+        onSessionCleanup: { cleanupCount += 1 }
+      )
+      defer { controller.cancel() }
+      XCTAssertTrue(controller.isActive)
+
+      NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: NSApp)
+      try await Task.sleep(for: .milliseconds(200))
+
+      XCTAssertEqual(controller.isActive, !isFrozen)
+      XCTAssertEqual(cleanupCount, isFrozen ? 1 : 0)
+    }
+  }
+
+  /// Switching apps before picking an action must not rename a capture of the earlier app.
+  @MainActor
+  func testFrozenAreaKeepsContextFromSnapshot() throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 20, height: 10))
+    let snapshot = FrozenDisplaySnapshot(
+      displayID: 1,
+      screenFrame: CGRect(x: 0, y: 0, width: 20, height: 10),
+      scaleFactor: 1,
+      colorSpaceName: nil,
+      image: image
+    )
+    let context = CaptureContext(appName: "Snapshot App", windowTitle: nil, bundleID: "test.snapshot-app")
+    let frozenArea = AllInOneFrozenArea(session: .fromSnapshot(snapshot), context: context)
+    let rect = CGRect(x: 0, y: 0, width: 10, height: 10)
+
+    XCTAssertEqual(
+      ScreenCaptureViewModel.allInOneCaptureContext(for: .rect(rect), frozenArea: frozenArea), context
+    )
+    // Live areas and whole displays are read when the action runs, so they use the current app.
+    XCTAssertEqual(
+      ScreenCaptureViewModel.allInOneCaptureContext(for: .rect(rect), frozenArea: nil), .fromFrontmostApp()
+    )
+    XCTAssertEqual(
+      ScreenCaptureViewModel.allInOneCaptureContext(for: .display(1, frame: rect), frozenArea: frozenArea),
+      .fromFrontmostApp()
+    )
+  }
+
   // MARK: - W×H Inline Input Layout Stability
 
   @MainActor

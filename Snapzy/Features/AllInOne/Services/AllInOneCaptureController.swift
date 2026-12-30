@@ -79,25 +79,6 @@ final class AllInOneCaptureController: NSObject {
 
   // MARK: - Public Lifecycle
 
-  /// Starts All-in-One mode, or cancels if an All-in-One session is already active.
-  func toggle(
-    prefetchedContentTask: ShareableContentPrefetchTask? = nil,
-    excludeOwnApplication: Bool = true,
-    onExecuteAction: @escaping ActionExecutionHandler,
-    onSessionCleanup: @escaping @MainActor () -> Void
-  ) {
-    if isActive {
-      cancel()
-      return
-    }
-    start(
-      prefetchedContentTask: prefetchedContentTask,
-      excludeOwnApplication: excludeOwnApplication,
-      onExecuteAction: onExecuteAction,
-      onSessionCleanup: onSessionCleanup
-    )
-  }
-
   func start(
     prefetchedContentTask: ShareableContentPrefetchTask? = nil,
     excludeOwnApplication: Bool = true,
@@ -167,6 +148,8 @@ final class AllInOneCaptureController: NSObject {
   ) {
     phase = .selecting
     hideFramingChrome()
+    // Framing installs its own; a frozen crosshair needs the display-change check too.
+    if !areaBackdrops.isEmpty { installEnvironmentObservers() }
 
     let appConfig = AreaSelectionApplicationConfiguration(
       prefetchedContentTask: prefetchedContentTask ?? ScreenCaptureManager.shared.prefetchShareableContent(),
@@ -753,7 +736,8 @@ final class AllInOneCaptureController: NSObject {
       queue: .main
     ) { [weak self] _ in
       Task { @MainActor in
-        guard let self, self.phase == .framing else { return }
+        // Frozen snapshots only match the display layout they were taken in.
+        guard let self, self.phase == .framing || !self.areaBackdrops.isEmpty else { return }
         self.cancel()
       }
     }

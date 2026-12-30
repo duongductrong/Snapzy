@@ -9,6 +9,12 @@
 import AppKit
 import Foundation
 
+/// The frozen pixels behind an All-in-One area and the app that was in front when they were taken.
+struct AllInOneFrozenArea {
+  let session: FrozenAreaCaptureSession
+  let context: CaptureContext
+}
+
 extension ScreenCaptureViewModel {
   /// Entry point from global shortcut (`⌥⇧A`), Menu Bar, and `snapzy://capture/all-in-one`.
   func startAllInOneCapture() {
@@ -28,6 +34,8 @@ extension ScreenCaptureViewModel {
     let prefetchedContentTask = captureManager.prefetchShareableContent(
       includeDesktopWindows: excludeDesktopIcons || excludeDesktopWidgets
     )
+    // The snapshot outlives app switches, so name the capture after the app it shows.
+    let snapshotContext = CaptureContext.fromFrontmostApp()
     let hiddenWindowSession = hideVisibleNormalWindowsIfNeeded(excludeOwnApplication)
 
     let freeze = freezesAreaCapture
@@ -44,7 +52,7 @@ extension ScreenCaptureViewModel {
 
       // Opening the crosshair can dismiss hover menus. Take the snapshot first,
       // then use the same pixels for selection, framing and the final area crop.
-      let frozenSession: FrozenAreaCaptureSession?
+      let frozenArea: AllInOneFrozenArea?
       do {
         if freeze {
           let prepared = try await self.prepareFrozenAreaSession(
@@ -55,9 +63,9 @@ extension ScreenCaptureViewModel {
             prefetchedContentTask: prefetchedContentTask,
             buildsPixelCache: true
           )
-          frozenSession = prepared.session
+          frozenArea = AllInOneFrozenArea(session: prepared.session, context: snapshotContext)
         } else {
-          frozenSession = nil
+          frozenArea = nil
         }
       } catch {
         hiddenWindowSession.restore()
@@ -71,7 +79,7 @@ extension ScreenCaptureViewModel {
       AllInOneCaptureController.shared.start(
         prefetchedContentTask: prefetchedContentTask,
         excludeOwnApplication: excludeOwnApplication,
-        backdrops: frozenSession?.backdrops ?? [:],
+        backdrops: frozenArea?.session.backdrops ?? [:],
         onExecuteAction: { [weak self] action, target, config, onSessionEnded in
           guard let self else {
             onSessionEnded()
@@ -81,7 +89,7 @@ extension ScreenCaptureViewModel {
             action,
             target: target,
             configuration: config,
-            frozenSession: frozenSession,
+            frozenArea: frozenArea,
             onSessionEnded: onSessionEnded
           )
         },
@@ -98,28 +106,28 @@ extension ScreenCaptureViewModel {
     _ action: AllInOneActionKind,
     target: AllInOneSelectionTarget,
     configuration: AllInOneConfiguration,
-    frozenSession: FrozenAreaCaptureSession?,
+    frozenArea: AllInOneFrozenArea?,
     onSessionEnded: @escaping @MainActor () -> Void
   ) {
     switch action {
     case .screenshot:
       performAllInOneStillCapture(
-        target: target, mode: .standard, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+        target: target, mode: .standard, frozenArea: frozenArea, onSessionEnded: onSessionEnded
       )
 
     case .annotate:
       performAllInOneStillCapture(
-        target: target, mode: .openAnnotate, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+        target: target, mode: .openAnnotate, frozenArea: frozenArea, onSessionEnded: onSessionEnded
       )
 
     case .copyImage:
       performAllInOneStillCapture(
-        target: target, mode: .copyOnly, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+        target: target, mode: .copyOnly, frozenArea: frozenArea, onSessionEnded: onSessionEnded
       )
 
     case .pinToScreen:
       performAllInOneStillCapture(
-        target: target, mode: .pinOnly, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+        target: target, mode: .pinOnly, frozenArea: frozenArea, onSessionEnded: onSessionEnded
       )
 
     case .delayedCapture:
@@ -161,7 +169,7 @@ extension ScreenCaptureViewModel {
 
     case .captureText:
       performAllInOneTextCapture(
-        target: target, translate: false, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+        target: target, translate: false, frozenArea: frozenArea, onSessionEnded: onSessionEnded
       )
 
     case .translate:
@@ -171,11 +179,27 @@ extension ScreenCaptureViewModel {
         return
       }
       performAllInOneTextCapture(
-        target: target, translate: true, frozenSession: frozenSession, onSessionEnded: onSessionEnded
+        target: target, translate: true, frozenArea: frozenArea, onSessionEnded: onSessionEnded
       )
 
     case .objectCutout:
-      performAllInOneObjectCutout(target: target, frozenSession: frozenSession, onSessionEnded: onSessionEnded)
+      performAllInOneObjectCutout(target: target, frozenArea: frozenArea, onSessionEnded: onSessionEnded)
+    }
+  }
+
+  /// App metadata for file names and automations. A frozen area belongs to the app in its
+  /// snapshot, even if another app came forward before the action was picked.
+  static func allInOneCaptureContext(
+    for target: AllInOneSelectionTarget,
+    frozenArea: AllInOneFrozenArea?
+  ) -> CaptureContext {
+    switch target {
+    case .window(let windowTarget):
+      CaptureContext.fromPID(windowTarget.ownerPID, windowTitle: windowTarget.title)
+    case .rect:
+      frozenArea?.context ?? CaptureContext.fromFrontmostApp()
+    case .display:
+      CaptureContext.fromFrontmostApp()
     }
   }
 
@@ -191,7 +215,7 @@ extension ScreenCaptureViewModel {
   private func performAllInOneStillCapture(
     target: AllInOneSelectionTarget,
     mode: AllInOneStillMode,
-    frozenSession: FrozenAreaCaptureSession? = nil,
+    frozenArea: AllInOneFrozenArea? = nil,
     onSessionEnded: @escaping @MainActor () -> Void
   ) {
     let resolvedSaveDirectory: URL
@@ -216,16 +240,11 @@ extension ScreenCaptureViewModel {
     let excludeDesktopIcons = DesktopIconManager.shared.isIconHidingEnabled
     let excludeDesktopWidgets = DesktopIconManager.shared.isWidgetHidingEnabled
     let excludeOwnApplication = !includesOwnAppInScreenshots
-    let usesFrozenArea = target.scope == .area && frozenSession != nil
+    let usesFrozenArea = target.scope == .area && frozenArea != nil
     let prefetchedContentTask = usesFrozenArea ? nil : captureManager.prefetchShareableContent(
       includeDesktopWindows: excludeDesktopIcons || excludeDesktopWidgets
     )
-    let context: CaptureContext = switch target {
-    case .window(let windowTarget):
-      CaptureContext.fromPID(windowTarget.ownerPID, windowTitle: windowTarget.title)
-    case .rect, .display:
-      CaptureContext.fromFrontmostApp()
-    }
+    let context = Self.allInOneCaptureContext(for: target, frozenArea: frozenArea)
 
     // Standard mode emits interactive completion (Quick Access / Clipboard / Save / Default Automation).
     // Direct actions (Annotate / Copy / Pin) suppress duplicate post-capture triggers and run explicitly.
@@ -246,9 +265,9 @@ extension ScreenCaptureViewModel {
       let result: CaptureResult
       switch target {
       case .rect(let rect):
-        if let frozenSession {
+        if let frozenArea {
           do {
-            let crop = try await frozenSession.cropArea(
+            let crop = try await frozenArea.session.cropArea(
               rect, minimumOutputScaleFactor: self.preferredScreenshotOutputScaleFactor
             )
             result = await self.captureManager.saveProcessedImage(
@@ -257,6 +276,7 @@ extension ScreenCaptureViewModel {
               captureOrigin: rect
             )
           } catch {
+            DiagnosticLogger.shared.logError(.capture, error, "All-in-One frozen area crop failed")
             result = .failure(error as? CaptureError ?? .captureFailed(error.localizedDescription))
           }
         } else {
@@ -457,14 +477,14 @@ extension ScreenCaptureViewModel {
   /// cropped from its snapshot, so the result matches the framed preview.
   private func allInOneSourceImage(
     target: AllInOneSelectionTarget,
-    frozenSession: FrozenAreaCaptureSession?,
+    frozenArea: AllInOneFrozenArea?,
     excludeDesktopIcons: Bool,
     excludeDesktopWidgets: Bool,
     excludeOwnApplication: Bool,
     prefetchedContentTask: ShareableContentPrefetchTask?
   ) async throws -> (image: CGImage, scaleFactor: CGFloat)? {
-    if case .rect(let rect) = target, let frozenSession {
-      let crop = try await frozenSession.cropArea(rect)
+    if case .rect(let rect) = target, let frozenArea {
+      let crop = try await frozenArea.session.cropArea(rect)
       return (crop.image, crop.scaleFactor)
     }
     guard let image = try await captureManager.captureAreaAsImage(
@@ -480,7 +500,7 @@ extension ScreenCaptureViewModel {
   private func performAllInOneTextCapture(
     target: AllInOneSelectionTarget,
     translate: Bool,
-    frozenSession: FrozenAreaCaptureSession?,
+    frozenArea: AllInOneFrozenArea?,
     onSessionEnded: @escaping @MainActor () -> Void
   ) {
     if isOCRProcessing {
@@ -496,7 +516,7 @@ extension ScreenCaptureViewModel {
     let excludeDesktopIcons = DesktopIconManager.shared.isIconHidingEnabled
     let excludeDesktopWidgets = DesktopIconManager.shared.isWidgetHidingEnabled
     let excludeOwnApplication = !includesOwnAppInScreenshots
-    let usesFrozenArea = target.scope == .area && frozenSession != nil
+    let usesFrozenArea = target.scope == .area && frozenArea != nil
     let prefetchedContentTask = usesFrozenArea ? nil : captureManager.prefetchShareableContent(
       includeDesktopWindows: excludeDesktopIcons || excludeDesktopWidgets
     )
@@ -532,7 +552,7 @@ extension ScreenCaptureViewModel {
         AppStatusBarController.shared.setProcessing(true)
         guard let image = try await self.allInOneSourceImage(
           target: target,
-          frozenSession: frozenSession,
+          frozenArea: frozenArea,
           excludeDesktopIcons: excludeDesktopIcons,
           excludeDesktopWidgets: excludeDesktopWidgets,
           excludeOwnApplication: excludeOwnApplication,
@@ -646,7 +666,7 @@ extension ScreenCaptureViewModel {
 
   private func performAllInOneObjectCutout(
     target: AllInOneSelectionTarget,
-    frozenSession: FrozenAreaCaptureSession?,
+    frozenArea: AllInOneFrozenArea?,
     onSessionEnded: @escaping @MainActor () -> Void
   ) {
     guard #available(macOS 14.0, *) else {
@@ -668,16 +688,11 @@ extension ScreenCaptureViewModel {
     let excludeDesktopIcons = DesktopIconManager.shared.isIconHidingEnabled
     let excludeDesktopWidgets = DesktopIconManager.shared.isWidgetHidingEnabled
     let excludeOwnApplication = !includesOwnAppInScreenshots
-    let usesFrozenArea = target.scope == .area && frozenSession != nil
+    let usesFrozenArea = target.scope == .area && frozenArea != nil
     let prefetchedContentTask = usesFrozenArea ? nil : captureManager.prefetchShareableContent(
       includeDesktopWindows: excludeDesktopIcons || excludeDesktopWidgets
     )
-    let selectionContext: CaptureContext = switch target {
-    case .window(let windowTarget):
-      CaptureContext.fromPID(windowTarget.ownerPID, windowTitle: windowTarget.title)
-    case .rect, .display:
-      CaptureContext.fromFrontmostApp()
-    }
+    let selectionContext = Self.allInOneCaptureContext(for: target, frozenArea: frozenArea)
 
     Task { @MainActor in
       defer {
@@ -690,7 +705,7 @@ extension ScreenCaptureViewModel {
       do {
         guard let source = try await self.allInOneSourceImage(
           target: target,
-          frozenSession: frozenSession,
+          frozenArea: frozenArea,
           excludeDesktopIcons: excludeDesktopIcons,
           excludeDesktopWidgets: excludeDesktopWidgets,
           excludeOwnApplication: excludeOwnApplication,

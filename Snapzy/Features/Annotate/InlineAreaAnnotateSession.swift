@@ -704,7 +704,8 @@ final class InlineAreaAnnotateSession: ObservableObject {
       format: outputFormat,
       scaleFactor: Self.imageScale(renderedImage),
       emitCompletion: !pinToScreen,
-      context: context
+      context: context,
+      captureOrigin: selectionRect.map(screenRect(for:))
     )
 
     if case .success = result {
