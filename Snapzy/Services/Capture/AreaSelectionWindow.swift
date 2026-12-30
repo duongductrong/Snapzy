@@ -135,6 +135,7 @@ final class AreaSelectionController: NSObject {
   private var deferredBackdropDisplayIDs = Set<CGDirectDisplayID>()
   private var manualSelectionStartPoint: CGPoint?
   private var manualSelectionCurrentPoint: CGPoint?
+  private var edgeDrag = AreaEdgeSnapper.Drag()
   private weak var manualSelectionSourceWindow: AreaSelectionWindow?
   private var manualSelectionLocalMonitor: Any?
   /// Observe-only global counterpart to `manualSelectionLocalMonitor`. The local monitor only
@@ -1974,7 +1975,7 @@ final class AreaSelectionController: NSObject {
     if event.type == .keyDown {
       livePassthroughConsumedKeyCodes.insert(event.keyCode)
     }
-    if handleManualSelectionSpaceEvent(event) {
+    if handleManualSelectionKeyEvent(event) {
       if event.type == .keyUp {
         livePassthroughConsumedKeyCodes.remove(event.keyCode)
       }
@@ -2057,6 +2058,7 @@ final class AreaSelectionController: NSObject {
 
     manualSelectionStartPoint = screenPoint
     manualSelectionCurrentPoint = screenPoint
+    edgeDrag = AreaEdgeSnapper.Drag(enabled: AreaEdgeSnapper.isEnabled())
     manualSelectionSourceWindow = window
     activeWindow = window
     manualSelectionMoveAnchors = nil
@@ -2136,14 +2138,21 @@ final class AreaSelectionController: NSObject {
     (manualSelectionSourceWindow ?? activeWindow)?.overlayView.reassertCursorDuringDrag()
   }
 
-  private func handleManualSelectionSpaceEvent(_ event: NSEvent) -> Bool {
+  private func handleManualSelectionKeyEvent(_ event: NSEvent) -> Bool {
+    if event.type == .flagsChanged {
+      if edgeDrag.enabled, manualSelectionStartPoint != nil { renderManualSelectionIfNeeded() }
+      return false
+    }
     guard event.keyCode == 49 else { return false }
     guard let start = manualSelectionStartPoint, let current = manualSelectionCurrentPoint else { return false }
     switch event.type {
     case .keyDown:
       guard !isMovingManualSelection else { break }
+      let selection = displayedManualSelection
+      edgeDrag.beginMove(selection: selection, pointer: current)
       manualSelectionMoveAnchors = AreaSelectionMoveAnchors(originStart: start, anchor: current)
     case .keyUp:
+      if isMovingManualSelection { edgeDrag.endMove(at: current) }
       manualSelectionMoveAnchors = nil
     default:
       return false
@@ -2162,6 +2171,7 @@ final class AreaSelectionController: NSObject {
     guard manualSelectionStartPoint != nil else { return }
     let lastDragPoint = manualSelectionCurrentPoint
     applyManualSelectionPointerSample(screenPoint)
+    let selection = displayedManualSelection
     DiagnosticLogger.shared.log(
       .debug,
       .capture,
@@ -2172,12 +2182,12 @@ final class AreaSelectionController: NSObject {
         "handledAt": String(format: "%.4f", CACurrentMediaTime()),
         "releasePoint": "\(screenPoint)",
         "lastDragPoint": lastDragPoint.map { "\($0)" } ?? "nil",
-        "committedEndpoint": manualSelectionCurrentPoint.map { "\($0)" } ?? "nil",
+        "committedEndpoint": selection.map { "\($0.end)" } ?? "nil",
       ]
     )
     removeManualSelectionMonitor()
 
-    guard let rect = manualSelectionRect, rect.width > 5, rect.height > 5 else {
+    guard let rect = selection?.rect, rect.width > 5, rect.height > 5 else {
       clearManualSelectionTracking(render: true)
       restoreLivePassthroughHoverAfterAbortedSelection(at: screenPoint)
       return
@@ -2196,6 +2206,17 @@ final class AreaSelectionController: NSObject {
     manualSelectionCurrentPoint = nil
     manualSelectionSourceWindow = nil
     completeSelection(target: .rect(rect), from: sourceWindow)
+  }
+
+  /// Render and release use the same transform. Pointer samples and display
+  /// activation remain raw, so duplicates from event monitors stay idempotent.
+  private var displayedManualSelection: AreaEdgeSnapper.Selection? {
+    guard let start = manualSelectionStartPoint, let end = manualSelectionCurrentPoint else { return nil }
+    return edgeDrag.selection(from: start, to: end, bypass: NSEvent.modifierFlags.contains(.command)) { point in
+      guard let window = self.windowPool.values.first(where: { $0.frame.contains(point) }), let id = window.displayID,
+            let image = self.selectionBackdrops[id]?.image else { return point }
+      return AreaEdgeSnapper.point(point, image: image, frame: window.frame)
+    }
   }
 
   private var manualSelectionRect: CGRect? {
@@ -2239,21 +2260,21 @@ final class AreaSelectionController: NSObject {
 
     if manualSelectionKeyLocalMonitor == nil {
       manualSelectionKeyLocalMonitor = NSEvent.addLocalMonitorForEvents(
-        matching: [.keyDown, .keyUp]
+        matching: [.keyDown, .keyUp, .flagsChanged]
       ) { [weak self] event in
         var handled = false
         MainActor.assumeIsolated {
-          handled = self?.handleManualSelectionSpaceEvent(event) ?? false
+          handled = self?.handleManualSelectionKeyEvent(event) ?? false
         }
         return handled ? nil : event
       }
     }
     if manualSelectionKeyGlobalMonitor == nil {
       manualSelectionKeyGlobalMonitor = NSEvent.addGlobalMonitorForEvents(
-        matching: [.keyDown, .keyUp]
+        matching: [.keyDown, .keyUp, .flagsChanged]
       ) { [weak self] event in
         MainActor.assumeIsolated {
-          _ = self?.handleManualSelectionSpaceEvent(event)
+          _ = self?.handleManualSelectionKeyEvent(event)
         }
       }
     }
@@ -2366,12 +2387,11 @@ final class AreaSelectionController: NSObject {
     #if DEBUG
       testManualSelectionRenderPassCount += 1
     #endif
-    let rect = manualSelectionRect
-    let currentPoint = manualSelectionCurrentPoint
+    let selection = displayedManualSelection
     for (_, window) in windowPool {
       window.overlayView.renderManualSelection(
-        screenRect: rect,
-        currentScreenPoint: currentPoint
+        screenRect: selection?.rect,
+        currentScreenPoint: selection?.end
       )
     }
   }
@@ -2877,6 +2897,10 @@ final class AreaSelectionOverlayView: NSView {
   private var currentMousePosition: CGPoint = .zero
   private var windowSelectionSnapshot: WindowSelectionSnapshot?
   private var hoveredWindowCandidate: WindowSelectionCandidate?
+  private var panelTask: Task<Void, Never>?
+  private var visiblePanels: [CGRect] = []
+  private var hoveredPanel: CGRect?
+  private var pressedPanel: CGRect?
   /// The AX element under the cursor (`SmartElementQueryService`), in AppKit global screen
   /// coordinates — same space as `hoveredWindowCandidate.target.frame`. When present it takes
   /// priority over the whole-window highlight, since it's a finer-grained target (a button, a
@@ -3172,6 +3196,10 @@ final class AreaSelectionOverlayView: NSView {
   override func mouseExited(with _: NSEvent) {
     guard !isLivePassthroughInput else { return }
     NSCursor.arrow.set()
+    if hoveredPanel != nil, !isSelecting {
+      hoveredPanel = nil
+      renderHighlight(localRect: nil)
+    }
     hideSizeIndicator()
     hideMagnifier()
   }
@@ -3275,6 +3303,8 @@ final class AreaSelectionOverlayView: NSView {
     // Drop any rect left over from a previous session/hover — this pooled view is about to be
     // reused, and a stale finer-grained highlight must not flash before the first real hover.
     hoveredSmartElementRect = nil
+    hoveredPanel = nil
+    pressedPanel = nil
     if isAutoElementDetectionActive {
       SmartElementQueryService.shared.ensureAccessibilityPermission()
     } else {
@@ -3546,6 +3576,7 @@ final class AreaSelectionOverlayView: NSView {
     } else {
       cacheBackdropPixels(from: backdrop.image, scale: backdrop.scaleFactor)
     }
+    indexVisiblePanels(in: backdrop.image)
     if magnifier.zoom > 1.0 {
       updateMagnifier(at: currentMousePosition)
     }
@@ -3554,7 +3585,42 @@ final class AreaSelectionOverlayView: NSView {
     }
   }
 
+  private func indexVisiblePanels(in image: CGImage) {
+    panelTask?.cancel()
+    panelTask = nil
+    visiblePanels = []
+    hoveredPanel = nil
+    guard selectionMode == .screenshot, AreaEdgeSnapper.isEnabled(), let pixels = backdropPixelDataArray else {
+      return
+    }
+    let cache = AreaSelectionBackdropPixelCache(pixels: pixels, width: backdropWidth, height: backdropHeight)
+    let size = bounds.size
+    panelTask = Task { [weak self] in
+      let panels = await AreaVisiblePanels.detect(in: cache, size: size, image: image)
+      guard !Task.isCancelled, let self, self.bounds.size == size else { return }
+      self.visiblePanels = panels
+      guard self.isMouseOver, self.selectionEnabled, self.interactionMode == .manualRegion,
+            !self.isSelecting, !self.hasPendingClick else { return }
+      self.refreshManualHover(at: self.currentMousePosition)
+    }
+  }
+
+  private func refreshManualHover(at point: CGPoint) {
+    let previous = hoveredPanel
+    hoveredPanel = visiblePanels.isEmpty || NSEvent.modifierFlags.contains(.command)
+      ? nil : visiblePanels.first { $0.contains(point) }
+    if hasAutoDetectedHoverTarget || previous != nil {
+      updateApplicationSelectionLayers()
+    }
+    if !hasAutoDetectedHoverTarget { updateCrosshairLayers() }
+  }
+
   func clearBackdrop() {
+    panelTask?.cancel()
+    panelTask = nil
+    visiblePanels = []
+    hoveredPanel = nil
+    pressedPanel = nil
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     snapshotLayer.contents = nil
@@ -3830,6 +3896,10 @@ final class AreaSelectionOverlayView: NSView {
 
     var testHoveredWindowCandidate: WindowSelectionCandidate? {
       hoveredWindowCandidate
+    }
+
+    func testWaitForPanelDetection() async {
+      await panelTask?.value
     }
 
     var testIsAutoWindowDetectionActive: Bool {
@@ -4515,6 +4585,8 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   private func refreshInteractionState() {
+    hoveredPanel = nil
+    pressedPanel = nil
     switch interactionMode {
     case .manualRegion:
       hoveredWindowCandidate = nil
@@ -4613,10 +4685,18 @@ final class AreaSelectionOverlayView: NSView {
     }
   }
 
+  /// Prefer a specific Accessibility element (e.g. a button) to a panel.
+  /// A browser may expose one large element for the entire canvas.
+  private var highlightedElement: CGRect? {
+    let element = isAutoElementDetectionActive ? hoveredSmartElementRect.map(convertToLocalRect) : nil
+    guard let panel = hoveredPanel, interactionMode == .manualRegion else { return element }
+    if let element, element.contains(currentMousePosition), panel.contains(element) { return element }
+    return panel
+  }
+
   private func updateApplicationSelectionLayers() {
-    let highlightScreenRect: CGRect? = (isAutoElementDetectionActive ? hoveredSmartElementRect : nil)
-      ?? hoveredWindowCandidate?.target.frame
-    renderHighlight(localRect: highlightScreenRect.map { convertToLocalRect($0).intersection(bounds) })
+    let highlight = highlightedElement ?? hoveredWindowCandidate.map { convertToLocalRect($0.target.frame) }
+    renderHighlight(localRect: highlight?.intersection(bounds))
   }
 
   /// Draw the selection border and dim cutout around `localRect`, or clear them when `nil`.
@@ -4781,7 +4861,10 @@ final class AreaSelectionOverlayView: NSView {
     applyActiveCursor()
     switch interactionMode {
     case .manualRegion:
-      if selectionMode == .recording || (isAutoWindowDetectionActive && hoveredWindowCandidate != nil) {
+      pressedPanel = hoveredPanel?.contains(point) == true && !NSEvent.modifierFlags.contains(.command)
+        ? highlightedElement : nil
+      if pressedPanel != nil || selectionMode == .recording
+          || (isAutoWindowDetectionActive && hoveredWindowCandidate != nil) {
         // Don't commit to a manual drag yet — the gesture might turn out to be a click (on the
         // hovered window, or in recording on the whole display) instead.
         // `handlePrimaryMouseDragged` resolves it once it clears the drag threshold;
@@ -4829,6 +4912,8 @@ final class AreaSelectionOverlayView: NSView {
         // starting from the original mouseDown point so the drawn rect matches what the user
         // actually dragged.
         pendingWindowDetectionStartPoint = nil
+        pressedPanel = nil
+        hoveredPanel = nil
         isSelecting = true
         delegate?.overlayView(self, manualSelectionBeganAt: pendingStart)
         delegate?.overlayView(self, manualSelectionChangedTo: point)
@@ -4861,6 +4946,13 @@ final class AreaSelectionOverlayView: NSView {
         // (empty, sub-threshold) manual region. With auto-detection on, the click selects the
         // hovered element or window; otherwise (recording only) it selects the whole display.
         pendingWindowDetectionStartPoint = nil
+        if let target = pressedPanel {
+          pressedPanel = nil
+          if target.contains(point), !NSEvent.modifierFlags.contains(.command) {
+            delegate?.overlayView(self, didSelectRect: target)
+          }
+          return
+        }
         if isAutoWindowDetectionActive {
           updateWindowHover(at: point)
         }
@@ -4911,16 +5003,8 @@ final class AreaSelectionOverlayView: NSView {
     case .manualRegion:
       if !isSelecting {
         updateMagnifier(at: point)
-        if isAutoWindowDetectionActive {
-          updateWindowHover(at: point)
-          if hoveredWindowCandidate != nil {
-            updateApplicationSelectionLayers()
-          } else {
-            updateCrosshairLayers()
-          }
-        } else {
-          updateCrosshairLayers()
-        }
+        if isAutoWindowDetectionActive { updateWindowHover(at: point) }
+        refreshManualHover(at: point)
       }
     case .applicationWindow:
       updateWindowHover(at: point)
@@ -4959,7 +5043,7 @@ final class AreaSelectionOverlayView: NSView {
 
   /// Whether auto-detection currently highlights a window or element under the cursor.
   private var hasAutoDetectedHoverTarget: Bool {
-    (isAutoWindowDetectionActive && hoveredWindowCandidate != nil)
+    hoveredPanel != nil || (isAutoWindowDetectionActive && hoveredWindowCandidate != nil)
       || (isAutoElementDetectionActive && hoveredSmartElementRect != nil)
   }
 

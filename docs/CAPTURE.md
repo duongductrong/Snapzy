@@ -54,6 +54,10 @@ All shortcut defaults are configurable; see [`SHORTCUTS.md`](SHORTCUTS.md). `Scr
 
 ## Screenshot, OCR, and Cutout
 
+Enable **Snap to visible edges** under **Settings → Capture** to align each corner of a selection with a continuous edge within five points. Hold ⌘ to select freely. Moving the rectangle with Space keeps its size. Inline markup supports snapping while drawing and resizing.
+
+In **Capture Area**, hover over a flat rectangular panel such as a chart and click the highlighted area. Drag to draw your own rectangle. The overlay looks for closed panels in the existing low-resolution backdrop once per snapshot, off the main thread. It refines their corners in the original image. A more specific Accessibility element still takes priority when element detection is enabled. Busy images, borderless panels and missing backdrops can leave nothing to snap to. No additional screen capture or permission is needed.
+
 ```mermaid
 flowchart TD
     A["ScreenCaptureViewModel"] --> B["Ensure export folder permission"]

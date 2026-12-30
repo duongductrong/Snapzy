@@ -173,6 +173,45 @@ final class AreaSelectionControllerReleaseEndpointTests: XCTestCase {
   }
 
   /// Plain manual drag: the release's own location wins over a drag sample that stopped short.
+  func testManualDragSnapsBothCornersOnReleaseWhenEnabled() throws {
+    try skipIfRunningInCI("This controller test needs a window server")
+    let key = PreferencesKeys.screenshotSnapToEdges
+    let original = UserDefaults.standard.object(forKey: key)
+    defer { UserDefaults.standard.set(original, forKey: key) }
+    let controller = AreaSelectionController.shared
+    var backdrops: [CGDirectDisplayID: AreaSelectionBackdrop] = [:]
+    let detail = CGRect(x: 80, y: 80, width: 360, height: 240)
+    for screen in NSScreen.screens {
+      guard let id = screen.displayID else { continue }
+      let context = try XCTUnwrap(CGContext(
+        data: nil, width: Int(screen.frame.width), height: Int(screen.frame.height),
+        bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      ))
+      context.setFillColor(gray: 0.4, alpha: 1)
+      context.fill(CGRect(origin: .zero, size: screen.frame.size))
+      context.setFillColor(gray: 1, alpha: 1)
+      context.fill(detail)
+      backdrops[id] = AreaSelectionBackdrop(displayID: id, image: try XCTUnwrap(context.makeImage()), scaleFactor: 1)
+    }
+    for enabled in [true, false] {
+      UserDefaults.standard.set(enabled, forKey: key)
+      var results: [AreaSelectionResult?] = []
+      controller.startSelection(mode: .screenshot, backdrops: backdrops) { results.append($0) }
+      let window = try presentedWindow()
+      let target = detail.offsetBy(dx: window.frame.minX, dy: window.frame.minY)
+      let start = CGPoint(x: target.minX - 3, y: target.minY + 2)
+      let release = CGPoint(x: target.maxX + 4, y: target.maxY - 4)
+      let t0 = ProcessInfo.processInfo.systemUptime - 0.5
+      window.overlayView.mouseDown(with: overlayEvent(.leftMouseDown, at: start, in: window, timestamp: t0))
+      controller.testHandleManualSelectionMonitorEvent(monitorEvent(
+        .leftMouseDragged, at: CGPoint(x: target.midX, y: target.midY), timestamp: t0 + 0.01
+      ))
+      controller.testHandleManualSelectionMonitorEvent(monitorEvent(.leftMouseUp, at: release, timestamp: t0 + 0.02))
+      XCTAssertEqual(committedRect(results), enabled ? target : rect(from: start, to: release))
+    }
+  }
+
   func testManualDrag_releaseAfterLaggingDrag_commitsReleasePoint() throws {
     try skipIfRunningInCI(
       "Presents real overlay windows via the shared AreaSelectionController, which is flaky on headless CI runners"

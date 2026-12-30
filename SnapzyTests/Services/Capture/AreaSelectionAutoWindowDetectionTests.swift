@@ -138,6 +138,77 @@ final class AreaSelectionAutoWindowDetectionTests: AreaSelectionOverlayTestCase 
 
   // MARK: - Hover preview
 
+  private func applyPanelBackdrop(enabled: Bool) throws {
+    let defaults = UserDefaults.standard
+    let key = PreferencesKeys.screenshotSnapToEdges
+    let original = defaults.object(forKey: key)
+    defer { defaults.set(original, forKey: key) }
+    defaults.set(enabled, forKey: key)
+    let bitmap = try XCTUnwrap(CGContext(
+      data: nil, width: 1600, height: 1200, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    bitmap.scaleBy(x: 2, y: 2)
+    bitmap.setFillColor(gray: 0.88, alpha: 1)
+    bitmap.fill(CGRect(origin: .zero, size: hostWindowFrame.size))
+    bitmap.setFillColor(gray: 1, alpha: 1)
+    bitmap.addPath(CGPath(roundedRect: CGRect(x: 210, y: 210, width: 176, height: 128),
+                          cornerWidth: 12, cornerHeight: 12, transform: nil))
+    bitmap.fillPath()
+    bitmap.setFillColor(gray: 0.5, alpha: 1)
+    for x in [230, 266, 302, 338] {
+      bitmap.fill(CGRect(x: x, y: 230, width: 19, height: 60))
+    }
+    overlayView.applyBackdrop(AreaSelectionBackdrop(
+      displayID: 1, image: try XCTUnwrap(bitmap.makeImage()), scaleFactor: 2
+    ))
+  }
+
+  func testClickSelectsHighlightedPanelWithoutWindowDetection() async throws {
+    setAutoDetect(false)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+    try applyPanelBackdrop(enabled: true)
+    await overlayView.testWaitForPanelDetection()
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: insideLocalPoint))
+    XCTAssertFalse(overlayView.testSelectionBorderLayer.isHidden)
+    let highlighted = try XCTUnwrap(overlayView.testSelectionBorderLayer.path?.boundingBox)
+    XCTAssertEqual(highlighted, CGRect(x: 210, y: 210, width: 176, height: 128))
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint))
+    overlayView.mouseUp(with: mouseEvent(.leftMouseUp, at: insideLocalPoint))
+    XCTAssertEqual(delegate.selectedRects, [highlighted])
+    XCTAssertTrue(delegate.selectedWindows.isEmpty)
+    XCTAssertTrue(delegate.manualSelectionBeganPoints.isEmpty)
+  }
+
+  func testDragAcrossPanelKeepsOriginalStart() async throws {
+    setAutoDetect(true)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+    try applyPanelBackdrop(enabled: true)
+    await overlayView.testWaitForPanelDetection()
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: insideLocalPoint))
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint))
+    overlayView.mouseDragged(with: mouseEvent(.leftMouseDragged, at: outsideLocalPoint))
+    overlayView.mouseUp(with: mouseEvent(.leftMouseUp, at: outsideLocalPoint))
+    XCTAssertTrue(delegate.selectedRects.isEmpty)
+    XCTAssertTrue(delegate.selectedWindows.isEmpty)
+    XCTAssertEqual(delegate.manualSelectionBeganPoints, [insideLocalPoint])
+    XCTAssertEqual(delegate.manualSelectionEndedPoints, [outsideLocalPoint])
+  }
+
+  func testOldPanelCannotBeSelectedAfterClearingOrDisabling() async throws {
+    setAutoDetect(false)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+    try applyPanelBackdrop(enabled: true)
+    overlayView.clearBackdrop()
+    try applyPanelBackdrop(enabled: false)
+    await overlayView.testWaitForPanelDetection()
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: insideLocalPoint))
+    overlayView.mouseDown(with: mouseEvent(.leftMouseDown, at: insideLocalPoint))
+    overlayView.mouseUp(with: mouseEvent(.leftMouseUp, at: insideLocalPoint))
+    XCTAssertTrue(delegate.selectedRects.isEmpty)
+    XCTAssertEqual(delegate.manualSelectionBeganPoints, [insideLocalPoint])
+  }
+
   func testHover_showsNoHighlight_whenPreferenceOff() {
     setAutoDetect(false)
     overlayView.testMouseLocationOverride = insideScreenPoint

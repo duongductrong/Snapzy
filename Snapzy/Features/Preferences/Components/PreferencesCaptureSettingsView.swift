@@ -61,6 +61,7 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.screenshotShowSelectionAreaOverlay) private var showSelectionAreaOverlay = true
   @AppStorage(PreferencesKeys.screenshotReverseMagnifierZoomDirection) private var reverseMagnifierZoomDirection = false
   @AppStorage(PreferencesKeys.screenshotAutoDetectWindowUnderCursor) private var autoDetectWindowUnderCursor = false
+  @AppStorage(PreferencesKeys.screenshotSnapToEdges) private var snapToEdges = false
   @AppStorage(PreferencesKeys.screenshotAutoDetectElementUnderCursor) private var autoDetectElementUnderCursor = false
   @AppStorage(PreferencesKeys.screenshotShowMagnifierByDefault) private var showMagnifierByDefault = false
   @AppStorage(PreferencesKeys.screenshotShowMagnifierColorPanel) private var showMagnifierColorPanel = true
@@ -211,6 +212,15 @@ struct CaptureSettingsView: View {
               description: L10n.PreferencesCapture.showSelectionAreaOverlayDescription
             ) {
               Toggle("", isOn: $showSelectionAreaOverlay)
+                .labelsHidden()
+            }
+
+            SettingRow(
+              title: L10n.AreaSnapping.title,
+              description: L10n.AreaSnapping.hint,
+              descriptionStyle: .subtitle
+            ) {
+              Toggle(L10n.AreaSnapping.title, isOn: $snapToEdges)
                 .labelsHidden()
             }
 

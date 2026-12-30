@@ -170,6 +170,8 @@ extension PreferencesSearchEntry {
             detail: L10n.PreferencesCapture.hideDesktopWidgetsDescription, keywords: ["clean", "clutter"]),
       .init(.capture, section: overlay, title: L10n.PreferencesCapture.showSelectionAreaOverlayTitle,
             detail: L10n.PreferencesCapture.showSelectionAreaOverlayDescription, keywords: ["crosshair", "dimensions"]),
+      .init(.capture, section: overlay, title: L10n.AreaSnapping.title,
+            detail: L10n.AreaSnapping.hint, keywords: ["snap", "edges", "objects"]),
       .init(.capture, section: overlay, title: L10n.PreferencesCapture.autoDetectWindowUnderCursorTitle,
             detail: L10n.PreferencesCapture.autoDetectWindowUnderCursorDescription, keywords: ["snapping", "hover"]),
       .init(.capture, section: overlay, title: L10n.PreferencesCapture.autoDetectElementUnderCursorTitle,

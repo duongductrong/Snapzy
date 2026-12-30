@@ -775,6 +775,14 @@ private struct InlineAreaAnnotateRootView: View {
       maxY = clamped(rect.maxY + translation.height, min: minY + minSize, max: containerSize.height)
     }
 
+    let point = session.snapSelectionPoint(CGPoint(
+      x: handle.adjustsLeft ? minX : (handle.adjustsRight ? maxX : rect.midX),
+      y: handle.adjustsTop ? minY : (handle.adjustsBottom ? maxY : rect.midY)
+    ))
+    if handle.adjustsLeft { minX = min(point.x, maxX - minSize) }
+    if handle.adjustsRight { maxX = max(point.x, minX + minSize) }
+    if handle.adjustsTop { minY = min(point.y, maxY - minSize) }
+    if handle.adjustsBottom { maxY = max(point.y, minY + minSize) }
     return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).standardized
   }
 
