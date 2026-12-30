@@ -2594,6 +2594,11 @@ final class AnnotateState: ObservableObject {
   }
 
   func autoRedactSensitiveData() {
+    let categories = EditorRedactionSelection.current().categories
+    guard !categories.isEmpty else {
+      showSensitiveRedactionToast(message: L10n.SelectiveRedaction.empty, style: .warning)
+      return
+    }
     let preferredLanguageIdentifier = AppLanguageManager.shared.activeOCRLanguageIdentifier
     runAutoRedactionScan(
       scanningMessage: L10n.AnnotateUI.autoRedactionScanning,
@@ -2602,7 +2607,8 @@ final class AnnotateState: ObservableObject {
     ) { image in
       try await AnnotateSensitiveRedactionService.shared.detectRegions(
         in: image,
-        preferredLanguageIdentifier: preferredLanguageIdentifier
+        preferredLanguageIdentifier: preferredLanguageIdentifier,
+        categories: categories
       )
     }
   }

@@ -79,7 +79,7 @@ enum SnapzyConfigurationAutomationStepCodec {
     case .condition: ["match", "otherwise", "predicates"]
     case .runAutomation: ["target"]
     case .ask: ["prompt", "choices"]
-    case .redact: ["categories", "style"]
+    case .redact: ["categories", "style", "keep_ip_addresses"]
     case .aiAnnotate: ["prompt", "provider"]
     default: []
     }
@@ -196,6 +196,7 @@ enum SnapzyConfigurationAutomationStepCodec {
       writer.stringArray("choices", config.choices.map(\.token))
     case .redact(let config):
       writer.stringArray("categories", config.categories.map(\.rawValue))
+      if config.keepsIPAddresses { writer.value("keep_ip_addresses", true) }
       writer.value("style", config.style.rawValue)
     case .aiAnnotate(let config):
       writer.value("prompt", config.prompt)
@@ -528,7 +529,11 @@ enum SnapzyConfigurationAutomationStepCodec {
           warnings.append("\(path).style must be pixelate, blur or solid; using pixelate")
         }
       }
-      action = .redact(AutomationRedactConfig(categories: categories, style: style))
+      action = .redact(AutomationRedactConfig(
+        savedCategories: categories,
+        style: style,
+        keepIPAddresses: bool("keep_ip_addresses") ?? false
+      ))
     case .aiAnnotate:
       action = .aiAnnotate(AutomationAIAnnotateConfig(
         prompt: string("prompt") ?? AutomationAIAnnotateConfig.defaultPrompt,

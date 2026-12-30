@@ -115,28 +115,12 @@ enum AutomationSensitiveDataScanner {
     guard let cgImage = QuickAccessImageOptimizer.loadImage(at: url) else { throw AutomationStepError.noFile }
     // Point size = pixel size, so the detector's regions are already in pixels.
     let image = NSImage(cgImage: cgImage, size: CGSize(width: cgImage.width, height: cgImage.height))
-    let service = AnnotateSensitiveRedactionService.shared
-    var regions: [AutomationRedactionRegion] = []
-    let wanted = Set(config.categories)
-
-    func add(_ result: AnnotateSensitiveRedactionResult) {
-      for region in result.regions {
-        let category = AutomationRedactConfig.Category(region.kind)
-        guard wanted.contains(category) else { continue }
-        regions.append(AutomationRedactionRegion(category: category, rect: region.bounds))
-      }
+    let result = try await AnnotateSensitiveRedactionService.shared.detectRegions(
+      in: image, categories: Set(config.categories)
+    )
+    return result.regions.map {
+      AutomationRedactionRegion(category: SensitiveDataCategory($0.kind), rect: $0.bounds)
     }
-
-    if !config.textCategories.isEmpty {
-      add(try await service.detectRegions(in: image))
-    }
-    if config.detectsFaces {
-      add(try await service.detectVisualRegions(in: image, target: .faces))
-    }
-    if config.detectsPeople {
-      add(try await service.detectVisualRegions(in: image, target: .people))
-    }
-    return regions
   }
 }
 

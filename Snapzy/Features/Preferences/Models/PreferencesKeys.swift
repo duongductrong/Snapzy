@@ -108,6 +108,7 @@ enum PreferencesKeys {
   static let annotateDefaultCanvasPresetId = "annotate.defaultCanvasPresetId.v1"
   static let annotateClipboardImageOpenBehavior = "annotate.clipboardImageOpenBehavior"
   static let annotateDefaultTool = "annotate.defaultTool"
+  static let editorRedactionCategories = "annotate.redactionCategories"
   static let annotateRememberLastTool = "annotate.rememberLastTool"
   static let annotateLastUsedTool = "annotate.lastUsedTool"
   static let annotateCloseAfterDrag = "annotate.closeAfterDrag"
