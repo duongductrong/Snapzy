@@ -5,8 +5,10 @@
 //  The Finder screenshot marker and the attribute-preserving image writes.
 //
 
+import AppKit
 import Darwin
 @testable import Snapzy
+import UniformTypeIdentifiers
 import XCTest
 
 final class ScreenshotMarkerTests: XCTestCase {
@@ -139,6 +141,72 @@ final class ScreenshotMarkerTests: XCTestCase {
     XCTAssertEqual(temporary.deletingLastPathComponent(), destination.deletingLastPathComponent())
     XCTAssertTrue(temporary.lastPathComponent.hasPrefix("."))
     XCTAssertEqual(temporary.pathExtension, "webp")
+  }
+
+  // MARK: - Dragging to Finder
+
+  @MainActor
+  func testAnnotateDragPreservesTheMarkerForFileURLsAndPromises() async throws {
+    for marked in [true, false] {
+      let source = try pngFile("source-\(marked).png")
+      if marked { ScreenshotMarker.mark(at: source) }
+      try setAttribute(tagAttribute, tagValue(), at: source)
+      let expected = marked ? ScreenshotMarker.value : nil
+      let image = try XCTUnwrap(NSImage(contentsOf: source))
+      let state = AnnotateState(image: image, url: source, appliesDefaultCanvasPresetOnNewImages: false)
+      let handle = DragHandleNSView(state: state)
+
+      for edited in [false, true] {
+        if edited {
+          state.cropRect = CGRect(x: 5, y: 5, width: 20, height: 10)
+          state.hasUnsavedChanges = true
+        }
+        handle.updateState(state)
+        let fallback = handle.fallbackFileURLForDragStart()
+        XCTAssertEqual(fallback != nil, edited)
+        if let fallback {
+          XCTAssertEqual(ScreenshotMarker.read(at: fallback), expected)
+          XCTAssertNil(attribute(tagAttribute, at: fallback))
+        }
+
+        let provider = AnnotateDragFilePromiseProvider(
+          fileType: DragHandleNSView.preferredUTType().identifier,
+          delegate: handle
+        )
+        provider.annotateState = state
+        provider.fallbackFileURL = fallback
+        let output = directory.appendingPathComponent("drop-\(marked)-\(edited)")
+          .appendingPathExtension(DragHandleNSView.preferredFormatExtension())
+        let written = expectation(description: "Write the promised image")
+        handle.filePromiseProvider(provider, writePromiseTo: output) { error in
+          XCTAssertNil(error)
+          written.fulfill()
+        }
+        await fulfillment(of: [written], timeout: 5)
+
+        XCTAssertEqual(ScreenshotMarker.read(at: output), expected)
+        XCTAssertNil(attribute(tagAttribute, at: output))
+        if let fallback {
+          XCTAssertEqual(try Data(contentsOf: output), try Data(contentsOf: fallback))
+        }
+      }
+    }
+  }
+
+  @MainActor
+  func testPinnedDragInheritsOnlyTheScreenshotMarker() throws {
+    for marked in [true, false] {
+      let source = try pngFile("\(UUID().uuidString).png")
+      if marked { ScreenshotMarker.mark(at: source) }
+      try setAttribute(tagAttribute, tagValue(), at: source)
+      let image = try XCTUnwrap(NSImage(contentsOf: source))
+      let handle = QuickAccessPinDragHandleNSView(fileURL: source, image: image, thumbnail: image) { _ in }
+      let output = try XCTUnwrap(handle.makeCurrentImageDragFileURL())
+      defer { try? FileManager.default.removeItem(at: output) }
+
+      XCTAssertEqual(ScreenshotMarker.read(at: output), marked ? ScreenshotMarker.value : nil)
+      XCTAssertNil(attribute(tagAttribute, at: output))
+    }
   }
 
   // MARK: - Automation transforms (Finder Desktop Stacks)
