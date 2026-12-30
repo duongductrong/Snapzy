@@ -51,12 +51,13 @@ final class QuickAccessPanelControllerTests: XCTestCase {
   /// of a newly captured card that lands mid-exit.
   func testShowDuringExitTransitionStillEndsWithVisiblePanel() async throws {
     showPanel()
-    XCTAssertNotNil(controller?.window)
+    let first = try XCTUnwrap(controller?.window)
     try await Task.sleep(nanoseconds: 600_000_000)  // let the enter finish
 
     controller?.hide()
     // Exit animation is in flight; the next capture's panel request lands now.
     showPanel()
+    XCTAssertFalse(controller?.window === first, "An interrupted exit must discard the old animator")
 
     // Wait past exit (0.25s) + enter (0.4s) + watchdog slack.
     try await Task.sleep(nanoseconds: 1_500_000_000)
@@ -68,10 +69,15 @@ final class QuickAccessPanelControllerTests: XCTestCase {
   /// close the panel instead of leaving a stuck empty window on screen.
   func testHideDuringEnterTransitionClosesPanel() async throws {
     showPanel()
+    let first = try XCTUnwrap(controller?.window)
+    let windowID = CGWindowID(first.windowNumber)
     controller?.hide()
 
     try await Task.sleep(nanoseconds: 1_000_000_000)
     XCTAssertNil(controller?.window, "Hide during enter must close the panel")
+    XCTAssertFalse(CaptureChromeWindowRegistry.shared.windowIDs(roles: [.appWindow]).contains(windowID))
+    showPanel()
+    XCTAssertFalse(controller?.window === first)
   }
 
   /// Back-to-back hides (e.g. removeItem then dismissAll) must not wedge the
@@ -87,18 +93,92 @@ final class QuickAccessPanelControllerTests: XCTestCase {
     XCTAssertNil(controller?.window)
   }
 
-  /// A full cycle followed by a fresh capture must show the panel again —
-  /// the steady-state path after all transitions have settled.
-  func testShowAfterCompletedCycleShowsPanelAgain() async throws {
+  func testCompletedExitReusesOnlyTheWindowAndRefreshesLayout() async throws {
     showPanel()
+    let first = try XCTUnwrap(controller?.window as? QuickAccessPanel)
+    let oldContent = { [weak view = first.contentView] in view }
+    XCTAssertNotNil(oldContent())
+    let windowID = CGWindowID(first.windowNumber)
+    let registry = CaptureChromeWindowRegistry.shared
+    XCTAssertTrue(registry.windowIDs(roles: [.appWindow]).contains(windowID))
     try await Task.sleep(nanoseconds: 600_000_000)
+    // A late reposition completion must not reactivate the hidden window.
+    controller?.updatePosition(.topRight)
     controller?.hide()
     try await Task.sleep(nanoseconds: 900_000_000)
     XCTAssertNil(controller?.window)
+    XCTAssertFalse(first.isVisible)
+    XCTAssertNil(oldContent())
+    XCTAssertNil(first.contentView)
+    XCTAssertTrue(first.ignoresMouseEvents)
+    XCTAssertFalse(first.containsInteractivePoint(first.frame.origin))
+    XCTAssertFalse(registry.windowIDs(roles: [.appWindow]).contains(windowID))
 
+    let size = CGSize(width: 260, height: 600)
+    controller?.updatePosition(.bottomLeft)
+    controller?.show(
+      Text("next").frame(width: size.width, height: size.height),
+      size: size, itemCount: 2, scale: 1.25
+    )
+    try await Task.sleep(nanoseconds: 600_000_000)
+    let second = try XCTUnwrap(controller?.window as? QuickAccessPanel)
+    XCTAssertTrue(first === second)
+    XCTAssertTrue(second.isVisible)
+    XCTAssertEqual(second.alphaValue, 1, accuracy: 0.01)
+    XCTAssertTrue(registry.windowIDs(roles: [.appWindow]).contains(CGWindowID(second.windowNumber)))
+    let screen = try XCTUnwrap(controller?.anchoredScreen)
+    let origin = QuickAccessPosition.bottomLeft.calculateOrigin(for: size, on: screen)
+    XCTAssertEqual(second.frame.origin.x, origin.x, accuracy: 1)
+    XCTAssertEqual(second.frame.origin.y, origin.y, accuracy: 1)
+    XCTAssertEqual(second.contentView?.frame.size, size)
+    XCTAssertTrue(second.containsInteractivePoint(NSPoint(x: origin.x + 50, y: origin.y + 280)))
+    XCTAssertFalse(second.containsInteractivePoint(NSPoint(x: origin.x + 50, y: origin.y + 350)))
+  }
+
+  func testExitWithChildWindowDoesNotReusePanel() async throws {
     showPanel()
-    XCTAssertNotNil(controller?.window)
-    XCTAssertTrue(controller?.window?.isVisible ?? false)
+    let first = try XCTUnwrap(controller?.window)
+    try await Task.sleep(nanoseconds: 600_000_000)
+    let child = NSPanel(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+    child.isReleasedWhenClosed = false
+    first.addChildWindow(child, ordered: .above)
+    defer {
+      child.parent?.removeChildWindow(child)
+      child.close()
+    }
+    controller?.hide()
+    try await Task.sleep(nanoseconds: 900_000_000)
+    XCTAssertNil(controller?.window)
+    showPanel()
+    let next = try XCTUnwrap(controller?.window)
+    XCTAssertFalse(next === first)
+    XCTAssertTrue(next.childWindows?.isEmpty ?? true)
+  }
+
+  func testReusedPanelReadsCurrentCaptureVisibility() async throws {
+    let defaults = UserDefaults.standard
+    let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+    defer { defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain) }
+    var options = original
+    options[PreferencesKeys.screenshotIncludeOwnApp] = false
+    options[PreferencesKeys.recordingIncludeOwnApp] = true
+    defaults.setVolatileDomain(options, forName: UserDefaults.argumentDomain)
+    showPanel()
+    let first = try XCTUnwrap(controller?.window)
+    XCTAssertEqual(first.sharingType, .readOnly)
+    try await Task.sleep(nanoseconds: 600_000_000)
+    controller?.hide()
+    try await Task.sleep(nanoseconds: 900_000_000)
+
+    options[PreferencesKeys.recordingIncludeOwnApp] = false
+    defaults.setVolatileDomain(options, forName: UserDefaults.argumentDomain)
+    showPanel()
+    let second = try XCTUnwrap(controller?.window)
+    XCTAssertTrue(second === first)
+    XCTAssertEqual(second.sharingType, .none)
+    XCTAssertTrue(CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs().contains(
+      CGWindowID(second.windowNumber)
+    ))
   }
 
   // MARK: - Multi-display anchoring (#467)
