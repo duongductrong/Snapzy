@@ -26,7 +26,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permettre aux apps et aux agents IA de capturer avec la commande snapzy"
+            "value": "Autoriser les captures via snapzy pour les apps et agents IA"
           }
         },
         "he": {
@@ -242,7 +242,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune app ne l’a encore demandé"
+            "value": "Aucune demande"
           }
         },
         "he": {
@@ -746,7 +746,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a été installée avec Homebrew, qui ajoute la commande snapzy. Exécutez %@ dans le Terminal."
+            "value": "Homebrew a installé Snapzy et la commande snapzy. Exécutez %@ dans Terminal."
           }
         },
         "he": {
@@ -962,7 +962,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laissez les apps et agents IA capturer avec la commande snapzy et choisissez qui peut l’utiliser."
+            "value": "Choisissez les apps et agents IA autorisés à effectuer des captures avec la commande snapzy."
           }
         },
         "he": {
@@ -1106,7 +1106,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’installation ajoute snapzy à votre PATH pour pouvoir le taper dans n’importe quel Terminal ou agent IA. Snapzy fonctionne aussi sans."
+            "value": "L’installation ajoute snapzy à votre PATH pour l’utiliser dans tout terminal ou agent IA. L’app fonctionne aussi sans cette commande."
           }
         },
         "he": {

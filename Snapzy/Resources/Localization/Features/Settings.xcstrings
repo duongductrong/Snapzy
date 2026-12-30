@@ -315,7 +315,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bas centre"
+            "value": "En bas au centre"
           }
         },
         "ja": {
@@ -457,7 +457,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haut centre"
+            "value": "En haut au centre"
           }
         },
         "ja": {
@@ -592,7 +592,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture d'écran et enregistrement pour macOS"
+            "value": "Captures et vidéos pour macOS"
           }
         },
         "he": {
@@ -1577,7 +1577,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les versions bêta sont des aperçus précoces et peuvent contenir des bugs ou des fonctionnalités inachevées. Si vous revenez au canal Stable, cette bêta reste installée jusqu’à ce qu’une version stable plus récente soit disponible."
+            "value": "Les bêtas peuvent contenir des bugs ou des fonctions inachevées. Si vous revenez au canal Stable, cette bêta reste installée jusqu’à la sortie d’une version stable plus récente."
           }
         },
         "ja": {
@@ -2138,7 +2138,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accordez d’abord l’accès au dossier de config."
+            "value": "Autorisez d’abord l’accès au dossier de configuration."
           }
         },
         "he": {
@@ -2278,7 +2278,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accès au dossier de config requis"
+            "value": "Accès au dossier de configuration requis"
           }
         },
         "he": {
@@ -2348,7 +2348,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez %@ pour garder la config Snapzy dans l’emplacement dotfiles par défaut."
+            "value": "Choisissez %@ pour conserver la configuration de Snapzy à l’emplacement habituel des dotfiles."
           }
         },
         "he": {
@@ -2628,7 +2628,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accorder l’accès au dossier de config"
+            "value": "Autoriser l’accès au dossier"
           }
         },
         "he": {
@@ -3468,7 +3468,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Synchro config.toml"
+            "value": "Synchroniser config.toml"
           }
         },
         "he": {
@@ -3888,7 +3888,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de l’export de la config."
+            "value": "Échec de l’export des réglages."
           }
         },
         "he": {
@@ -3958,7 +3958,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exporter la config Snapzy"
+            "value": "Exporter les réglages de Snapzy"
           }
         },
         "he": {
@@ -4028,7 +4028,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sauvegarde de config exportée."
+            "value": "Sauvegarde exportée."
           }
         },
         "he": {
@@ -4168,7 +4168,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Config exportée vers %@"
+            "value": "Configuration exportée vers %@"
           }
         },
         "he": {
@@ -4448,7 +4448,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de l’import de la config."
+            "value": "Échec de l’import des réglages."
           }
         },
         "he": {
@@ -4518,7 +4518,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’import de la config a échoué avec %d erreur(s)."
+            "value": "Échec de l’import (%d erreur(s))."
           }
         },
         "he": {
@@ -4588,7 +4588,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importer la config Snapzy"
+            "value": "Importer les réglages de Snapzy"
           }
         },
         "he": {
@@ -4798,7 +4798,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d réglage(s) de config importé(s)."
+            "value": "Réglages importés : %d."
           }
         },
         "he": {
@@ -4868,7 +4868,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d réglage(s) de config importé(s) avec %d avertissement(s)."
+            "value": "Réglages importés : %d. Avertissements : %d."
           }
         },
         "he": {
@@ -5148,7 +5148,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir l’existant"
+            "value": "Ouvrir le fichier existant"
           }
         },
         "he": {
@@ -5358,7 +5358,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurer les réglages par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -5498,7 +5498,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurer les réglages par défaut ?"
+            "value": "Réinitialiser les réglages ?"
           }
         },
         "he": {
@@ -5638,7 +5638,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de restaurer les valeurs par défaut."
+            "value": "Échec de la réinitialisation."
           }
         },
         "he": {
@@ -5708,7 +5708,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valeurs par défaut restaurées."
+            "value": "Réglages réinitialisés."
           }
         },
         "he": {
@@ -5778,7 +5778,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurer les valeurs par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -5989,7 +5989,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Synchroniser maintenant"
+            "value": "Synchroniser"
           }
         },
         "he": {
@@ -6131,7 +6131,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intégration du schéma URL"
+            "value": "Schéma d’URL"
           }
         },
         "he": {
@@ -6273,7 +6273,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calcul..."
+            "value": "Calcul…"
           }
         },
         "he": {
@@ -6344,7 +6344,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherchez des mises à jour au lancement"
+            "value": "Rechercher les mises à jour au lancement"
           }
         },
         "he": {
@@ -6415,7 +6415,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vérifiez automatiquement"
+            "value": "Vérifier automatiquement"
           }
         },
         "he": {
@@ -6486,7 +6486,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez..."
+            "value": "Choisir…"
           }
         },
         "he": {
@@ -6628,7 +6628,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer des journaux locaux pour diagnostiquer l’app, les captures, les enregistrements et les incidents"
+            "value": "Conserver des journaux locaux pour l’app, les captures, les vidéos et les incidents"
           }
         },
         "he": {
@@ -6699,7 +6699,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Journalisation des diagnostics"
+            "value": "Journaux de diagnostic"
           }
         },
         "he": {
@@ -7125,7 +7125,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy doit se fermer puis se rouvrir pour appliquer ce changement de langue dans toute l’app."
+            "value": "Relancez Snapzy pour appliquer la langue à toute l’app."
           }
         },
         "he": {
@@ -7338,7 +7338,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les changements de langue s’appliqueront après le redémarrage"
+            "value": "La langue sera appliquée à la relance de l’app."
           }
         },
         "he": {
@@ -7622,7 +7622,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utiliser Liquid Glass translucide sur macOS 26+. Désactiver pour utiliser les contrôles natifs solides."
+            "value": "Utiliser Liquid Glass dès macOS 26. Désactivez cet effet pour rendre les commandes opaques."
           }
         },
         "he": {
@@ -7835,7 +7835,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conserver un fichier journal de diagnostic par jour pendant %d jours"
+            "value": "Conserver un journal par jour pendant %d jours"
           }
         },
         "he": {
@@ -7906,7 +7906,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conserver les journaux pendant"
+            "value": "Durée de conservation"
           }
         },
         "he": {
@@ -7977,7 +7977,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accédez à Snapzy depuis la barre de menus. S'il est masqué, ouvrez à nouveau Snapzy pour afficher les paramètres."
+            "value": "Accédez à Snapzy dans la barre des menus. Si l’icône est masquée, rouvrez l’app pour afficher les réglages."
           }
         },
         "he": {
@@ -8048,7 +8048,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher l'icône de la barre des menus"
+            "value": "Afficher l’icône dans la barre des menus"
           }
         },
         "he": {
@@ -8543,7 +8543,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retour audio pour les captures"
+            "value": "Son à la capture"
           }
         },
         "he": {
@@ -8827,7 +8827,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redémarrer"
+            "value": "Relancer"
           }
         },
         "he": {
@@ -8898,7 +8898,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher à nouveau le tutoriel de bienvenue"
+            "value": "Revoir le guide de bienvenue"
           }
         },
         "he": {
@@ -8969,7 +8969,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redémarrer l'intégration"
+            "value": "Relancer le guide"
           }
         },
         "he": {
@@ -9040,7 +9040,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrez ici"
+            "value": "Enregistrer ici"
           }
         },
         "he": {
@@ -9111,7 +9111,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer l'emplacement"
+            "value": "Dossier de destination"
           }
         },
         "he": {
@@ -9751,7 +9751,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher des réglages"
+            "value": "Rechercher un réglage"
           }
         },
         "he": {
@@ -9822,7 +9822,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancez Snapzy lorsque vous vous connectez"
+            "value": "Ouvrir Snapzy à la connexion"
           }
         },
         "he": {
@@ -9893,7 +9893,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez par la connexion"
+            "value": "Ouvrir à la connexion"
           }
         },
         "he": {
@@ -9964,7 +9964,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez votre apparence préférée"
+            "value": "Choisir l’apparence de Snapzy"
           }
         },
         "he": {
@@ -11670,7 +11670,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites une capture d’écran ou enregistrez votre écran pour les voir ici."
+            "value": "Vos captures et enregistrements d’écran apparaîtront ici."
           }
         },
         "ja": {
@@ -12677,7 +12677,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Éléments stockés max."
+            "value": "Limite de stockage"
           }
         },
         "ja": {
@@ -13458,7 +13458,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacement automatique après"
+            "value": "Effacer après"
           }
         },
         "ja": {
@@ -13529,7 +13529,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rétention"
+            "value": "Conservation"
           }
         },
         "ja": {
@@ -14022,7 +14022,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Basculer l'extension"
+            "value": "Changer de vue"
           }
         },
         "he": {
@@ -14093,7 +14093,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Détacher le volet (⌘P)"
+            "value": "Désépingler le volet (⌘P)"
           }
         },
         "he": {
@@ -14164,7 +14164,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger sur le cloud"
+            "value": "Envoyer vers le cloud"
           }
         },
         "he": {
@@ -14235,7 +14235,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléversé sur le cloud"
+            "value": "Envoyé vers le cloud"
           }
         },
         "he": {
@@ -14306,7 +14306,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléversé sur le cloud et lien copié"
+            "value": "Envoyé vers le cloud et lien copié"
           }
         },
         "he": {
@@ -14377,7 +14377,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléversement vers le cloud..."
+            "value": "Envoi vers le cloud…"
           }
         },
         "he": {
@@ -14587,7 +14587,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnalisée"
+            "value": "Personnalisé"
           }
         },
         "he": {
@@ -15217,7 +15217,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activez ou désactivez des éléments pour les afficher ou les masquer dans la barre des menus. Faites glisser la poignée pour réorganiser au sein d'une section. Les fonctionnalités masquées restent accessibles via les raccourcis clavier."
+            "value": "Affichez ou masquez des commandes. Glissez la poignée pour les réordonner dans leur section. Les raccourcis des commandes masquées restent actifs."
           }
         },
         "he": {
@@ -15427,7 +15427,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rétablir les valeurs par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -15568,7 +15568,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À propos de"
+            "value": "À propos"
           }
         },
         "he": {
@@ -15709,7 +15709,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annoter"
+            "value": "Annotations"
           }
         },
         "he": {
@@ -15780,7 +15780,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer"
+            "value": "Capture"
           }
         },
         "he": {
@@ -15851,7 +15851,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuage"
+            "value": "Cloud"
           }
         },
         "he": {

@@ -167,7 +167,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis pour les actions courantes dans l'éditeur d'annotations."
+            "value": "Raccourcis courants de l’éditeur d’images."
           }
         },
         "he": {
@@ -311,7 +311,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touches intégrées de l’éditeur, pour référence."
+            "value": "Touches prédéfinies de l’éditeur."
           }
         },
         "he": {
@@ -454,7 +454,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis à une seule touche pour changer d'outil dans l'éditeur d'annotations."
+            "value": "Changer d’outil dans l’éditeur avec une seule touche."
           }
         },
         "he": {
@@ -525,7 +525,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans la surcouche Capture de zone."
+            "value": "A s’utilise avec « Capturer une zone ».\n⇧⌘A fonctionne aussi seul."
           }
         },
         "he": {
@@ -667,7 +667,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La touche unique (A) est associée à Enregistrer l’écran ; la combinaison de modificateurs (⇧⌘A)\nfonctionne indépendamment."
+            "value": "A s’utilise avec « Enregistrer l’écran ».\n⇧⌘A fonctionne aussi seul."
           }
         },
         "he": {
@@ -809,7 +809,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher localement du texte sensible et ajouter des annotations de flou modifiables"
+            "value": "Détecter localement les textes sensibles et ajouter des zones de flou modifiables"
           }
         },
         "he": {
@@ -880,7 +880,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture instantanément la fenêtre active, sans étape de sélection"
+            "value": "Capturer directement la fenêtre active"
           }
         },
         "he": {
@@ -951,7 +951,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez une zone, marquez-la sur place, puis terminez avec ⌘S ou Entrée"
+            "value": "Sélectionner et annoter une zone, puis valider avec ⌘S ou Entrée"
           }
         },
         "he": {
@@ -1022,7 +1022,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez une région à capturer"
+            "value": "Choisir la zone à capturer"
           }
         },
         "he": {
@@ -1449,7 +1449,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer des raccourcis"
+            "value": "Raccourcis de capture"
           }
         },
         "he": {
@@ -1520,7 +1520,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraire le texte de la région de l'écran"
+            "value": "Extraire le texte d’une zone de l’écran"
           }
         },
         "he": {
@@ -1946,7 +1946,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger une image annotée sur le cloud"
+            "value": "Envoyer l’image annotée vers le cloud"
           }
         },
         "he": {
@@ -2017,7 +2017,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher ou masquer l'historique des téléversements cloud"
+            "value": "Afficher ou masquer l’historique des envois"
           }
         },
         "he": {
@@ -2160,7 +2160,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copiez l'image annotée dans le presse-papiers et fermez"
+            "value": "Copier l’image annotée et fermer l’éditeur"
           }
         },
         "he": {
@@ -2302,7 +2302,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous ne pourrez pas capturer de captures d'écran ou d'enregistrements à l'aide des raccourcis clavier d'une application. Vous devrez ouvrir Snapzy manuellement pour utiliser les fonctionnalités de capture."
+            "value": "Sans raccourcis globaux, vous devrez ouvrir Snapzy manuellement pour capturer ou enregistrer l’écran."
           }
         },
         "he": {
@@ -2799,7 +2799,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis mondiaux"
+            "value": "Raccourcis globaux"
           }
         },
         "he": {
@@ -2942,7 +2942,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toutes les combinaisons de touches que Snapzy écoute, au même endroit."
+            "value": "Tous les raccourcis de Snapzy au même endroit."
           }
         },
         "he": {
@@ -3156,7 +3156,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gérer les raccourcis clavier pour le navigateur d'historique de capture et le basculement du mode flottant."
+            "value": "Gérer les raccourcis de l’historique et du volet flottant."
           }
         },
         "he": {
@@ -3227,7 +3227,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "COMMENT DÉSACTIVER"
+            "value": "DÉSACTIVATION"
           }
         },
         "he": {
@@ -3513,7 +3513,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun raccourci de capture d'écran macOS se chevauchant n'a été trouvé pour les raccourcis Snapzy que vous avez actuellement activés."
+            "value": "Aucun raccourci actif de Snapzy n’entre en conflit avec ceux de capture d’écran de macOS."
           }
         },
         "he": {
@@ -3655,7 +3655,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir l'éditeur d'annotations d'images"
+            "value": "Ouvrir l’éditeur d’images"
           }
         },
         "he": {
@@ -3726,7 +3726,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir le navigateur d’historique de capture"
+            "value": "Ouvrir l’historique des captures"
           }
         },
         "he": {
@@ -3797,7 +3797,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir les paramètres des raccourcis clavier"
+            "value": "Ouvrir les réglages des raccourcis"
           }
         },
         "he": {
@@ -3939,7 +3939,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre en pause ou reprendre un enregistrement actif. Optionnel. Recommandé : ⌘⇧Space."
+            "value": "Suspendre ou reprendre l’enregistrement (facultatif). Suggestion : ⌘⇧Espace."
           }
         },
         "he": {
@@ -4224,7 +4224,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis actifs lorsqu’un aperçu de l’Accès rapide est affiché à l’écran."
+            "value": "Raccourcis actifs tant que l’aperçu d’accès rapide est visible."
           }
         },
         "ja": {
@@ -4366,7 +4366,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur un raccourci pour enregistrer de nouvelles touches. Appuyez sur Retour arrière/Suppr pendant l’enregistrement pour les effacer. Appuyez sur Échap pour annuler."
+            "value": "Cliquez sur un raccourci et tapez les nouvelles touches. Retour arrière ou Suppr l’efface. Échap annule."
           }
         },
         "he": {
@@ -4510,7 +4510,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancez un enregistrement et contrôlez-le pendant qu’il tourne."
+            "value": "Lancer et contrôler un enregistrement."
           }
         },
         "he": {
@@ -4723,7 +4723,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser aux valeurs par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -4794,7 +4794,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommencer/Réenregistrer à partir de zéro. Optionnel."
+            "value": "Recommencer l’enregistrement (facultatif)."
           }
         },
         "he": {
@@ -5005,7 +5005,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir la superposition des raccourcis clavier"
+            "value": "Afficher les raccourcis clavier"
           }
         },
         "he": {
@@ -5148,7 +5148,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez pour enregistrer. Appuyez sur Retour arrière/Suppr pendant l’enregistrement pour effacer les touches. Appuyez sur Échap pour annuler."
+            "value": "Cliquez pour définir le raccourci. Retour arrière ou Suppr l’efface. Échap annule."
           }
         },
         "he": {
@@ -5249,7 +5249,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez un élément d'interface utilisateur spécifique"
+            "value": "Surligner un élément accessible au survol, puis cliquer pour le capturer"
           }
         },
         "de": {
@@ -5290,7 +5290,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivez les raccourcis macOS qui se chevauchent pour éviter les conflits avec les raccourcis Snapzy que vous gardez activés."
+            "value": "Désactivez les raccourcis macOS en conflit avec ceux de Snapzy."
           }
         },
         "he": {
@@ -5361,7 +5361,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les raccourcis de capture d'écran macOS se chevauchent avec Snapzy"
+            "value": "Conflit avec les raccourcis de capture de macOS"
           }
         },
         "he": {
@@ -5788,7 +5788,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annoter les actions"
+            "value": "Actions de l’éditeur d’images"
           }
         },
         "he": {
@@ -5859,7 +5859,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annoter la référence"
+            "value": "Touches de l’éditeur d’images"
           }
         },
         "he": {
@@ -5930,7 +5930,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annoter les clés d'outils"
+            "value": "Touches des outils"
           }
         },
         "he": {
@@ -6143,7 +6143,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer automatiquement les données sensibles"
+            "value": "Masquage auto des données sensibles"
           }
         },
         "he": {
@@ -6356,7 +6356,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement dans le cloud"
+            "value": "Envoi vers le cloud"
           }
         },
         "he": {
@@ -6569,7 +6569,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnaliser dans Paramètres…"
+            "value": "Personnaliser dans Réglages…"
           }
         },
         "he": {
@@ -6711,7 +6711,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À l'intérieur de l'éditeur d'annotations"
+            "value": "Dans l’éditeur d’images"
           }
         },
         "he": {
@@ -6782,7 +6782,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déplacer 10px"
+            "value": "Déplacer de 10 px"
           }
         },
         "he": {
@@ -6853,7 +6853,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annotation de déplacement"
+            "value": "Déplacer l’annotation"
           }
         },
         "he": {
@@ -7350,7 +7350,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer"
+            "value": "Capture"
           }
         },
         "he": {
@@ -7492,7 +7492,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur Echap ou cliquez à l'extérieur pour fermer"
+            "value": "Échap ou clic à l’extérieur pour fermer"
           }
         },
         "he": {
@@ -7634,7 +7634,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goupille à bascule"
+            "value": "Épingler ou détacher"
           }
         },
         "he": {
@@ -7847,7 +7847,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur les touches..."
+            "value": "Appuyez sur les touches…"
           }
         },
         "he": {
@@ -8273,7 +8273,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déjà utilisé par %@ dans l’éditeur Annoter."
+            "value": "Déjà utilisé par %@ dans l’éditeur d’images."
           }
         },
         "he": {
@@ -8344,7 +8344,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Correspond à %@. macOS pourrait gagner."
+            "value": "Identique à %@. macOS peut avoir la priorité."
           }
         },
         "he": {
@@ -8628,7 +8628,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone de capture macOS"
+            "value": "macOS : capturer une zone"
           }
         },
         "he": {
@@ -8699,7 +8699,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture macOS en plein écran"
+            "value": "macOS : capturer l’écran"
           }
         },
         "he": {
@@ -8770,7 +8770,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone de copie macOS"
+            "value": "macOS : copier une zone"
           }
         },
         "he": {
@@ -8841,7 +8841,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copier macOS en plein écran"
+            "value": "macOS : copier l’écran"
           }
         },
         "he": {
@@ -8912,7 +8912,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Options de capture d'écran et d'enregistrement macOS"
+            "value": "macOS : options de capture et d’enregistrement"
           }
         },
         "he": {

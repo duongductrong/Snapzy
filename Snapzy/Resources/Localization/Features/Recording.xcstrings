@@ -96,7 +96,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez une entrée de caméra"
+            "value": "Choisir une caméra"
           }
         },
         "he": {
@@ -167,7 +167,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appareil photo Continuité"
+            "value": "Caméra Continuité"
           }
         },
         "he": {
@@ -593,7 +593,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'accès à la caméra. Veuillez l'activer dans Réglages Système > Confidentialité et sécurité > Appareil photo."
+            "value": "Autorisez Snapzy à accéder à la caméra dans Réglages Système > Confidentialité et sécurité > Caméra."
           }
         },
         "he": {
@@ -664,7 +664,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'accès à la caméra pour superposer la caméra sur l'enregistrement."
+            "value": "Snapzy doit accéder à la caméra pour incruster son image dans la vidéo."
           }
         },
         "he": {
@@ -735,7 +735,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Caméra par défaut du système"
+            "value": "Caméra par défaut"
           }
         },
         "he": {
@@ -877,7 +877,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la création du fichier de sortie GIF"
+            "value": "Impossible de créer le fichier GIF"
           }
         },
         "he": {
@@ -1303,7 +1303,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le GIF ne contient aucun cadre"
+            "value": "Le GIF ne contient aucune image"
           }
         },
         "he": {
@@ -1871,7 +1871,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisir une entrée microphone"
+            "value": "Choisir un micro"
           }
         },
         "he": {
@@ -2084,7 +2084,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microphone muet"
+            "value": "Couper le micro"
           }
         },
         "he": {
@@ -2368,7 +2368,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'autorisation du microphone. Veuillez l'activer dans Paramètres système > Confidentialité et sécurité > Microphone."
+            "value": "Autorisez Snapzy à accéder au micro dans Réglages Système > Confidentialité et sécurité > Microphone."
           }
         },
         "he": {
@@ -2439,7 +2439,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'autorisation du microphone pour enregistrer de l'audio. Veuillez accorder l'accès dans les paramètres système."
+            "value": "Pour enregistrer le son, autorisez Snapzy à accéder au micro dans Réglages Système."
           }
         },
         "he": {
@@ -2510,7 +2510,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Micro par défaut du système"
+            "value": "Micro par défaut"
           }
         },
         "he": {
@@ -2723,7 +2723,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dernier %d"
+            "value": "%d dernières"
           }
         },
         "he": {
@@ -3007,7 +3007,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Persister"
+            "value": "Conserver"
           }
         },
         "he": {
@@ -3149,7 +3149,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture de sélection de zone"
+            "value": "Capturer la zone"
           }
         },
         "he": {
@@ -3362,7 +3362,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer une capture d'écran"
+            "value": "Faire une capture d’écran"
           }
         },
         "he": {
@@ -3574,7 +3574,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assombrir la zone non sélectionnée"
+            "value": "Assombrir hors sélection"
           }
         },
         "he": {
@@ -3929,7 +3929,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre en surbrillance les clics"
+            "value": "Surligner les clics"
           }
         },
         "he": {
@@ -4213,7 +4213,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvre les paramètres de format, de qualité et de superpositions"
+            "value": "Ouvre les réglages du format, de la qualité et des incrustations"
           }
         },
         "he": {
@@ -4568,7 +4568,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superpositions"
+            "value": "Incrustations"
           }
         },
         "he": {
@@ -4639,7 +4639,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatique"
+            "value": "Auto"
           }
         },
         "he": {
@@ -4781,7 +4781,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Résolution maximale"
+            "value": "Résolution max."
           }
         },
         "he": {
@@ -4923,7 +4923,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Élevé"
+            "value": "Élevée"
           }
         },
         "he": {
@@ -5065,7 +5065,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moyen"
+            "value": "Moyenne"
           }
         },
         "he": {
@@ -5562,7 +5562,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paramètres d'enregistrement"
+            "value": "Réglages d’enregistrement"
           }
         },
         "he": {
@@ -5846,7 +5846,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher les frappes"
+            "value": "Afficher les touches"
           }
         },
         "he": {
@@ -5917,7 +5917,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Démarrer l'enregistrement en tant que %@"
+            "value": "Démarrer l’enregistrement au format %@"
           }
         },
         "he": {
@@ -5988,7 +5988,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commence l'enregistrement d'écran avec les paramètres actuels"
+            "value": "Démarre l’enregistrement de l’écran avec les réglages actuels"
           }
         },
         "he": {
@@ -6840,7 +6840,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ajouter une entrée d'écriture de microphone"
+            "value": "Impossible d’ajouter la piste du micro"
           }
         },
         "he": {
@@ -6911,7 +6911,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ajouter l'entrée du graveur audio système"
+            "value": "Impossible d’ajouter la piste audio du système"
           }
         },
         "he": {
@@ -6982,7 +6982,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ajouter une entrée de rédacteur vidéo"
+            "value": "Impossible d’ajouter la piste vidéo"
           }
         },
         "he": {
@@ -7195,7 +7195,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun affichage trouvé"
+            "value": "Aucun écran détecté"
           }
         },
         "he": {
@@ -7408,7 +7408,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La zone de sélection est en dehors des limites d'affichage"
+            "value": "La sélection dépasse les limites de l’écran"
           }
         },
         "he": {
@@ -7479,7 +7479,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de l'installation : %@"
+            "value": "Échec de la configuration : %@"
           }
         },
         "he": {
@@ -8047,7 +8047,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin d'une autorisation de dossier de sauvegarde pour continuer. Veuillez choisir un dossier lors de l'intégration ou l'accorder maintenant."
+            "value": "Snapzy doit accéder au dossier de destination. Choisissez un dossier à la configuration ou autorisez l’accès maintenant."
           }
         },
         "he": {
@@ -8118,7 +8118,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer l'accès à l'emplacement requis"
+            "value": "Accès au dossier de destination requis"
           }
         },
         "he": {
@@ -8331,7 +8331,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut (Rectangle)"
+            "value": "Par défaut (rectangle)"
           }
         },
         "he": {
@@ -8828,7 +8828,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Miroir de la caméra"
+            "value": "Inverser l’image de la caméra"
           }
         },
         "he": {

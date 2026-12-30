@@ -102,7 +102,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Découvrez les dernières nouveautés de la version %@."
+            "value": "Découvrez les nouveautés de la version %@."
           }
         },
         "ja": {
@@ -173,7 +173,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notarisation d'Apple"
+            "value": "Notarisation par Apple"
           }
         },
         "ja": {
@@ -244,7 +244,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy est désormais officiellement enregistrée auprès du programme de développement Apple et certifiée by Apple, contournant les protections Gatekeeper pour un lancement sécurisé."
+            "value": "Snapzy est désormais inscrite au programme Apple Developer et notariée par Apple. Gatekeeper reconnaît l’app au lancement."
           }
         },
         "ja": {

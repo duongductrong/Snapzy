@@ -25,7 +25,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser le lot de journaux vers la page de rapport"
+            "value" : "Glissez les journaux sur la page de signalement"
           }
         },
         "he" : {
@@ -96,7 +96,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy a regroupé vos journaux de diagnostic dans un fichier. Faites glisser le fichier ci-dessous vers la page de rapport."
+            "value" : "Snapzy a regroupé les journaux de diagnostic. Glissez le fichier ci-dessous sur la page de signalement."
           }
         },
         "he" : {
@@ -167,7 +167,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy n’a pas pu préparer de lot de journaux de diagnostic. Vous pouvez quand même ouvrir la page de rapport et décrire le problème."
+            "value" : "Snapzy n’a pas pu regrouper les journaux de diagnostic. Vous pouvez tout de même décrire le problème sur la page de signalement."
           }
         },
         "he" : {
@@ -380,7 +380,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir la page de rapport"
+            "value" : "Ouvrir la page de signalement"
           }
         },
         "he" : {

@@ -25,7 +25,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy n'a pas pu conserver l'accès à ce dossier. Veuillez choisir à nouveau le dossier et confirmer l'autorisation."
+            "value": "Snapzy n’a pas pu conserver l’accès à ce dossier. Sélectionnez-le à nouveau et confirmez l’autorisation."
           }
         },
         "he": {
@@ -96,7 +96,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accès au dossier non accordé"
+            "value": "Accès au dossier refusé"
           }
         },
         "he": {
@@ -167,7 +167,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez où Snapzy doit enregistrer les captures d'écran et les enregistrements"
+            "value": "Choisissez où enregistrer les captures d’écran et les vidéos"
           }
         },
         "he": {
@@ -309,7 +309,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre dossier d’enregistrement a été supprimé ou se trouve dans la Corbeille. Snapzy l’a réinitialisé sur le dossier par défaut."
+            "value": "Le dossier a été supprimé ou placé dans la corbeille. Snapzy utilise à nouveau le dossier par défaut."
           }
         },
         "he": {
@@ -380,7 +380,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accorder l'accès"
+            "value": "Accorder l’accès"
           }
         },
         "he": {
@@ -451,7 +451,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accordé"
+            "value": "Accordée"
           }
         },
         "he": {
@@ -664,7 +664,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy nécessite certaines autorisations pour capturer votre écran et votre audio."
+            "value": "Snapzy a besoin d’autorisations pour enregistrer l’écran et le son."
           }
         },
         "he": {

@@ -593,7 +593,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la validation du bucket"
+            "value": "Échec de la validation du compartiment"
           }
         },
         "he": {
@@ -806,7 +806,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la construction de l'URL présignée"
+            "value": "Impossible de créer l’URL présignée"
           }
         },
         "he": {
@@ -1161,7 +1161,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La connexion à Google Drive a expiré ou a été révoquée. Reconnectez Google Drive dans Préférences -> Cloud."
+            "value": "La connexion à Google Drive a expiré ou a été révoquée. Reconnectez Google Drive dans Préférences → Cloud."
           }
         },
         "he": {
@@ -1232,7 +1232,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informations d'identification cloud non valides. Veuillez vérifier votre clé d'accès et votre clé secrète."
+            "value": "Identifiants cloud incorrects. Vérifiez la clé d’accès et la clé secrète."
           }
         },
         "he": {
@@ -1658,7 +1658,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le stockage cloud n'est pas configuré. Veuillez configurer vos informations d'identification dans Préférences -> Cloud."
+            "value": "Stockage cloud non configuré. Saisissez vos identifiants dans Préférences → Cloud."
           }
         },
         "he": {
@@ -2084,7 +2084,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de vérifier la destination de téléversement d’origine. Vérifiez vos réglages cloud, supprimez le fichier directement chez le fournisseur ou retirez-le de l’historique."
+            "value": "Impossible de vérifier la destination d’origine. Vérifiez les réglages du cloud, supprimez le fichier chez le fournisseur ou retirez-le de l’historique."
           }
         },
         "he": {
@@ -2155,7 +2155,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec du téléchargement (HTTP %d) : %@"
+            "value": "Échec de l’envoi (HTTP %d) : %@"
           }
         },
         "he": {
@@ -2226,7 +2226,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de lire le mot de passe de protection enregistré à partir du trousseau."
+            "value": "Impossible de lire le mot de passe de protection dans le trousseau."
           }
         },
         "he": {
@@ -2368,7 +2368,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’interaction avec le trousseau n’est pas disponible pour le moment. Déverrouillez votre Mac et réessayez."
+            "value": "Le trousseau est indisponible. Déverrouillez votre Mac et réessayez."
           }
         },
         "he": {
@@ -2652,7 +2652,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploader personnalisé"
+            "value": "Envoi personnalisé"
           }
         },
         "he": {
@@ -3007,7 +3007,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clé d'accès de votre fournisseur de cloud"
+            "value": "Clé d’accès du fournisseur"
           }
         },
         "he": {
@@ -3291,7 +3291,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configuration enregistrée, mais la configuration du mot de passe a échoué : %@"
+            "value": "Réglages enregistrés. Échec de la création du mot de passe : %@"
           }
         },
         "he": {
@@ -3433,7 +3433,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ressaisissez le mot de passe de protection"
+            "value": "Confirmez le mot de passe de protection"
           }
         },
         "he": {
@@ -3574,7 +3574,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connexion vérifiée avec succès !"
+            "value": "Connexion vérifiée"
           }
         },
         "he": {
@@ -3645,7 +3645,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informations d'identification"
+            "value": "Identifiants"
           }
         },
         "he": {
@@ -3929,7 +3929,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrez votre mot de passe de protection pour modifier les informations d'identification cloud."
+            "value": "Saisissez le mot de passe de protection pour modifier les identifiants du cloud."
           }
         },
         "he": {
@@ -4071,7 +4071,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "URL du point de terminaison du compte R2"
+            "value": "URL du serveur R2"
           }
         },
         "he": {
@@ -4142,7 +4142,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Point de terminaison S3 personnalisé en option pour LocalStack ou autre stockage compatible S3"
+            "value": "Serveur S3 facultatif pour LocalStack ou un stockage compatible"
           }
         },
         "he": {
@@ -4213,7 +4213,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heure d'expiration"
+            "value": "Expiration"
           }
         },
         "he": {
@@ -4284,7 +4284,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrez votre mot de passe de protection pour exporter les informations d'identification cloud actuelles."
+            "value": "Saisissez le mot de passe de protection pour exporter les identifiants du cloud."
           }
         },
         "he": {
@@ -4497,7 +4497,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous oubliez ce mot de passe, vous devrez réinitialiser votre configuration cloud et ressaisir toutes les informations d'identification."
+            "value": "Si vous oubliez ce mot de passe, vous devrez réinitialiser le cloud et ressaisir tous les identifiants."
           }
         },
         "he": {
@@ -4568,7 +4568,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mot de passe oublié ? Réinitialiser la configuration"
+            "value": "Mot de passe oublié ? Réinitialiser"
           }
         },
         "he": {
@@ -4639,7 +4639,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Authorization"
+            "value": "Autorisation Google"
           }
         },
         "he": {
@@ -4710,7 +4710,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorize with Google"
+            "value": "Autoriser via Google"
           }
         },
         "he": {
@@ -4781,7 +4781,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorized"
+            "value": "Autorisé"
           }
         },
         "he": {
@@ -4852,7 +4852,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authorizing…"
+            "value": "Autorisation…"
           }
         },
         "he": {
@@ -4923,7 +4923,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Client ID"
+            "value": "ID client"
           }
         },
         "he": {
@@ -4994,7 +4994,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Client Secret"
+            "value": "Secret client"
           }
         },
         "he": {
@@ -5065,7 +5065,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected as: %@"
+            "value": "Connecté en tant que %@"
           }
         },
         "he": {
@@ -5136,7 +5136,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Drive Credentials"
+            "value": "Identifiants Google Drive"
           }
         },
         "he": {
@@ -5207,7 +5207,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Screenshots and videos will be saved under this folder in your Google Drive (default: Snapzy)."
+            "value": "Les captures et vidéos sont enregistrées dans ce dossier Google Drive (par défaut : Snapzy)."
           }
         },
         "he": {
@@ -5278,7 +5278,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folder Name"
+            "value": "Nom du dossier"
           }
         },
         "he": {
@@ -5349,7 +5349,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Drive Folder"
+            "value": "Dossier Google Drive"
           }
         },
         "he": {
@@ -5420,7 +5420,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring your own credentials to protect privacy. Create a Desktop App OAuth Client ID in your Google Cloud Console."
+            "value": "Pour protéger votre vie privée, utilisez vos propres identifiants. Créez un ID client OAuth de type « Application de bureau » dans Google Cloud Console."
           }
         },
         "he": {
@@ -6058,7 +6058,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy chargera les valeurs importées dans l'éditeur. Votre configuration enregistrée actuelle reste inchangée jusqu'à ce que vous cliquiez sur Enregistrer et tester."
+            "value": "Snapzy charge les valeurs dans l’éditeur. Les réglages restent inchangés jusqu’au clic sur « Enregistrer et tester »."
           }
         },
         "he": {
@@ -6129,7 +6129,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrez votre mot de passe de protection pour importer les informations d'identification sur la configuration cloud actuelle."
+            "value": "Saisissez le mot de passe de protection pour remplacer les identifiants actuels par ceux de l’archive."
           }
         },
         "he": {
@@ -6200,7 +6200,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importer des informations d'identification cloud ?"
+            "value": "Importer les identifiants du cloud ?"
           }
         },
         "he": {
@@ -6271,7 +6271,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importer une archive cryptée"
+            "value": "Importer une archive chiffrée"
           }
         },
         "he": {
@@ -6342,7 +6342,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chargez une archive cloud Snapzy précédemment exportée pour pré-remplir ce formulaire."
+            "value": "Chargez une archive cloud exportée par Snapzy pour préremplir le formulaire."
           }
         },
         "he": {
@@ -6413,7 +6413,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mot de passe incorrect. Veuillez réessayer. (%d tentatives échouées)"
+            "value": "Mot de passe incorrect. Réessayez. Échecs : %d"
           }
         },
         "he": {
@@ -6484,7 +6484,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une règle de cycle de vie sera configurée sur votre compartiment pour supprimer automatiquement les fichiers après la période sélectionnée. La suppression peut prendre jusqu'à 24 heures après l'expiration."
+            "value": "Une règle du compartiment supprimera les fichiers à l’expiration du délai choisi. La suppression peut prendre jusqu’à 24 h après cette date."
           }
         },
         "he": {
@@ -6981,7 +6981,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mot de passe facultatif pour protéger les informations d'identification contre tout accès non autorisé"
+            "value": "Mot de passe facultatif pour protéger vos identifiants"
           }
         },
         "he": {
@@ -7123,7 +7123,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sans mot de passe, toute personne ayant accès à votre Mac peut afficher et modifier vos informations d'identification cloud. Nous vous recommandons fortement de définir un mot de passe pour protéger votre configuration."
+            "value": "Sans mot de passe, toute personne ayant accès au Mac peut consulter et modifier les identifiants du cloud. Un mot de passe est vivement recommandé."
           }
         },
         "he": {
@@ -7265,7 +7265,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Définissez un mot de passe pour empêcher tout accès non autorisé à votre configuration cloud. Ce mot de passe sera requis pour afficher ou modifier vos informations d'identification."
+            "value": "Protégez vos identifiants du cloud par un mot de passe. Il sera requis pour les consulter ou les modifier."
           }
         },
         "he": {
@@ -7336,7 +7336,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protégez vos informations d'identification cloud"
+            "value": "Protéger les identifiants du cloud"
           }
         },
         "he": {
@@ -7691,7 +7691,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nous vous recommandons de définir un mot de passe pour protéger vos informations d'identification cloud contre tout accès non autorisé. Ce mot de passe sera requis pour visualiser ou modifier votre configuration."
+            "value": "Nous recommandons de protéger vos identifiants du cloud par un mot de passe. Il sera requis pour consulter ou modifier les réglages."
           }
         },
         "he": {
@@ -7904,7 +7904,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez votre fournisseur de stockage cloud"
+            "value": "Choisissez votre fournisseur de cloud"
           }
         },
         "he": {
@@ -8188,7 +8188,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprimera toutes les informations d'identification cloud, le mot de passe de protection et les paramètres. Cette action ne peut pas être annulée."
+            "value": "Tous les identifiants du cloud, le mot de passe de protection et les réglages seront supprimés définitivement."
           }
         },
         "he": {
@@ -8969,7 +8969,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sauter"
+            "value": "Passer"
           }
         },
         "he": {
@@ -9040,7 +9040,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passer pour l'instant"
+            "value": "Passer pour l’instant"
           }
         },
         "he": {
@@ -9111,7 +9111,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sans mot de passe, toute personne ayant accès à votre Mac peut afficher et modifier vos informations d'identification cloud. Nous vous recommandons fortement de définir un mot de passe."
+            "value": "Sans mot de passe, toute personne ayant accès au Mac peut consulter et modifier les identifiants du cloud. Un mot de passe est vivement recommandé."
           }
         },
         "he": {
@@ -9324,7 +9324,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stocké en toute sécurité dans le trousseau"
+            "value": "Conservé dans le trousseau"
           }
         },
         "he": {
@@ -9395,7 +9395,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Test..."
+            "value": "Test en cours…"
           }
         },
         "he": {
@@ -9466,7 +9466,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transfert vers le cloud"
+            "value": "Transfert des réglages cloud"
           }
         },
         "he": {
@@ -9750,7 +9750,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez où Cloud Uploads s’ouvre à l’écran"
+            "value": "Position de la fenêtre des envois vers le cloud"
           }
         },
         "he": {
@@ -9821,7 +9821,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position flottante"
+            "value": "Position de la fenêtre"
           }
         },
         "he": {
@@ -9963,7 +9963,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fenêtre des téléversements"
+            "value": "Fenêtre des envois"
           }
         },
         "he": {
@@ -10105,7 +10105,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contenu des archives"
+            "value": "Contenu de l’archive"
           }
         },
         "he": {
@@ -10247,7 +10247,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archiver la phrase secrète"
+            "value": "Phrase secrète de l’archive"
           }
         },
         "he": {
@@ -10318,7 +10318,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archive cryptée enregistrée dans %@."
+            "value": "Archive chiffrée enregistrée dans %@."
           }
         },
         "he": {
@@ -10389,7 +10389,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez la destination"
+            "value": "Choisir la destination"
           }
         },
         "he": {
@@ -10460,7 +10460,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez une archive d'informations d'identification cryptées Snapzy."
+            "value": "Choisissez une archive chiffrée d’identifiants Snapzy."
           }
         },
         "he": {
@@ -10602,7 +10602,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrez la phrase secrète de l'archive"
+            "value": "Saisissez la phrase secrète de l’archive"
           }
         },
         "he": {
@@ -10673,7 +10673,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le fichier sélectionné n'est pas une archive d'informations d'identification cloud Snapzy valide."
+            "value": "Ce fichier n’est pas une archive valide d’identifiants cloud Snapzy."
           }
         },
         "he": {
@@ -10957,7 +10957,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette archive utilise un format de cryptage non pris en charge."
+            "value": "Cette archive utilise un format de chiffrement non pris en charge."
           }
         },
         "he": {
@@ -11099,7 +11099,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Créez une archive cryptée que vous pouvez importer sur un autre Mac. Snapzy ne stocke pas cette phrase secrète d'archive."
+            "value": "Créez une archive chiffrée à importer sur un autre Mac. Snapzy ne conserve pas sa phrase secrète."
           }
         },
         "he": {
@@ -11170,7 +11170,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exporter les informations d'identification cloud"
+            "value": "Exporter les identifiants cloud"
           }
         },
         "he": {
@@ -11241,7 +11241,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déverrouillez l'archive cryptée pour charger ses valeurs dans le formulaire Cloud."
+            "value": "Déverrouillez l’archive chiffrée pour remplir le formulaire cloud."
           }
         },
         "he": {
@@ -11312,7 +11312,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importer les informations d'identification Cloud"
+            "value": "Importer les identifiants cloud"
           }
         },
         "he": {
@@ -11383,7 +11383,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informations d'identification importées chargées. Vérifiez les valeurs, puis cliquez sur Enregistrer et tester pour les appliquer."
+            "value": "Identifiants chargés. Vérifiez les valeurs et cliquez sur « Enregistrer et tester » pour les appliquer."
           }
         },
         "he": {
@@ -11667,7 +11667,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrez à nouveau la phrase secrète de l'archive"
+            "value": "Confirmez la phrase secrète"
           }
         },
         "he": {
@@ -11738,7 +11738,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez où Snapzy doit enregistrer l'archive des informations d'identification cryptées."
+            "value": "Choisissez où enregistrer l’archive chiffrée des identifiants."
           }
         },
         "he": {
@@ -11809,7 +11809,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archives sélectionnées"
+            "value": "Archive sélectionnée"
           }
         },
         "he": {
@@ -11880,7 +11880,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "il y a"
+            "value": ""
           }
         },
         "he": {
@@ -11951,7 +11951,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Statut du nuage"
+            "value": "État du cloud"
           }
         },
         "he": {
@@ -12022,7 +12022,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'actualiser les statistiques du cloud. Affichage des données mises en cache."
+            "value": "Actualisation impossible. Les dernières données en cache sont affichées."
           }
         },
         "he": {
@@ -12093,7 +12093,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "expire dans %d j"
+            "value": "Après %d j"
           }
         },
         "he": {
@@ -12164,7 +12164,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "HNE. Coût/mois"
+            "value": "Coût est./mois"
           }
         },
         "he": {
@@ -12235,7 +12235,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niveau gratuit"
+            "value": "Offre gratuite"
           }
         },
         "he": {
@@ -12448,7 +12448,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chargement des statistiques..."
+            "value": "Chargement…"
           }
         },
         "he": {
@@ -12519,7 +12519,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la vérification de l'état du cloud : autorisation de liste de compartiments manquante (par exemple, s3:ListBucket)."
+            "value": "État du cloud indisponible. Autorisation de lister le contenu du compartiment manquante (p. ex. s3:ListBucket)."
           }
         },
         "he": {
@@ -12874,7 +12874,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la vérification de l'état du cloud : non autorisé. Vérifiez le point de terminaison, la région et les informations d’identification."
+            "value": "Accès refusé. Vérifiez le point de terminaison, la région et les identifiants."
           }
         },
         "he": {
@@ -12945,7 +12945,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la vérification de l'état du cloud : non autorisé. Vérifiez le point de terminaison R2 et les informations d'identification de l'API."
+            "value": "Accès refusé. Vérifiez le point de terminaison R2 et les identifiants de l’API."
           }
         },
         "he": {
@@ -13016,7 +13016,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mise à jour"
+            "value": "Mis à jour il y a"
           }
         },
         "he": {
@@ -13087,7 +13087,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploader actif"
+            "value": "Service d’envoi actif"
           }
         },
         "he": {
@@ -13158,7 +13158,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les envois vers le cloud et les automatisations qui utilisent cet uploader échoueront jusqu’à ce que vous en choisissiez un autre."
+            "value": "Les envois et automatisations qui utilisent ce service échoueront jusqu’à ce que vous en choisissiez un autre."
           }
         },
         "he": {
@@ -13584,7 +13584,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formulaire URL-encoded (sans fichier)"
+            "value": "Formulaire encodé en URL (sans fichier)"
           }
         },
         "he": {
@@ -13655,7 +13655,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multipart form data"
+            "value": "Formulaire en plusieurs parties"
           }
         },
         "he": {
@@ -13939,7 +13939,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modifier l’uploader personnalisé"
+            "value": "Modifier le service d’envoi"
           }
         },
         "he": {
@@ -14791,7 +14791,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nouvel uploader personnalisé"
+            "value": "Nouveau service d’envoi"
           }
         },
         "he": {
@@ -15501,7 +15501,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun uploader personnalisé pour l’instant. Créez-en un ou importez un fichier ShareX .sxcu."
+            "value": "Aucun service d’envoi personnalisé. Créez-en un ou importez un fichier ShareX (.sxcu)."
           }
         },
         "he": {
@@ -15572,7 +15572,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce fichier n’est pas un uploader personnalisé ShareX (.sxcu) valide."
+            "value": "Ce fichier ne définit pas de service d’envoi ShareX valide (.sxcu)."
           }
         },
         "he": {
@@ -15927,7 +15927,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez avoir jusqu’à %lld uploaders personnalisés."
+            "value": "Limite de %lld services d’envoi personnalisés."
           }
         },
         "he": {
@@ -15998,7 +15998,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les uploaders personnalisés ne peuvent pas être exportés dans une archive chiffrée d’identifiants."
+            "value": "Les services d’envoi personnalisés ne peuvent pas être exportés dans une archive chiffrée d’identifiants."
           }
         },
         "he": {
@@ -16211,7 +16211,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’uploader personnalisé sélectionné n’existe plus. Choisissez-en un autre dans Réglages > Cloud."
+            "value": "Ce service d’envoi n’existe plus. Choisissez-en un autre dans Réglages > Cloud."
           }
         },
         "he": {
@@ -16353,7 +16353,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un fichier d’uploader personnalisé ShareX (.sxcu ou .json)."
+            "value": "Choisissez un fichier de service d’envoi ShareX (.sxcu ou .json)."
           }
         },
         "he": {
@@ -16424,7 +16424,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importer un uploader ShareX"
+            "value": "Importer un service ShareX"
           }
         },
         "he": {
@@ -16566,7 +16566,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Certains réglages demandent votre attention :"
+            "value": "Réglages à vérifier :"
           }
         },
         "he": {
@@ -16637,7 +16637,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploader importé"
+            "value": "Service importé"
           }
         },
         "he": {
@@ -17134,7 +17134,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun uploader sélectionné"
+            "value": "Aucun service d’envoi sélectionné"
           }
         },
         "he": {
@@ -17205,7 +17205,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ces champs ressemblent à des identifiants. Enregistrez-les comme secrets pour que les valeurs restent dans le trousseau plutôt que dans l’uploader."
+            "value": "Ces champs semblent contenir des identifiants. Enregistrez-les comme secrets dans le trousseau."
           }
         },
         "he": {
@@ -17418,7 +17418,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploaders personnalisés"
+            "value": "Services d’envoi personnalisés"
           }
         },
         "he": {
@@ -18413,7 +18413,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le type de corps « %@ » n’est pas pris en charge ; multipart form data est utilisé à la place."
+            "value": "Le format « %@ » est incompatible. Snapzy utilise un formulaire en plusieurs parties."
           }
         },
         "he": {
@@ -18697,7 +18697,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"Supprimer du cloud et effacer\" supprime les fichiers du stockage cloud et de l'historique local.\n\"Effacer l'historique uniquement\" supprime les enregistrements locaux mais conserve les fichiers sur le cloud."
+            "value": "« Supprimer les fichiers et l’historique » efface les fichiers du cloud et l’historique local.\n« Effacer seulement l’historique » conserve les fichiers dans le cloud."
           }
         },
         "he": {
@@ -18768,7 +18768,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer tout l'historique de téléchargement ?"
+            "value": "Effacer tout l’historique des envois ?"
           }
         },
         "he": {
@@ -18839,7 +18839,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer l'historique uniquement"
+            "value": "Effacer seulement l’historique"
           }
         },
         "he": {
@@ -18981,7 +18981,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer du cloud et effacer"
+            "value": "Supprimer les fichiers et l’historique"
           }
         },
         "he": {
@@ -19052,7 +19052,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rejeter"
+            "value": "Fermer"
           }
         },
         "he": {
@@ -19407,7 +19407,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plus grand premier"
+            "value": "Taille décroissante"
           }
         },
         "he": {
@@ -19478,7 +19478,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plus récent en premier"
+            "value": "Plus récents d’abord"
           }
         },
         "he": {
@@ -19620,7 +19620,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun téléchargement pour l'instant"
+            "value": "Aucun envoi"
           }
         },
         "he": {
@@ -19691,7 +19691,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plus ancien en premier"
+            "value": "Plus anciens d’abord"
           }
         },
         "he": {
@@ -19975,7 +19975,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher des téléchargements..."
+            "value": "Rechercher des envois…"
           }
         },
         "he": {
@@ -20046,7 +20046,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plus petit en premier"
+            "value": "Taille croissante"
           }
         },
         "he": {
@@ -20543,7 +20543,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d téléchargements"
+            "value": "%d envois"
           }
         },
         "he": {
@@ -20614,7 +20614,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d téléversement(s) à suppression web uniquement ont été conservés dans l’historique afin de préserver leurs liens de suppression. Utilisez « Effacer l’historique uniquement » pour les retirer."
+            "value": "%d envoi(s) ne peuvent être supprimés que sur le Web. Leurs liens restent disponibles jusqu’au choix de « Effacer seulement l’historique »."
           }
         },
         "he": {
@@ -20685,7 +20685,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Historique de téléchargement dans le cloud"
+            "value": "Historique des envois"
           }
         },
         "he": {

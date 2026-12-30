@@ -25,7 +25,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifier les mises à jour..."
+            "value" : "Rechercher des mises à jour…"
           }
         },
         "he" : {
@@ -167,7 +167,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capture différée plein écran (%d s)"
+            "value" : "Plein écran différé (%d s)"
           }
         },
         "he" : {
@@ -238,7 +238,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier la vidéo..."
+            "value" : "Modifier une vidéo…"
           }
         },
         "he" : {
@@ -309,7 +309,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accorder l'autorisation..."
+            "value" : "Accorder l’autorisation…"
           }
         },
         "he" : {
@@ -451,7 +451,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Préférences..."
+            "value" : "Préférences…"
           }
         },
         "he" : {
@@ -593,7 +593,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Écran d'enregistrement"
+            "value" : "Enregistrer l’écran"
           }
         },
         "he" : {
@@ -664,7 +664,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter l'enregistrement (%@)"
+            "value" : "Arrêter l’enregistrement (%@)"
           }
         },
         "he" : {

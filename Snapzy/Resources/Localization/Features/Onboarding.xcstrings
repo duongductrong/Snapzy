@@ -24,7 +24,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermer l’intégration"
+            "value": "Fermer le guide"
           }
         },
         "he": {
@@ -934,7 +934,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur la carte pour ouvrir la fenêtre d’annotation."
+            "value": "Cliquez sur la carte pour ouvrir l’éditeur d’images."
           }
         },
         "he": {
@@ -1354,7 +1354,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermer l’intégration"
+            "value": "Fermer le guide"
           }
         },
         "he": {
@@ -1634,7 +1634,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Figez, cadrez et basculez directement vers Annoter ou copiez."
+            "value": "Figez l’écran, recadrez et ouvrez l’image dans l’éditeur ou copiez-la."
           }
         },
         "he": {
@@ -1914,7 +1914,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous êtes prêt !"
+            "value": "Tout est prêt !"
           }
         },
         "he": {
@@ -2056,7 +2056,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez"
+            "value": "Commencer"
           }
         },
         "he": {
@@ -2197,7 +2197,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barre de menus"
+            "value": "Barre des menus"
           }
         },
         "he": {
@@ -2268,7 +2268,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherchez l'icône de l'appareil photo dans votre barre de menus"
+            "value": "Cherchez l’icône de caméra dans la barre des menus"
           }
         },
         "he": {
@@ -2408,7 +2408,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centre de la barre des menus"
+            "value": "Menu Snapzy"
           }
         },
         "he": {
@@ -2619,7 +2619,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir les préférences"
+            "value": "Ouvrir les réglages"
           }
         },
         "he": {
@@ -2690,7 +2690,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnalisez les raccourcis, le format de sortie et bien plus encore"
+            "value": "Personnaliser les raccourcis, le format de sortie et plus"
           }
         },
         "he": {
@@ -3181,7 +3181,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencer à utiliser Snapzy"
+            "value": "Démarrer Snapzy"
           }
         },
         "he": {
@@ -3252,7 +3252,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous êtes prêt !"
+            "value": "Tout est prêt !"
           }
         },
         "he": {
@@ -3462,7 +3462,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dossier de config"
+            "value": "Dossier de configuration"
           }
         },
         "he": {
@@ -3602,7 +3602,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela donne seulement à Snapzy accès à son dossier de config. Il n’importe aucun secret et n’analyse pas vos fichiers."
+            "value": "Snapzy accède uniquement à son dossier de configuration. L’app n’importe aucun secret et n’analyse pas vos fichiers."
           }
         },
         "he": {
@@ -3952,7 +3952,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancer la simulation sur la scène virtuelle"
+            "value": "Lancer la simulation dans l’aperçu"
           }
         },
         "he": {
@@ -4094,7 +4094,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activer la journalisation des diagnostics"
+            "value": "Activer les journaux de diagnostic"
           }
         },
         "he": {
@@ -4307,7 +4307,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aidez-nous à améliorer"
+            "value": "Aidez-nous à améliorer Snapzy"
           }
         },
         "he": {
@@ -4449,7 +4449,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suit macOS. Actuellement %@."
+            "value": "Langue de macOS (%@)."
           }
         },
         "he": {
@@ -4591,7 +4591,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pourrez le modifier à tout moment dans Préférences -> Général."
+            "value": "Vous pourrez changer ce choix dans Réglages → Général."
           }
         },
         "he": {
@@ -4662,7 +4662,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy peut suivre votre Mac ou prévisualiser une langue d'app spécifique pendant la configuration."
+            "value": "Utilisez la langue du Mac ou essayez-en une autre pendant la configuration."
           }
         },
         "he": {
@@ -5713,7 +5713,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur ⇧⌘4 ou cliquez pour capturer"
+            "value": "⇧⌘4 ou clic pour capturer"
           }
         },
         "he": {
@@ -5783,7 +5783,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur Enregistrer (démo 3s)"
+            "value": "Cliquez sur Enregistrer (démo de 3 s)"
           }
         },
         "he": {
@@ -6063,7 +6063,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rétablir les valeurs par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -7888,7 +7888,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un dossier pour les captures Snapzy (par défaut : Desktop/Snapzy)"
+            "value": "Choisissez un dossier de capture (par défaut : Bureau/Snapzy)"
           }
         },
         "he": {
@@ -8030,7 +8030,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La construction d’une identité nécessite une attention particulière"
+            "value": "Identité de l’app à vérifier"
           }
         },
         "he": {
@@ -8101,7 +8101,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accordé dans les paramètres système, mais cette version ne peut pas utiliser l'autorisation tant que les problèmes d'identité ci-dessous ne sont pas résolus."
+            "value": "L’autorisation est accordée dans Réglages Système. Cette version ne pourra l’utiliser qu’une fois les problèmes d’identité ci-dessous résolus."
           }
         },
         "he": {
@@ -8526,7 +8526,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vision OCR, annotations et capture audio sont traitées localement sur le matériel de votre Mac."
+            "value": "Reconnaissance de texte avec Vision, annotations et prise de son sont traitées sur votre Mac."
           }
         },
         "he": {
@@ -8596,7 +8596,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "100 % sur l’appareil et privé"
+            "value": "Privé, à 100 % sur le Mac"
           }
         },
         "he": {
@@ -9159,7 +9159,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer le dossier"
+            "value": "Dossier de destination"
           }
         },
         "he": {
@@ -10355,7 +10355,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez personnaliser ou désactiver les raccourcis à tout moment dans Préférences → Raccourcis."
+            "value": "Modifiez ou désactivez les raccourcis dans Réglages → Raccourcis."
           }
         },
         "he": {
@@ -10426,7 +10426,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oui, activez les raccourcis"
+            "value": "Oui, activer les raccourcis"
           }
         },
         "he": {
@@ -10497,7 +10497,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Paramètres système → Clavier → Raccourcis clavier"
+            "value": "Ouvrez Réglages Système → Clavier → Raccourcis clavier"
           }
         },
         "he": {
@@ -10639,7 +10639,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Décochez les raccourcis de capture d'écran macOS qui chevauchent les raccourcis Snapzy que vous souhaitez conserver"
+            "value": "Décochez les raccourcis de capture macOS que vous souhaitez utiliser dans Snapzy."
           }
         },
         "he": {
@@ -10710,7 +10710,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun raccourci de capture d'écran macOS qui se chevauche n'est détecté : prêt à partir !"
+            "value": "Aucun conflit avec les raccourcis de capture de macOS. Tout est prêt !"
           }
         },
         "he": {
@@ -10852,7 +10852,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Paramètres →"
+            "value": "Ouvrir les réglages →"
           }
         },
         "he": {
@@ -10923,7 +10923,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Résoudre le chevauchement des raccourcis macOS"
+            "value": "Résoudre les conflits de raccourcis macOS"
           }
         },
         "he": {
@@ -11207,7 +11207,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Définir comme outil de capture d'écran par défaut ?"
+            "value": "Utiliser Snapzy par défaut pour les captures ?"
           }
         },
         "he": {
@@ -11278,7 +11278,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tous les paramètres restants utiliseront leurs valeurs par défaut. Vous pourrez toujours les modifier ultérieurement dans les Préférences."
+            "value": "Les autres réglages garderont leurs valeurs par défaut. Vous pourrez les modifier dans Réglages."
           }
         },
         "he": {
@@ -11349,7 +11349,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retourner"
+            "value": "Retour"
           }
         },
         "he": {
@@ -11420,7 +11420,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis clavier — paramètres par défaut du système"
+            "value": "Raccourcis par défaut de macOS"
           }
         },
         "he": {
@@ -11704,7 +11704,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'assistance est facultative. Snapzy reste entièrement utilisable sans sponsoring."
+            "value": "Les dons sont facultatifs. Toutes les fonctions restent accessibles sans contribution."
           }
         },
         "he": {
@@ -11775,7 +11775,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parrainez l'auteur"
+            "value": "Soutenir l’auteur"
           }
         },
         "he": {
@@ -11985,7 +11985,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fenêtre d’annotation ouverte ! Cliquez pour rejouer le flux complet depuis le début."
+            "value": "Éditeur ouvert ! Cliquez pour rejouer toute la démo."
           }
         },
         "he": {
@@ -12755,7 +12755,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrement en cours (%ds)... Appuyez sur Arrêter ou attendez 3 s."
+            "value": "Enregistrement (%d s)… Cliquez sur Arrêter ou attendez 3 s."
           }
         },
         "he": {
@@ -12895,7 +12895,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone cadrée ! Cliquez sur « Record MP4 » ou ici pour lancer le compte à rebours de 3 s."
+            "value": "Zone sélectionnée ! Cliquez ici ou sur « Enregistrer MP4 » pour lancer le décompte de 3 s."
           }
         },
         "he": {
@@ -12965,7 +12965,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Éditeur vidéo ouvert ! Cliquez ici ou sur « Rejouer » pour tester à nouveau le flux d’enregistrement."
+            "value": "Éditeur vidéo ouvert ! Cliquez ici ou sur « Rejouer la démo » pour recommencer."
           }
         },
         "he": {
@@ -13175,7 +13175,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur ⇧⌘5 pour cadrer une région. Enregistrez le son système et le micro, découpez sur la timeline et exportez en MP4 ou GIF net."
+            "value": "Cadrez une zone avec ⇧⌘5. Enregistrez le son système et le micro, ajustez la durée sur la chronologie et exportez en MP4 ou GIF."
           }
         },
         "he": {
@@ -13806,7 +13806,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faisons-le!"
+            "value": "C’est parti !"
           }
         },
         "he": {
@@ -13948,7 +13948,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone de capture ou captures d'écran en plein écran"
+            "value": "Capturer une zone ou tout l’écran"
           }
         },
         "he": {
@@ -14160,7 +14160,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une puissante application de capture d'écran et d'enregistrement d'écran pour macOS"
+            "value": "Captures et enregistrements d’écran sur macOS"
           }
         },
         "he": {
@@ -14373,7 +14373,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture d'écran et enregistrement, simplifiés."
+            "value": "Capturez et enregistrez en toute simplicité."
           }
         },
         "he": {
@@ -14444,7 +14444,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bienvenue chez Snapzy"
+            "value": "Bienvenue dans Snapzy"
           }
         },
         "he": {
@@ -14515,7 +14515,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assistance directe"
+            "value": "Soutien direct"
           }
         },
         "he": {
@@ -14657,7 +14657,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Support récurrent"
+            "value": "Soutien régulier"
           }
         },
         "he": {

@@ -410,7 +410,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez comment le panneau flottant s'anime à l'écran"
+            "value": "Choisissez comment les cartes entrent et sortent de la pile."
           }
         },
         "de": {
@@ -481,7 +481,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échelle"
+            "value": "Zoom et fondu"
           }
         },
         "de": {
@@ -552,7 +552,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glisser"
+            "value": "Glissement"
           }
         },
         "de": {
@@ -1019,7 +1019,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser les captures vers d'autres applications"
+            "value": "Faire glisser les captures vers d’autres apps"
           }
         },
         "he": {
@@ -1161,7 +1161,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher l'aperçu après la capture"
+            "value": "Afficher l’aperçu après la capture"
           }
         },
         "he": {
@@ -1232,7 +1232,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superposition flottante"
+            "value": "Aperçu flottant"
           }
         },
         "he": {
@@ -1333,7 +1333,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jouer des sons lorsque la superposition apparaît ou qu'une action se termine"
+            "value": "Émettre un son à l’apparition de l’aperçu ou à la fin d’une action"
           }
         },
         "de": {
@@ -1475,7 +1475,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir dans le Finder après l'enregistrement"
+            "value": "Afficher dans le Finder après l’enregistrement"
           }
         },
         "de": {
@@ -1546,7 +1546,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher le fichier enregistré dans le Finder lors d'un enregistrement depuis la superposition"
+            "value": "Afficher le fichier dans le Finder après l’enregistrement depuis l’aperçu"
           }
         },
         "de": {
@@ -1617,7 +1617,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer automatiquement la carte flottante lorsque des fenêtres sont ouvertes"
+            "value": "Masquer la carte de la pile tant que sa fenêtre est ouverte."
           }
         },
         "de": {
@@ -1688,7 +1688,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer à l'ouverture"
+            "value": "Masquer les cartes ouvertes"
           }
         },
         "de": {
@@ -1729,7 +1729,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garder la superposition ouverte jusqu'à ce qu'elle soit rejetée"
+            "value": "Garder l’aperçu ouvert jusqu’à sa fermeture manuelle"
           }
         },
         "he": {
@@ -2013,7 +2013,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taille de superposition"
+            "value": "Taille de l’aperçu"
           }
         },
         "he": {
@@ -2084,7 +2084,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre le compte à rebours en pause lorsque vous survolez la carte"
+            "value": "Suspendre le compte à rebours au survol de la carte"
           }
         },
         "he": {
@@ -2226,7 +2226,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser les lignes de la liste pour réorganiser le menu contextuel. Faites glisser des actions sur l’aperçu pour définir les positions de la carte."
+            "value": "Faites glisser les lignes pour réorganiser le menu contextuel et les actions sur l’aperçu pour les placer sur la carte."
           }
         },
         "he": {
@@ -2368,7 +2368,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À droite"
+            "value": "Droite"
           }
         },
         "he": {
@@ -2439,7 +2439,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où la superposition apparaît"
+            "value": "Emplacement de l’aperçu"
           }
         },
         "he": {
@@ -2723,7 +2723,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poste"
+            "value": "Position"
           }
         },
         "he": {
@@ -2936,7 +2936,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actions de balayage"
+            "value": "Gestes de balayage"
           }
         },
         "he": {
@@ -3007,7 +3007,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bas gauche"
+            "value": "En bas à gauche"
           }
         },
         "he": {
@@ -3078,7 +3078,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bas droit"
+            "value": "En bas à droite"
           }
         },
         "he": {
@@ -3149,7 +3149,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centre bas"
+            "value": "En bas au centre"
           }
         },
         "he": {
@@ -3220,7 +3220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centre haut"
+            "value": "En haut au centre"
           }
         },
         "he": {
@@ -3291,7 +3291,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haut gauche"
+            "value": "En haut à gauche"
           }
         },
         "he": {
@@ -3362,7 +3362,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haut droit"
+            "value": "En haut à droite"
           }
         },
         "he": {
@@ -3504,7 +3504,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glissez des actions sur les cibles de balayage circulaires pour choisir ce qui s'exécute après un balayage à deux doigts."
+            "value": "Glissez les actions sur les cercles pour les associer à un balayage à deux doigts."
           }
         },
         "he": {
@@ -3716,7 +3716,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajustez la vitesse de suivi de la carte lors du balayage sur le trackpad"
+            "value": "Régler la vitesse à laquelle la carte suit le geste sur le trackpad"
           }
         },
         "he": {
@@ -3928,7 +3928,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser pour fermer"
+            "value": "Rétablir « Fermer »"
           }
         },
         "he": {
@@ -4068,7 +4068,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inversé (suivre le défilement)"
+            "value": "Inversé (défilement)"
           }
         },
         "he": {
@@ -4138,7 +4138,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naturel (suivre le doigt)"
+            "value": "Naturel (doigt)"
           }
         },
         "he": {
@@ -4208,7 +4208,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Direction du balayage trackpad"
+            "value": "Sens du balayage sur le trackpad"
           }
         },
         "he": {
@@ -4705,7 +4705,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoomer la fenêtre épinglée"
+            "value": "Zoom de la fenêtre épinglée"
           }
         },
         "he": {
@@ -4877,7 +4877,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agrandir la fenêtre avec l’image"
+            "value": "Adapter la fenêtre à la taille de l’image"
           }
         },
         "de": {
@@ -5489,7 +5489,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optimisation personnalisée"
+            "value": "Personnaliser l’optimisation"
           }
         },
         "he": {
@@ -6065,7 +6065,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de descendre sous %@ ; voici le plus petit résultat."
+            "value": "Même le fichier le plus petit dépasse %@."
           }
         },
         "he": {
@@ -6137,7 +6137,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer comme préréglage…"
+            "value": "Créer un modèle…"
           }
         },
         "he": {
@@ -6713,7 +6713,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun préréglage pour le moment."
+            "value": "Aucun préréglage."
           }
         },
         "he": {

@@ -96,7 +96,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone de capture"
+            "value": "Capturer une zone"
           }
         },
         "he": {
@@ -167,7 +167,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture avec marquage"
+            "value": "Capturer et annoter"
           }
         },
         "he": {
@@ -309,7 +309,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture différée plein écran"
+            "value": "Plein écran différé"
           }
         },
         "he": {
@@ -522,7 +522,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture d'élément intelligente"
+            "value": "Capture intelligente d’élément"
           }
         },
         "he": {
@@ -735,7 +735,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargements dans le cloud"
+            "value": "Envois vers le cloud"
           }
         },
         "he": {
@@ -948,7 +948,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir Annoter"
+            "value": "Ouvrir l’éditeur d’images"
           }
         },
         "he": {
@@ -1090,7 +1090,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir l'éditeur vidéo"
+            "value": "Ouvrir l’éditeur vidéo"
           }
         },
         "he": {
@@ -1161,7 +1161,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pause/Reprendre l'enregistrement"
+            "value": "Suspendre ou reprendre"
           }
         },
         "he": {
@@ -1445,7 +1445,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture par défilement"
+            "value": "Capture défilante"
           }
         },
         "he": {
@@ -1516,7 +1516,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher la superposition d'accès rapide"
+            "value": "Afficher l’accès rapide"
           }
         },
         "he": {
@@ -1587,7 +1587,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher la liste des raccourcis"
+            "value": "Afficher les raccourcis"
           }
         },
         "he": {
@@ -1658,7 +1658,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Basculer stylo/annotations"
+            "value": "Activer le stylo et les annotations"
           }
         },
         "he": {
@@ -1729,7 +1729,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’identité de l’application est saine."
+            "value": "L’identité de l’app est valide."
           }
         },
         "he": {
@@ -1800,7 +1800,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet ensemble d'applications ne réussit pas la validation de signature de code macOS."
+            "value": "macOS n’a pas pu valider la signature de cette app."
           }
         },
         "he": {
@@ -1871,7 +1871,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installez Snapzy dans /Applications avant d'accorder les autorisations. Chemin actuel : %@"
+            "value": "Installez Snapzy dans /Applications avant d’accorder les autorisations. Chemin actuel : %@"
           }
         },
         "he": {
@@ -1942,7 +1942,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette application a toujours l'indicateur de quarantaine macOS. Réinstallez avec le script d'installation ou supprimez la quarantaine avant d'accorder les autorisations."
+            "value": "macOS a placé cette app en quarantaine. Réinstallez-la avec le script d’installation ou levez la quarantaine avant d’accorder les autorisations."
           }
         },
         "he": {
@@ -2013,7 +2013,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID de bundle attendu %@, trouvé %@."
+            "value": "Identifiant de paquet attendu : %@. Identifiant trouvé : %@."
           }
         },
         "he": {
@@ -2155,7 +2155,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lumière"
+            "value": "Clair"
           }
         },
         "he": {
@@ -2368,7 +2368,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Postuler"
+            "value": "Appliquer"
           }
         },
         "he": {
@@ -2439,7 +2439,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rapport hauteur/largeur"
+            "value": "Proportions"
           }
         },
         "he": {
@@ -2581,7 +2581,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contexte"
+            "value": "Arrière-plan"
           }
         },
         "he": {
@@ -3149,7 +3149,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copier dans le Presse-papiers"
+            "value": "Copier dans le presse-papiers"
           }
         },
         "he": {
@@ -3859,7 +3859,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affichage"
+            "value": "Aspect"
           }
         },
         "he": {
@@ -4001,7 +4001,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faire glisser les couleurs ici"
+            "value": "Glissez les couleurs ici"
           }
         },
         "he": {
@@ -4640,7 +4640,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remplir"
+            "value": "Remplissage"
           }
         },
         "he": {
@@ -4711,7 +4711,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formater"
+            "value": "Format"
           }
         },
         "he": {
@@ -4782,7 +4782,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gratuit"
+            "value": "Libre"
           }
         },
         "he": {
@@ -5137,7 +5137,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encart"
+            "value": "Marge interne"
           }
         },
         "he": {
@@ -5776,7 +5776,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non accordé"
+            "value": "Non accordée"
           }
         },
         "he": {
@@ -5918,7 +5918,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D'accord"
+            "value": "OK"
           }
         },
         "he": {
@@ -5989,7 +5989,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur"
+            "value": "Activé"
           }
         },
         "he": {
@@ -6202,7 +6202,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir les paramètres"
+            "value": "Ouvrir les réglages"
           }
         },
         "he": {
@@ -6273,7 +6273,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir les paramètres système"
+            "value": "Ouvrir Réglages Système"
           }
         },
         "he": {
@@ -6415,7 +6415,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Originale"
+            "value": "Original"
           }
         },
         "he": {
@@ -6486,7 +6486,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écraser"
+            "value": "Remplacer"
           }
         },
         "he": {
@@ -6557,7 +6557,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rembourrage"
+            "value": "Marge"
           }
         },
         "he": {
@@ -6699,7 +6699,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Point de vue"
+            "value": "Perspective"
           }
         },
         "he": {
@@ -7054,7 +7054,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Refaire"
+            "value": "Rétablir"
           }
         },
         "he": {
@@ -8694,7 +8694,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer sous..."
+            "value": "Enregistrer sous…"
           }
         },
         "he": {
@@ -9049,7 +9049,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solide"
+            "value": "Uni"
           }
         },
         "he": {
@@ -9191,7 +9191,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tracé"
+            "value": "Épaisseur"
           }
         },
         "he": {
@@ -9404,7 +9404,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Défaire"
+            "value": "Annuler"
           }
         },
         "he": {
@@ -9617,7 +9617,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fonds d'écran"
+            "value": "Fonds d’écran"
           }
         },
         "he": {

@@ -43,7 +43,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assemblage automatique"
+            "value": "Assemblage auto"
           }
         },
         "ko": {
@@ -323,7 +323,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mode de combinaison"
+            "value": "Disposition"
           }
         },
         "ko": {
@@ -673,7 +673,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez comment exporter le résultat assemblé."
+            "value": "Choisissez le mode d’export de l’image assemblée."
           }
         },
         "ko": {
@@ -743,7 +743,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer l'image combinée"
+            "value": "Enregistrer l’image combinée"
           }
         },
         "ko": {

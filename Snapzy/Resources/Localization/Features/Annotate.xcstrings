@@ -25,7 +25,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ Valeurs par défaut"
+            "value": "Réglages de %@ par défaut"
           }
         },
         "he": {
@@ -380,7 +380,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajouter un nouveau préréglage"
+            "value": "Ajouter un préréglage"
           }
         },
         "he": {
@@ -524,7 +524,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour répondre, la capture et le texte qui y est reconnu sont envoyés à %@. Snapzy ne le demande qu’une fois par fournisseur."
+            "value": "La capture et le texte reconnu seront envoyés à %@ pour obtenir une réponse. Snapzy demande votre accord une fois par fournisseur."
           }
         },
         "he": {
@@ -668,7 +668,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoyer cette capture à %@ ?"
+            "value": "Envoyer cette capture à %@ ?"
           }
         },
         "he": {
@@ -1026,7 +1026,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annotations"
+            "value": "Annotation"
           }
         },
         "he": {
@@ -1097,7 +1097,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appliquer un style prédéfini enregistré"
+            "value": "Appliquer un style enregistré"
           }
         },
         "he": {
@@ -1949,7 +1949,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Équilibre automatique"
+            "value": "Équilibrage auto"
           }
         },
         "he": {
@@ -2091,7 +2091,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recadrage automatique sur le contenu"
+            "value": "Recadrer sur le contenu"
           }
         },
         "he": {
@@ -2304,7 +2304,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer aut."
+            "value": "Masquage auto"
           }
         },
         "he": {
@@ -2375,7 +2375,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer automatiquement les données sensibles"
+            "value": "Masquer les données sensibles"
           }
         },
         "he": {
@@ -2517,7 +2517,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune image disponible pour l'analyse."
+            "value": "Aucune image à analyser."
           }
         },
         "he": {
@@ -2804,7 +2804,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Détection des visages..."
+            "value": "Détection des visages…"
           }
         },
         "he": {
@@ -2876,7 +2876,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Détection des personnes..."
+            "value": "Détection des personnes…"
           }
         },
         "he": {
@@ -3091,7 +3091,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherche de données sensibles..."
+            "value": "Recherche de données sensibles…"
           }
         },
         "he": {
@@ -3162,7 +3162,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Découpe d’arrière-plan"
+            "value": "Détourage"
           }
         },
         "he": {
@@ -3233,7 +3233,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rapport d'arrière-plan"
+            "value": "Proportions du fond"
           }
         },
         "he": {
@@ -3801,7 +3801,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ou capturez une capture d'écran pour annoter"
+            "value": "ou faites une capture d’écran à annoter"
           }
         },
         "he": {
@@ -3872,7 +3872,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer le préréglage par défaut"
+            "value": "Retirer le préréglage par défaut"
           }
         },
         "he": {
@@ -3943,7 +3943,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annotate a trouvé une image dans le presse-papiers. La charger sur le canevas ?"
+            "value": "Un fichier image se trouve dans le presse-papiers. L’ajouter au canevas ?"
           }
         },
         "he": {
@@ -4014,7 +4014,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charger l’image du presse-papiers ?"
+            "value": "Charger l’image du presse-papiers ?"
           }
         },
         "he": {
@@ -4085,7 +4085,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veuillez configurer vos informations d'identification cloud dans Préférences -> Cloud avant le téléchargement."
+            "value": "Avant l’envoi, configurez vos identifiants dans Préférences → Cloud."
           }
         },
         "he": {
@@ -4227,7 +4227,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copier dans le presse-papier"
+            "value": "Copier dans le presse-papiers"
           }
         },
         "he": {
@@ -4440,7 +4440,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aligne les bords du recadrage sur les bords du contenu pendant le glissement. Maintenez ⌘ pour désactiver temporairement."
+            "value": "Aligne le recadrage sur les bords du contenu. Maintenez ⌘ pour le désactiver."
           }
         },
         "he": {
@@ -4511,7 +4511,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez ⌘ pour désactiver temporairement l'alignement"
+            "value": "Maintenez ⌘ pour suspendre le magnétisme"
           }
         },
         "he": {
@@ -4582,7 +4582,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cristallisé"
+            "value": "Étoiles"
           }
         },
         "he": {
@@ -4653,7 +4653,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer les informations sensibles avec un effet de motif cristallisé"
+            "value": "Ruban de papier lavande à étoiles"
           }
         },
         "he": {
@@ -5292,7 +5292,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser sur l'image pour sélectionner une bande"
+            "value": "Faites glisser sur l’image pour choisir une bande"
           }
         },
         "he": {
@@ -5363,7 +5363,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Découpage"
+            "value": "Découper"
           }
         },
         "he": {
@@ -5576,7 +5576,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer \"%@\"?"
+            "value": "Supprimer « %@ » ?"
           }
         },
         "he": {
@@ -5718,7 +5718,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela déplacera \\\"%@\\\" vers la corbeille."
+            "value": "« %@ » sera placé dans la corbeille."
           }
         },
         "he": {
@@ -6073,7 +6073,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser vers l'application"
+            "value": "Glisser vers l’app"
           }
         },
         "he": {
@@ -6144,7 +6144,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites-le glisser vers une autre application pour partager l'image annotée"
+            "value": "Glissez l’image annotée dans une autre app pour la partager"
           }
         },
         "he": {
@@ -6783,7 +6783,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gaussienne"
+            "value": "Gaussien"
           }
         },
         "he": {
@@ -6854,7 +6854,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flou gaussien lisse similaire au filtre CSS"
+            "value": "Flou gaussien semblable au filtre CSS"
           }
         },
         "he": {
@@ -6925,7 +6925,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demi-teinte"
+            "value": "Vichy"
           }
         },
         "he": {
@@ -6996,7 +6996,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer les informations sensibles avec des points en demi-teinte de style bande dessinée classique"
+            "value": "Ruban de papier crème à carreaux vichy"
           }
         },
         "he": {
@@ -7138,7 +7138,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer les détails sensibles avec une pixellisation hexagonale en nid d'abeille"
+            "value": "Effet de mosaïque hexagonale"
           }
         },
         "he": {
@@ -7209,7 +7209,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélection automatique du texte sur les images"
+            "value": "Détecter le texte des images"
           }
         },
         "he": {
@@ -7280,7 +7280,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exécute l'OCR en arrière-plan pour sélectionner et copier le texte sur les images directement avec l'outil Sélection."
+            "value": "L’OCR en arrière-plan permet de sélectionner et de copier le texte dans l’image."
           }
         },
         "he": {
@@ -7422,7 +7422,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aligne les tracés du surligneur sur les lignes de texte proches pendant le glissement. Maintenez ⌘ pour désactiver temporairement."
+            "value": "Aligne le surligneur sur les lignes de texte. Maintenez ⌘ pour le désactiver."
           }
         },
         "he": {
@@ -7493,7 +7493,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette image utilise une découpe d'arrière-plan transparente. L'enregistrement au format JPEG aplatira la transparence sur un arrière-plan opaque. Utilisez PNG ou WebP pour conserver la transparence."
+            "value": "Le format JPEG rend le fond opaque. Utilisez PNG ou WebP pour conserver la transparence."
           }
         },
         "he": {
@@ -8274,7 +8274,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déplacer la zone sélectionnée (Space + glisser avec la souris)"
+            "value": "Déplacer la zone (espace + glisser)"
           }
         },
         "he": {
@@ -8345,7 +8345,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nouvelle fenêtre Annotate"
+            "value": "Nouvelle fenêtre d’annotation"
           }
         },
         "he": {
@@ -8416,7 +8416,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun préréglage pour l'instant"
+            "value": "Aucun préréglage"
           }
         },
         "he": {
@@ -8558,7 +8558,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette image a déjà été téléchargée sur le cloud. Le nouveau téléchargement remplacera le fichier existant par vos modifications."
+            "value": "Cette image est déjà dans le cloud. Un nouvel envoi remplacera le fichier par la version modifiée."
           }
         },
         "he": {
@@ -8629,7 +8629,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette image a déjà été téléchargée sur le cloud. L'enregistrement remplacera le fichier cloud par vos modifications."
+            "value": "Cette image est déjà dans le cloud. L’enregistrement remplacera le fichier par la version modifiée."
           }
         },
         "he": {
@@ -8700,7 +8700,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écraser le fichier cloud ?"
+            "value": "Remplacer le fichier dans le cloud ?"
           }
         },
         "he": {
@@ -8913,7 +8913,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flou pixélisé pour la suppression de contenus sensibles"
+            "value": "Pixelliser les données sensibles"
           }
         },
         "he": {
@@ -8984,7 +8984,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pointillisme"
+            "value": "Grille"
           }
         },
         "he": {
@@ -9055,7 +9055,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer le contenu sensible avec un effet de pointillisme artistique composé de minuscules points"
+            "value": "Ruban de papier pêche quadrillé"
           }
         },
         "he": {
@@ -9126,7 +9126,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez enregistrer jusqu'à 20 préréglages. Supprimez-en un pour ajouter un nouveau préréglage."
+            "value": "Vous pouvez garder 20 préréglages. Supprimez-en un pour en ajouter un autre."
           }
         },
         "he": {
@@ -9197,7 +9197,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Limite prédéfinie atteinte"
+            "value": "Limite de préréglages atteinte"
           }
         },
         "he": {
@@ -9410,7 +9410,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer l'arrière-plan (recadrage automatique désactivé dans les paramètres)"
+            "value": "Supprimer le fond (recadrage auto désactivé)"
           }
         },
         "he": {
@@ -9481,7 +9481,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer l'arrière-plan (recadrage automatique en cas de sécurité)"
+            "value": "Supprimer le fond et recadrer si possible"
           }
         },
         "he": {
@@ -9552,7 +9552,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer le fond d'écran personnalisé"
+            "value": "Supprimer le fond d’écran personnalisé"
           }
         },
         "he": {
@@ -9694,7 +9694,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser l'arrière-plan, le remplissage, l'ombre et les coins"
+            "value": "Réinitialiser le fond, la marge, l’ombre et les coins"
           }
         },
         "he": {
@@ -9836,7 +9836,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser aux valeurs par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -9907,7 +9907,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-télécharger sur Cloud"
+            "value": "Renvoyer vers le cloud"
           }
         },
         "he": {
@@ -10049,7 +10049,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pivoter à gauche 90°"
+            "value": "Pivoter de 90° à gauche"
           }
         },
         "he": {
@@ -10120,7 +10120,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pivoter à droite 90°"
+            "value": "Pivoter de 90° à droite"
           }
         },
         "he": {
@@ -10262,7 +10262,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy n'a pas pu écrire à l'emplacement sélectionné. Veuillez choisir un autre dossier."
+            "value": "Écriture impossible à cet emplacement. Choisissez un autre dossier."
           }
         },
         "he": {
@@ -10404,7 +10404,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrez un nom pour ce préréglage de canevas."
+            "value": "Nommez ce préréglage de canevas."
           }
         },
         "he": {
@@ -10546,7 +10546,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez le préréglage"
+            "value": "Choisir un préréglage"
           }
         },
         "he": {
@@ -10617,7 +10617,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utiliser comme préréglage par défaut"
+            "value": "Définir par défaut"
           }
         },
         "he": {
@@ -10688,7 +10688,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obscurité"
+            "value": "Assombrissement"
           }
         },
         "he": {
@@ -10972,7 +10972,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Caviarder les informations sensibles avec un effet de ruban adhésif"
+            "value": "Ruban de papier blanc cassé à motifs diagonaux"
           }
         },
         "he": {
@@ -11114,7 +11114,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aligner"
+            "value": "Magnétisme"
           }
         },
         "he": {
@@ -11256,7 +11256,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Changer l'orientation du format de l'image"
+            "value": "Changer l’orientation du format"
           }
         },
         "he": {
@@ -11327,7 +11327,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Changer l'orientation du recadrage"
+            "value": "Changer l’orientation du recadrage"
           }
         },
         "he": {
@@ -11398,7 +11398,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Basculer la règle des tiers"
+            "value": "Afficher ou masquer la grille des tiers"
           }
         },
         "he": {
@@ -11469,7 +11469,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Basculer la barre latérale"
+            "value": "Barre latérale"
           }
         },
         "he": {
@@ -11754,7 +11754,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comptoir"
+            "value": "Numérotation"
           }
         },
         "he": {
@@ -12874,7 +12874,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez pour placer · Faites glisser pour dimensionner"
+            "value": "Clic pour placer · Glisser pour ajuster"
           }
         },
         "he": {
@@ -15046,7 +15046,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Découpage"
+            "value": "Découper"
           }
         },
         "he": {
@@ -15543,7 +15543,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rectangulaire"
+            "value": "Rectangle"
           }
         },
         "he": {
@@ -15685,7 +15685,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projecteur"
+            "value": "Mise en avant"
           }
         },
         "he": {
@@ -16185,7 +16185,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le style de canevas actuel ne peut pas être stocké en tant que préréglage pour le moment."
+            "value": "Ce style de canevas ne peut pas être enregistré comme préréglage pour le moment."
           }
         },
         "he": {
@@ -16256,7 +16256,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'enregistrer le préréglage"
+            "value": "Impossible d’enregistrer le préréglage"
           }
         },
         "he": {
@@ -16398,7 +16398,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez des modifications non enregistrées. Voulez-vous sauvegarder avant de fermer ?"
+            "value": "Enregistrer les modifications avant de fermer ?"
           }
         },
         "he": {
@@ -16611,7 +16611,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remplacer \"%@\" par les paramètres actuels ?"
+            "value": "Remplacer « %@ » par les réglages actuels ?"
           }
         },
         "he": {
@@ -16753,7 +16753,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre à jour le préréglage sélectionné avec les valeurs actuelles"
+            "value": "Appliquer les valeurs actuelles au préréglage"
           }
         },
         "he": {
@@ -16824,7 +16824,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger sur le cloud"
+            "value": "Envoyer vers le cloud"
           }
         },
         "he": {
@@ -16895,7 +16895,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléversé sur le cloud"
+            "value": "Envoyé vers le cloud"
           }
         },
         "he": {
@@ -17037,7 +17037,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer les détails sensibles avec un ruban washi décoratif semi-transparent"
+            "value": "Ruban de papier turquoise pastel à pois"
           }
         },
         "he": {
@@ -17744,7 +17744,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez pour mesurer · Faites glisser pour un cadre · ⌘ conserve le cadre"
+            "value": "Clic pour mesurer · Glisser pour encadrer · ⌘ sans magnétisme"
           }
         },
         "he": {
@@ -18304,7 +18304,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez pour agrandir sur place · Entourez une zone pour la mettre en avant · Défilez ou +/− pour zoomer"
+            "value": "Clic pour agrandir · Glisser pour encadrer · Molette ou +/− pour zoomer"
           }
         },
         "he": {
@@ -18795,7 +18795,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disposition"
+            "value": "Organiser"
           }
         },
         "he": {
@@ -20159,7 +20159,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (le texte est envoyé à ce point de terminaison)"
+            "value": "%@ (le texte est envoyé à ce serveur)"
           }
         },
         "he": {
@@ -20231,7 +20231,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La traduction automatique d’Annoter (⌘⇧T) utilise ces réglages. Elle repère toujours le texte sur ce Mac, même si l’OCR utilise un point de terminaison personnalisé."
+            "value": "La traduction automatique de l’éditeur (⌘⇧T) utilise ces réglages. Les positions sont détectées sur ce Mac, même avec un serveur OCR personnalisé."
           }
         },
         "he": {
@@ -21815,7 +21815,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Décrivez quoi annoter et laissez l’IA l’ajouter"
+            "value": "Décrivez ce que l’IA doit annoter."
           }
         },
         "he": {
@@ -21887,7 +21887,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Décrivez quoi annoter…"
+            "value": "Que faut-il annoter ?"
           }
         },
         "he": {
@@ -21959,7 +21959,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poser une question de suivi…"
+            "value": "Poser une autre question…"
           }
         },
         "he": {
@@ -22679,7 +22679,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trop volumineux pour l’appareil. Essayez une demande plus courte"
+            "value": "Demande trop longue pour cet appareil. Essayez de la raccourcir."
           }
         },
         "he": {
@@ -23183,7 +23183,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer la sélection"
+            "value": "Désélectionner"
           }
         },
         "he": {
@@ -23975,7 +23975,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajout d’un projecteur…"
+            "value": "Mise en avant…"
           }
         },
         "he": {
@@ -25343,7 +25343,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modèle sur l’appareil"
+            "value": "Modèle local"
           }
         },
         "he": {
@@ -26639,7 +26639,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les CLI d’agent peuvent tout de même charger vos propres serveurs MCP, hooks et instructions. Le texte d’une capture pourrait orienter le modèle vers eux : n’utilisez qu’une CLI à laquelle vous confiez vos captures."
+            "value": "Les CLI d’agent peuvent charger vos serveurs MCP, hooks et instructions. Le texte d’une capture peut inciter le modèle à les utiliser. Ne confiez vos captures qu’à une CLI de confiance."
           }
         },
         "he": {
@@ -26783,7 +26783,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy demande une fois avant d’envoyer la première capture à chaque point de terminaison ou CLI d’agent. Réinitialisez pour être de nouveau sollicité."
+            "value": "Snapzy demande votre accord avant le premier envoi à chaque serveur ou CLI d’agent. Réinitialisez pour que la question soit posée de nouveau."
           }
         },
         "he": {
@@ -27071,7 +27071,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Points de terminaison compatibles OpenAI, partagés avec l’OCR et la traduction. Tester vérifie si le modèle peut appeler des outils et lire des images ; Snapzy l’apprend aussi à l’usage."
+            "value": "Serveurs compatibles OpenAI partagés avec l’OCR et la traduction. Le test et l’usage indiquent si le modèle peut appeler des outils et lire des images."
           }
         },
         "he": {
@@ -27215,7 +27215,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez qui répond à Demander dans Annoter : Apple Intelligence sur ce Mac, votre propre point de terminaison ou une CLI d’agent."
+            "value": "Choisissez qui répond dans l’éditeur : Apple Intelligence sur ce Mac, votre serveur ou une CLI d’agent."
           }
         },
         "he": {
@@ -27647,7 +27647,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demander à l’IA avec"
+            "value": "Service d’IA"
           }
         },
         "he": {
@@ -27791,7 +27791,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les points de terminaison et les CLI d’agent reçoivent la capture avec le texte reconnu. Désactivé, seuls le texte et sa mise en page sont envoyés."
+            "value": "Les serveurs et CLI d’agent reçoivent l’image et le texte reconnu. Si l’option est désactivée, seuls le texte et sa disposition sont envoyés."
           }
         },
         "he": {
@@ -27863,7 +27863,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoyer l’image de la capture"
+            "value": "Joindre la capture"
           }
         },
         "he": {
@@ -28151,7 +28151,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Délai maximal de la CLI d’agent"
+            "value": "Délai de la CLI"
           }
         },
         "he": {
@@ -28799,7 +28799,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un effort plus élevé gère mieux les modifications complexes, mais répond plus lentement."
+            "value": "Un effort accru améliore les retouches complexes, mais allonge le temps de réponse."
           }
         },
         "he": {

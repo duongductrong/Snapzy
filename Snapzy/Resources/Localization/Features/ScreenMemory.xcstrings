@@ -650,7 +650,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écrivez… Essayez [] pour une tâche ou 2 + 2 ="
+            "value": "Écrivez… [] pour une liste ou 2 + 2 = pour un calcul"
           }
         },
         "he": {
@@ -728,7 +728,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer une carte mémoire"
+            "value": "Capturer sur une carte"
           }
         },
         "he": {
@@ -884,7 +884,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carte mémoire défilante"
+            "value": "Carte avec défilement"
           }
         },
         "he": {
@@ -2131,7 +2131,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez d'ouvrir Screen Memory dans le dernier mode utilisé ou toujours en mode Image ou Texte."
+            "value": "Ouvrez Screen Memory dans le dernier mode utilisé ou toujours en mode Image ou Texte."
           }
         },
         "he": {
@@ -2208,7 +2208,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mémoriser le dernier"
+            "value": "Dernier mode utilisé"
           }
         },
         "he": {
@@ -2285,7 +2285,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mode de capture par défaut"
+            "value": "Mode de capture initial"
           }
         },
         "he": {
@@ -2439,7 +2439,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacité par défaut des cartes"
+            "value": "Opacité des nouvelles cartes"
           }
         },
         "he": {
@@ -2516,7 +2516,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Style de surface appliqué aux nouvelles cartes texte et notes vierges."
+            "value": "Fond des nouvelles cartes de texte et notes vierges"
           }
         },
         "he": {
@@ -2670,7 +2670,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez de quel côté du réticule la pilule incurvée Image/Texte se place."
+            "value": "Choisissez de quel côté du réticule afficher le sélecteur Image/Texte."
           }
         },
         "he": {
@@ -2901,7 +2901,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position de la pilule de mode"
+            "value": "Position du sélecteur"
           }
         },
         "he": {
@@ -3363,7 +3363,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourci global pour ouvrir la superposition de capture Screen Memory."
+            "value": "Raccourci global pour lancer la capture Screen Memory."
           }
         },
         "he": {

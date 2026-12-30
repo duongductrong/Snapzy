@@ -170,7 +170,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les 100 dernières exécutions avec la durée de chaque étape. Aucune image n’est stockée ; le texte est raccourci."
+            "value": "Les 100 dernières exécutions avec la durée de chaque étape. Les textes sont abrégés et aucune image n’est conservée."
           }
         },
         "he": {
@@ -242,7 +242,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune exécution pour l’instant."
+            "value": "Aucune exécution."
           }
         },
         "he": {
@@ -602,7 +602,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autoriser les étapes de script et de raccourci"
+            "value": "Autoriser les scripts et raccourcis"
           }
         },
         "he": {
@@ -674,7 +674,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les scripts et raccourcis peuvent faire tout ce que votre compte utilisateur peut faire. N’exécutez que des automatisations que vous avez écrites ou auxquelles vous faites confiance. Un fichier de configuration importé ne l’active jamais."
+            "value": "Les scripts et les raccourcis ont tous les droits de votre compte. N’exécutez que vos propres automatisations ou celles de confiance. L’importation d’une configuration n’active jamais cette option."
           }
         },
         "he": {
@@ -962,7 +962,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ignorer le sélecteur quand une seule automatisation convient"
+            "value": "Ignorer le choix si une seule automatisation convient"
           }
         },
         "he": {
@@ -1034,7 +1034,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« Run Snapzy Automation… » du Finder et les fichiers déposés sur l’icône de la barre des menus l’exécutent alors directement."
+            "value": "La commande « Run Snapzy Automation… » du Finder et le dépôt de fichiers sur l’icône de la barre des menus la lancent alors directement."
           }
         },
         "he": {
@@ -1106,7 +1106,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation envoie chaque capture qu’elle traite, avec votre prompt, à %@. N’acceptez que si vous confiez vos captures d’écran à ce service."
+            "value": "Cette automatisation envoie chaque capture avec votre consigne à %@. N’acceptez que si vous faites confiance à ce service pour traiter vos captures."
           }
         },
         "he": {
@@ -1178,7 +1178,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation transmet chaque capture qu’elle traite, avec votre prompt, à %@, qui la relaie à son propre fournisseur de modèles et peut charger vos serveurs MCP et hooks."
+            "value": "Cette automatisation transmet chaque capture avec votre consigne à %@, qui la relaie à son fournisseur de modèles et peut charger vos serveurs MCP et vos hooks."
           }
         },
         "he": {
@@ -1322,7 +1322,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence ne peut pas voir les images : choisissez un point de terminaison IA ou une CLI d’agent."
+            "value": "Apple Intelligence ne peut pas traiter d’images ici. Choisissez un point d’accès IA ou la CLI d’un agent."
           }
         },
         "he": {
@@ -1394,7 +1394,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’image quitte ce Mac. Snapzy demande une fois par fournisseur avant l’envoi ; les exécutions depuis la CLI ou Raccourcis échouent tant que vous n’avez pas accepté."
+            "value": "L’image quitte ce Mac. Snapzy demande votre accord une fois par fournisseur. Sans cet accord, les exécutions via la CLI ou Raccourcis échouent."
           }
         },
         "he": {
@@ -1466,7 +1466,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prompt"
+            "value": "Consigne"
           }
         },
         "he": {
@@ -1826,7 +1826,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les touches 1 à 9 choisissent, Échap annule. Les automatisations désactivées sont masquées."
+            "value": "Utilisez les touches 1 à 9 pour choisir et Échap pour annuler. Les automatisations désactivées sont masquées."
           }
         },
         "he": {
@@ -2186,7 +2186,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Préréglage par défaut"
+            "value": "Modèle par défaut"
           }
         },
         "he": {
@@ -2258,7 +2258,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Préréglage"
+            "value": "Modèle"
           }
         },
         "he": {
@@ -2618,7 +2618,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elle a été supprimée dans les Réglages pendant que cette fenêtre était ouverte ; il n’y a donc rien où l’enregistrer."
+            "value": "L’automatisation a été supprimée dans les réglages pendant que cette fenêtre était ouverte. Les modifications ne peuvent plus être enregistrées."
           }
         },
         "he": {
@@ -2762,7 +2762,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d étape(s) non reliée(s)"
+            "value": "Étapes non reliées (%d)"
           }
         },
         "he": {
@@ -2834,7 +2834,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non relié : cette étape ne s’exécutera pas tant que vous ne l’aurez pas reliée à la chaîne."
+            "value": "Cette étape ne s’exécutera qu’une fois reliée à la chaîne."
           }
         },
         "he": {
@@ -3122,7 +3122,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer les modifications de « %@ » ?"
+            "value": "Enregistrer les modifications de « %@ » ?"
           }
         },
         "he": {
@@ -3626,7 +3626,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vue d’ensemble : cliquez ou faites glisser pour vous déplacer"
+            "value": "Cliquez ou faites glisser dans la vue d’ensemble pour vous déplacer"
           }
         },
         "he": {
@@ -5066,7 +5066,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access"
+            "value": "Accès rapide"
           }
         },
         "he": {
@@ -5426,7 +5426,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléversement cloud n’est pas configuré : l’image est copiée à la place."
+            "value": "L’envoi dans le cloud n’est pas configuré. L’image est copiée."
           }
         },
         "he": {
@@ -7730,7 +7730,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taille de fichier maximale"
+            "value": "Taille maximale"
           }
         },
         "he": {
@@ -8306,7 +8306,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer « %@ » ?"
+            "value": "Supprimer « %@ » ?"
           }
         },
         "he": {
@@ -8378,7 +8378,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affiche un sélecteur au pointeur. L’automatisation choisie s’exécute sur le fichier actuel et termine cette exécution ; « Continuer » passe à l’étape suivante."
+            "value": "Affiche un choix près du pointeur. L’automatisation choisie traite le fichier et termine l’exécution en cours. « Continuer » passe à l’étape suivante."
           }
         },
         "he": {
@@ -8450,7 +8450,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoute l’arrière-plan, la marge et l’ombre d’un préréglage de canevas Annotate."
+            "value": "Applique le fond, la marge et l’ombre d’un modèle de l’éditeur d’images."
           }
         },
         "he": {
@@ -8522,7 +8522,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continue seulement si l’exécution correspond. Sinon, elle s’arrête ou saute les étapes suivantes : « condition · A · arrêter · B » exécute A ou B."
+            "value": "Continue si la condition est remplie. Sinon, l’exécution s’arrête ou saute des étapes. Ainsi, « condition · A · arrêt · B » exécute A ou B."
           }
         },
         "he": {
@@ -8594,7 +8594,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réencode l’image avec un format, une qualité et une limite de taille, ou un préréglage d’optimisation d’Accès rapide."
+            "value": "Réencode l’image selon le format, la qualité et la taille choisis ou avec un modèle d’optimisation de l’accès rapide."
           }
         },
         "he": {
@@ -8810,7 +8810,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copie le lien téléversé dans le format choisi."
+            "value": "Copie le lien du fichier envoyé dans le format choisi."
           }
         },
         "he": {
@@ -9746,7 +9746,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Termine l’exécution ici, avec succès. Dans une automatisation lancée par une autre, revient à celle-ci."
+            "value": "Termine l’exécution avec succès et revient, le cas échéant, à l’automatisation qui l’a lancée."
           }
         },
         "he": {
@@ -9962,7 +9962,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverse le fichier vers votre cloud. Ajoutez Copier le lien pour placer le lien dans le presse-papiers."
+            "value": "Envoie le fichier dans votre cloud. Ajoutez « Copier le lien » pour le placer dans le presse-papiers."
           }
         },
         "he": {
@@ -11330,7 +11330,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$d problème(s) : %2$@"
+            "value": "Problèmes (%1$d) – %2$@"
           }
         },
         "he": {
@@ -11690,7 +11690,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une étape n’a rien à traiter. Corrigez les étapes signalées pour enregistrer."
+            "value": "Il manque des données à une étape. Corrigez les étapes signalées pour enregistrer."
           }
         },
         "he": {
@@ -11834,7 +11834,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé, la capture reste dans le dossier temporaire de Snapzy, comme lorsque Enregistrer après capture est désactivé."
+            "value": "Si cette option est désactivée, la capture reste dans le dossier temporaire de Snapzy, comme lorsque l’enregistrement après capture est désactivé."
           }
         },
         "he": {
@@ -11906,7 +11906,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourci"
+            "value": "Raccourci clavier"
           }
         },
         "he": {
@@ -12122,7 +12122,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes s’exécutent dans cet ordre. L’image est copiée avant le téléversement : en cas d’échec, elle reste prête à coller."
+            "value": "Les étapes suivent cet ordre. L’image est copiée avant l’envoi pour pouvoir la coller même si l’envoi échoue."
           }
         },
         "he": {
@@ -12554,7 +12554,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun fournisseur d’IA ne peut analyser les images. Ajoutez un point de terminaison IA ou une CLI d’agent dans Réglages → IA."
+            "value": "Aucun fournisseur d’IA configuré ne peut analyser les images. Ajoutez un point d’accès IA ou une CLI d’agent dans Réglages → IA."
           }
         },
         "he": {
@@ -12770,7 +12770,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le préréglage de canevas n’existe plus"
+            "value": "Le modèle de l’éditeur d’images n’existe plus"
           }
         },
         "he": {
@@ -12842,7 +12842,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléversement cloud n’est pas configuré"
+            "value": "L’envoi dans le cloud n’est pas configuré"
           }
         },
         "he": {
@@ -12914,7 +12914,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes de script et de raccourci sont désactivées."
+            "value": "Les scripts et raccourcis sont désactivés."
           }
         },
         "he": {
@@ -13418,7 +13418,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun lien téléversé"
+            "value": "Aucun lien après l’envoi"
           }
         },
         "he": {
@@ -13634,7 +13634,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le préréglage d’optimisation n’existe plus"
+            "value": "Le modèle d’optimisation n’existe plus"
           }
         },
         "he": {
@@ -13922,7 +13922,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’écrire l’image"
+            "value": "Impossible d’enregistrer l’image"
           }
         },
         "he": {
@@ -14498,7 +14498,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez une langue cible pour cette étape ou pour Capturer pour traduire"
+            "value": "Choisissez une langue cible pour cette étape ou pour « Capturer pour traduire »."
           }
         },
         "he": {
@@ -14570,7 +14570,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La traduction d’Apple nécessite macOS 15. Choisissez un point de terminaison de traduction dans Réglages → Capturer."
+            "value": "La traduction d’Apple nécessite macOS 15. Choisissez un service de traduction dans Réglages → Capture."
           }
         },
         "he": {
@@ -14786,7 +14786,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La traduction d’Apple ne prend pas en charge ces langues"
+            "value": "La traduction d’Apple ne prend pas en charge cette paire de langues."
           }
         },
         "he": {
@@ -14858,7 +14858,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléverseur personnalisé n’existe plus."
+            "value": "Le service d’envoi personnalisé n’existe plus."
           }
         },
         "he": {
@@ -16370,7 +16370,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peut être exécutée depuis d’autres apps"
+            "value": "Accessible depuis d’autres apps"
           }
         },
         "he": {
@@ -16586,7 +16586,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autoriser d’autres apps à exécuter ses étapes de script"
+            "value": "Autoriser les scripts depuis d’autres apps"
           }
         },
         "he": {
@@ -16658,7 +16658,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D’autres apps et scripts pourront lancer cette automatisation, y compris capturer l’écran et téléverser. N’activez cette option que pour les automatisations à lancer ainsi."
+            "value": "D’autres apps et scripts pourront lancer cette automatisation, y compris la capture de l’écran et l’envoi de fichiers. Activez cette option uniquement si vous le souhaitez."
           }
         },
         "he": {
@@ -17234,7 +17234,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune automatisation ne convient à ces fichiers. Activez « Afficher dans le Finder et au dépôt sur la barre des menus » dans Réglages → Automatisations."
+            "value": "Aucune automatisation adaptée. Dans Réglages → Automatisations, activez « Finder et barre des menus » pour l’une d’elles."
           }
         },
         "he": {
@@ -18314,7 +18314,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copiez l’image, téléversez-la et copiez son lien."
+            "value": "Copiez l’image, envoyez-la et copiez son lien."
           }
         },
         "he": {
@@ -18386,7 +18386,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les fenêtres Figma et Sketch vont dans votre dossier design, tout le reste dans le dossier d’export."
+            "value": "Les captures de Figma et de Sketch vont dans le dossier de conception et les autres dans le dossier d’exportation."
           }
         },
         "he": {
@@ -18458,7 +18458,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture de fenêtre avec votre préréglage de canevas, redimensionnée à 1600 px, enregistrée en WebP dans votre dossier de documentation, avec un lien Markdown copié."
+            "value": "Applique votre modèle à la capture de fenêtre, la redimensionne à 1 600 px, l’enregistre en WebP dans le dossier de documentation et copie le lien Markdown."
           }
         },
         "he": {
@@ -18530,7 +18530,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrez une zone en GIF, téléversez-le et copiez le lien."
+            "value": "Enregistrez une zone au format GIF, envoyez le fichier et copiez le lien."
           }
         },
         "he": {
@@ -18602,7 +18602,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutée désactivée jusqu’à ce que vous choisissiez un dossier"
+            "value": "Reste désactivée jusqu’au choix du dossier"
           }
         },
         "he": {
@@ -18746,7 +18746,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquez sur ce Mac les e-mails, numéros de téléphone et de carte et les jetons, puis téléversez et copiez le lien."
+            "value": "Masque les adresses e-mail, les numéros de téléphone et de carte et les jetons sur ce Mac, puis envoie l’image et copie son lien."
           }
         },
         "he": {
@@ -19682,7 +19682,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seules les premières sont importées : vous pouvez avoir jusqu’à 20 automatisations."
+            "value": "La limite est de 20 automatisations. Seules les premières peuvent être importées."
           }
         },
         "he": {
@@ -20258,7 +20258,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes de script et de raccourci sont désactivées. Cette étape ne s’exécutera pas tant que vous ne les autorisez pas."
+            "value": "Les scripts et raccourcis sont désactivés. Autorisez-les pour exécuter cette étape."
           }
         },
         "he": {
@@ -21410,7 +21410,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La première exécution peut vous demander d’autoriser le raccourci à utiliser le fichier."
+            "value": "Au premier lancement, vous devrez peut-être autoriser le raccourci à accéder au fichier."
           }
         },
         "he": {
@@ -22130,7 +22130,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverser vers"
+            "value": "Envoyer vers"
           }
         },
         "he": {
@@ -22202,7 +22202,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gérer les téléverseurs…"
+            "value": "Gérer les services d’envoi…"
           }
         },
         "he": {
@@ -24290,7 +24290,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exécute une automatisation Snapzy : capture l’écran ou utilise les fichiers transmis, puis exécute ses étapes. Renvoie le lien téléversé ou le chemin du fichier."
+            "value": "Lance une automatisation Snapzy avec une capture d’écran ou les fichiers fournis. Renvoie le lien du fichier envoyé ou son chemin d’accès."
           }
         },
         "he": {
@@ -24866,7 +24866,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourci"
+            "value": "Raccourci clavier"
           }
         },
         "he": {
@@ -25514,7 +25514,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le préréglage de canevas a été supprimé."
+            "value": "Le modèle de l’éditeur d’images a été supprimé."
           }
         },
         "he": {
@@ -25874,7 +25874,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Image requise : cette source fournit une vidéo ou un GIF."
+            "value": "Une image est requise. Cette source fournit une vidéo ou un GIF."
           }
         },
         "he": {
@@ -25946,7 +25946,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lien requis : ajoutez Téléverser avant cette étape."
+            "value": "Un lien est requis. Ajoutez « Envoyer » avant cette étape."
           }
         },
         "he": {
@@ -26018,7 +26018,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texte requis : ajoutez Reconnaître le texte avant cette étape."
+            "value": "Il faut du texte. Ajoutez « Reconnaître le texte » avant cette étape."
           }
         },
         "he": {
@@ -26090,7 +26090,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vidéo requise : utilisez un enregistrement vidéo comme source."
+            "value": "Une vidéo est requise. Choisissez un enregistrement vidéo comme source."
           }
         },
         "he": {
@@ -26234,7 +26234,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute après l’envoi de l’image ; remontez Masquer"
+            "value": "L’image serait envoyée avant le masquage. Remontez « Masquer »."
           }
         },
         "he": {
@@ -26738,7 +26738,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un téléverseur"
+            "value": "Choisissez un service d’envoi personnalisé"
           }
         },
         "he": {
@@ -27170,7 +27170,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attribuez un raccourci à une automatisation pour l’exécuter. Ses captures ignorent les actions après capture et suivent ses étapes."
+            "value": "Attribuez un raccourci clavier à l’automatisation. Ses captures suivent ses étapes à la place des actions par défaut."
           }
         },
         "he": {
@@ -27530,7 +27530,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld zones masquées"
+            "value": "Zones masquées (%lld)"
           }
         },
         "he": {
@@ -30770,7 +30770,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aiguillage design"
+            "value": "Trier les maquettes"
           }
         },
         "he": {
@@ -31706,7 +31706,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sortie de l’enregistrement"
+            "value": "Format de sortie"
           }
         },
         "he": {
@@ -32426,7 +32426,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La détection s’effectue sur ce Mac. Rien n’est envoyé, et le journal ne conserve que le nombre de zones masquées."
+            "value": "La détection a lieu sur ce Mac. Rien n’est envoyé. Seul le nombre de zones masquées figure dans le journal."
           }
         },
         "he": {
@@ -33506,7 +33506,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une étape de cette automatisation n’a rien à traiter. Corrigez-la dans Réglages → Automatisations."
+            "value": "Il manque des données à une étape. Corrigez-la dans Réglages → Automatisations."
           }
         },
         "he": {
@@ -33578,7 +33578,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation s’exécute sur un fichier. Transmettez un fichier pour la lancer."
+            "value": "Fournissez un fichier pour lancer cette automatisation."
           }
         },
         "he": {
@@ -34874,7 +34874,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléversement cloud n’est pas configuré. L’image est dans le presse-papiers."
+            "value": "L’envoi dans le cloud n’est pas configuré. L’image est dans le presse-papiers."
           }
         },
         "he": {
@@ -35162,7 +35162,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléversé. Le lien se trouve dans Cloud Uploads."
+            "value": "Envoi terminé. Retrouvez le lien dans « Envois vers le cloud »."
           }
         },
         "he": {
@@ -35450,7 +35450,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec du téléversement. L’image est dans le presse-papiers ; réessayez depuis Quick Access."
+            "value": "Échec de l’envoi. L’image est dans le presse-papiers. Réessayez depuis l’accès rapide."
           }
         },
         "he": {
@@ -35810,7 +35810,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puis arrêter. Les autres apps les sautent et exécutent les étapes sous le bloc."
+            "value": "Puis arrêter. Pour les autres apps, l’exécution reprend sous le bloc."
           }
         },
         "he": {
@@ -36026,7 +36026,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Router selon l’app…"
+            "value": "Aiguiller selon l’app…"
           }
         },
         "he": {
@@ -36098,7 +36098,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation est désactivée ; l’étape échouera tant qu’elle ne sera pas activée."
+            "value": "L’automatisation est désactivée. Activez-la pour que cette étape fonctionne."
           }
         },
         "he": {
@@ -36746,7 +36746,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetons pour webhooks et téléverseurs personnalisés, conservés dans votre trousseau. Écrivez {secret:NAME} pour en utiliser un ; les valeurs ne sont jamais exportées ni journalisées."
+            "value": "Les jetons des webhooks et services d’envoi sont conservés dans le trousseau. Utilisez {secret:NAME} pour en insérer un. Les valeurs ne sont jamais exportées ni journalisées."
           }
         },
         "he": {
@@ -37466,7 +37466,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Depuis Accès rapide et l’Historique, elle s’exécute sur le fichier de l’élément au lieu de capturer."
+            "value": "Dans l’accès rapide et l’historique, l’automatisation traite le fichier sélectionné sans créer de capture."
           }
         },
         "he": {
@@ -37538,7 +37538,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finder et dépôt sur la barre des menus"
+            "value": "Finder et barre des menus"
           }
         },
         "he": {
@@ -37682,7 +37682,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute sur le fichier de l’élément choisi. La barre des menus nécessite une automatisation qui capture."
+            "value": "Traite le fichier sélectionné. La barre des menus exige une automatisation qui lance une capture."
           }
         },
         "he": {
@@ -38186,7 +38186,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute sur le fichier reçu : depuis une carte Accès rapide, l’Historique, la ligne de commande ou Raccourcis. Pas de raccourci clavier, car il n’y a rien à capturer."
+            "value": "Traite un fichier transmis par l’accès rapide, l’historique, la ligne de commande ou Raccourcis. Aucun raccourci clavier, car il n’y a rien à capturer."
           }
         },
         "he": {
@@ -38546,7 +38546,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoie l’image et votre prompt à votre fournisseur d’IA. Sa réponse devient {text} pour Copier le texte, Enregistrer ou un webhook."
+            "value": "Envoie l’image et votre consigne au fournisseur d’IA. Sa réponse est disponible dans {text} pour la copie, l’enregistrement ou un webhook."
           }
         },
         "he": {
@@ -38618,7 +38618,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appliquer un préréglage de canevas"
+            "value": "Appliquer un modèle d’image"
           }
         },
         "he": {
@@ -39482,7 +39482,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir dans Annotate"
+            "value": "Ouvrir dans l’éditeur d’images"
           }
         },
         "he": {
@@ -39770,7 +39770,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repère sur ce Mac les e-mails, numéros de téléphone, numéros de carte, jetons, visages ou personnes, et les masque. Placez-la avant tout téléversement."
+            "value": "Détecte et masque sur ce Mac les adresses e-mail, numéros de téléphone et de carte, jetons, visages ou personnes. Placez cette étape avant tout envoi."
           }
         },
         "he": {
@@ -40346,7 +40346,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher Quick Access"
+            "value": "Afficher l’accès rapide"
           }
         },
         "he": {
@@ -40634,7 +40634,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverser"
+            "value": "Envoyer"
           }
         },
         "he": {
@@ -40706,7 +40706,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverser et copier le lien"
+            "value": "Envoyer et copier le lien"
           }
         },
         "he": {
@@ -40922,7 +40922,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ exécute un enchaînement personnalisé"
+            "value": "%@ suit une séquence personnalisée"
           }
         },
         "he": {
@@ -40994,7 +40994,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnaliser l’enchaînement…"
+            "value": "Personnaliser la séquence…"
           }
         },
         "he": {
@@ -41138,7 +41138,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute après chaque capture qui n’a pas été lancée par une automatisation. Son option Enregistrer se trouve dans les réglages Capturer."
+            "value": "S’applique aux captures lancées sans automatisation. L’option d’enregistrement se trouve dans les réglages de capture."
           }
         },
         "he": {
@@ -41282,7 +41282,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut après enregistrement"
+            "value": "Après un enregistrement"
           }
         },
         "he": {
@@ -41426,7 +41426,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes que les cases à cocher ne peuvent pas afficher seront supprimées."
+            "value": "Les étapes non disponibles sous forme de cases à cocher seront supprimées."
           }
         },
         "he": {
@@ -41498,7 +41498,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut après capture d’écran"
+            "value": "Après une capture d’écran"
           }
         },
         "he": {
@@ -41570,7 +41570,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut après la capture"
+            "value": "Actions par défaut après capture"
           }
         },
         "he": {
@@ -41642,7 +41642,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque capture d’écran ou enregistrement non lancé par une automatisation exécute ces étapes. Les options Après la capture des réglages Capturer modifient les mêmes enchaînements."
+            "value": "Ces étapes s’appliquent aux captures et enregistrements lancés sans automatisation. Les options « Après la capture » des réglages de capture modifient les mêmes séquences."
           }
         },
         "he": {
@@ -42002,7 +42002,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetons de modèle"
+            "value": "Variables du modèle"
           }
         },
         "he": {
@@ -42146,7 +42146,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilise la traduction d’Apple sur macOS 15 ou ultérieur, ou le point de terminaison choisi pour Capturer pour traduire."
+            "value": "Utilise la traduction d’Apple à partir de macOS 15 ou le service choisi pour « Capturer pour traduire »."
           }
         },
         "he": {
@@ -42938,7 +42938,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce Mac ne peut pas écrire ce format : PNG est utilisé à la place."
+            "value": "Ce Mac ne peut pas enregistrer dans ce format. Le fichier sera enregistré en PNG."
           }
         },
         "he": {
