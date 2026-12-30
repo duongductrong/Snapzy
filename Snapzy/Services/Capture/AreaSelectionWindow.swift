@@ -3038,10 +3038,11 @@ final class AreaSelectionOverlayView: NSView {
     dimLayer.actions = disabledActions
     rootLayer.addSublayer(dimLayer)
 
-    // Inside selection dark overlay layer (when backdrop overlay is disabled)
+    // Only the fill follows the sampled interior. Keep a dark edge under the white
+    // border so a dark selection with a white margin still has a visible outline.
     insideSelectionOverlayLayer = CAShapeLayer()
     insideSelectionOverlayLayer.fillColor = NSColor.black.withAlphaComponent(0.12).cgColor
-    insideSelectionOverlayLayer.strokeColor = NSColor.black.withAlphaComponent(0.3).cgColor
+    insideSelectionOverlayLayer.strokeColor = NSColor.black.withAlphaComponent(0.55).cgColor
     insideSelectionOverlayLayer.lineWidth = 4.0
     insideSelectionOverlayLayer.isHidden = true
     insideSelectionOverlayLayer.actions = disabledActions
@@ -3504,10 +3505,8 @@ final class AreaSelectionOverlayView: NSView {
     CATransaction.setDisableActions(true)
     if insideOverlayIsDark {
       insideSelectionOverlayLayer.fillColor = NSColor.black.withAlphaComponent(0.12).cgColor
-      insideSelectionOverlayLayer.strokeColor = NSColor.black.withAlphaComponent(0.3).cgColor
     } else {
       insideSelectionOverlayLayer.fillColor = NSColor.white.withAlphaComponent(0.15).cgColor
-      insideSelectionOverlayLayer.strokeColor = NSColor.white.withAlphaComponent(0.35).cgColor
     }
     CATransaction.commit()
   }
