@@ -13242,12 +13242,6 @@
             "value": "복사 후 캡처 마크업 닫기"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fechar a marcação de captura após copiar"
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
@@ -13317,12 +13311,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "내보내기 폴더에는 저장하지 않습니다. 기록이 켜져 있으면 기록에 사본을 남깁니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não salvar na pasta de exportação. Manter uma cópia no histórico se estiver ativado."
           }
         },
         "ru": {
