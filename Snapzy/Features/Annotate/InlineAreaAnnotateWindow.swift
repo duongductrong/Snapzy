@@ -492,7 +492,8 @@ private struct InlineAreaAnnotateRootView: View {
         state: session.state,
         displayScale: displayScale,
         canvasBounds: CGRect(origin: .zero, size: imageSize),
-        acceptsFirstMouse: true
+        acceptsFirstMouse: true,
+        onEmptyDoubleClick: { [weak session] in session?.copyCurrentImage() }
       )
       .frame(width: rect.width, height: rect.height)
 
