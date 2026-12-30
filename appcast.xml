@@ -6,6 +6,23 @@
     <description>Snapzy application updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.0-beta.17</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400017</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.17</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Wed, 30 Dec 2026 04:38:52 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>prevent PNG data from overwriting GIF, TIFF and BMP files (cfd5f038)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.17/Snapzy-v2.4.0-beta.17.dmg"
+        sparkle:edSignature="Oi3C7qwkc5kApqBYrCX+3TXNyuXZcKIBpYRNKQ9UcdSE+kMoDUYGzBYDELyP308pX4ms/Eo+CTbzGc1U9hOPCQ=="
+        length="68709979"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.4.0-beta.16</title>
       <sparkle:channel>beta</sparkle:channel>
       <sparkle:version>20400016</sparkle:version>
