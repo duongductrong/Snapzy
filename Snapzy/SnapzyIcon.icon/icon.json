@@ -1,20 +1,43 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "display-p3:0.06752,0.22210,1.00000,1.00000",
-      "display-p3:0.22555,0.37395,1.12074,1.00000"
-    ],
-    "orientation" : {
-      "start" : {
-        "x" : 0.5,
-        "y" : 0
-      },
-      "stop" : {
-        "x" : 0.5,
-        "y" : 0.7
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.06752,0.22210,1.00000,1.00000",
+          "display-p3:0.22555,0.37395,1.12074,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 0
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 0.7
+          }
+        }
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.08627,0.23922,0.94118,1.00000",
+          "srgb:0.06275,0.10588,0.51373,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 0
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 1
+          }
+        }
       }
     }
-  },
+  ],
   "groups" : [
     {
       "hidden" : false,
