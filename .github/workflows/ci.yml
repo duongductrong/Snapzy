@@ -52,7 +52,8 @@ jobs:
         run: swift test --package-path Packages/SnapzyCLIKit
 
   test:
-    runs-on: macos-15
+    # The macOS 15 asset runtime can crash when actool compiles SnapzyIcon.icon.
+    runs-on: macos-26
     timeout-minutes: 30
 
     steps:
@@ -65,7 +66,7 @@ jobs:
           xcode-version: '26.2'
 
       - name: Reset SwiftPM artifact cache
-        # Fresh macos-15 images can ship a stale entry for the Sparkle binary
+        # Fresh runner images can ship a stale entry for the Sparkle binary
         # artifact, which makes package resolution fail with
         # "... already exists in file system".
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
@@ -238,9 +239,8 @@ jobs:
       github.event_name != 'push' ||
       (!startsWith(github.event.head_commit.message, 'chore: bump version to v') &&
       !contains(github.event.head_commit.message, '/release/v'))
-    runs-on: macos-15
-    # Single-arch Release builds finish in ~14-24 min on macos-15 (avoiding the
-    # 7 GB RAM swap thrashing seen when arm64 + x86_64 compile simultaneously).
+    runs-on: macos-26
+    # Build each architecture separately to avoid swapping on hosted runners.
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -261,7 +261,7 @@ jobs:
           xcode-version: '26.2'
 
       - name: Reset SwiftPM artifact cache
-        # Fresh macos-15 images can ship a stale entry for the Sparkle binary
+        # Fresh runner images can ship a stale entry for the Sparkle binary
         # artifact, which makes package resolution fail with
         # "... already exists in file system".
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
