@@ -38,6 +38,9 @@ final class ScreenshotPresetAutoApplier {
     self.init(presetStore: presetStore, fileAccess: SandboxFileAccessManager.shared)
   }
 
+  // Match PostCaptureActionHandler to avoid the back-deployed deinit crash on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   func applyDefaultPresetIfNeeded(to url: URL) -> AnnotationSessionData? {
     let presets = presetStore.loadPresets()
     guard let defaultPresetId = presetStore.loadDefaultPresetId(validating: presets),
