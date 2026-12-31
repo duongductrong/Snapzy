@@ -1177,6 +1177,7 @@ final class ScreenCaptureManager: ObservableObject {
     excludeOwnApplication: Bool = false,
     prefetchedContentTask: ShareableContentPrefetchTask? = nil,
     context: CaptureContext = .empty,
+    freeform: FreeformSelection? = nil,
     invocation: CaptureInvocation = .interactive
   ) async -> CaptureResult {
     if let unavailableError = await ensureCaptureAvailability(promptsForPermission: invocation.promptsForPermission) {
@@ -1222,7 +1223,8 @@ final class ScreenCaptureManager: ObservableObject {
           scaleFactor: compositeResult.scaleFactor,
           emitCompletion: invocation.emitsCompletion,
           context: context,
-          captureOrigin: rect
+          captureOrigin: rect,
+          freeform: freeform
         )
       }
 
@@ -1251,7 +1253,8 @@ final class ScreenCaptureManager: ObservableObject {
         scaleFactor: captured.scaleFactor,
         emitCompletion: invocation.emitsCompletion,
         context: context,
-        captureOrigin: rect
+        captureOrigin: rect,
+        freeform: freeform
       )
 
     } catch {
@@ -1425,18 +1428,20 @@ final class ScreenCaptureManager: ObservableObject {
   /// - Parameter captureOrigin: the captured region in screen coordinates, remembered so a later
   ///   pin can animate out of the place the shot was taken rather than out of the screen center.
   private func saveImage(
-    _ image: CGImage,
+    _ sourceImage: CGImage,
     to directory: URL,
     fileName: String?,
     format: ImageFormat,
     scaleFactor: CGFloat? = nil,
     emitCompletion: Bool = true,
     context: CaptureContext = .empty,
-    captureOrigin: CGRect? = nil
+    captureOrigin: CGRect? = nil,
+    freeform: FreeformSelection? = nil
   ) async -> CaptureResult {
     // Settings and config only offer formats this Mac can encode, but a synced or
     // hand-edited preference can still name one (AVIF on an older macOS). Fall back to PNG.
-    let requestedFormat = format
+    // Keep freeform transparency even when the default format is opaque.
+    let requestedFormat: ImageFormat = freeform == nil ? format : .png
     let format: ImageFormat = requestedFormat.isEncoderAvailable ? requestedFormat : .png
     if !requestedFormat.isEncoderAvailable {
       DiagnosticLogger.shared.log(
@@ -1483,8 +1488,17 @@ final class ScreenCaptureManager: ObservableObject {
         return .failure(.saveFailed(L10n.ScreenCapture.couldNotCreateDirectory(error.localizedDescription)))
       }
 
-      guard let image = ScreenshotColorSpace.normalizedForExport(image) else {
+      guard let normalized = ScreenshotColorSpace.normalizedForExport(sourceImage) else {
         return .failure(.saveFailed(L10n.ScreenCapture.failedToCreateImageFromFrame))
+      }
+      let image: CGImage
+      if let freeform {
+        guard let masked = freeform.maskedImage(normalized) else {
+          return .failure(.saveFailed(L10n.ScreenCapture.failedToCropCapturedImage))
+        }
+        image = masked
+      } else {
+        image = normalized
       }
 
       // Encode under a hidden name, mark it, then rename it into place: Finder and
@@ -1574,7 +1588,8 @@ final class ScreenCaptureManager: ObservableObject {
     format: ImageFormat = .png,
     scaleFactor: CGFloat? = nil,
     emitCompletion: Bool = true,
-    context: CaptureContext = .empty
+    context: CaptureContext = .empty,
+    freeform: FreeformSelection? = nil
   ) async -> CaptureResult {
     await saveImage(
       image,
@@ -1583,7 +1598,8 @@ final class ScreenCaptureManager: ObservableObject {
       format: format,
       scaleFactor: scaleFactor,
       emitCompletion: emitCompletion,
-      context: context
+      context: context,
+      freeform: freeform
     )
   }
 

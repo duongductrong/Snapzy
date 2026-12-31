@@ -216,17 +216,20 @@ nonisolated struct AreaSelectionResult {
   let displayID: CGDirectDisplayID
   let mode: SelectionMode
   let displayIDs: Set<CGDirectDisplayID>
+  let freeform: FreeformSelection?
 
   init(
     target: AreaSelectionTarget,
     displayID: CGDirectDisplayID,
     mode: SelectionMode,
-    displayIDs: Set<CGDirectDisplayID>? = nil
+    displayIDs: Set<CGDirectDisplayID>? = nil,
+    freeform: FreeformSelection? = nil
   ) {
     self.target = target
     self.displayID = displayID
     self.mode = mode
     self.displayIDs = displayIDs ?? [displayID]
+    self.freeform = freeform
   }
 
   var rect: CGRect {

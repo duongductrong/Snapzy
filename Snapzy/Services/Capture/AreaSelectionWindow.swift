@@ -133,6 +133,8 @@ final class AreaSelectionController: NSObject {
   private var pointerTrackingTimer: Timer?
   private var requestedDisplayActivationIDs = Set<CGDirectDisplayID>()
   private var deferredBackdropDisplayIDs = Set<CGDirectDisplayID>()
+  private var allowsFreeformSelection = false
+  private var freeform: FreeformSelection?
   private var manualSelectionStartPoint: CGPoint?
   private var manualSelectionCurrentPoint: CGPoint?
   private weak var manualSelectionSourceWindow: AreaSelectionWindow?
@@ -452,6 +454,7 @@ final class AreaSelectionController: NSObject {
       )
     }
     window.updateSelectionMode(selectionMode)
+    window.overlayView.allowsFreeformSelection = allowsFreeformSelection
     // Set the passthrough flag BEFORE any overlay configuration that funnels into
     // `applyActiveCursor()` (`setInteractionMode`, `setSelectionEnabled`, `resetSelection`,
     // and the final `refreshCursor()`). With the flag in place those calls skip
@@ -561,6 +564,7 @@ final class AreaSelectionController: NSObject {
     onDisplayActivationRequested: AreaSelectionDisplayActivationHandler? = nil,
     onTransitionRecapture: AreaSelectionTransitionRecaptureHandler? = nil,
     allowsRepeatAreaCompletion: Bool = false,
+    allowsFreeformSelection: Bool = false,
     completion: @escaping AreaSelectionResultCompletion
   ) {
     startSelectionSession(
@@ -572,7 +576,8 @@ final class AreaSelectionController: NSObject {
       completionWithResult: completion,
       onDisplayActivationRequested: onDisplayActivationRequested,
       onTransitionRecapture: onTransitionRecapture,
-      allowsRepeatAreaCompletion: allowsRepeatAreaCompletion
+      allowsRepeatAreaCompletion: allowsRepeatAreaCompletion,
+      allowsFreeformSelection: allowsFreeformSelection
     )
   }
 
@@ -587,7 +592,8 @@ final class AreaSelectionController: NSObject {
     completionWithResult: AreaSelectionResultCompletion? = nil,
     onDisplayActivationRequested: AreaSelectionDisplayActivationHandler? = nil,
     onTransitionRecapture: AreaSelectionTransitionRecaptureHandler? = nil,
-    allowsRepeatAreaCompletion: Bool = false
+    allowsRepeatAreaCompletion: Bool = false,
+    allowsFreeformSelection: Bool = false
   ) {
     // Atomic replacement: a presenting session must be torn down through the normal cancel
     // path — never silently dropped. This runs BEFORE the new completion is stored (below), so
@@ -636,6 +642,7 @@ final class AreaSelectionController: NSObject {
     displayActivationHandler = onDisplayActivationRequested
     transitionRecaptureHandler = onTransitionRecapture
     self.allowsRepeatAreaCompletion = allowsRepeatAreaCompletion
+    self.allowsFreeformSelection = allowsFreeformSelection && mode == .screenshot
     requestedDisplayActivationIDs.removeAll()
     deferredBackdropDisplayIDs.removeAll()
     // Per-session recovery memory for the presentation watchdog (kept across mid-session
@@ -1399,7 +1406,11 @@ final class AreaSelectionController: NSObject {
     }
   }
 
-  private func completeSelection(target: AreaSelectionTarget, from window: AreaSelectionWindow) {
+  private func completeSelection(
+    target: AreaSelectionTarget,
+    from window: AreaSelectionWindow,
+    freeform: FreeformSelection? = nil
+  ) {
     QuickAccessManager.shared.resumeAfterCapture()
     let rect = target.rect
     let intersectingDisplayIDs = displayIDsIntersecting(rect)
@@ -1459,7 +1470,8 @@ final class AreaSelectionController: NSObject {
           target: target,
           displayID: displayID,
           mode: selectionMode,
-          displayIDs: displayIDs.isEmpty ? [displayID] : displayIDs
+          displayIDs: displayIDs.isEmpty ? [displayID] : displayIDs,
+          freeform: freeform
         )
       )
     } else {
@@ -1876,7 +1888,9 @@ final class AreaSelectionController: NSObject {
   }
 
   /// Route a consumed button event into the existing selection state machine.
-  private func handleLivePassthroughButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+  private func handleLivePassthroughButton(
+    _ kind: CaptureButtonEvent, at screenPoint: CGPoint, modifiers: NSEvent.ModifierFlags = []
+  ) {
     guard isPresenting, isLivePassthroughInputActive else { return }
     switch kind {
     case .leftMouseDown:
@@ -1892,7 +1906,7 @@ final class AreaSelectionController: NSObject {
         )
         return
       }
-      window.overlayView.handleLivePassthroughMouseDown(atScreenPoint: screenPoint)
+      window.overlayView.handleLivePassthroughMouseDown(atScreenPoint: screenPoint, modifiers: modifiers)
     case .leftMouseDragged:
       revealLivePassthroughDimIfNeeded()
       switch interactionMode {
@@ -2055,6 +2069,7 @@ final class AreaSelectionController: NSObject {
       return
     }
 
+    freeform = window.overlayView.isFreeformDrag ? FreeformSelection(start: screenPoint) : nil
     manualSelectionStartPoint = screenPoint
     manualSelectionCurrentPoint = screenPoint
     manualSelectionSourceWindow = window
@@ -2121,6 +2136,7 @@ final class AreaSelectionController: NSObject {
       manualSelectionCurrentPoint = moved.current
     } else {
       guard screenPoint != manualSelectionCurrentPoint else { return false }
+      freeform?.append(screenPoint)
       manualSelectionCurrentPoint = screenPoint
     }
     return true
@@ -2139,6 +2155,7 @@ final class AreaSelectionController: NSObject {
   private func handleManualSelectionSpaceEvent(_ event: NSEvent) -> Bool {
     guard event.keyCode == 49 else { return false }
     guard let start = manualSelectionStartPoint, let current = manualSelectionCurrentPoint else { return false }
+    guard freeform == nil else { return true }
     switch event.type {
     case .keyDown:
       guard !isMovingManualSelection else { break }
@@ -2160,6 +2177,20 @@ final class AreaSelectionController: NSObject {
     source: String
   ) {
     guard manualSelectionStartPoint != nil else { return }
+    if var outline = freeform {
+      outline.append(screenPoint)
+      let sourceWindow = manualSelectionSourceWindow ?? activeWindow
+      let valid = outline.canCapture
+      clearManualSelectionTracking(render: !valid)
+      guard valid, let sourceWindow else {
+        restoreLivePassthroughHoverAfterAbortedSelection(at: screenPoint)
+        return
+      }
+      // A rectangle-only repeat would expose pixels outside the outline.
+      allowsRepeatAreaCompletion = false
+      completeSelection(target: .rect(outline.bounds), from: sourceWindow, freeform: outline)
+      return
+    }
     let lastDragPoint = manualSelectionCurrentPoint
     applyManualSelectionPointerSample(screenPoint)
     DiagnosticLogger.shared.log(
@@ -2199,6 +2230,7 @@ final class AreaSelectionController: NSObject {
   }
 
   private var manualSelectionRect: CGRect? {
+    if let freeform { return freeform.bounds }
     guard let start = manualSelectionStartPoint,
           let current = manualSelectionCurrentPoint else {
       return nil
@@ -2324,6 +2356,7 @@ final class AreaSelectionController: NSObject {
 
   private func clearManualSelectionTracking(render: Bool) {
     removeManualSelectionMonitor()
+    freeform = nil
     manualSelectionStartPoint = nil
     manualSelectionCurrentPoint = nil
     manualSelectionSourceWindow = nil
@@ -2369,6 +2402,10 @@ final class AreaSelectionController: NSObject {
     let rect = manualSelectionRect
     let currentPoint = manualSelectionCurrentPoint
     for (_, window) in windowPool {
+      if let freeform {
+        window.overlayView.renderFreeformSelection(freeform, currentScreenPoint: manualSelectionCurrentPoint)
+        continue
+      }
       window.overlayView.renderManualSelection(
         screenRect: rect,
         currentScreenPoint: currentPoint
@@ -2560,10 +2597,15 @@ extension AreaSelectionController: CaptureEventTapDelegate {
     }
   }
 
-  nonisolated func eventTapDidReceiveButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+  nonisolated func eventTapDidReceiveButton(
+    _ kind: CaptureButtonEvent, at screenPoint: CGPoint, flags: CGEventFlags
+  ) {
     MainActor.assumeIsolated {
       lastLivePassthroughPointerLocation = screenPoint
-      handleLivePassthroughButton(kind, at: appKitScreenPoint(fromQuartzGlobalPoint: screenPoint))
+      handleLivePassthroughButton(
+        kind, at: appKitScreenPoint(fromQuartzGlobalPoint: screenPoint),
+        modifiers: NSEvent.ModifierFlags(rawValue: UInt(flags.rawValue))
+      )
     }
   }
 
@@ -2950,6 +2992,8 @@ final class AreaSelectionOverlayView: NSView {
   /// layer starts hidden here; the controller drives its visibility afterwards via
   /// `setLivePassthroughDimHidden(_:)`.
   private var isLivePassthroughInput = false
+  var allowsFreeformSelection = false
+  private(set) var isFreeformDrag = false
   /// Set once the event tap has delivered a real pointer position. While a passthrough
   /// session runs, the tap consumes every mouse move, so `NSEvent.mouseLocation` stays
   /// frozen at the session-start position — code that needs the pointer must read the
@@ -3237,6 +3281,7 @@ final class AreaSelectionOverlayView: NSView {
   /// Reset selection state for window pool reuse
   func resetSelection() {
     isSelecting = false
+    isFreeformDrag = false
     hasVisibleSelectionRect = false
     hasManualSelectionContentOnScreen = true
     pendingSelectionStartPoint = nil
@@ -3983,11 +4028,15 @@ final class AreaSelectionOverlayView: NSView {
     return reusableCrosshairPath
   }
 
-  private func updateDimLayerMask(for selectionRect: CGRect) {
+  private func updateDimLayerMask(for selectionRect: CGRect, outline: CGPath? = nil) {
     // Reuse mask layer to avoid per-frame CAShapeLayer allocation
     let path = CGMutablePath()
     path.addRect(bounds)
-    path.addRect(selectionRect)
+    if let outline {
+      path.addPath(outline)
+    } else {
+      path.addRect(selectionRect)
+    }
     reusableDimMaskLayer.path = path
     if dimLayer.mask !== reusableDimMaskLayer {
       dimLayer.mask = reusableDimMaskLayer
@@ -4364,9 +4413,22 @@ final class AreaSelectionOverlayView: NSView {
     updateModeHint()
   }
 
+  func renderFreeformSelection(_ shape: FreeformSelection, currentScreenPoint: CGPoint?) {
+    guard interactionMode == .manualRegion else { return }
+    renderDrag(screenRect: shape.bounds, currentScreenPoint: currentScreenPoint, freeform: shape)
+  }
+
   func renderManualSelection(screenRect: CGRect?, currentScreenPoint: CGPoint?) {
     guard interactionMode == .manualRegion else { return }
 
+    renderDrag(screenRect: screenRect, currentScreenPoint: currentScreenPoint, freeform: nil)
+  }
+
+  private func renderDrag(
+    screenRect: CGRect?,
+    currentScreenPoint: CGPoint?,
+    freeform: FreeformSelection?
+  ) {
     let pointerIsOverView = isMouseOver
     guard AreaSelectionRenderGate.shouldRender(
       hasContentOnScreen: hasManualSelectionContentOnScreen,
@@ -4437,13 +4499,16 @@ final class AreaSelectionOverlayView: NSView {
       hideSizeIndicator()
     } else {
       selectionBorderLayer.isHidden = false
-      selectionBorderLayer.path = CGPath(rect: localRect, transform: nil)
+      let outline = freeform?.path(relativeTo: window?.frame.origin ?? .zero)
+      let path = outline ?? CGPath(rect: localRect, transform: nil)
+      selectionBorderLayer.path = path
       if showSelectionAreaOverlay {
-        updateDimLayerMask(for: localRect)
+        updateDimLayerMask(for: localRect, outline: outline)
         insideSelectionOverlayLayer.isHidden = true
       } else {
         dimLayer.mask = nil
-        insideSelectionOverlayLayer.path = CGPath(rect: localRect, transform: nil)
+        insideSelectionOverlayLayer.fillRule = .evenOdd
+        insideSelectionOverlayLayer.path = path
         updateInsideOverlayAppearance(for: localRect)
         insideSelectionOverlayLayer.isHidden = false
       }
@@ -4672,6 +4737,7 @@ final class AreaSelectionOverlayView: NSView {
 
   override func mouseDown(with event: NSEvent) {
     guard !isLivePassthroughInput else { return }
+    latchDragModifiers(event.modifierFlags)
     handlePrimaryMouseDown(at: convert(event.locationInWindow, from: nil))
   }
 
@@ -4700,9 +4766,12 @@ final class AreaSelectionOverlayView: NSView {
   /// Feed a pointer event from the capture event tap (live-passthrough sessions only).
   /// `screenPoint` is in AppKit global coordinates; the shared point-based handlers keep
   /// tap-driven input on the exact same code path as the window-event fallback.
-  func handleLivePassthroughMouseDown(atScreenPoint screenPoint: CGPoint) {
+  func handleLivePassthroughMouseDown(
+    atScreenPoint screenPoint: CGPoint, modifiers: NSEvent.ModifierFlags = []
+  ) {
     guard isLivePassthroughInput, let localPoint = localPoint(fromScreenPoint: screenPoint) else { return }
     hasLivePassthroughPointerPosition = true
+    latchDragModifiers(modifiers)
     handlePrimaryMouseDown(at: localPoint)
   }
 
@@ -4751,6 +4820,12 @@ final class AreaSelectionOverlayView: NSView {
 
   // MARK: - Shared Mouse Handling
 
+  // Releasing Option mid-stroke must not turn the mask into a rectangle.
+  private func latchDragModifiers(_ modifiers: NSEvent.ModifierFlags) {
+    isFreeformDrag = allowsFreeformSelection && interactionMode == .manualRegion
+      && modifiers.intersection([.option, .command, .control, .shift]) == .option
+  }
+
   private func handlePrimaryMouseDown(at point: CGPoint) {
     currentMousePosition = point
     if let areaWindow = window as? AreaSelectionWindow {
@@ -4779,6 +4854,11 @@ final class AreaSelectionOverlayView: NSView {
       return
     }
     applyActiveCursor()
+    if isFreeformDrag {
+      isSelecting = true
+      delegate?.overlayView(self, manualSelectionBeganAt: point)
+      return
+    }
     switch interactionMode {
     case .manualRegion:
       if selectionMode == .recording || (isAutoWindowDetectionActive && hoveredWindowCandidate != nil) {

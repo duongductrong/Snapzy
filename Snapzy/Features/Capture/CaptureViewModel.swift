@@ -1324,7 +1324,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           excludeOwnApplication: excludeOwnApplication
         )
       },
-      allowsRepeatAreaCompletion: true
+      allowsRepeatAreaCompletion: true,
+      allowsFreeformSelection: true
     ) { [weak self] selection in
       guard let self else {
         DiagnosticLogger.shared.log(.warning, .capture, "captureArea completion: self deallocated")
@@ -1347,7 +1348,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       }
 
       // Remember the manual area selection for instant repeat capture
-      if case .rect(let rect) = selection.target {
+      if selection.freeform == nil, case .rect(let rect) = selection.target {
         ScreenshotLastAreaStore.save(rect)
       }
 
@@ -1434,7 +1435,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 to: actualSaveDirectory,
                 format: self.resolvedFormat,
                 scaleFactor: cropResult.scaleFactor,
-                context: selectionContext
+                context: selectionContext,
+                freeform: selection.freeform
               )
 
               frozenSession.invalidate()
@@ -1474,7 +1476,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               excludeDesktopWidgets: excludeDesktopWidgets,
               excludeOwnApplication: excludeOwnApplication,
               prefetchedContentTask: prefetchedContentTask,
-              context: selectionContext
+              context: selectionContext,
+              freeform: selection.freeform
             )
             frozenSession.invalidate()
             self.isCapturing = false
@@ -1561,7 +1564,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       ),
       initialInteractionMode: initialInteractionMode,
       dismissesAfterSelection: false,
-      allowsRepeatAreaCompletion: true
+      allowsRepeatAreaCompletion: true,
+      allowsFreeformSelection: true
     ) { [weak self] selection in
       guard let self else {
         hiddenWindowSession.restore()
@@ -1578,7 +1582,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       }
 
       // Remember the manual area selection for instant repeat capture
-      if case .rect(let rect) = selection.target {
+      if selection.freeform == nil, case .rect(let rect) = selection.target {
         ScreenshotLastAreaStore.save(rect)
       }
 
@@ -1799,7 +1803,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         excludeDesktopWidgets: excludeDesktopWidgets,
         excludeOwnApplication: excludeOwnApplication,
         prefetchedContentTask: prefetchedContentTask,
-        context: selectionContext
+        context: selectionContext,
+        freeform: selection.freeform
       )
     }
 
@@ -1842,7 +1847,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         to: saveDirectory,
         format: resolvedFormat,
         scaleFactor: cropResult.scaleFactor,
-        context: selectionContext
+        context: selectionContext,
+        freeform: selection.freeform
       )
       let durationMs = Int(Date().timeIntervalSince(mouseUpStartedAt) * 1000)
       DiagnosticLogger.shared.log(
@@ -1874,7 +1880,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         excludeDesktopWidgets: excludeDesktopWidgets,
         excludeOwnApplication: excludeOwnApplication,
         prefetchedContentTask: prefetchedContentTask,
-        context: selectionContext
+        context: selectionContext,
+        freeform: selection.freeform
       )
     }
   }

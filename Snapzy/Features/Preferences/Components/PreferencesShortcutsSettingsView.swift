@@ -406,6 +406,7 @@ struct ShortcutsSettingsView: View {
     ShortcutRecorderView(
       label: L10n.Actions.captureArea,
       description: L10n.PreferencesShortcuts.captureAreaDescription,
+      footnote: L10n.PreferencesShortcuts.freeformHint,
       shortcut: $areaShortcut,
       defaultShortcut: .defaultArea,
       isEnabled: globalEnabledBinding(for: .area),

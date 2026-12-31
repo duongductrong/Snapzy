@@ -4494,6 +4494,11 @@ nonisolated enum L10n {
       defaultValue: "Select a region to capture",
       comment: "Description for area capture shortcut"
     )
+    static let freeformHint = string(
+      "preferences-shortcuts.freeform-hint",
+      defaultValue: "Option-drag to trace a freeform PNG.",
+      comment: "How to draw a freeform selection in Capture Area"
+    )
     static let captureRepeatAreaDescription = string(
       "preferences-shortcuts.capture-repeat-area-description",
       defaultValue: "Capture the previously selected area again",
