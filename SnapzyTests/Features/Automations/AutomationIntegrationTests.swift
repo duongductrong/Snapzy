@@ -520,6 +520,37 @@ final class AutomationIntegrationTests: XCTestCase {
     }
   }
 
+  func testDecodedTimeoutsAreClampedToTheirRange() throws {
+    let decoder = JSONDecoder()
+    for (raw, upper) in [("1e20", true), ("-5", false)] {
+      let json = Data("{\"timeout\": \(raw)}".utf8)
+      XCTAssertEqual(try decoder.decode(AutomationWebhookConfig.self, from: json).timeout, upper ? 300 : 1)
+      XCTAssertEqual(try decoder.decode(AutomationRunScriptConfig.self, from: json).timeout, upper ? 600 : 1)
+      XCTAssertEqual(try decoder.decode(AutomationRunShortcutConfig.self, from: json).timeout, upper ? 600 : 1)
+    }
+  }
+
+  func testTOMLDataFieldTimeoutIsClampedWithoutStepTables() throws {
+    let original = automation([.runScript(AutomationRunScriptConfig(script: "true", timeout: 1e20))])
+    var writer = SimpleTOMLWriter()
+    writer.section("automations.\(original.id.uuidString.lowercased())")
+    writer.value("capture", "input")
+    writer.value("data", String(decoding: try JSONEncoder().encode(original), as: UTF8.self))
+
+    let document = try SimpleTOMLParser.parse(writer.output)
+    let parsed = SnapzyConfigurationAutomationsCodec.parse(document, storedAutomation: { _ in nil })
+    guard case .runScript(let config)? = parsed.automations?.first?.steps.first?.action else {
+      return XCTFail("Expected a script step: \(parsed.warnings)")
+    }
+    XCTAssertEqual(config.timeout, 600)
+  }
+
+  func testConvertSizeLimitDoesNotOverflow() {
+    XCTAssertEqual(AutomationConvertConfig(maxFileSizeKB: 500).optimizeSettings.maxFileSize, 500_000)
+    XCTAssertEqual(AutomationConvertConfig(maxFileSizeKB: .max).optimizeSettings.maxFileSize, Int.max / 1000 * 1000)
+    XCTAssertEqual(AutomationConvertConfig(maxFileSizeKB: .min).optimizeSettings.maxFileSize, 0)
+  }
+
   func testTOMLRoundTripsIntegrationSteps() throws {
     var original = automation([
       .upload(AutomationUploadConfig(destination: .customUploader(UUID()))),
