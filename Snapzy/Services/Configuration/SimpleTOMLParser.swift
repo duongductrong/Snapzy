@@ -13,7 +13,13 @@ enum SimpleTOMLParser {
     var document = SimpleTOMLDocument()
     var currentPath: [String] = []
 
-    for (index, rawLine) in source.components(separatedBy: .newlines).enumerated() {
+    // Only CR and LF end a line. `.newlines` also matches U+2028, U+2029, NEL, VT
+    // and FF, which are legal inside pasted text and must not cut a string in half.
+    // "\r\n" is a single Character, so CRLF files keep correct line numbers.
+    let lines = source.split(omittingEmptySubsequences: false) { $0 == "\n" || $0 == "\r" || $0 == "\r\n" }
+
+    for (index, line) in lines.enumerated() {
+      let rawLine = String(line)
       let lineNumber = index + 1
       let line = stripComment(from: rawLine).trimmingCharacters(in: .whitespacesAndNewlines)
       guard !line.isEmpty else { continue }
@@ -137,18 +143,36 @@ enum SimpleTOMLParser {
     guard !rawParts.isEmpty, rawParts.allSatisfy({ !$0.isEmpty }) else {
       throw SimpleTOMLError.invalidKey(key)
     }
-    return rawParts.map { part in
-      if part.count >= 2, part.hasPrefix("\""), part.hasSuffix("\"") {
-        return unescape(String(part.dropFirst().dropLast()))
-      }
-      return part
+    return try rawParts.map { part in
+      guard part.contains("\"") else { return part }
+      guard let content = quotedContent(of: part) else { throw SimpleTOMLError.invalidKey(key) }
+      return unescape(content)
     }
+  }
+
+  /// The still-escaped text between the quotes, or `nil` unless `text` is exactly
+  /// one quoted string: the first unescaped closing quote must be its last character.
+  private static func quotedContent(of text: String) -> String? {
+    guard text.hasPrefix("\"") else { return nil }
+    let content = text.dropFirst()
+    var isEscaped = false
+
+    for index in content.indices {
+      if isEscaped {
+        isEscaped = false
+      } else if content[index] == "\\" {
+        isEscaped = true
+      } else if content[index] == "\"" {
+        return content.index(after: index) == content.endIndex ? String(content[..<index]) : nil
+      }
+    }
+    return nil
   }
 
   private static func parseValue(_ value: String, line: Int) throws -> SimpleTOMLValue {
     if value.hasPrefix("\"") {
-      guard value.count >= 2, value.hasSuffix("\"") else { throw SimpleTOMLError.invalidValue(line, value) }
-      return .string(unescape(String(value.dropFirst().dropLast())))
+      guard let content = quotedContent(of: value) else { throw SimpleTOMLError.invalidValue(line, value) }
+      return .string(unescape(content))
     }
     if value == "true" { return .bool(true) }
     if value == "false" { return .bool(false) }

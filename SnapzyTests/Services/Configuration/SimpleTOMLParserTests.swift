@@ -121,6 +121,50 @@ final class SimpleTOMLParserTests: XCTestCase {
     }
   }
 
+  func testRejectsArrayWithMissingNestedBracketOrUnterminatedString() {
+    for value in [#"[["a"]"#, #"["a]"#] {
+      XCTAssertThrowsError(try SimpleTOMLParser.parse("items = \(value)"), value) { error in
+        XCTAssertEqual(error as? SimpleTOMLError, .invalidValue(1, value))
+      }
+    }
+  }
+
+  func testRejectsStringsWithInteriorOrEscapedClosingQuote() {
+    for source in [#"key = "a" "b""#, #"key = "abc\""#, #"key = ["command" "shift"]"#] {
+      XCTAssertThrowsError(try SimpleTOMLParser.parse(source), source)
+    }
+  }
+
+  func testRejectsMalformedQuotedKeys() {
+    for key in [#""a"x"b""#, #"a"b.c""#, "a..b"] {
+      XCTAssertThrowsError(try SimpleTOMLParser.parse("\(key) = 1"), key) { error in
+        XCTAssertEqual(error as? SimpleTOMLError, .invalidKey(key))
+      }
+    }
+  }
+
+  func testParsesQuotedDottedSegmentInTableHeader() throws {
+    let document = try SimpleTOMLParser.parse("[a.\"b.c\"]\nx = 1")
+    XCTAssertEqual(document.value(at: "a", "b.c", "x")?.intValue, 1)
+  }
+
+  func testRoundTripPreservesUnicodeLineSeparators() throws {
+    for separator in ["\u{2028}", "\u{2029}", "\u{85}", "\u{0B}", "\u{0C}"] {
+      let original = "Line 1\(separator)Line 2"
+      var writer = SimpleTOMLWriter()
+      writer.value("prompt", original)
+
+      let document = try SimpleTOMLParser.parse(writer.output)
+      XCTAssertEqual(document.value(at: "prompt")?.stringValue, original)
+    }
+  }
+
+  func testCRLFSourceReportsCorrectLineNumber() {
+    XCTAssertThrowsError(try SimpleTOMLParser.parse("a = 1\r\nb = 2\r\nc = nope\r\n")) { error in
+      XCTAssertEqual(error as? SimpleTOMLError, .invalidValue(3, "nope"))
+    }
+  }
+
   func testDoubleIntValueReturnsNilInsteadOfTrappingOnOverflow() throws {
     let document = try SimpleTOMLParser.parse("huge = 1e20\nwhole = 42.0\nfrac = 42.5")
     XCTAssertNil(document.value(at: "huge")?.intValue)
