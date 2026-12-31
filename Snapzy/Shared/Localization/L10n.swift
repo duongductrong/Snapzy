@@ -3594,6 +3594,16 @@ nonisolated enum L10n {
       defaultValue: "Highlight a specific button, popup, or webpage element when hovering, instead of the whole window. Requires the setting above.",
       comment: "Capture preferences setting description"
     )
+    static let finishMarkupTitle = string(
+      "preferences-capture.finish-markup-title",
+      defaultValue: "Press ⌘ twice to finish Capture Markup",
+      comment: "Option to finish an inline markup capture by tapping Command twice"
+    )
+    static let finishMarkupDescription = string(
+      "preferences-capture.finish-markup-description",
+      defaultValue: "After you select an area, this works like Return. Choose your screenshot actions under After Capture.",
+      comment: "Where to change the actions that run when the user finishes marking up a capture"
+    )
     static let reverseMagnifierZoomDirectionTitle = string(
       "preferences-capture.reverse-magnifier-zoom-direction-title",
       defaultValue: "Reverse magnifier zoom direction",
