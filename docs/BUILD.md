@@ -24,6 +24,8 @@ Debug and Release use `Snapzy/SnapzyIcon.icon` with the macOS 26 SDK and later. 
 
 The Dark appearance uses a deeper cobalt gradient to keep the icon recognizable. When editing the background, check both Default and Dark in Icon Composer. Clear and Tinted follow the system appearance.
 
+Build the layered icon on macOS 26 or later. On macOS 15, Xcode 26.2 can lose its connection to `AssetCatalogAgent-AssetRuntime` during `CompileAssetCatalogVariant`. For a local build on that host, append `ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon` to the `xcodebuild` command to use the flat catalog.
+
 ### Refresh the legacy asset catalog
 
 The macOS 13–15 SDKs use the padded `AppIcon` catalog. When changing the artwork, keep that copy in sync with the Icon Composer document:
