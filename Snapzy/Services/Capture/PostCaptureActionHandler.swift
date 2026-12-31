@@ -356,6 +356,15 @@ final class PostCaptureActionHandler {
     )
   }
 
+  /// A saved annotation can start an automation that copies a link. Finish the
+  /// normal image copy first so a slow encode cannot replace that link later.
+  func didSaveAnnotation(at url: URL, hasEdits: Bool) async {
+    copyEditedCaptureToClipboardIfEnabled(for: .screenshot, url: url)
+    guard hasEdits else { return }
+    await editedClipboardTask?.value
+    AutomationEventMonitor.shared.annotationSaved(url: url)
+  }
+
   /// Chained task serializing off-main edited-capture clipboard writes.
   private var editedClipboardTask: Task<Void, Never>?
 

@@ -17,6 +17,12 @@ struct AutomationEventTriggersSection: View {
   var body: some View {
     Section {
       captureSavedRows
+      Toggle(isOn: $automation.runsOnAnnotationSave) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(L10n.Automations.eventAnnotationSaved)
+          caption(L10n.Automations.eventAnnotationSavedDescription)
+        }
+      }
       Toggle(isOn: $automation.runsOnClipboardChange) {
         VStack(alignment: .leading, spacing: 2) {
           Text(L10n.Automations.eventClipboard)
@@ -33,7 +39,7 @@ struct AutomationEventTriggersSection: View {
             .font(.caption)
             .foregroundStyle(.orange)
         }
-        caption(L10n.Automations.eventsFooter)
+        caption(automation.runsOnAnnotationSave ? L10n.Automations.annotationEventsFooter : L10n.Automations.eventsFooter)
       }
     }
   }

@@ -163,6 +163,8 @@ enum AutomationTrigger: Equatable {
   // Event triggers (milestone 7): start a run by themselves.
   /// A standard Snapzy capture finished its default after-capture automation.
   case captureSaved(AutomationCaptureEventConfig)
+  /// The user explicitly saved a change in Annotate.
+  case annotationSaved
   /// Another app put an image on the clipboard.
   case clipboardChange
   /// A new image / video / GIF appeared in a folder.
@@ -172,7 +174,7 @@ enum AutomationTrigger: Equatable {
   /// Fires by itself (no user at a Snapzy control).
   var isEvent: Bool {
     switch self {
-    case .captureSaved, .clipboardChange, .folderWatch: true
+    case .captureSaved, .annotationSaved, .clipboardChange, .folderWatch: true
     default: false
     }
   }
@@ -181,6 +183,7 @@ enum AutomationTrigger: Equatable {
   fileprivate var eventKind: String? {
     switch self {
     case .captureSaved: "captureSaved"
+    case .annotationSaved: "annotationSaved"
     case .clipboardChange: "clipboardChange"
     case .folderWatch: "folderWatch"
     default: nil
@@ -193,6 +196,7 @@ enum AutomationTrigger: Equatable {
     "quickAccessAction": .quickAccessAction,
     "historyAction": .historyAction,
     "finderQuickAction": .finderQuickAction,
+    "annotationSaved": .annotationSaved,
     "clipboardChange": .clipboardChange,
   ]
 
@@ -202,6 +206,7 @@ enum AutomationTrigger: Equatable {
     case .quickAccessAction: "quickAccessAction"
     case .historyAction: "historyAction"
     case .finderQuickAction: "finderQuickAction"
+    case .annotationSaved: "annotationSaved"
     case .clipboardChange: "clipboardChange"
     case .hotkey, .captureSaved, .folderWatch, .unsupported: nil
     }
@@ -238,7 +243,7 @@ extension AutomationTrigger: Codable {
       var container = encoder.container(keyedBy: CodingKeys.self)
       try container.encode("hotkey", forKey: .kind)
       try container.encode(shortcut, forKey: .shortcut)
-    case .menuBar, .quickAccessAction, .historyAction, .finderQuickAction, .clipboardChange:
+    case .menuBar, .quickAccessAction, .historyAction, .finderQuickAction, .annotationSaved, .clipboardChange:
       var container = encoder.container(keyedBy: CodingKeys.self)
       try container.encode(simpleKind, forKey: .kind)
     case .captureSaved(let config):
@@ -703,6 +708,12 @@ struct Automation: Identifiable, Equatable {
     set { replaceEvent("captureSaved", with: newValue.map(AutomationTrigger.captureSaved)) }
   }
 
+  /// "After saving in Annotate".
+  var runsOnAnnotationSave: Bool {
+    get { triggers.contains(.annotationSaved) }
+    set { setTrigger(.annotationSaved, on: newValue) }
+  }
+
   /// "When an image is copied".
   var runsOnClipboardChange: Bool {
     get { triggers.contains(.clipboardChange) }
@@ -827,7 +838,7 @@ struct Automation: Identifiable, Equatable {
         return !keptHotkey
       case .menuBar where needsInput:
         return false
-      case .menuBar, .quickAccessAction, .historyAction, .finderQuickAction, .clipboardChange:
+      case .menuBar, .quickAccessAction, .historyAction, .finderQuickAction, .annotationSaved, .clipboardChange:
         return seenSimple.insert(trigger.simpleKind ?? "").inserted
       case .captureSaved(let config):
         // Nothing to fire on: drop rather than keep a trigger that never runs.

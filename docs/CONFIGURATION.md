@@ -165,7 +165,8 @@ kind = "notify"
   Shortcuts; `save_to_export` and shortcuts do not apply and are not exported).
 - Event triggers (M7, [AUTOMATIONS.md](AUTOMATIONS.md#event-triggers-milestone-7)):
   `capture_event = "off" | "screenshot" | "recording" | "both"` (run after a
-  standard Snapzy capture), `clipboard_event = true|false` (run when another app
+  standard Snapzy capture), `annotation_event = true|false` (run after the user
+  edits and saves an image in Annotate), `clipboard_event = true|false` (run when another app
   copies an image), `watch_folder = "~/Downloads"` (run on new files in that
   folder; `""` = none; a folder that doesn't exist on this Mac stays inactive
   with a warning). Omitted keys keep the value stored in `data`. Recipes never

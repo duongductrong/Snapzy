@@ -36,6 +36,21 @@ final class AutomationEventTriggerModelTests: XCTestCase {
     XCTAssertTrue(decoded.hasEventTriggers)
   }
 
+  func testAnnotationSaveIsOptInAndKeepsOnlyOneTrigger() throws {
+    var automation = Automation(name: "Edited images", source: .input, steps: [AutomationStep(.copyImage)])
+    XCTAssertFalse(automation.runsOnAnnotationSave)
+    automation.runsOnAnnotationSave = true
+    automation.triggers.append(.annotationSaved)
+    let decoded = try roundTrip(automation.normalized())
+    XCTAssertEqual(decoded.triggers, [.annotationSaved])
+    XCTAssertTrue(decoded.hasEventTriggers)
+    XCTAssertTrue(AutomationInvocation.annotationSaved.isEvent)
+    XCTAssertFalse(AutomationInvocation.annotationSaved.isExternal)
+    XCTAssertTrue(AutomationInvocation.conditionChoices.contains(.annotationSaved))
+    automation.runsOnAnnotationSave = false
+    XCTAssertFalse(automation.hasEventTriggers)
+  }
+
   func testStoredJSONShape() throws {
     let data = try JSONEncoder().encode(AutomationTrigger.captureSaved(AutomationCaptureEventConfig(kinds: [.recording])))
     let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -102,6 +117,7 @@ final class AutomationEventTriggerModelTests: XCTestCase {
   func testRecipeStripsEventTriggers() {
     var automation = Automation(name: "Shared", source: .input, steps: [AutomationStep(.copyImage)])
     automation.runsOnClipboardChange = true
+    automation.runsOnAnnotationSave = true
     automation.showsInQuickAccess = true
     automation.folderWatch = AutomationFolderWatchConfig(folder: .bookmark(UUID()), folderPath: "/x")
     let exported = AutomationRecipeCodec.stripped(automation, folderPath: { _ in "/x" })
@@ -658,6 +674,53 @@ final class AutomationEventLaunchTests: XCTestCase {
     let monitor = makeMonitor()
     monitor.reconcile()
     XCTAssertFalse(monitor.isWatchingClipboard, "The launcher would refuse every run; don't read the clipboard for it")
+  }
+
+  func testAnnotationSaveOnlyDispatchesTheCommittedImageToEligibleListeners() async throws {
+    let listener = Automation(
+      name: "After editing", triggers: [.annotationSaved], source: .input, steps: [AutomationStep(.copyImage)]
+    )
+    XCTAssertTrue(store.add(listener))
+    for name in ["Disabled", "Review"] {
+      var other = Automation(
+        name: name, triggers: [.annotationSaved], source: .input, steps: [AutomationStep(.copyImage)]
+      )
+      other.isEnabled = name != "Disabled"
+      other.needsReview = name == "Review"
+      XCTAssertTrue(store.add(other))
+    }
+    var launched: [(UUID, AutomationInvocation, AutomationInput)] = []
+    let dispatcher = AutomationEventDispatcher(launch: { id, invocation, input in
+      launched.append((id, invocation, input))
+      return .cancelled
+    })
+    let monitor = AutomationEventMonitor(
+      store: store,
+      folders: AutomationFolderAccessStore(defaults: defaults, exportDirectory: { nil }),
+      defaults: defaults,
+      dispatcher: dispatcher
+    )
+    let destination = directory.appendingPathComponent("edited.png")
+    monitor.captureSaved(type: .screenshot, urls: [image])
+    monitor.annotationSaved(url: destination)
+    let video = directory.appendingPathComponent("clip.mp4")
+    try Data().write(to: video)
+    monitor.annotationSaved(url: video)
+    defaults.set(true, forKey: PreferencesKeys.automationsEventTriggersPaused)
+    monitor.annotationSaved(url: image)
+    XCTAssertTrue(dispatcher.isIdle)
+
+    defaults.set(false, forKey: PreferencesKeys.automationsEventTriggersPaused)
+    try AutomationTestImages.png(width: 40, height: 20).write(to: destination)
+    monitor.annotationSaved(url: destination)
+    XCTAssertEqual(dispatcher.runningCount, 1)
+    for _ in 0 ..< 100 where !dispatcher.isIdle { await Task.yield() }
+    XCTAssertTrue(dispatcher.isIdle)
+    XCTAssertEqual(launched.map(\.0), [listener.id])
+    XCTAssertEqual(launched.first?.1, .annotationSaved)
+    XCTAssertEqual(launched.first?.2.files, [destination])
+    XCTAssertEqual(launched.first?.2.isAlreadyInHistory, true)
+    XCTAssertTrue(AutomationFileOriginTracker.shared.wasWrittenBySnapzy(destination))
   }
 
   func testCaptureSavedMatchesKindAndAcceptedFiles() async {

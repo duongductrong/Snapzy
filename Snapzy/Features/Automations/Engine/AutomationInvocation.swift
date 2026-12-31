@@ -29,6 +29,8 @@ enum AutomationInvocation: String, CaseIterable, Sendable {
   // Event triggers (milestone 7)
   /// A standard Snapzy capture was saved.
   case captureSaved
+  /// An edited image was saved explicitly in Annotate.
+  case annotationSaved
   /// Another app copied an image.
   case clipboardChange
   /// A file was added to a watched folder.
@@ -38,9 +40,9 @@ enum AutomationInvocation: String, CaseIterable, Sendable {
     self == .urlScheme || self == .cli || self == .appIntent
   }
 
-  /// Started by an event trigger, with nobody at a Snapzy control.
+  /// Started automatically by an event trigger.
   var isEvent: Bool {
-    self == .captureSaved || self == .clipboardChange || self == .folderWatch
+    self == .captureSaved || self == .annotationSaved || self == .clipboardChange || self == .folderWatch
   }
 
   /// The files come from other apps (a download, a copy), not from Snapzy or the user.

@@ -611,6 +611,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
     if state.sourceURL != nil {
       let sourceURL = state.sourceURL
       let sessionSnapshot = makeSessionSnapshot()
+      let hasEdits = state.hasAnnotationEdits
       state.markAsSaved()
       saveSessionCache(sessionSnapshot)
 
@@ -669,10 +670,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
               await AnnotateExporter.saveToFileOffMain(image: renderedImage, sourceURL: sourceURL) else { return }
 
         await Self.persistCommittedSessionOffMain(sessionSnapshot, for: sourceURL)
-        await PostCaptureActionHandler.shared.copyEditedCaptureToClipboardIfEnabled(
-          for: .screenshot,
-          url: sourceURL
-        )
+        await PostCaptureActionHandler.shared.didSaveAnnotation(at: sourceURL, hasEdits: hasEdits)
       }
     } else {
       AnnotateExporter.saveAs(state: state, closeWindow: true)
@@ -1147,6 +1145,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       let renderedImage = AnnotateExporter.renderFinalImage(state: state)
 
       // Update QA thumbnail instantly (synchronous, no file I/O)
+      let hasEdits = state.hasAnnotationEdits
       state.markAsSaved()
       saveSessionCache(sessionSnapshot)
       if let renderedImage = renderedImage, let itemId = quickAccessItemId {
@@ -1163,10 +1162,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
         guard await AnnotateExporter.saveToFile(image: renderedImage, state: capturedState),
               let sourceURL else { return }
         await Self.persistCommittedSessionOffMain(sessionSnapshot, for: sourceURL)
-        await PostCaptureActionHandler.shared.copyEditedCaptureToClipboardIfEnabled(
-          for: .screenshot,
-          url: sourceURL
-        )
+        await PostCaptureActionHandler.shared.didSaveAnnotation(at: sourceURL, hasEdits: hasEdits)
       }
     } else {
       performSaveAs()
