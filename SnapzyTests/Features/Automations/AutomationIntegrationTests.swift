@@ -499,6 +499,27 @@ final class AutomationIntegrationTests: XCTestCase {
 
   // MARK: - TOML
 
+  func testTOMLImportKeepsTimeoutsFiniteAndInRange() throws {
+    for (raw, expected) in [("inf", 600.0), ("1e20", 600), ("-5", 1), ("nan", 30), ("45", 45)] {
+      let id = UUID().uuidString.lowercased()
+      let document = try SimpleTOMLParser.parse("""
+      [automations.\(id)]
+      name = "Timeout"
+      capture = "input"
+
+      [automations.\(id).steps.01]
+      kind = "run_script"
+      script = "true"
+      timeout = \(raw)
+      """)
+      let parsed = SnapzyConfigurationAutomationsCodec.parse(document, storedAutomation: { _ in nil })
+      guard case .runScript(let config)? = parsed.automations?.first?.steps.first?.action else {
+        return XCTFail("Expected a script step for \(raw): \(parsed.warnings)")
+      }
+      XCTAssertEqual(config.timeout, expected, raw)
+    }
+  }
+
   func testTOMLRoundTripsIntegrationSteps() throws {
     var original = automation([
       .upload(AutomationUploadConfig(destination: .customUploader(UUID()))),

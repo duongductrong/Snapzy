@@ -342,6 +342,11 @@ enum SnapzyConfigurationAutomationStepCodec {
     func string(_ key: String) -> String? { fields[key]?.stringValue }
     func int(_ key: String) -> Int? { fields[key]?.intValue }
     func bool(_ key: String) -> Bool? { fields[key]?.boolValue }
+    /// TOML allows `inf`, `nan` and `1e20`; the editor and exporter convert timeouts to `Int`.
+    func timeout(in range: ClosedRange<Double>) -> Double? {
+      guard let value = fields["timeout"]?.doubleValue, !value.isNaN else { return nil }
+      return min(max(value, range.lowerBound), range.upperBound)
+    }
 
     let action: AutomationStepAction
     switch kind {
@@ -442,7 +447,7 @@ enum SnapzyConfigurationAutomationStepCodec {
       config.jsonTemplate = string("template") ?? config.jsonTemplate
       config.fields = pairs(fields["fields"], separator: "=", path: "\(path).fields", warnings: &warnings)
       config.fileField = string("file_field") ?? config.fileField
-      config.timeout = fields["timeout"]?.doubleValue ?? config.timeout
+      config.timeout = timeout(in: AutomationWebhookConfig.timeoutRange) ?? config.timeout
       config.responseToText = bool("response_to_text") ?? false
       config.responseLinkPath = string("response_link")
       if !config.url.isEmpty, !AutomationWebhookPolicy.isAcceptableTemplate(config.url) {
@@ -453,14 +458,14 @@ enum SnapzyConfigurationAutomationStepCodec {
       var config = AutomationRunScriptConfig(script: string("script") ?? "")
       config.shell = string("shell").flatMap { AutomationScriptShell(rawValue: $0.lowercased()) } ?? .zsh
       config.useLoginShell = bool("login_shell") ?? false
-      config.timeout = fields["timeout"]?.doubleValue ?? config.timeout
+      config.timeout = timeout(in: AutomationRunScriptConfig.timeoutRange) ?? config.timeout
       config.output = string("output").flatMap { AutomationScriptOutput(rawValue: $0.lowercased()) } ?? .ignore
       action = .runScript(config)
     case .runShortcut:
       var config = AutomationRunShortcutConfig(name: string("shortcut") ?? "")
       config.input = string("input").flatMap { AutomationShortcutInput(rawValue: $0.lowercased()) } ?? .file
       config.output = string("output").flatMap { AutomationShortcutOutput(rawValue: $0.lowercased()) } ?? .ignore
-      config.timeout = fields["timeout"]?.doubleValue ?? config.timeout
+      config.timeout = timeout(in: AutomationRunShortcutConfig.timeoutRange) ?? config.timeout
       action = .runShortcut(config)
     case .shareSheet:
       action = .shareSheet(AutomationShareSheetConfig(service: AutomationShareService(token: string("service") ?? "picker")))
