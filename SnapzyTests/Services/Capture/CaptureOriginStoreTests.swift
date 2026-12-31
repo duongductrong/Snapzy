@@ -33,6 +33,21 @@ final class CaptureOriginStoreTests: XCTestCase {
     XCTAssertEqual(CaptureOriginStore.shared.origin(for: firstURL, at: referenceDate), rect)
   }
 
+  /// Frozen All-in-One areas are saved this way, and a pin rests where its capture was taken.
+  func testSavingProcessedImageRecordsCaptureOrigin() async throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 20, height: 10))
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let rect = CGRect(x: 40, y: 60, width: 20, height: 10)
+
+    let result = await ScreenCaptureManager.shared.saveProcessedImage(
+      image, to: directory, fileName: "origin-test", emitCompletion: false, captureOrigin: rect
+    )
+
+    guard case .success(let url) = result else { return XCTFail("Capture save failed: \(result)") }
+    XCTAssertEqual(CaptureOriginStore.shared.origin(for: url), rect)
+  }
+
   func testUnknownURLHasNoOrigin() {
     let rect = CGRect(x: 0, y: 0, width: 10, height: 10)
     CaptureOriginStore.shared.record(url: firstURL, screenRect: rect, at: referenceDate)
