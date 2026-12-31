@@ -159,6 +159,44 @@ final class SimpleTOMLParserTests: XCTestCase {
     }
   }
 
+  func testRoundTripPreservesMarksAndJoinersAfterEscapedCharacters() throws {
+    for escaped in ["\n", "\r", "\r\n", "\t", "\"", "\\"] {
+      for mark in ["\u{301}", "\u{200D}", "\u{FE0F}"] {
+        let original = "a\(escaped)\(mark)b"
+        var writer = SimpleTOMLWriter()
+        writer.value("prompt", original)
+        writer.stringArray("items", [original, "z"])
+
+        let document = try SimpleTOMLParser.parse(writer.output)
+        let parsed = [document.value(at: "prompt")?.stringValue, document.value(at: "items")?.stringArrayValue?.first]
+        for value in parsed {
+          XCTAssertEqual(value.map { Array($0.unicodeScalars) }, Array(original.unicodeScalars))
+        }
+      }
+    }
+  }
+
+  func testRejectsEmptyArrayItemsButAllowsTrailingComma() throws {
+    for value in [#"["x",,"y"]"#, "[,]", #"[,"x"]"#, #"["x",,]"#] {
+      XCTAssertThrowsError(try SimpleTOMLParser.parse("items = \(value)"), value) { error in
+        XCTAssertEqual(error as? SimpleTOMLError, .invalidValue(1, value))
+      }
+    }
+    let document = try SimpleTOMLParser.parse("trailing = [\"x\",]\nempty = []")
+    XCTAssertEqual(document.value(at: "trailing")?.stringArrayValue, ["x"])
+    XCTAssertEqual(document.value(at: "empty")?.stringArrayValue, [])
+  }
+
+  func testRejectsStrayBracketsInUnquotedKeys() throws {
+    for (source, key) in [("[a]b]", "a]b"), ("a[b = 1", "a[b")] {
+      XCTAssertThrowsError(try SimpleTOMLParser.parse(source), source) { error in
+        XCTAssertEqual(error as? SimpleTOMLError, .invalidKey(key))
+      }
+    }
+    let document = try SimpleTOMLParser.parse("[\"a]b\"]\nx = 1")
+    XCTAssertEqual(document.value(at: "a]b", "x")?.intValue, 1)
+  }
+
   func testCRLFSourceReportsCorrectLineNumber() {
     XCTAssertThrowsError(try SimpleTOMLParser.parse("a = 1\r\nb = 2\r\nc = nope\r\n")) { error in
       XCTAssertEqual(error as? SimpleTOMLError, .invalidValue(3, "nope"))

@@ -51,13 +51,20 @@ struct SimpleTOMLWriter {
     lines.append("\(key) = [\(encoded)]")
   }
 
+  /// Escapes scalar by scalar: string search skips a line break that is followed
+  /// by a combining mark, which would leave a raw line break inside the string.
   private func quote(_ value: String) -> String {
-    let escaped = value
-      .replacingOccurrences(of: "\\", with: "\\\\")
-      .replacingOccurrences(of: "\"", with: "\\\"")
-      .replacingOccurrences(of: "\r", with: "\\r")
-      .replacingOccurrences(of: "\n", with: "\\n")
-      .replacingOccurrences(of: "\t", with: "\\t")
-    return "\"\(escaped)\""
+    var escaped = String.UnicodeScalarView()
+    for scalar in value.unicodeScalars {
+      switch scalar {
+      case "\\": escaped.append(contentsOf: "\\\\".unicodeScalars)
+      case "\"": escaped.append(contentsOf: "\\\"".unicodeScalars)
+      case "\r": escaped.append(contentsOf: "\\r".unicodeScalars)
+      case "\n": escaped.append(contentsOf: "\\n".unicodeScalars)
+      case "\t": escaped.append(contentsOf: "\\t".unicodeScalars)
+      default: escaped.append(scalar)
+      }
+    }
+    return "\"\(String(escaped))\""
   }
 }

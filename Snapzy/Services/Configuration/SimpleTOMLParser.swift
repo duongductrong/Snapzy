@@ -132,6 +132,9 @@ enum SimpleTOMLParser {
         current = ""
         continue
       }
+      if character == "[" || character == "]", !isInString {
+        throw SimpleTOMLError.invalidKey(key)
+      }
       current.append(character)
     }
 
@@ -219,7 +222,8 @@ enum SimpleTOMLParser {
       }
       if character == ",", !isInString, depth == 0 {
         let item = current.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !item.isEmpty { result.append(item) }
+        guard !item.isEmpty else { throw SimpleTOMLError.invalidValue(line, fullValue) }
+        result.append(item)
         current = ""
         continue
       }
@@ -230,6 +234,7 @@ enum SimpleTOMLParser {
       throw SimpleTOMLError.invalidValue(line, fullValue)
     }
 
+    // Empty here means an empty array or one trailing comma; both are valid.
     let item = current.trimmingCharacters(in: .whitespacesAndNewlines)
     if !item.isEmpty { result.append(item) }
     return result
@@ -245,32 +250,27 @@ enum SimpleTOMLParser {
   /// newline/tab. Unknown escapes (`\x`) and a trailing backslash are kept
   /// literal.
   private static func unescape(_ value: String) -> String {
-    var result = ""
-    result.reserveCapacity(value.count)
-    var index = value.startIndex
-    while index < value.endIndex {
-      if value[index] == "\\" {
-        let next = value.index(after: index)
-        guard next < value.endIndex else {
-          result.append("\\")
-          break
-        }
-        switch value[next] {
-        case "\"": result.append("\"")
-        case "\\": result.append("\\")
-        case "r": result.append("\r")
-        case "n": result.append("\n")
-        case "t": result.append("\t")
-        default:
-          result.append("\\")
-          result.append(value[next])
-        }
-        index = value.index(after: next)
-      } else {
-        result.append(value[index])
-        index = value.index(after: index)
+    // Scalars, not Characters: a combining mark or joiner after `\n` would
+    // otherwise merge with the `n` and hide the escape.
+    var result = String.UnicodeScalarView()
+    var isEscaped = false
+    for scalar in value.unicodeScalars {
+      guard isEscaped else {
+        if scalar == "\\" { isEscaped = true } else { result.append(scalar) }
+        continue
+      }
+      isEscaped = false
+      switch scalar {
+      case "\"", "\\": result.append(scalar)
+      case "r": result.append("\r")
+      case "n": result.append("\n")
+      case "t": result.append("\t")
+      default:
+        result.append("\\")
+        result.append(scalar)
       }
     }
-    return result
+    if isEscaped { result.append("\\") }
+    return String(result)
   }
 }
