@@ -185,7 +185,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   /// When enabled, area capture selects against a frozen snapshot of the screen. When
   /// disabled (default), the screen stays live during selection (e.g. video keeps playing) and the region is
   /// captured at the moment selection completes.
-  private var freezesAreaCapture: Bool {
+  var freezesAreaCapture: Bool {
     UserDefaults.standard.object(forKey: PreferencesKeys.screenshotFreezeArea) as? Bool ?? false
   }
 
@@ -198,7 +198,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     ImageFormatOption.current.format
   }
 
-  private var preferredScreenshotOutputScaleFactor: CGFloat {
+  var preferredScreenshotOutputScaleFactor: CGFloat {
     // Let crop/composite use each display's native density. Mixed-DPI selections
     // still promote low-density slices to the highest native scale in the selection.
     1.0
@@ -996,6 +996,10 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           self.isCapturing = true
           let snapshotStartedAt = Date()
           let captureMode: String
+          // The fast snapshot never checks access itself, so check before using it.
+          if let unavailableError = await self.captureManager.ensureCaptureAvailability() {
+            throw unavailableError
+          }
           if let fastSnapshotTask = fastSnapshotTask ?? makeFastSnapshotTask(),
              let fastSnapshot = await fastSnapshotTask.value
           {
@@ -1013,7 +1017,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               excludeDesktopIcons: excludeDesktopIcons,
               excludeDesktopWidgets: excludeDesktopWidgets,
               excludeOwnApplication: excludeOwnApplication,
-              prefetchedContentTask: shareableContentTask
+              prefetchedContentTask: shareableContentTask,
+              buildsPixelCache: true
             )
             captureMode = "screencapturekit"
           }
@@ -1114,7 +1119,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         do {
           self.isCapturing = true
           let snapshotStartedAt = Date()
-          let preparedSession = try await self.prepareInlineAreaAnnotateFrozenSession(
+          let preparedSession = try await self.prepareFrozenAreaSession(
             showCursor: showCursor,
             excludeDesktopIcons: excludeDesktopIcons,
             excludeDesktopWidgets: excludeDesktopWidgets,
@@ -1206,13 +1211,23 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     }
   }
 
-  private func prepareInlineAreaAnnotateFrozenSession(
+  /// Capture Markup and frozen All-in-One selections can move across displays
+  /// after the first drag. Snapshot every display before either overlay is shown.
+  /// - Parameter buildsPixelCache: build the area selection overlay's pixel cache off the main
+  ///   thread. Capture Markup has its own overlay and does not need it.
+  func prepareFrozenAreaSession(
     showCursor: Bool,
     excludeDesktopIcons: Bool,
     excludeDesktopWidgets: Bool,
     excludeOwnApplication: Bool,
-    prefetchedContentTask: ShareableContentPrefetchTask?
+    prefetchedContentTask: ShareableContentPrefetchTask?,
+    buildsPixelCache: Bool = false
   ) async throws -> (session: FrozenAreaCaptureSession, mode: String) {
+    // The CoreGraphics path below never checks access itself, and nothing after it does.
+    if let unavailableError = await captureManager.ensureCaptureAvailability() {
+      throw unavailableError
+    }
+
     // Own normal windows are already hidden by the caller, so CoreGraphics can be
     // used even when the user excludes Snapzy from screenshots (same as fullscreen).
     if let filter = DesktopIconManager.shared.coreGraphicsFilter(
@@ -1246,7 +1261,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               colorSpaceName: input.colorSpaceName,
               excludedWindowIDs: excludedWindowIDs,
               hiding: filter,
-              buildsPixelCache: false
+              buildsPixelCache: buildsPixelCache
             )
           }
         }
@@ -1273,7 +1288,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       excludeDesktopIcons: excludeDesktopIcons,
       excludeDesktopWidgets: excludeDesktopWidgets,
       excludeOwnApplication: excludeOwnApplication,
-      prefetchedContentTask: shareableContentTask
+      prefetchedContentTask: shareableContentTask,
+      buildsPixelCache: buildsPixelCache
     )
     return (session, "screencapturekit-all")
   }
@@ -1439,7 +1455,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                 to: actualSaveDirectory,
                 format: self.resolvedFormat,
                 scaleFactor: cropResult.scaleFactor,
-                context: selectionContext
+                context: selectionContext,
+                captureOrigin: selection.rect
               )
 
               frozenSession.invalidate()
@@ -1865,7 +1882,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         to: saveDirectory,
         format: resolvedFormat,
         scaleFactor: cropResult.scaleFactor,
-        context: selectionContext
+        context: selectionContext,
+        captureOrigin: selection.rect
       )
       let durationMs = Int(Date().timeIntervalSince(mouseUpStartedAt) * 1000)
       DiagnosticLogger.shared.log(
@@ -2697,7 +2715,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         to: actualSaveDirectory,
         format: resolvedFormat,
         scaleFactor: scaleFactor,
-        context: captureContext
+        context: captureContext,
+        captureOrigin: rect
       )
       lastCaptureResult = result
 

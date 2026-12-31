@@ -1574,7 +1574,8 @@ final class ScreenCaptureManager: ObservableObject {
     format: ImageFormat = .png,
     scaleFactor: CGFloat? = nil,
     emitCompletion: Bool = true,
-    context: CaptureContext = .empty
+    context: CaptureContext = .empty,
+    captureOrigin: CGRect? = nil
   ) async -> CaptureResult {
     await saveImage(
       image,
@@ -1583,7 +1584,8 @@ final class ScreenCaptureManager: ObservableObject {
       format: format,
       scaleFactor: scaleFactor,
       emitCompletion: emitCompletion,
-      context: context
+      context: context,
+      captureOrigin: captureOrigin
     )
   }
 
@@ -2768,7 +2770,7 @@ final class ScreenCaptureManager: ObservableObject {
     }
   }
 
-  private func ensureCaptureAvailability(promptsForPermission: Bool = true) async -> CaptureError? {
+  func ensureCaptureAvailability(promptsForPermission: Bool = true) async -> CaptureError? {
     // The full permission check re-reads app identity — strict bundle signature
     // validation, hundreds of milliseconds on the main actor whenever the bundle
     // changed — and churns published state, so it used to freeze the UI in front
