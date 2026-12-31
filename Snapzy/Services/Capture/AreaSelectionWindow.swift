@@ -1359,7 +1359,7 @@ final class AreaSelectionController: NSObject {
         DiagnosticLogger.shared.log(
           .info,
           .capture,
-          "Frozen session re-freezing displays after transition settle"
+          "Frozen session transition settled; notifying its owner"
         )
         transitionRecaptureHandler()
         return

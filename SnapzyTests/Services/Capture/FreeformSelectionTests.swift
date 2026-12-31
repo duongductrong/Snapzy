@@ -53,16 +53,20 @@ final class FreeformSelectionTests: XCTestCase {
 
   func testSavedMaskUsesScreenOrientationAtBothScalesEvenWithJPEGDefault() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: directory) }
+    defer {
+      CaptureOriginStore.shared.removeAll()
+      try? FileManager.default.removeItem(at: directory)
+    }
 
     for scale in [1, 2] {
       let side = 40 * scale
       let source = try XCTUnwrap(TestImageFactory.solidColor(width: side, height: side, red: 255))
       let result = await ScreenCaptureManager.shared.saveProcessedImage(
         source, to: directory, fileName: "outline-\(scale)", format: .jpeg(quality: 1),
-        scaleFactor: CGFloat(scale), emitCompletion: false, freeform: outline
+        scaleFactor: CGFloat(scale), emitCompletion: false, captureOrigin: outline.bounds, freeform: outline
       )
       guard case .success(let url) = result else { return XCTFail("Save failed: \(result)") }
+      XCTAssertEqual(CaptureOriginStore.shared.origin(for: url), outline.bounds)
       XCTAssertEqual(url.pathExtension, "png")
       let decoder = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
       let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(decoder, 0, nil))
