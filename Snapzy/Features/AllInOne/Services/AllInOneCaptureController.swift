@@ -33,6 +33,7 @@ final class AllInOneCaptureController: NSObject {
   private var phase: Phase = .idle
   private var sessionState: AllInOneSessionState?
   private var regionOverlayWindows: [RecordingRegionOverlayWindow] = []
+  private var areaBackdrops: [CGDirectDisplayID: AreaSelectionBackdrop] = [:]
   private var actionBarWindow: AllInOneActionBarWindow?
 
   private var localKeyMonitor: Any?
@@ -78,32 +79,17 @@ final class AllInOneCaptureController: NSObject {
 
   // MARK: - Public Lifecycle
 
-  /// Starts All-in-One mode, or cancels if an All-in-One session is already active.
-  func toggle(
-    prefetchedContentTask: ShareableContentPrefetchTask? = nil,
-    excludeOwnApplication: Bool = true,
-    onExecuteAction: @escaping ActionExecutionHandler,
-    onSessionCleanup: @escaping @MainActor () -> Void
-  ) {
-    if isActive {
-      cancel()
-      return
-    }
-    start(
-      prefetchedContentTask: prefetchedContentTask,
-      excludeOwnApplication: excludeOwnApplication,
-      onExecuteAction: onExecuteAction,
-      onSessionCleanup: onSessionCleanup
-    )
-  }
-
   func start(
     prefetchedContentTask: ShareableContentPrefetchTask? = nil,
     excludeOwnApplication: Bool = true,
+    backdrops: [CGDirectDisplayID: AreaSelectionBackdrop] = [:],
     onExecuteAction: @escaping ActionExecutionHandler,
     onSessionCleanup: @escaping @MainActor () -> Void
   ) {
-    guard !isActive else { return }
+    guard !isActive else {
+      onSessionCleanup()
+      return
+    }
 
     // Guard against conflicting exclusive overlay/capture sessions
     if RecordingCoordinator.shared.isActive
@@ -116,6 +102,7 @@ final class AllInOneCaptureController: NSObject {
       return
     }
 
+    areaBackdrops = backdrops
     self.onExecuteAction = onExecuteAction
     self.onSessionCleanup = onSessionCleanup
 
@@ -161,18 +148,28 @@ final class AllInOneCaptureController: NSObject {
   ) {
     phase = .selecting
     hideFramingChrome()
+    // Framing installs its own; a frozen crosshair needs the display-change check too.
+    if !areaBackdrops.isEmpty { installEnvironmentObservers() }
 
     let appConfig = AreaSelectionApplicationConfiguration(
       prefetchedContentTask: prefetchedContentTask ?? ScreenCaptureManager.shared.prefetchShareableContent(),
       excludeOwnApplication: excludeOwnApplication
     )
 
+    // Without a recapture handler, the overlay swaps its backdrop for an invisible live one after
+    // any app or Space switch. Framing and the crop keep the first snapshot, so keep it here too.
+    var keepFirstSnapshot: AreaSelectionTransitionRecaptureHandler?
+    if !areaBackdrops.isEmpty { keepFirstSnapshot = {} }
+
+    // The window re-pick keeps the backdrops too: `A` can switch it back to area mode, and an
+    // area is always framed and cropped from the frozen pixels.
     AreaSelectionController.shared.startSelection(
       mode: .screenshot,
-      backdrops: [:],
+      backdrops: areaBackdrops,
       applicationConfiguration: appConfig,
       initialInteractionMode: initialInteractionMode,
       dismissesAfterSelection: true,
+      onTransitionRecapture: keepFirstSnapshot,
       allowsRepeatAreaCompletion: true
     ) { [weak self] result in
       guard let self else { return }
@@ -238,6 +235,9 @@ final class AllInOneCaptureController: NSObject {
         highlightRect: target.rect,
         chromeRole: .captureOverlay
       )
+      if editable, let id = screen.displayID {
+        overlay.setFrozenBackdrop(areaBackdrops[id])
+      }
       overlay.setMinimumSelectionSize(AllInOneRectMath.defaultMinimumSize)
       overlay.setAllowsShiftAspectLock(true)
       overlay.setLockedAspectRatio(sessionState?.lockedAspectRatio)
@@ -374,6 +374,7 @@ final class AllInOneCaptureController: NSObject {
     liveUpdateCoalescer.discardPending()
     isLiveDragging = false
     isLiveResizing = false
+    let changedScope = state.scope != newTarget.scope
     state.updateTarget(newTarget)
     state.hasLastAreaToRecall = hasDistinctLastArea(comparingWith: newTarget)
 
@@ -383,6 +384,10 @@ final class AllInOneCaptureController: NSObject {
     }
 
     for overlay in regionOverlayWindows {
+      if changedScope, !areaBackdrops.isEmpty {
+        let backdrop = overlay.screen?.displayID.flatMap { areaBackdrops[$0] }
+        overlay.setFrozenBackdrop(editable ? backdrop : nil)
+      }
       overlay.setMoveAndResizeHandlesVisible(editable)
       overlay.setLockedAspectRatio(state.lockedAspectRatio)
       overlay.updateLiveSizeLabel(nil)
@@ -731,7 +736,8 @@ final class AllInOneCaptureController: NSObject {
       queue: .main
     ) { [weak self] _ in
       Task { @MainActor in
-        guard let self, self.phase == .framing else { return }
+        // Frozen snapshots only match the display layout they were taken in.
+        guard let self, self.phase == .framing || !self.areaBackdrops.isEmpty else { return }
         self.cancel()
       }
     }
@@ -769,6 +775,7 @@ final class AllInOneCaptureController: NSObject {
     closeHUDWindows()
     closeRegionOverlays()
     sessionState = nil
+    areaBackdrops.removeAll()
     onExecuteAction = nil
     onSessionCleanup = nil
     NSCursor.arrow.set()

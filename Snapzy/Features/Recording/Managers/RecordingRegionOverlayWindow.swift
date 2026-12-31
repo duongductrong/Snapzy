@@ -70,6 +70,7 @@ final class RecordingRegionOverlayWindow: NSPanel {
   weak var interactionDelegate: RecordingRegionOverlayDelegate?
 
   private let overlayView: RecordingRegionOverlayView
+  private var frozenBackdropLayer: CALayer?
 
   /// - Parameter chromeRole: `.recordingControls` for the recording region (kept out of
   ///   Snapzy's own recordings); scrolling capture passes `.captureOverlay`.
@@ -139,6 +140,22 @@ final class RecordingRegionOverlayWindow: NSPanel {
     let dirtyRect = oldLocalRect.insetBy(dx: -decorationPadding, dy: -decorationPadding)
       .union(newLocalRect.insetBy(dx: -decorationPadding, dy: -decorationPadding))
     overlayView.refreshOverlay(decorationDirtyRect: dirtyRect)
+  }
+
+  /// Keep frozen All-in-One pixels below the dim, border and interactive handles.
+  /// The image stays fixed while the selection moves across it.
+  func setFrozenBackdrop(_ backdrop: AreaSelectionBackdrop?) {
+    frozenBackdropLayer?.removeFromSuperlayer()
+    frozenBackdropLayer = nil
+    guard let backdrop, let root = overlayView.layer else { return }
+
+    let layer = CALayer()
+    layer.frame = root.bounds
+    layer.contentsScale = backdrop.scaleFactor
+    layer.contentsGravity = .resize
+    layer.contents = backdrop.image
+    root.insertSublayer(layer, at: 0)
+    frozenBackdropLayer = layer
   }
 
   /// Shows or hides the compact live W × H layer badge (used during active resize drags while

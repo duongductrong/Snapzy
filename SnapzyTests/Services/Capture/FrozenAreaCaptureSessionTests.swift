@@ -191,6 +191,53 @@ final class FrozenAreaCaptureSessionTests: XCTestCase {
     (y * width + x) * 4
   }
 
+  // MARK: - Pixel cache
+
+  /// ScreenCaptureKit snapshots arrive without a cache; the overlay would build it on the main thread.
+  func testAddingPixelCachesFillsMissingCachesAndKeepsPixels() async throws {
+    let first = try XCTUnwrap(makeSnapshot(displayID: 1))
+    let second = try XCTUnwrap(makeSnapshot(displayID: 2, screenOriginX: 200))
+    XCTAssertNil(first.pixelCache)
+
+    let cached = await FrozenAreaCaptureSession.addingPixelCaches(to: [1: first, 2: second])
+
+    XCTAssertEqual(Set(cached.keys), [1, 2])
+    XCTAssertNotNil(cached[1]?.pixelCache)
+    XCTAssertNotNil(cached[2]?.pixelCache)
+    XCTAssertTrue(cached[1]?.image === first.image)
+  }
+
+  // MARK: - Framed areas
+
+  func testFramedAreaCropsFinalRectAcrossOriginalDisplays() async throws {
+    let left = try XCTUnwrap(makeSnapshot(displayID: 9, scaleFactor: 1, screenOriginX: -200, red: 40))
+    let right = try XCTUnwrap(makeSnapshot(displayID: 2, scaleFactor: 2, red: 205))
+    let session = FrozenAreaCaptureSession.fromSnapshots([left, right])
+
+    let first = try await session.cropArea(CGRect(x: -70, y: 20, width: 50, height: 25))
+    XCTAssertEqual(first.image.width, 50)
+    XCTAssertEqual(first.image.height, 25)
+    XCTAssertEqual(try redValue(in: first.image, x: 10, y: 10), 40, accuracy: 2)
+
+    let moved = try await session.cropArea(CGRect(x: -20, y: 50, width: 60, height: 40))
+    XCTAssertEqual(moved.scaleFactor, 2)
+    XCTAssertEqual(moved.image.width, 120)
+    XCTAssertEqual(moved.image.height, 80)
+    XCTAssertEqual(try redValue(in: moved.image, x: 10, y: 10), 40, accuracy: 2)
+    XCTAssertEqual(try redValue(in: moved.image, x: 100, y: 10), 205, accuracy: 2)
+  }
+
+  func testFramedAreaRejectsMissingSnapshotInsteadOfRecapturing() async throws {
+    let session = try XCTUnwrap(makeSession())
+    session.invalidate()
+    do {
+      _ = try await session.cropArea(CGRect(x: 10, y: 10, width: 80, height: 40))
+      XCTFail("Expected a missing snapshot to fail")
+    } catch CaptureError.captureFailed {
+      // A new live frame could contain completely different content.
+    }
+  }
+
   // MARK: - Valid Crop
 
   func testCropImage_validSelectionInsideBounds_returnsCroppedImage() throws {
