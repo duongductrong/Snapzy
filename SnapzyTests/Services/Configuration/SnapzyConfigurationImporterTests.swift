@@ -776,6 +776,24 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     }
   }
 
+  // MARK: - Video editor
+
+  func testImportAcceptsEveryZoomTransitionDurationTheEditorCanStore() {
+    let range = ZoomCalculator.transitionDurationRange
+    for duration in [range.lowerBound, 0.8, range.upperBound] {
+      let defaults = UserDefaultsFactory.make()
+      var writer = SimpleTOMLWriter()
+      writer.root("schema_version", 1)
+      writer.section("recording")
+      writer.value("video_editor_zoom_transition_duration", duration)
+
+      let result = SnapzyConfigurationImporter.importTOML(writer.output, defaults: defaults)
+
+      XCTAssertFalse(result.hasErrors, "\(duration)")
+      XCTAssertEqual(defaults.double(forKey: PreferencesKeys.videoEditorZoomTransitionDuration), duration)
+    }
+  }
+
   // MARK: - Shortcuts
 
   func testImportKeepsDisabledEditLatestCaptureShortcut() {
