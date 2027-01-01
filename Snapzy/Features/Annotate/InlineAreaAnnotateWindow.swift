@@ -2153,7 +2153,7 @@ private struct InlineAreaPropertiesBar: View {
           if state.quickPropertiesSupportsCornerRadius {
             InlineAreaSliderControl(
               title: L10n.Common.corners,
-              icon: "roundedbottom.horizontal",
+              icon: QuickPropertiesSymbols.cornerRadius,
               value: state.quickCornerRadiusBinding,
               range: 0 ... 60,
               step: 1,

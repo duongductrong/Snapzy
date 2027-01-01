@@ -4051,6 +4051,11 @@ final class AnnotateCoreTests: XCTestCase {
   }
 
   @MainActor
+  func testCornerRadiusSymbolResolvesInQuickProperties() {
+    XCTAssertNotNil(NSImage(systemSymbolName: QuickPropertiesSymbols.cornerRadius, accessibilityDescription: nil))
+  }
+
+  @MainActor
   func testCornerRadiusDefaultAppliesAcrossRectangleTools() {
     let state = makeAnnotateState(defaults: UserDefaultsFactory.make())
     state.activateTool(.rectangle)
