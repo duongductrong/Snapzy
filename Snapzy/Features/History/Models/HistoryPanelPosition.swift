@@ -34,6 +34,15 @@ enum HistoryPanelPosition: String, Codable {
     }
   }
 
+  /// The panel starts and ends at the same offset from its resting frame.
+  func transitionFrame(for frame: NSRect) -> NSRect {
+    switch self {
+    case .topCenter: return frame.offsetBy(dx: 0, dy: 18)
+    case .bottomCenter: return frame.offsetBy(dx: 0, dy: -18)
+    case .center: return frame.offsetBy(dx: 0, dy: -10)
+    }
+  }
+
   /// Display name for UI
   var displayName: String {
     switch self {
