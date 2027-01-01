@@ -32,7 +32,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החל"
+            "value": "החלה"
           }
         },
         "ja": {
@@ -110,7 +110,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העבר להערות"
+            "value": "העברה לפתקים"
           }
         },
         "ja": {
@@ -188,7 +188,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העתק טקסט"
+            "value": "העתקת טקסט"
           }
         },
         "ja": {
@@ -578,7 +578,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תרגם"
+            "value": "תרגום"
           }
         },
         "ja": {
@@ -632,7 +632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippen… [] für Checklisten oder 2 + 2 = testen"
+            "value": "Hier tippen… [] für Checklisten oder 2 + 2 = zum Rechnen"
           }
         },
         "en": {
@@ -650,13 +650,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écrivez… Essayez [] pour une tâche ou 2 + 2 ="
+            "value": "Écrivez… [] pour une liste ou 2 + 2 = pour un calcul"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התחל להקליד… נסה [] לרשימה או 2 + 2 ="
+            "value": "אפשר לנסות ‎[]‎ לרשימת משימות או ‎2 + 2 =‎ לחישוב"
           }
         },
         "ja": {
@@ -710,7 +710,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicherkarte erfassen"
+            "value": "Als Karte aufnehmen"
           }
         },
         "en": {
@@ -722,19 +722,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturar tarjeta de memoria"
+            "value": "Capturar en una tarjeta"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer une carte mémoire"
+            "value": "Capturer sur une carte"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לכידת כרטיס זיכרון"
+            "value": "צילום לכרטיס"
           }
         },
         "ja": {
@@ -812,7 +812,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסתר את כל הכרטיסים"
+            "value": "הסתרת כל הכרטיסים"
           }
         },
         "ja": {
@@ -866,7 +866,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrollende Speicherkarte"
+            "value": "Scrollaufnahme als Karte"
           }
         },
         "en": {
@@ -878,19 +878,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tarjeta de captura con desplazamiento"
+            "value": "Tarjeta con desplazamiento"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carte mémoire défilante"
+            "value": "Carte avec défilement"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כרטיס זיכרון בגלילה"
+            "value": "כרטיס בצילום גלילה"
           }
         },
         "ja": {
@@ -968,7 +968,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצג את כל הכרטיסים"
+            "value": "הצגת כל הכרטיסים"
           }
         },
         "ja": {
@@ -1256,7 +1256,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Text erkannt – zum Tippen klicken"
+            "value": "Kein Text erkannt. Zum Schreiben klicken"
           }
         },
         "en": {
@@ -1280,7 +1280,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא זוהה טקסט — לחץ להקלדה"
+            "value": "לא זוהה טקסט. לחיצה להקלדה"
           }
         },
         "ja": {
@@ -1412,7 +1412,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tab / Scrollen: Modus  ·  S: Scrollen  ·  Esc: Abbrechen"
+            "value": "Tab / Scrollen: Modus  ·  S: Scrollaufnahme  ·  Esc: Abbrechen"
           }
         },
         "en": {
@@ -1490,7 +1490,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich ziehen für Scroll-Speicherkarte  ·  S: Normal  ·  Esc: Abbrechen"
+            "value": "Bereich für Scrollaufnahme aufziehen  ·  S: Normal  ·  Esc: Abbrechen"
           }
         },
         "en": {
@@ -1502,7 +1502,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra una región para captura con desplazamiento  ·  S: Normal  ·  Esc: Cancelar"
+            "value": "Arrastra para capturar con desplazamiento  ·  S: Normal  ·  Esc: Cancelar"
           }
         },
         "fr": {
@@ -1514,7 +1514,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור אזור ללכידת גלילה  ·  S: רגיל  ·  Esc: ביטול"
+            "value": "בחירת אזור לצילום גלילה  ·  S: רגיל  ·  Esc: ביטול"
           }
         },
         "ja": {
@@ -2113,7 +2113,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, ob Screen Memory im zuletzt verwendeten Modus oder immer im Bild- bzw. Textmodus startet."
+            "value": "Legen Sie fest, ob Screen Memory im letzten Modus oder immer mit „Bild“ oder „Text“ startet."
           }
         },
         "en": {
@@ -2125,19 +2125,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige si Screen Memory abre en el último modo usado o siempre inicia en modo Imagen o Texto."
+            "value": "Elige si Screen Memory se abre en el último modo usado o siempre en Imagen o Texto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez d'ouvrir Screen Memory dans le dernier mode utilisé ou toujours en mode Image ou Texte."
+            "value": "Ouvrez Screen Memory dans le dernier mode utilisé ou toujours en mode Image ou Texte."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר אם Screen Memory ייפתח במצב האחרון או תמיד במצב תמונה או טקסט."
+            "value": "אפשר לפתוח את Screen Memory במצב האחרון או תמיד במצב תמונה או טקסט."
           }
         },
         "ja": {
@@ -2190,7 +2190,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letzten merken"
+            "value": "Letzten Modus merken"
           }
         },
         "en": {
@@ -2202,19 +2202,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recordar último"
+            "value": "Recordar el último"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mémoriser le dernier"
+            "value": "Dernier mode utilisé"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זכור אחרון"
+            "value": "שמירת המצב האחרון"
           }
         },
         "ja": {
@@ -2267,7 +2267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Aufnahmemodus"
+            "value": "Standardmodus"
           }
         },
         "en": {
@@ -2279,19 +2279,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo de captura predeterminado"
+            "value": "Modo de captura inicial"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mode de capture par défaut"
+            "value": "Mode de capture initial"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מצב לכידה ברירת מחדל"
+            "value": "מצב צילום התחלתי"
           }
         },
         "ja": {
@@ -2344,7 +2344,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anfangs-Transparenz für neu erstellte schwebende Bild- und Textkarten."
+            "value": "Transparenz neuer Bild- und Textkarten"
           }
         },
         "en": {
@@ -2421,7 +2421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Deckkraft der Karten"
+            "value": "Deckkraft neuer Karten"
           }
         },
         "en": {
@@ -2433,19 +2433,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacidad predeterminada de tarjeta"
+            "value": "Opacidad inicial de la tarjeta"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacité par défaut des cartes"
+            "value": "Opacité des nouvelles cartes"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אטימות ברירת מחדל לכרטיס"
+            "value": "אטימות כרטיסים חדשים"
           }
         },
         "ja": {
@@ -2498,7 +2498,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oberflächenstil für neu aufgenommene Textkarten und leere Notizen."
+            "value": "Hintergrund für neue Textkarten und leere Notizen"
           }
         },
         "en": {
@@ -2510,19 +2510,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estilo de superficie aplicado a nuevas tarjetas de texto y notas en blanco."
+            "value": "Fondo de las tarjetas de texto nuevas y las notas en blanco"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Style de surface appliqué aux nouvelles cartes texte et notes vierges."
+            "value": "Fond des nouvelles cartes de texte et notes vierges"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגנון משטח עבור כרטיסי טקסט חדשים ופתקים ריקים."
+            "value": "רקע לכרטיסי טקסט חדשים ולפתקים ריקים"
           }
         },
         "ja": {
@@ -2575,7 +2575,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Notizfarbe"
+            "value": "Farbe neuer Notizen"
           }
         },
         "en": {
@@ -2599,7 +2599,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צבע פתק ברירת מחדל"
+            "value": "צבע פתקים חדשים"
           }
         },
         "ja": {
@@ -2652,7 +2652,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, an welcher Seite des Fadenkreuzes die gebogene Bild-/Text-Pille anliegt."
+            "value": "Legen Sie fest, auf welcher Seite des Fadenkreuzes der Bild-/Text-Schalter erscheint."
           }
         },
         "en": {
@@ -2664,19 +2664,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige a qué lado de la mira se acopla la píldora curva de Imagen/Texto."
+            "value": "Elige a qué lado de la mira se muestra el selector Imagen/Texto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez de quel côté du réticule la pilule incurvée Image/Texte se place."
+            "value": "Choisissez de quel côté du réticule afficher le sélecteur Image/Texte."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר לאיזה צד של הכוונת תיצמד קפסולת מצב תמונה/טקסט."
+            "value": "בחירת הצד שבו יופיע מתג תמונה וטקסט ליד הכוונת."
           }
         },
         "ja": {
@@ -2883,7 +2883,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position der Modus-Pille"
+            "value": "Position des Modusschalters"
           }
         },
         "en": {
@@ -2895,13 +2895,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posición de la píldora de modo"
+            "value": "Posición del selector"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position de la pilule de mode"
+            "value": "Position du sélecteur"
           }
         },
         "he": {
@@ -3345,7 +3345,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Globaler Kurzbefehl zum Öffnen des Screen-Memory-Aufnahme-Overlays."
+            "value": "Systemweites Tastenkürzel für Screen Memory."
           }
         },
         "en": {
@@ -3357,19 +3357,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajo global para abrir la superposición de captura de Screen Memory."
+            "value": "Atajo global para iniciar la captura de Screen Memory."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourci global pour ouvrir la superposition de capture Screen Memory."
+            "value": "Raccourci global pour lancer la capture Screen Memory."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קיצור גלובלי לפתיחת שכבת הלכידה של Screen Memory."
+            "value": "קיצור מקשים כללי לצילום דרך Screen Memory."
           }
         },
         "ja": {
@@ -3422,7 +3422,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme-Kurzbefehl"
+            "value": "Tastenkürzel für Aufnahme"
           }
         },
         "en": {
@@ -3446,7 +3446,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קיצור לכידה"
+            "value": "קיצור לצילום"
           }
         },
         "ja": {

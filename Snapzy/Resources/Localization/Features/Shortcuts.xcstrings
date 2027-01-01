@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verknüpfungen für allgemeine Aktionen im Anmerkungseditor."
+            "value": "Tastenkürzel für häufige Aktionen im Bildeditor."
           }
         },
         "en": {
@@ -161,13 +161,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accesos directos para acciones comunes dentro del editor de anotaciones."
+            "value": "Atajos habituales del editor de imágenes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis pour les actions courantes dans l'éditeur d'annotations."
+            "value": "Raccourcis courants de l’éditeur d’images."
           }
         },
         "he": {
@@ -293,7 +293,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Integrierte Editortasten zum Nachschlagen."
+            "value": "Feste Tastenbelegung im Editor."
           }
         },
         "en": {
@@ -305,13 +305,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teclas integradas del editor, como referencia."
+            "value": "Teclas predefinidas del editor."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touches intégrées de l’éditeur, pour référence."
+            "value": "Touches prédéfinies de l’éditeur."
           }
         },
         "he": {
@@ -436,7 +436,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastenkombinationen zum Wechseln der Werkzeuge im Anmerkungseditor."
+            "value": "Mit einer Taste das Werkzeug im Bildeditor wechseln."
           }
         },
         "en": {
@@ -448,13 +448,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajos de una sola tecla para cambiar de herramienta en el editor de anotaciones."
+            "value": "Atajos de una tecla para cambiar de herramienta en el editor."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis à une seule touche pour changer d'outil dans l'éditeur d'annotations."
+            "value": "Changer d’outil dans l’éditeur avec une seule touche."
           }
         },
         "he": {
@@ -507,7 +507,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Bereichsaufnahme-Overlay."
+            "value": "A funktioniert bei „Bereich aufnehmen“.\n⇧⌘A funktioniert auch unabhängig davon."
           }
         },
         "en": {
@@ -519,19 +519,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dentro de la superposición de Captura de Área."
+            "value": "A se usa con «Capturar área».\n⇧⌘A también funciona por separado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans la surcouche Capture de zone."
+            "value": "A s’utilise avec « Capturer une zone ».\n⇧⌘A fonctionne aussi seul."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מקש בודד (A) פועל יחד עם צילום אזור; צירוף עם מקשי שינוי (⇧⌘A)\nפועל באופן עצמאי."
+            "value": "המקש A פועל עם צילום אזור.\nהצירוף ‎⇧⌘A‎ פועל גם בנפרד."
           }
         },
         "ja": {
@@ -649,7 +649,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einzeltaste (A) koppelt mit „Bildschirm aufzeichnen“; Modifikator-Kombination (⇧⌘A)\nfunktioniert unabhängig."
+            "value": "A funktioniert bei „Bildschirm aufnehmen“.\n⇧⌘A funktioniert auch unabhängig davon."
           }
         },
         "en": {
@@ -661,19 +661,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La tecla única (A) se empareja con Grabar pantalla; la combinación de modificadores (⇧⌘A)\nfunciona de forma independiente."
+            "value": "A se usa con «Grabar pantalla».\n⇧⌘A también funciona por separado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La touche unique (A) est associée à Enregistrer l’écran ; la combinaison de modificateurs (⇧⌘A)\nfonctionne indépendamment."
+            "value": "A s’utilise avec « Enregistrer l’écran ».\n⇧⌘A fonctionne aussi seul."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מקש בודד (A) פועל יחד עם הקלטת מסך; צירוף עם מקשי שינוי (⇧⌘A)\nפועל באופן עצמאי."
+            "value": "המקש A פועל עם הקלטת מסך.\nהצירוף ‎⇧⌘A‎ פועל גם בנפרד."
           }
         },
         "ja": {
@@ -720,7 +720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-Aufzeichnung"
+            "value": "App-Videoaufnahme"
           }
         },
         "en": {
@@ -791,7 +791,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sensiblen Text lokal finden und bearbeitbare Weichzeichnungsanmerkungen hinzufügen"
+            "value": "Sensible Texte lokal erkennen und bearbeitbare Unschärfe hinzufügen"
           }
         },
         "en": {
@@ -803,13 +803,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar texto confidencial localmente y agregar anotaciones de desenfoque editables"
+            "value": "Detectar texto sensible en el Mac y añadir desenfoques editables"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher localement du texte sensible et ajouter des annotations de flou modifiables"
+            "value": "Détecter localement les textes sensibles et ajouter des zones de flou modifiables"
           }
         },
         "he": {
@@ -862,7 +862,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfasst das fokussierte Fenster sofort, ohne Auswahlschritt"
+            "value": "Aktives Fenster sofort aufnehmen"
           }
         },
         "en": {
@@ -874,13 +874,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura al instante la ventana activa, sin paso de selección"
+            "value": "Capturar directamente la ventana activa"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture instantanément la fenêtre active, sans étape de sélection"
+            "value": "Capturer directement la fenêtre active"
           }
         },
         "he": {
@@ -933,7 +933,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Region auswählen, direkt markieren und mit ⌘S oder Eingabetaste abschließen"
+            "value": "Bereich wählen, markieren und mit ⌘S oder der Eingabetaste abschließen"
           }
         },
         "en": {
@@ -945,19 +945,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccione una región, márquela en el lugar y termine con ⌘S o Intro"
+            "value": "Selecciona un área, haz anotaciones y termina con ⌘S o Intro"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez une zone, marquez-la sur place, puis terminez avec ⌘S ou Entrée"
+            "value": "Sélectionner et annoter une zone, puis valider avec ⌘S ou Entrée"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר אזור, סמן עליו במקום, וסיים עם ⌘S או Enter"
+            "value": "בחירת אזור, סימון עליו וסיום עם ‎⌘S‎ או Enter"
           }
         },
         "ja": {
@@ -1004,7 +1004,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie eine Region zur Erfassung"
+            "value": "Aufnahmebereich wählen"
           }
         },
         "en": {
@@ -1016,13 +1016,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccione una región para capturar"
+            "value": "Seleccionar el área de captura"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez une région à capturer"
+            "value": "Choisir la zone à capturer"
           }
         },
         "he": {
@@ -1217,7 +1217,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesamten Bildschirm sofort erfassen"
+            "value": "Ganzen Bildschirm sofort aufnehmen"
           }
         },
         "en": {
@@ -1229,7 +1229,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture la pantalla completa al instante"
+            "value": "Capturar toda la pantalla al instante"
           }
         },
         "fr": {
@@ -1289,7 +1289,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmfotos, scrollende Aufnahme, OCR und mehr."
+            "value": "Screenshots, Scrollaufnahme, OCR und mehr."
           }
         },
         "en": {
@@ -1431,7 +1431,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme-Kurzbefehle"
+            "value": "Kürzel für Screenshots"
           }
         },
         "en": {
@@ -1443,13 +1443,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturar atajos"
+            "value": "Atajos de captura"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer des raccourcis"
+            "value": "Raccourcis de capture"
           }
         },
         "he": {
@@ -1502,7 +1502,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text aus dem Bildschirmbereich extrahieren"
+            "value": "Text aus Bildschirmbereich extrahieren"
           }
         },
         "en": {
@@ -1514,13 +1514,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraer texto de la región de la pantalla"
+            "value": "Extraer texto de un área de la pantalla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraire le texte de la région de l'écran"
+            "value": "Extraire le texte d’une zone de l’écran"
           }
         },
         "he": {
@@ -1573,7 +1573,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Kartenkurzbefehle auf einmal ein- oder ausschalten"
+            "value": "Alle Kartenkürzel ein- oder ausschalten"
           }
         },
         "en": {
@@ -1644,7 +1644,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle für Kartenaktionen"
+            "value": "Kürzel für Kartenaktionen"
           }
         },
         "en": {
@@ -1786,7 +1786,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schnellzugriff-Kartenaktionen"
+            "value": "Aktionen im Schnellzugriff"
           }
         },
         "en": {
@@ -1857,7 +1857,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewege den Zeiger auf eine Schnellzugriff-Karte und drücke einen Kurzbefehl, um die Aktion auszuführen. Diese Tasten wirken nur, solange der Zeiger über einer Karte ist."
+            "value": "Bewegen Sie den Zeiger auf eine Karte im Schnellzugriff und drücken Sie das Tastenkürzel. Es gilt nur, solange der Zeiger auf der Karte liegt."
           }
         },
         "en": {
@@ -1881,7 +1881,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רחף מעל כרטיס גישה מהירה ולחץ על קיצור כדי להפעיל את הפעולה. מקשים אלה פועלים רק כשהסמן מעל כרטיס."
+            "value": "להפעלת פעולה יש למקם את הסמן מעל כרטיס בגישה המהירה ולהקיש על הקיצור. הקיצורים פועלים רק כשהסמן מעל הכרטיס."
           }
         },
         "ja": {
@@ -1928,7 +1928,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kommentiertes Bild in die Cloud hochladen"
+            "value": "Bearbeitetes Bild in die Cloud laden"
           }
         },
         "en": {
@@ -1946,7 +1946,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger une image annotée sur le cloud"
+            "value": "Envoyer l’image annotée vers le cloud"
           }
         },
         "he": {
@@ -1999,7 +1999,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Upload-Verlauf ein-/ausblenden"
+            "value": "Cloud-Verlauf ein- oder ausblenden"
           }
         },
         "en": {
@@ -2011,13 +2011,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar u ocultar el historial de cargas en la nube"
+            "value": "Mostrar u ocultar el historial de subidas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher ou masquer l'historique des téléversements cloud"
+            "value": "Afficher ou masquer l’historique des envois"
           }
         },
         "he": {
@@ -2142,7 +2142,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit Anmerkungen versehenes Bild in die Zwischenablage kopieren und"
+            "value": "Bearbeitetes Bild kopieren und Editor schließen"
           }
         },
         "en": {
@@ -2154,13 +2154,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copie la imagen anotada al portapapeles y ciérrela"
+            "value": "Copiar la imagen anotada y cerrar el editor"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copiez l'image annotée dans le presse-papiers et fermez"
+            "value": "Copier l’image annotée et fermer l’éditeur"
           }
         },
         "he": {
@@ -2284,7 +2284,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können Screenshots oder Aufnahmen nicht per Tastaturkürzel aus einer App heraus erfassen. Sie müssen Snapzy manuell öffnen, um die Aufnahmefunktionen zu verwenden."
+            "value": "Ohne globale Tastenkürzel müssen Sie Snapzy zum Erstellen von Screenshots und Videos manuell öffnen."
           }
         },
         "en": {
@@ -2296,19 +2296,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No podrás realizar capturas de pantalla ni grabaciones utilizando atajos de teclado desde ninguna aplicación. Deberá abrir Snapzy manualmente para utilizar las funciones de captura."
+            "value": "Sin atajos globales tendrás que abrir Snapzy a mano para hacer capturas o grabar la pantalla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous ne pourrez pas capturer de captures d'écran ou d'enregistrements à l'aide des raccourcis clavier d'une application. Vous devrez ouvrir Snapzy manuellement pour utiliser les fonctionnalités de capture."
+            "value": "Sans raccourcis globaux, vous devrez ouvrir Snapzy manuellement pour capturer ou enregistrer l’écran."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא תוכל לצלם מסך או להקליט באמצעות קיצורי מקלדת מאף אפליקציה. תצטרך לפתוח את Snapzy ידנית כדי להשתמש בתכונות הצילום."
+            "value": "ללא קיצורי מקלדת כלליים יש לפתוח את Snapzy ידנית לצילום או להקלטת המסך."
           }
         },
         "ja": {
@@ -2355,7 +2355,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel deaktivieren?"
+            "value": "Tastenkürzel deaktivieren?"
           }
         },
         "en": {
@@ -2432,7 +2432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neueste Erfassung bearbeiten"
+            "value": "Letzte Aufnahme bearbeiten"
           }
         },
         "es": {
@@ -2503,7 +2503,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie den Editor für die letzte Erfassung, während deren Vorschau angezeigt wird."
+            "value": "Letzte Aufnahme im Editor öffnen, solange die Vorschau sichtbar ist"
           }
         },
         "es": {
@@ -2639,7 +2639,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle aktivieren"
+            "value": "Tastenkürzel aktivieren"
           }
         },
         "en": {
@@ -2651,7 +2651,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habilitar atajos"
+            "value": "Activar atajos"
           }
         },
         "fr": {
@@ -2710,7 +2710,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle mit der Fn-Taste benötigen die Bedienungshilfen-Berechtigung, um aus anderen Apps zu funktionieren."
+            "value": "Für Fn-Kürzel in anderen Apps benötigt Snapzy Zugriff auf die Bedienungshilfen."
           }
         },
         "en": {
@@ -2781,7 +2781,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Globale Kurzbefehle"
+            "value": "Globale Tastenkürzel"
           }
         },
         "en": {
@@ -2799,7 +2799,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis mondiaux"
+            "value": "Raccourcis globaux"
           }
         },
         "he": {
@@ -2852,7 +2852,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwenden Sie Tastaturkürzel, um von überall aus aufzunehmen."
+            "value": "Per Tastenkürzel aus jeder App aufnehmen."
           }
         },
         "en": {
@@ -2864,7 +2864,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilice atajos de teclado para capturar desde cualquier lugar."
+            "value": "Usa atajos de teclado para capturar desde cualquier app."
           }
         },
         "fr": {
@@ -2924,7 +2924,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede Tastenkombination, auf die Snapzy hört – alles an einem Ort."
+            "value": "Alle Tastenkürzel von Snapzy im Überblick."
           }
         },
         "en": {
@@ -2936,13 +2936,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas las combinaciones de teclas que Snapzy escucha, en un solo lugar."
+            "value": "Todos los atajos de Snapzy en un solo lugar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toutes les combinaisons de touches que Snapzy écoute, au même endroit."
+            "value": "Tous les raccourcis de Snapzy au même endroit."
           }
         },
         "he": {
@@ -2996,7 +2996,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne den Aufnahmeverlauf und wechsle den Panelmodus."
+            "value": "Verlauf öffnen und Panelmodus wechseln."
           }
         },
         "en": {
@@ -3067,7 +3067,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verlauf-Tastaturkurzbefehle"
+            "value": "Kürzel für den Verlauf"
           }
         },
         "en": {
@@ -3138,7 +3138,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwalten Sie Tastaturkurzbefehle für den Erfassungsverlauf-Browser und das Umschalten des schwebenden Modus."
+            "value": "Tastenkürzel für den Verlauf und das schwebende Panel verwalten."
           }
         },
         "en": {
@@ -3150,13 +3150,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Administrar atajos de teclado para el explorador de historial de capturas y el cambio de modo flotante."
+            "value": "Gestionar los atajos del historial y del panel flotante."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gérer les raccourcis clavier pour le navigateur d'historique de capture et le basculement du mode flottant."
+            "value": "Gérer les raccourcis de l’historique et du volet flottant."
           }
         },
         "he": {
@@ -3209,7 +3209,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "SO DEAKTIVIEREN SIE ES"
+            "value": "KÜRZEL DEAKTIVIEREN"
           }
         },
         "en": {
@@ -3221,13 +3221,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "CÓMO DESHABILITAR"
+            "value": "DESACTIVACIÓN"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "COMMENT DÉSACTIVER"
+            "value": "DÉSACTIVATION"
           }
         },
         "he": {
@@ -3281,7 +3281,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-interne Kurzbefehle"
+            "value": "Tastenkürzel in der App"
           }
         },
         "en": {
@@ -3495,7 +3495,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für die Snapzy-Verknüpfungen, die Sie derzeit aktiviert haben, wurden keine überlappenden macOS-Screenshot-Verknüpfungen gefunden."
+            "value": "Die aktiven Snapzy-Kürzel überschneiden sich mit keinem Screenshot-Kürzel von macOS."
           }
         },
         "en": {
@@ -3507,13 +3507,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontraron atajos de captura de pantalla de macOS superpuestos para los atajos de Snapzy que tienes habilitados actualmente."
+            "value": "Ningún atajo activo de Snapzy coincide con los de captura de macOS."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun raccourci de capture d'écran macOS se chevauchant n'a été trouvé pour les raccourcis Snapzy que vous avez actuellement activés."
+            "value": "Aucun raccourci actif de Snapzy n’entre en conflit avec ceux de capture d’écran de macOS."
           }
         },
         "he": {
@@ -3637,7 +3637,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie den Bildanmerkungseditor"
+            "value": "Bildeditor öffnen"
           }
         },
         "en": {
@@ -3649,13 +3649,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir editor de anotaciones de imágenes"
+            "value": "Abrir el editor de imágenes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir l'éditeur d'annotations d'images"
+            "value": "Ouvrir l’éditeur d’images"
           }
         },
         "he": {
@@ -3708,7 +3708,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfassungsverlauf-Browser öffnen"
+            "value": "Aufnahmeverlauf öffnen"
           }
         },
         "en": {
@@ -3720,13 +3720,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir el explorador de historial de capturas"
+            "value": "Abrir el historial de capturas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir le navigateur d’historique de capture"
+            "value": "Ouvrir l’historique des captures"
           }
         },
         "he": {
@@ -3779,7 +3779,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Einstellungen für Tastaturkürzel"
+            "value": "Tastenkürzel in den Einstellungen öffnen"
           }
         },
         "en": {
@@ -3791,13 +3791,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir configuración de métodos abreviados de teclado"
+            "value": "Abrir ajustes de atajos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir les paramètres des raccourcis clavier"
+            "value": "Ouvrir les réglages des raccourcis"
           }
         },
         "he": {
@@ -3850,7 +3850,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Videobearbeitungstools"
+            "value": "Videoeditor öffnen"
           }
         },
         "en": {
@@ -3921,7 +3921,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine aktive Aufnahme pausieren oder fortsetzen. Optional. Empfohlen: ⌘⇧Space."
+            "value": "Aufnahme pausieren oder fortsetzen (optional). Empfohlen: ⌘⇧Leertaste."
           }
         },
         "en": {
@@ -3933,13 +3933,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar o reanudar una grabación activa. Opcional. Recomendado: ⌘⇧Space."
+            "value": "Pausar o reanudar la grabación (opcional). Se recomienda ⌘⇧Espacio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre en pause ou reprendre un enregistrement actif. Optionnel. Recommandé : ⌘⇧Space."
+            "value": "Suspendre ou reprendre l’enregistrement (facultatif). Suggestion : ⌘⇧Espace."
           }
         },
         "he": {
@@ -4064,7 +4064,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbeite die letzte Aufnahme und nutze Aktionen auf der Karte unter dem Zeiger."
+            "value": "Letzte Aufnahme bearbeiten und Aktionen auf der Karte unter dem Zeiger ausführen."
           }
         },
         "en": {
@@ -4212,19 +4212,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verknüpfungen, die aktiv sind, während eine Schnellzugriff-Vorschau auf dem Bildschirm angezeigt wird."
+            "value": "Diese Kürzel gelten, solange die Vorschau im Schnellzugriff sichtbar ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajos activos mientras se muestra una vista previa de acceso rápido en pantalla."
+            "value": "Atajos activos mientras se ve la vista previa de acceso rápido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis actifs lorsqu’un aperçu de l’Accès rapide est affiché à l’écran."
+            "value": "Raccourcis actifs tant que l’aperçu d’accès rapide est visible."
           }
         },
         "ja": {
@@ -4348,7 +4348,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie auf einen Kurzbefehl, um neue Tasten aufzuzeichnen. Drücken Sie während der Aufnahme Rücktaste/Entf, um die Tasten zu löschen. Drücken Sie Esc, um abzubrechen."
+            "value": "Zum Ändern auf ein Kürzel klicken, dann die neuen Tasten drücken. Rückschritt oder Entf löscht das Kürzel, Esc bricht ab."
           }
         },
         "en": {
@@ -4360,19 +4360,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en un atajo para grabar nuevas teclas. Pulsa Retroceso/Supr durante la grabación para borrarlas. Pulsa Esc para cancelar."
+            "value": "Haz clic en un atajo y pulsa las nuevas teclas. Retroceso o Supr lo borra y Esc cancela."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur un raccourci pour enregistrer de nouvelles touches. Appuyez sur Retour arrière/Suppr pendant l’enregistrement pour les effacer. Appuyez sur Échap pour annuler."
+            "value": "Cliquez sur un raccourci et tapez les nouvelles touches. Retour arrière ou Suppr l’efface. Échap annule."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ על קיצור כדי להקליט מקשים חדשים. לחץ Backspace/Delete בזמן ההקלטה כדי לנקות. לחץ Esc לביטול."
+            "value": "לחיצה על קיצור מאפשרת להקיש צירוף חדש. למחיקה יש ללחוץ על Backspace או Delete ולביטול על Esc."
           }
         },
         "ja": {
@@ -4420,7 +4420,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme"
+            "value": "Videos"
           }
         },
         "en": {
@@ -4492,7 +4492,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starte eine Aufnahme und steuere sie während der Aufnahme."
+            "value": "Bildschirmaufnahme starten und steuern."
           }
         },
         "en": {
@@ -4510,7 +4510,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancez un enregistrement et contrôlez-le pendant qu’il tourne."
+            "value": "Lancer et contrôler un enregistrement."
           }
         },
         "he": {
@@ -4563,7 +4563,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmeverknüpfungen"
+            "value": "Kürzel für Videos"
           }
         },
         "en": {
@@ -4575,7 +4575,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grabación de atajos"
+            "value": "Atajos de grabación"
           }
         },
         "fr": {
@@ -4634,7 +4634,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Anmerkungseditor verwendete Standard-MacOS-Verknüpfungen."
+            "value": "Standardkürzel von macOS im Bildeditor."
           }
         },
         "en": {
@@ -4705,7 +4705,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Standardwerte zurücksetzen"
+            "value": "Zurücksetzen"
           }
         },
         "en": {
@@ -4717,13 +4717,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer los valores predeterminados"
+            "value": "Restablecer"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser aux valeurs par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -4776,7 +4776,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neustart/Erneut aufnehmen. Optional."
+            "value": "Aufnahme von vorn beginnen (optional)."
           }
         },
         "en": {
@@ -4788,13 +4788,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reiniciar/Grabar de nuevo desde cero. Opcional."
+            "value": "Volver a grabar desde el principio (opcional)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommencer/Réenregistrer à partir de zéro. Optionnel."
+            "value": "Recommencer l’enregistrement (facultatif)."
           }
         },
         "he": {
@@ -4916,7 +4916,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcut festlegen"
+            "value": "Kürzel festlegen"
           }
         },
         "en": {
@@ -4987,7 +4987,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel-Overlay öffnen"
+            "value": "Übersicht der Tastenkürzel öffnen"
           }
         },
         "en": {
@@ -4999,13 +4999,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir superposición de atajos de teclado"
+            "value": "Ver los atajos de teclado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir la superposition des raccourcis clavier"
+            "value": "Afficher les raccourcis clavier"
           }
         },
         "he": {
@@ -5059,7 +5059,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle sind deaktiviert. Aktiviere sie mit dem Schalter in der Symbolleiste."
+            "value": "Tastenkürzel sind aus. Aktivieren Sie sie über den Schalter in der Symbolleiste."
           }
         },
         "en": {
@@ -5083,7 +5083,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקיצורים כבויים. השתמש במתג שבסרגל הכלים כדי להפעיל אותם מחדש."
+            "value": "הקיצורים כבויים. אפשר להפעיל אותם מחדש במתג שבסרגל הכלים."
           }
         },
         "ja": {
@@ -5130,7 +5130,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie zum Aufzeichnen. Drücken Sie während der Aufnahme Rücktaste/Entf, um die Tasten zu löschen. Drücken Sie Esc, um abzubrechen."
+            "value": "Zum Zuweisen klicken. Rückschritt oder Entf löscht das Kürzel, Esc bricht ab."
           }
         },
         "en": {
@@ -5142,19 +5142,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic para grabar. Pulsa Retroceso/Supr durante la grabación para borrar las teclas. Pulsa Esc para cancelar."
+            "value": "Haz clic para asignar un atajo. Retroceso o Supr lo borra y Esc cancela."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez pour enregistrer. Appuyez sur Retour arrière/Suppr pendant l’enregistrement pour effacer les touches. Appuyez sur Échap pour annuler."
+            "value": "Cliquez pour définir le raccourci. Retour arrière ou Suppr l’efface. Échap annule."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ כדי להקליט. לחץ Backspace/Delete בזמן ההקלטה כדי לנקות. לחץ Esc לביטול."
+            "value": "לחיצה להגדרה, Backspace או Delete למחיקה ו־Esc לביטול."
           }
         },
         "ja": {
@@ -5225,7 +5225,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecciona un elemento de IU específico como una ventana, menú o botón"
+            "value": "Resaltar un elemento accesible al pasar el cursor y hacer clic para capturarlo"
           }
         },
         "ja": {
@@ -5249,13 +5249,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez un élément d'interface utilisateur spécifique"
+            "value": "Surligner un élément accessible au survol, puis cliquer pour le capturer"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie ein bestimmtes UI-Element aus"
+            "value": "Bedienelement unter dem Zeiger hervorheben und per Klick aufnehmen"
           }
         },
         "he": {
@@ -5272,7 +5272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren Sie die überlappenden macOS-Verknüpfungen, um Konflikte mit den Snapzy-Verknüpfungen zu vermeiden, die Sie aktiviert lassen."
+            "value": "Deaktivieren Sie die betreffenden macOS-Kürzel, um Konflikte mit Snapzy zu vermeiden."
           }
         },
         "en": {
@@ -5284,19 +5284,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactive los atajos de macOS superpuestos para evitar conflictos con los atajos de Snapzy que mantiene habilitados."
+            "value": "Desactiva los atajos de macOS que entren en conflicto con Snapzy."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivez les raccourcis macOS qui se chevauchent pour éviter les conflits avec les raccourcis Snapzy que vous gardez activés."
+            "value": "Désactivez les raccourcis macOS en conflit avec ceux de Snapzy."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כבה את קיצורי macOS החופפים כדי למנוע התנגשות עם קיצורי Snapzy שהשארת מופעלים."
+            "value": "כדי למנוע התנגשויות יש לכבות את קיצורי macOS החופפים לקיצורי Snapzy."
           }
         },
         "ja": {
@@ -5343,7 +5343,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Screenshot-Verknüpfungen überschneiden sich mit Snapzy"
+            "value": "Konflikt mit Screenshot-Kürzeln von macOS"
           }
         },
         "en": {
@@ -5355,13 +5355,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los atajos de captura de pantalla de macOS se superponen con Snapzy"
+            "value": "Conflicto con los atajos de captura de macOS"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les raccourcis de capture d'écran macOS se chevauchent avec Snapzy"
+            "value": "Conflit avec les raccourcis de capture de macOS"
           }
         },
         "he": {
@@ -5414,7 +5414,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Systemverknüpfungen"
+            "value": "Systemkürzel"
           }
         },
         "en": {
@@ -5556,7 +5556,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Anmerkungsfenster anheften oder loslösen"
+            "value": "Bildeditor anheften oder lösen"
           }
         },
         "en": {
@@ -5628,7 +5628,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne die Editoren, Cloud-Uploads und die Farbpipette."
+            "value": "Editoren, Cloud-Uploads und Farbpipette öffnen."
           }
         },
         "en": {
@@ -5699,7 +5699,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tools-Verknüpfungen"
+            "value": "Kürzel für Werkzeuge"
           }
         },
         "en": {
@@ -5770,7 +5770,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktionen kommentieren"
+            "value": "Aktionen im Bildeditor"
           }
         },
         "en": {
@@ -5782,13 +5782,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar acciones"
+            "value": "Acciones del editor de imágenes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annoter les actions"
+            "value": "Actions de l’éditeur d’images"
           }
         },
         "he": {
@@ -5841,7 +5841,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Referenz mit Anmerkungen versehen"
+            "value": "Tasten im Bildeditor"
           }
         },
         "en": {
@@ -5853,13 +5853,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar referencia"
+            "value": "Teclas del editor de imágenes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annoter la référence"
+            "value": "Touches de l’éditeur d’images"
           }
         },
         "he": {
@@ -5912,7 +5912,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Werkzeugtasten mit Anmerkungen versehen"
+            "value": "Werkzeugtasten"
           }
         },
         "en": {
@@ -5924,13 +5924,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar teclas de herramientas"
+            "value": "Teclas de herramientas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annoter les clés d'outils"
+            "value": "Touches des outils"
           }
         },
         "he": {
@@ -6054,7 +6054,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anwendungsaufnahme: %@"
+            "value": "App-Videoaufnahme: %@"
           }
         },
         "en": {
@@ -6137,13 +6137,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redactar automáticamente datos confidenciales"
+            "value": "Ocultar datos sensibles automáticamente"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer automatiquement les données sensibles"
+            "value": "Masquage auto des données sensibles"
           }
         },
         "he": {
@@ -6350,13 +6350,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carga en la nube"
+            "value": "Subida a la nube"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement dans le cloud"
+            "value": "Envoi vers le cloud"
           }
         },
         "he": {
@@ -6421,7 +6421,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirmar cultivo"
+            "value": "Confirmar recorte"
           }
         },
         "fr": {
@@ -6551,7 +6551,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Einstellungen anpassen…"
+            "value": "In Einstellungen anpassen…"
           }
         },
         "en": {
@@ -6563,13 +6563,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personalizar en Configuración…"
+            "value": "Personalizar en Ajustes…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnaliser dans Paramètres…"
+            "value": "Personnaliser dans Réglages…"
           }
         },
         "he": {
@@ -6622,7 +6622,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkung löschen"
+            "value": "Markierung löschen"
           }
         },
         "en": {
@@ -6693,7 +6693,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Anmerkungseditor"
+            "value": "Im Bildeditor"
           }
         },
         "en": {
@@ -6705,13 +6705,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editor de notas dentro"
+            "value": "En el editor de imágenes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À l'intérieur de l'éditeur d'annotations"
+            "value": "Dans l’éditeur d’images"
           }
         },
         "he": {
@@ -6764,7 +6764,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "10 Pixel verschieben"
+            "value": "Um 10 Pixel verschieben"
           }
         },
         "en": {
@@ -6776,13 +6776,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empujar 10px"
+            "value": "Mover 10 px"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déplacer 10px"
+            "value": "Déplacer de 10 px"
           }
         },
         "he": {
@@ -6835,7 +6835,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nudge-Anmerkung"
+            "value": "Markierung verschieben"
           }
         },
         "en": {
@@ -6847,13 +6847,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotación de empuje"
+            "value": "Mover anotación"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annotation de déplacement"
+            "value": "Déplacer l’annotation"
           }
         },
         "he": {
@@ -6906,7 +6906,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Aufnahme"
+            "value": "Nur bei Videoaufnahme"
           }
         },
         "en": {
@@ -6918,7 +6918,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sólo grabación"
+            "value": "Solo grabación"
           }
         },
         "fr": {
@@ -7332,7 +7332,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfassen"
+            "value": "Screenshots"
           }
         },
         "en": {
@@ -7350,7 +7350,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer"
+            "value": "Capture"
           }
         },
         "he": {
@@ -7474,7 +7474,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie Esc oder klicken Sie außerhalb, um"
+            "value": "Zum Schließen Esc drücken oder außerhalb klicken"
           }
         },
         "en": {
@@ -7486,19 +7486,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presione Esc o haga clic afuera para cerrar"
+            "value": "Pulsa Esc o haz clic fuera para cerrar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur Echap ou cliquez à l'extérieur pour fermer"
+            "value": "Échap ou clic à l’extérieur pour fermer"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ Esc או לחץ מחוץ לחלונית כדי לסגור"
+            "value": "לסגירה יש ללחוץ על Esc או מחוץ לחלונית"
           }
         },
         "ja": {
@@ -7545,7 +7545,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel"
+            "value": "Tastenkürzel"
           }
         },
         "en": {
@@ -7616,7 +7616,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pin umschalten"
+            "value": "Anheften oder lösen"
           }
         },
         "en": {
@@ -7628,13 +7628,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pin de alternancia"
+            "value": "Fijar o soltar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goupille à bascule"
+            "value": "Épingler ou détacher"
           }
         },
         "he": {
@@ -7758,7 +7758,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie, um eine Verknüpfung aufzuzeichnen."
+            "value": "Zum Festlegen eines Kürzels klicken."
           }
         },
         "en": {
@@ -7770,7 +7770,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haga clic para grabar un acceso directo."
+            "value": "Haz clic para definir un atajo."
           }
         },
         "fr": {
@@ -7782,7 +7782,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ כדי להקליט קיצור."
+            "value": "לחיצה להגדרת קיצור"
           }
         },
         "ja": {
@@ -7829,7 +7829,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tasten drücken..."
+            "value": "Tasten drücken…"
           }
         },
         "en": {
@@ -7841,19 +7841,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsar teclas..."
+            "value": "Pulsa las teclas…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur les touches..."
+            "value": "Appuyez sur les touches…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ על המקשים..."
+            "value": "הקשת מקשים…"
           }
         },
         "ja": {
@@ -8042,7 +8042,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktivieren Sie diese Verknüpfung, um sie zu bearbeiten."
+            "value": "Aktivieren Sie das Kürzel, um es zu ändern."
           }
         },
         "en": {
@@ -8054,7 +8054,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Active este acceso directo para editarlo."
+            "value": "Activa el atajo para editarlo."
           }
         },
         "fr": {
@@ -8066,7 +8066,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל את הקיצור הזה כדי לערוך אותו."
+            "value": "כדי לערוך את הקיצור יש להפעיל אותו."
           }
         },
         "ja": {
@@ -8113,7 +8113,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird von %@"
+            "value": "Belegt durch %@"
           }
         },
         "en": {
@@ -8255,7 +8255,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird bereits von %@ im Anmerkungseditor verwendet."
+            "value": "Im Bildeditor bereits von %@ belegt."
           }
         },
         "en": {
@@ -8267,13 +8267,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya utilizado por %@ en el editor de Anotar."
+            "value": "Ya lo usa %@ en el editor de imágenes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déjà utilisé par %@ dans l’éditeur Annoter."
+            "value": "Déjà utilisé par %@ dans l’éditeur d’images."
           }
         },
         "he": {
@@ -8326,7 +8326,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entspricht %@. macOS könnte gewinnen."
+            "value": "Entspricht %@. macOS hat eventuell Vorrang."
           }
         },
         "en": {
@@ -8338,13 +8338,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partidos %@. macOS puede ganar."
+            "value": "Coincide con %@. Es posible que macOS tenga prioridad."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Correspond à %@. macOS pourrait gagner."
+            "value": "Identique à %@. macOS peut avoir la priorité."
           }
         },
         "he": {
@@ -8397,7 +8397,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die fn-Taste wird für Kartenkurzbefehle nicht unterstützt."
+            "value": "Die Fn-Taste wird für Kartenkürzel nicht unterstützt."
           }
         },
         "en": {
@@ -8468,7 +8468,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge ⌘, ⌥ oder ⌃ hinzu. Kartenkurzbefehle belegen die Taste, solange du über der Karte bist."
+            "value": "Fügen Sie ⌘, ⌥ oder ⌃ hinzu. Kartenkürzel belegen die Taste, solange der Zeiger über der Karte liegt."
           }
         },
         "en": {
@@ -8492,7 +8492,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסף ⌘,‏ ⌥ או ⌃. קיצורי כרטיס תופסים את המקש בזמן ריחוף."
+            "value": "יש להוסיף ⌘, ‏⌥ או ⌃. קיצורי כרטיס תופסים את המקש כשהסמן מעל הכרטיס."
           }
         },
         "ja": {
@@ -8539,7 +8539,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überschreibt %@, solange du über einer Karte bist."
+            "value": "Hat über einer Karte Vorrang vor %@."
           }
         },
         "en": {
@@ -8610,7 +8610,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Aufnahmebereich"
+            "value": "macOS: Bereich aufnehmen"
           }
         },
         "en": {
@@ -8622,13 +8622,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Área de captura de macOS"
+            "value": "macOS: capturar área"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone de capture macOS"
+            "value": "macOS : capturer une zone"
           }
         },
         "he": {
@@ -8681,7 +8681,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Vollbild erfassen"
+            "value": "macOS: Vollbild aufnehmen"
           }
         },
         "en": {
@@ -8693,13 +8693,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de pantalla completa de macOS"
+            "value": "macOS: capturar pantalla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture macOS en plein écran"
+            "value": "macOS : capturer l’écran"
           }
         },
         "he": {
@@ -8752,7 +8752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Bereich kopieren"
+            "value": "macOS: Bereich kopieren"
           }
         },
         "en": {
@@ -8764,13 +8764,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Área de copia de macOS"
+            "value": "macOS: copiar área"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone de copie macOS"
+            "value": "macOS : copier une zone"
           }
         },
         "he": {
@@ -8823,7 +8823,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Vollbild kopieren"
+            "value": "macOS: Vollbild kopieren"
           }
         },
         "en": {
@@ -8835,13 +8835,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS Copiar pantalla completa"
+            "value": "macOS: copiar pantalla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copier macOS en plein écran"
+            "value": "macOS : copier l’écran"
           }
         },
         "he": {
@@ -8894,7 +8894,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Screenshot- und Aufnahmeoptionen"
+            "value": "macOS: Aufnahmeoptionen"
           }
         },
         "en": {
@@ -8906,13 +8906,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opciones de captura de pantalla y grabación de macOS"
+            "value": "macOS: opciones de captura y grabación"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Options de capture d'écran et d'enregistrement macOS"
+            "value": "macOS : options de capture et d’enregistrement"
           }
         },
         "he": {
@@ -8972,7 +8972,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video-Editor-Aktionen"
+            "value": "Aktionen im Videoeditor"
           }
         },
         "es": {
@@ -9044,7 +9044,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Video-Editor"
+            "value": "Im Videoeditor"
           }
         },
         "es": {
@@ -9116,7 +9116,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereits von %@ im Video-Editor verwendet."
+            "value": "Im Videoeditor bereits von %@ belegt."
           }
         },
         "es": {
@@ -9188,7 +9188,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Video-Editor verwendet dieses Kürzel bereits."
+            "value": "Der Videoeditor verwendet dieses Kürzel bereits."
           }
         },
         "es": {
@@ -9260,13 +9260,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die KI-Eingabe im Video-Editor öffnen."
+            "value": "KI-Eingabe im Videoeditor öffnen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre el aviso de IA desde el editor de vídeo."
+            "value": "Abrir la entrada de IA desde el editor de vídeo."
           }
         },
         "fr": {
@@ -9332,7 +9332,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kürzel, die nur im aktiven Video-Editor-Fenster gelten. Eingebaute Editor-Tasten wie ⌘Z, ⌘S, ⌘U und ⌘B lassen sich nicht neu zuweisen."
+            "value": "Diese Kürzel gelten nur im aktiven Videoeditor. Feste Kürzel wie ⌘Z, ⌘S, ⌘U und ⌘B lassen sich nicht ändern."
           }
         },
         "es": {

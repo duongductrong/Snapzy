@@ -25,15 +25,16 @@ struct AfterCaptureMatrixView: View {
         Spacer()
           .frame(width: 28)
         Spacer()
-        HStack(spacing: 16) {
-          Text(CaptureType.screenshot.displayName)
-            .font(.caption2)
-            .foregroundColor(.secondary)
-            .frame(width: 70)
-          Text(CaptureType.recording.displayName)
-            .font(.caption2)
-            .foregroundColor(.secondary)
-            .frame(width: 70)
+        HStack(alignment: .bottom, spacing: 16) {
+          ForEach([CaptureType.screenshot, .recording], id: \.self) { type in
+            Text(type.displayName)
+              .font(.caption2)
+              .foregroundColor(.secondary)
+              .multilineTextAlignment(.center)
+              .minimumScaleFactor(0.9)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(width: 70)
+          }
         }
       }
       .padding(.bottom, 4)
@@ -72,6 +73,7 @@ struct AfterCaptureMatrixView: View {
           .font(.caption)
           .foregroundColor(.secondary)
       }
+      .fixedSize(horizontal: false, vertical: true)
 
       Spacer()
 

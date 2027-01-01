@@ -57,6 +57,7 @@ struct AutomationBadge: View {
 // MARK: - Gallery
 
 struct AutomationGallerySheet: View {
+  @Environment(\.layoutDirection) private var layoutDirection
   @ObservedObject private var store = AutomationStore.shared
   let onClose: () -> Void
 
@@ -108,7 +109,7 @@ struct AutomationGallerySheet: View {
           .font(.callout)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
-        Text(sample.activeActions.map(\.kind.displayName).joined(separator: " → "))
+        Text(sample.stepSummary(direction: layoutDirection))
           .font(.caption)
           .foregroundStyle(.tertiary)
         if !sample.isEnabled {

@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Schnellzugriff-Einstellungen deaktiviert"
+            "value": "Im Schnellzugriff deaktiviert"
           }
         },
         "en": {
@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "An Bildschirm anheften"
+            "value": "Am Bildschirm anheften"
           }
         },
         "en": {
@@ -386,7 +386,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige cómo se anima el panel flotante al aparecer"
+            "value": "Elige cómo aparecen y desaparecen las tarjetas de la pila."
           }
         },
         "ja": {
@@ -410,19 +410,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez comment le panneau flottant s'anime à l'écran"
+            "value": "Choisissez comment les cartes entrent et sortent de la pile."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie, wie das schwebende Fenster eingeblendet wird"
+            "value": "Wählen Sie, wie Karten im Stapel erscheinen und verschwinden."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר כיצד הכרטיסים נכנסים ויוצאים מהערימה."
+            "value": "בחירת ההנפשה להוספה ולהסרה של כרטיסים מהערימה."
           }
         }
       }
@@ -457,7 +457,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escalar"
+            "value": "Escala y fundido"
           }
         },
         "ja": {
@@ -481,13 +481,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échelle"
+            "value": "Zoom et fondu"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skalieren"
+            "value": "Skalieren und blenden"
           }
         },
         "he": {
@@ -528,7 +528,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deslizar"
+            "value": "Deslizamiento"
           }
         },
         "ja": {
@@ -552,7 +552,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glisser"
+            "value": "Glissement"
           }
         },
         "de": {
@@ -1001,7 +1001,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen Sie Aufnahmen in andere Apps"
+            "value": "Aufnahmen in andere Apps ziehen"
           }
         },
         "en": {
@@ -1013,13 +1013,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra capturas a otras aplicaciones"
+            "value": "Arrastrar capturas a otras apps"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser les captures vers d'autres applications"
+            "value": "Faire glisser les captures vers d’autres apps"
           }
         },
         "he": {
@@ -1155,19 +1155,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar vista previa después de la captura"
+            "value": "Mostrar vista previa tras capturar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher l'aperçu après la capture"
+            "value": "Afficher l’aperçu après la capture"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצגת תצוגה מקדימה אחרי הצילום"
+            "value": "תצוגה מקדימה לאחר הצילום"
           }
         },
         "ja": {
@@ -1214,7 +1214,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schwebendes Overlay"
+            "value": "Schwebende Vorschau"
           }
         },
         "en": {
@@ -1226,13 +1226,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superposición flotante"
+            "value": "Vista previa flotante"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superposition flottante"
+            "value": "Aperçu flottant"
           }
         },
         "he": {
@@ -1309,7 +1309,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reproducir sonidos cuando aparece la superposición o se completa una acción"
+            "value": "Reproducir un sonido al mostrar la vista previa o completar una acción"
           }
         },
         "ja": {
@@ -1333,13 +1333,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jouer des sons lorsque la superposition apparaît ou qu'une action se termine"
+            "value": "Émettre un son à l’apparition de l’aperçu ou à la fin d’une action"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Töne abspielen, wenn das Overlay erscheint oder eine Aktion abgeschlossen ist"
+            "value": "Ton bei neuer Vorschau oder abgeschlossener Aktion"
           }
         },
         "he": {
@@ -1451,7 +1451,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir en Finder después de guardar"
+            "value": "Mostrar en Finder al guardar"
           }
         },
         "ja": {
@@ -1475,7 +1475,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir dans le Finder après l'enregistrement"
+            "value": "Afficher dans le Finder après l’enregistrement"
           }
         },
         "de": {
@@ -1522,7 +1522,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar el archivo guardado en Finder al guardar desde la superposición"
+            "value": "Mostrar el archivo en Finder al guardarlo desde la vista previa"
           }
         },
         "ja": {
@@ -1546,13 +1546,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher le fichier enregistré dans le Finder lors d'un enregistrement depuis la superposition"
+            "value": "Afficher le fichier dans le Finder après l’enregistrement depuis l’aperçu"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die gespeicherte Datei im Finder anzeigen, wenn aus dem Overlay gespeichert wird"
+            "value": "Beim Speichern über die Vorschau die Datei im Finder zeigen"
           }
         },
         "he": {
@@ -1593,7 +1593,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar automáticamente la tarjeta flotante cuando se abre la ventana Anotar, Editor de Video o Subidas a la Nube"
+            "value": "Oculta la tarjeta de la pila mientras su ventana esté abierta."
           }
         },
         "ja": {
@@ -1617,13 +1617,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer automatiquement la carte flottante lorsque des fenêtres sont ouvertes"
+            "value": "Masquer la carte de la pile tant que sa fenêtre est ouverte."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blendet die schwebende Karte automatisch aus, wenn Fenster geöffnet werden"
+            "value": "Blendet eine Karte aus dem Stapel aus, solange ihr Fenster offen ist."
           }
         },
         "he": {
@@ -1664,7 +1664,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar cuando se abran ventanas"
+            "value": "Ocultar tarjetas abiertas"
           }
         },
         "ja": {
@@ -1688,19 +1688,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer à l'ouverture"
+            "value": "Masquer les cartes ouvertes"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausblenden wenn offen"
+            "value": "Geöffnete Karten ausblenden"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסתרה אוטומטית של פריטים פתוחים"
+            "value": "הסתרת כרטיסים פתוחים"
           }
         }
       }
@@ -1711,7 +1711,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lassen Sie das Overlay geöffnet, bis es geschlossen wird"
+            "value": "Vorschau nur manuell schließen"
           }
         },
         "en": {
@@ -1723,13 +1723,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener la superposición abierta hasta que se cierre"
+            "value": "Mantener la vista previa hasta cerrarla a mano"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garder la superposition ouverte jusqu'à ce qu'elle soit rejetée"
+            "value": "Garder l’aperçu ouvert jusqu’à sa fermeture manuelle"
           }
         },
         "he": {
@@ -1924,7 +1924,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passen Sie die schwebende Vorschaugröße an"
+            "value": "Größe der schwebenden Vorschau anpassen"
           }
         },
         "en": {
@@ -1995,7 +1995,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Overlay-Größe"
+            "value": "Vorschaugröße"
           }
         },
         "en": {
@@ -2007,13 +2007,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamaño de superposición"
+            "value": "Tamaño de vista previa"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taille de superposition"
+            "value": "Taille de l’aperçu"
           }
         },
         "he": {
@@ -2066,7 +2066,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Countdown anhalten, wenn Sie mit der Maus über die Karte fahren"
+            "value": "Countdown anhalten, solange der Zeiger auf der Karte liegt"
           }
         },
         "en": {
@@ -2078,13 +2078,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar la cuenta regresiva al pasar el cursor sobre la tarjeta"
+            "value": "Pausar la cuenta atrás al pasar el cursor sobre la tarjeta"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre le compte à rebours en pause lorsque vous survolez la carte"
+            "value": "Suspendre le compte à rebours au survol de la carte"
           }
         },
         "he": {
@@ -2137,7 +2137,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Darüberfahren pausieren"
+            "value": "Beim Zeigen pausieren"
           }
         },
         "en": {
@@ -2208,7 +2208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehe Listenzeilen, um das Kontextmenü neu anzuordnen. Ziehe Aktionen auf die Vorschau, um Kartenpositionen festzulegen."
+            "value": "Ziehen Sie Zeilen, um das Kontextmenü zu sortieren. Platzieren Sie Aktionen per Drag & Drop auf der Vorschau."
           }
         },
         "en": {
@@ -2220,19 +2220,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra las filas de la lista para reordenar el menú contextual. Arrastra acciones a la vista previa para definir posiciones en la tarjeta."
+            "value": "Arrastra filas para ordenar el menú contextual y acciones a la vista previa para colocarlas en la tarjeta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser les lignes de la liste pour réorganiser le menu contextuel. Faites glisser des actions sur l’aperçu pour définir les positions de la carte."
+            "value": "Faites glisser les lignes pour réorganiser le menu contextuel et les actions sur l’aperçu pour les placer sur la carte."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור שורות ברשימה כדי לסדר מחדש את התפריט. גרור פעולות אל התצוגה המקדימה כדי לקבוע את מיקומן בכרטיס."
+            "value": "גרירת שורות מסדרת את תפריט ההקשר. גרירת פעולות לתצוגה המקדימה קובעת את מיקומן בכרטיס."
           }
         },
         "ja": {
@@ -2368,7 +2368,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À droite"
+            "value": "Droite"
           }
         },
         "he": {
@@ -2421,7 +2421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo das Overlay erscheint"
+            "value": "Position der Vorschau"
           }
         },
         "en": {
@@ -2433,13 +2433,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Donde aparece la superposición"
+            "value": "Ubicación de la vista previa"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où la superposition apparaît"
+            "value": "Emplacement de l’aperçu"
           }
         },
         "he": {
@@ -2723,7 +2723,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poste"
+            "value": "Position"
           }
         },
         "he": {
@@ -2930,13 +2930,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acciones de deslizamiento"
+            "value": "Gestos de deslizamiento"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actions de balayage"
+            "value": "Gestes de balayage"
           }
         },
         "he": {
@@ -3007,7 +3007,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bas gauche"
+            "value": "En bas à gauche"
           }
         },
         "he": {
@@ -3078,7 +3078,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bas droit"
+            "value": "En bas à droite"
           }
         },
         "he": {
@@ -3131,7 +3131,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitte unten"
+            "value": "Unten mittig"
           }
         },
         "en": {
@@ -3149,7 +3149,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centre bas"
+            "value": "En bas au centre"
           }
         },
         "he": {
@@ -3202,7 +3202,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitte oben"
+            "value": "Oben mittig"
           }
         },
         "en": {
@@ -3220,7 +3220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centre haut"
+            "value": "En haut au centre"
           }
         },
         "he": {
@@ -3291,7 +3291,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haut gauche"
+            "value": "En haut à gauche"
           }
         },
         "he": {
@@ -3362,7 +3362,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haut droit"
+            "value": "En haut à droite"
           }
         },
         "he": {
@@ -3486,7 +3486,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen Sie Aktionen auf die kreisförmigen Wischziele, um auszuwählen, was nach einem Wischen mit zwei Fingern ausgeführt wird."
+            "value": "Ziehen Sie Aktionen auf die Kreise, um sie einer Wischgeste mit zwei Fingern zuzuordnen."
           }
         },
         "en": {
@@ -3498,19 +3498,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra acciones a los objetivos de deslizamiento circulares para elegir qué se ejecuta después de un deslizamiento con dos dedos."
+            "value": "Arrastra acciones a los círculos para asignarlas a un gesto de dos dedos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glissez des actions sur les cibles de balayage circulaires pour choisir ce qui s'exécute après un balayage à deux doigts."
+            "value": "Glissez les actions sur les cercles pour les associer à un balayage à deux doigts."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור פעולות אל יעדי ההחלקה העגולים כדי לבחור מה יקרה אחרי החלקה בשתי אצבעות."
+            "value": "גרירת פעולות לעיגולים קובעת מה יקרה בהחלקה בשתי אצבעות."
           }
         },
         "ja": {
@@ -3698,7 +3698,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passen Sie an, wie schnell die Karte Ihrer Trackpad-Wischbewegung folgt"
+            "value": "Anpassen, wie schnell die Karte der Wischgeste folgt"
           }
         },
         "en": {
@@ -3710,13 +3710,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajusta qué tan rápido la tarjeta sigue tu gesto en el trackpad"
+            "value": "Ajustar la velocidad con la que la tarjeta sigue el gesto en el trackpad"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajustez la vitesse de suivi de la carte lors du balayage sur le trackpad"
+            "value": "Régler la vitesse à laquelle la carte suit le geste sur le trackpad"
           }
         },
         "he": {
@@ -3768,7 +3768,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wisch-Empfindlichkeit"
+            "value": "Wischempfindlichkeit"
           }
         },
         "en": {
@@ -3780,7 +3780,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sensibilidad de deslizamiento"
+            "value": "Sensibilidad del gesto"
           }
         },
         "fr": {
@@ -3910,7 +3910,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Schließen zurücksetzen"
+            "value": "Auf „Schließen“ zurücksetzen"
           }
         },
         "en": {
@@ -3922,13 +3922,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer a Descartar"
+            "value": "Restaurar «Descartar»"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser pour fermer"
+            "value": "Rétablir « Fermer »"
           }
         },
         "he": {
@@ -3980,7 +3980,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, ob die Karte dem Finger folgt oder in die entgegengesetzte Richtung bewegt wird"
+            "value": "Wählen Sie, ob die Karte dem Finger folgt oder sich in Gegenrichtung bewegt."
           }
         },
         "en": {
@@ -4004,7 +4004,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר אם הכרטיס עוקב אחרי האצבע או זז בכיוון ההפוך"
+            "value": "בחירה אם הכרטיס ינוע עם האצבע או בכיוון ההפוך"
           }
         },
         "ja": {
@@ -4050,7 +4050,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invertiert (Scrollen folgen)"
+            "value": "Umgekehrt (Scrollrichtung)"
           }
         },
         "en": {
@@ -4062,13 +4062,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invertido (seguir desplazamiento)"
+            "value": "Invertido (desplazamiento)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inversé (suivre le défilement)"
+            "value": "Inversé (défilement)"
           }
         },
         "he": {
@@ -4120,7 +4120,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Natürlich (Finger folgen)"
+            "value": "Natürlich (Fingerrichtung)"
           }
         },
         "en": {
@@ -4132,13 +4132,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Natural (seguir dedo)"
+            "value": "Natural (dedo)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naturel (suivre le doigt)"
+            "value": "Naturel (doigt)"
           }
         },
         "he": {
@@ -4202,13 +4202,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dirección de deslizamiento del trackpad"
+            "value": "Dirección del gesto en el trackpad"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Direction du balayage trackpad"
+            "value": "Sens du balayage sur le trackpad"
           }
         },
         "he": {
@@ -4616,7 +4616,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Angepinntes Fenster entsperren"
+            "value": "Angeheftetes Fenster entsperren"
           }
         },
         "en": {
@@ -4687,7 +4687,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Angepinntes Fenster zoomen"
+            "value": "Zoom des angehefteten Fensters"
           }
         },
         "en": {
@@ -4705,7 +4705,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoomer la fenêtre épinglée"
+            "value": "Zoom de la fenêtre épinglée"
           }
         },
         "he": {
@@ -4853,7 +4853,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ampliar ventana junto con la imagen"
+            "value": "Ajustar la ventana al tamaño de la imagen"
           }
         },
         "ja": {
@@ -4877,13 +4877,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agrandir la fenêtre avec l’image"
+            "value": "Adapter la fenêtre à la taille de l’image"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fenster mit dem Bild vergrößern"
+            "value": "Fenster an Bildgröße anpassen"
           }
         },
         "he": {
@@ -5471,7 +5471,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzerdefiniert optimieren"
+            "value": "Optimierung anpassen"
           }
         },
         "en": {
@@ -5483,13 +5483,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optimización personalizada"
+            "value": "Personalizar optimización"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optimisation personnalisée"
+            "value": "Personnaliser l’optimisation"
           }
         },
         "he": {
@@ -6047,7 +6047,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unter %@ war nicht möglich; dies ist das kleinste Ergebnis."
+            "value": "Die kleinste Datei überschreitet noch %@."
           }
         },
         "en": {
@@ -6059,19 +6059,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo bajar de %@; este es el resultado más pequeño."
+            "value": "Incluso el archivo más pequeño supera el límite de %@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de descendre sous %@ ; voici le plus petit résultat."
+            "value": "Même le fichier le plus petit dépasse %@."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן לרדת מתחת ל-%@; זו התוצאה הקטנה ביותר."
+            "value": "גם הקובץ הקטן ביותר חורג מהמגבלה של ‎%@‎."
           }
         },
         "ja": {
@@ -6119,7 +6119,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Vorlage sichern…"
+            "value": "Als Vorlage speichern…"
           }
         },
         "en": {
@@ -6131,19 +6131,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar como preajuste…"
+            "value": "Guardar plantilla…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer comme préréglage…"
+            "value": "Créer un modèle…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמירה כהגדרה מוכנה…"
+            "value": "שמירה כתבנית…"
           }
         },
         "ja": {
@@ -6263,7 +6263,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“ gesichert"
+            "value": "„%@“ gespeichert"
           }
         },
         "en": {
@@ -6287,7 +6287,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@” נשמר"
+            "value": "״%@״ נשמרה"
           }
         },
         "ja": {
@@ -6503,7 +6503,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פחות מ-1MB"
+            "value": "פחות מ־1 MB"
           }
         },
         "ja": {
@@ -6623,7 +6623,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorlagen erscheinen im Optimieren-Menü und im Kontextmenü der Karte."
+            "value": "Die Vorlagen stehen unter „Optimieren“ und im Kontextmenü der Karte zur Verfügung."
           }
         },
         "en": {
@@ -6713,7 +6713,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun préréglage pour le moment."
+            "value": "Aucun préréglage."
           }
         },
         "he": {
@@ -7196,7 +7196,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Rand wischen zum Einklappen"
+            "value": "Zum Einklappen an den Rand wischen"
           }
         },
         "en": {
@@ -7267,7 +7267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Vorschau am Bildschirmrand einklappen, statt die Wischaktion dieser Seite auszuführen. Zum Zurückholen auf den Streifen klicken."
+            "value": "Beim Wischen zum Rand klappt die Vorschau dort ein. Ein Klick auf den Streifen holt sie zurück. Die Wischaktion dieser Seite entfällt."
           }
         },
         "en": {

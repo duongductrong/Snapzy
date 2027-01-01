@@ -31,7 +31,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatisches Zusammenfügen"
+            "value": "Auto-Zusammenfügen"
           }
         },
         "es": {
@@ -43,7 +43,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assemblage automatique"
+            "value": "Assemblage auto"
           }
         },
         "ko": {
@@ -171,7 +171,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freie Leinwand"
+            "value": "Freie Fläche"
           }
         },
         "es": {
@@ -311,19 +311,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kombinationsmodus"
+            "value": "Anordnung"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo de combinación"
+            "value": "Disposición"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mode de combinaison"
+            "value": "Disposition"
           }
         },
         "ko": {
@@ -521,7 +521,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie zwei oder mehr Bilder aus."
+            "value": "Mindestens zwei Bilder auswählen."
           }
         },
         "es": {
@@ -557,7 +557,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר שתי תמונות או יותר."
+            "value": "יש לבחור שתי תמונות לפחות."
           }
         }
       }
@@ -591,7 +591,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bilder zum Kombinieren auswählen"
+            "value": "Bilder zum Kombinieren wählen"
           }
         },
         "es": {
@@ -661,19 +661,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie, wie das zusammengefügte Ergebnis exportiert werden soll."
+            "value": "Export für das kombinierte Bild wählen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige cómo exportar el resultado combinado."
+            "value": "Elige cómo exportar la imagen combinada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez comment exporter le résultat assemblé."
+            "value": "Choisissez le mode d’export de l’image assemblée."
           }
         },
         "ko": {
@@ -697,7 +697,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר כיצד לייצא את התמונה המחוברת."
+            "value": "יש לבחור איך לייצא את התמונה המשולבת."
           }
         }
       }
@@ -743,7 +743,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer l'image combinée"
+            "value": "Enregistrer l’image combinée"
           }
         },
         "ko": {

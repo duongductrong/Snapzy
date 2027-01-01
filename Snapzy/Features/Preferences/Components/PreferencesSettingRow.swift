@@ -54,8 +54,9 @@ struct SettingRow<Content: View>: View {
             .foregroundColor(.secondary)
         }
       }
+      .fixedSize(horizontal: false, vertical: true)
 
-      Spacer()
+      Spacer(minLength: 0)
       content()
     }
   }

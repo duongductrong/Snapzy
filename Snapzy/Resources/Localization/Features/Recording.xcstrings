@@ -78,7 +78,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Kameraeingang"
+            "value": "Kamera wählen"
           }
         },
         "en": {
@@ -90,13 +90,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una entrada de cámara"
+            "value": "Elegir cámara"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez une entrée de caméra"
+            "value": "Choisir une caméra"
           }
         },
         "he": {
@@ -167,7 +167,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appareil photo Continuité"
+            "value": "Caméra Continuité"
           }
         },
         "he": {
@@ -575,7 +575,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt Kamerazugriff. Bitte aktiviere ihn unter Systemeinstellungen > Datenschutz & Sicherheit > Kamera."
+            "value": "Erlauben Sie Snapzy den Kamerazugriff unter „Systemeinstellungen > Datenschutz & Sicherheit > Kamera“."
           }
         },
         "en": {
@@ -593,13 +593,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'accès à la caméra. Veuillez l'activer dans Réglages Système > Confidentialité et sécurité > Appareil photo."
+            "value": "Autorisez Snapzy à accéder à la caméra dans Réglages Système > Confidentialité et sécurité > Caméra."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy זקוקה להרשאת מצלמה. הפעל אותה בהגדרות המערכת > פרטיות ואבטחה > מצלמה."
+            "value": "יש לאפשר ל־Snapzy גישה למצלמה בהגדרות המערכת > פרטיות ואבטחה > מצלמה."
           }
         },
         "ja": {
@@ -646,7 +646,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt Kamerazugriff, um eine Kamera-Überlagerung zur Aufnahme hinzuzufügen."
+            "value": "Snapzy benötigt Zugriff auf die Kamera, um das Kamerabild einzublenden."
           }
         },
         "en": {
@@ -658,13 +658,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita permiso de cámara para añadir la superposición de cámara a la grabación."
+            "value": "Snapzy necesita acceso a la cámara para superponer su imagen en la grabación."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'accès à la caméra pour superposer la caméra sur l'enregistrement."
+            "value": "Snapzy doit accéder à la caméra pour incruster son image dans la vidéo."
           }
         },
         "he": {
@@ -717,7 +717,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard-Systemkamera"
+            "value": "Standardkamera"
           }
         },
         "en": {
@@ -729,19 +729,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cámara predeterminada del sistema"
+            "value": "Cámara predeterminada"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Caméra par défaut du système"
+            "value": "Caméra par défaut"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מצלמת ברירת המחדל של המערכת"
+            "value": "מצלמת ברירת המחדל"
           }
         },
         "ja": {
@@ -859,7 +859,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Erstellung der GIF-Ausgabedatei"
+            "value": "GIF-Datei konnte nicht erstellt werden"
           }
         },
         "en": {
@@ -871,13 +871,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo crear el archivo de salida GIF"
+            "value": "No se pudo crear el archivo GIF"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la création du fichier de sortie GIF"
+            "value": "Impossible de créer le fichier GIF"
           }
         },
         "he": {
@@ -1001,7 +1001,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "GIF-Datei konnte nicht finalisiert werden"
+            "value": "GIF-Datei konnte nicht fertiggestellt werden"
           }
         },
         "en": {
@@ -1072,7 +1072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die geänderte GIF-Größe konnte nicht finalisiert werden"
+            "value": "GIF konnte nach der Größenänderung nicht fertiggestellt werden"
           }
         },
         "en": {
@@ -1214,7 +1214,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es konnten keine Frames aus dem Video"
+            "value": "Keine Einzelbilder aus dem Video extrahierbar"
           }
         },
         "en": {
@@ -1226,7 +1226,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo extraer ningún fotograma del video"
+            "value": "No se pudo extraer ningún fotograma del vídeo"
           }
         },
         "fr": {
@@ -1285,7 +1285,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "GIF enthält keine Frames"
+            "value": "Das GIF enthält keine Einzelbilder"
           }
         },
         "en": {
@@ -1297,13 +1297,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "GIF no contiene marcos"
+            "value": "El GIF no contiene fotogramas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le GIF ne contient aucun cadre"
+            "value": "Le GIF ne contient aucune image"
           }
         },
         "he": {
@@ -1356,7 +1356,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unten in der Mitte"
+            "value": "Unten mittig"
           }
         },
         "en": {
@@ -1569,7 +1569,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oben in der Mitte"
+            "value": "Oben mittig"
           }
         },
         "en": {
@@ -1853,7 +1853,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofoneingang auswählen"
+            "value": "Mikrofon wählen"
           }
         },
         "en": {
@@ -1865,13 +1865,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una entrada de micrófono"
+            "value": "Elegir micrófono"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisir une entrée microphone"
+            "value": "Choisir un micro"
           }
         },
         "he": {
@@ -2084,7 +2084,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microphone muet"
+            "value": "Couper le micro"
           }
         },
         "he": {
@@ -2208,7 +2208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon an"
+            "value": "Mikrofon ein"
           }
         },
         "en": {
@@ -2350,7 +2350,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt eine Mikrofonberechtigung. Bitte aktivieren Sie es in den Systemeinstellungen > Datenschutz und Sicherheit > Mikrofon."
+            "value": "Erlauben Sie Snapzy den Mikrofonzugriff unter „Systemeinstellungen > Datenschutz & Sicherheit > Mikrofon“."
           }
         },
         "en": {
@@ -2362,19 +2362,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita permiso del micrófono. Habilítelo en Configuración del sistema > Privacidad y seguridad > Micrófono."
+            "value": "Permite el acceso al micrófono en Ajustes del Sistema > Privacidad y seguridad > Micrófono."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'autorisation du microphone. Veuillez l'activer dans Paramètres système > Confidentialité et sécurité > Microphone."
+            "value": "Autorisez Snapzy à accéder au micro dans Réglages Système > Confidentialité et sécurité > Microphone."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy זקוקה להרשאת מיקרופון. הפעל אותה בהגדרות המערכת > פרטיות ואבטחה > מיקרופון."
+            "value": "יש לאפשר ל־Snapzy גישה למיקרופון בהגדרות המערכת > פרטיות ואבטחה > מיקרופון."
           }
         },
         "ja": {
@@ -2421,7 +2421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt eine Mikrofonberechtigung, um Audio aufzunehmen. Bitte gewähren Sie den Zugriff in den Systemeinstellungen."
+            "value": "Für Tonaufnahmen benötigt Snapzy Zugriff auf das Mikrofon. Erlauben Sie ihn in den Systemeinstellungen."
           }
         },
         "en": {
@@ -2433,19 +2433,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita permiso del micrófono para grabar audio. Conceda acceso en Configuración del sistema."
+            "value": "Para grabar audio, permite a Snapzy acceder al micrófono en Ajustes del Sistema."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin de l'autorisation du microphone pour enregistrer de l'audio. Veuillez accorder l'accès dans les paramètres système."
+            "value": "Pour enregistrer le son, autorisez Snapzy à accéder au micro dans Réglages Système."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy זקוקה להרשאת מיקרופון כדי להקליט שמע. אשר גישה בהגדרות המערכת."
+            "value": "להקלטת שמע יש לאפשר ל־Snapzy גישה למיקרופון בהגדרות המערכת."
           }
         },
         "ja": {
@@ -2492,7 +2492,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Systemstandardmikrofon"
+            "value": "Standardmikrofon"
           }
         },
         "en": {
@@ -2504,19 +2504,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Micrófono predeterminado del sistema"
+            "value": "Micrófono predeterminado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Micro par défaut du système"
+            "value": "Micro par défaut"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מיקרופון ברירת המחדל של המערכת"
+            "value": "מיקרופון ברירת המחדל"
           }
         },
         "ja": {
@@ -2634,7 +2634,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatisches Löschen: %@"
+            "value": "Auto-Löschen: %@"
           }
         },
         "en": {
@@ -2705,7 +2705,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letzter %d"
+            "value": "Letzte %d"
           }
         },
         "en": {
@@ -2717,19 +2717,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Último %d"
+            "value": "Últimas %d"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dernier %d"
+            "value": "%d dernières"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d אחרונים"
+            "value": "%d אחרונות"
           }
         },
         "ja": {
@@ -2776,7 +2776,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrolle (⌃)"
+            "value": "Control (⌃)"
           }
         },
         "en": {
@@ -2788,7 +2788,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controlar (⌃)"
+            "value": "Control (⌃)"
           }
         },
         "fr": {
@@ -2918,7 +2918,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Umschalttaste (⇧)"
+            "value": "Umschalt (⇧)"
           }
         },
         "en": {
@@ -2989,7 +2989,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beharren"
+            "value": "Beibehalten"
           }
         },
         "en": {
@@ -3001,19 +3001,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Persistir"
+            "value": "Conservar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Persister"
+            "value": "Conserver"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קבוע"
+            "value": "השארה"
           }
         },
         "ja": {
@@ -3131,7 +3131,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereichsauswahlerfassung"
+            "value": "Bereich aufnehmen"
           }
         },
         "en": {
@@ -3143,19 +3143,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de selección de área"
+            "value": "Capturar área"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture de sélection de zone"
+            "value": "Capturer la zone"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צילום בחירת אזור"
+            "value": "צילום האזור שנבחר"
           }
         },
         "ja": {
@@ -3356,13 +3356,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de pantalla"
+            "value": "Hacer captura de pantalla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capturer une capture d'écran"
+            "value": "Faire une capture d’écran"
           }
         },
         "he": {
@@ -3415,7 +3415,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken, um die Aufnahme zu stoppen (%@)"
+            "value": "Zum Stoppen klicken (%@)"
           }
         },
         "en": {
@@ -3439,7 +3439,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ כדי לעצור את ההקלטה (%@)"
+            "value": "לחיצה לעצירת ההקלטה (%@)"
           }
         },
         "ja": {
@@ -3556,7 +3556,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht ausgewählten Bereich abdunkeln"
+            "value": "Umgebung abdunkeln"
           }
         },
         "en": {
@@ -3568,13 +3568,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atenuar el área no seleccionada"
+            "value": "Atenuar fuera de la selección"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assombrir la zone non sélectionnée"
+            "value": "Assombrir hors sélection"
           }
         },
         "he": {
@@ -3627,7 +3627,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungen deaktivieren"
+            "value": "Markierungen deaktivieren"
           }
         },
         "en": {
@@ -3639,7 +3639,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deshabilitar anotaciones"
+            "value": "Desactivar anotaciones"
           }
         },
         "fr": {
@@ -3698,7 +3698,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungen aktivieren"
+            "value": "Markierungen aktivieren"
           }
         },
         "en": {
@@ -3710,7 +3710,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habilitar anotaciones"
+            "value": "Activar anotaciones"
           }
         },
         "fr": {
@@ -3911,7 +3911,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markieren Sie Klicks"
+            "value": "Klicks hervorheben"
           }
         },
         "en": {
@@ -3929,7 +3929,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre en surbrillance les clics"
+            "value": "Surligner les clics"
           }
         },
         "he": {
@@ -4195,7 +4195,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnet Einstellungen für Format, Qualität und Overlays"
+            "value": "Öffnet die Einstellungen für Format, Qualität und Einblendungen"
           }
         },
         "en": {
@@ -4207,13 +4207,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre la configuración de formato, calidad y superposiciones"
+            "value": "Abre los ajustes de formato, calidad y superposiciones"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvre les paramètres de format, de qualité et de superpositions"
+            "value": "Ouvre les réglages du format, de la qualité et des incrustations"
           }
         },
         "he": {
@@ -4550,7 +4550,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überlagerungen"
+            "value": "Einblendungen"
           }
         },
         "en": {
@@ -4568,7 +4568,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superpositions"
+            "value": "Incrustations"
           }
         },
         "he": {
@@ -4621,7 +4621,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatisch"
+            "value": "Auto"
           }
         },
         "en": {
@@ -4633,13 +4633,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automático"
+            "value": "Auto"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatique"
+            "value": "Auto"
           }
         },
         "he": {
@@ -4763,7 +4763,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maximale Auflösung"
+            "value": "Max. Auflösung"
           }
         },
         "en": {
@@ -4775,13 +4775,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resolución máxima"
+            "value": "Resolución máx."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Résolution maximale"
+            "value": "Résolution max."
           }
         },
         "he": {
@@ -4917,13 +4917,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alto"
+            "value": "Alta"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Élevé"
+            "value": "Élevée"
           }
         },
         "he": {
@@ -4988,7 +4988,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bajo"
+            "value": "Baja"
           }
         },
         "fr": {
@@ -5059,13 +5059,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medio"
+            "value": "Media"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moyen"
+            "value": "Moyenne"
           }
         },
         "he": {
@@ -5189,7 +5189,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufzeichnen"
+            "value": "Aufnehmen"
           }
         },
         "en": {
@@ -5201,7 +5201,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registro"
+            "value": "Grabar"
           }
         },
         "fr": {
@@ -5556,13 +5556,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configuración de grabación"
+            "value": "Ajustes de grabación"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paramètres d'enregistrement"
+            "value": "Réglages d’enregistrement"
           }
         },
         "he": {
@@ -5698,7 +5698,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edita el cursor después de grabar. Tarda unos segundos más en procesarse al detener."
+            "value": "Edita el cursor después de grabar. Al terminar, el procesamiento tarda unos segundos más."
           }
         },
         "fr": {
@@ -5757,7 +5757,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeige Cursor"
+            "value": "Mauszeiger zeigen"
           }
         },
         "en": {
@@ -5828,7 +5828,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastenanschläge anzeigen"
+            "value": "Tastendrücke zeigen"
           }
         },
         "en": {
@@ -5840,13 +5840,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar pulsaciones de teclas"
+            "value": "Mostrar teclas pulsadas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher les frappes"
+            "value": "Afficher les touches"
           }
         },
         "he": {
@@ -5899,7 +5899,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starten Sie die Aufnahme als %@"
+            "value": "Aufnahme als %@ starten"
           }
         },
         "en": {
@@ -5917,7 +5917,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Démarrer l'enregistrement en tant que %@"
+            "value": "Démarrer l’enregistrement au format %@"
           }
         },
         "he": {
@@ -5970,7 +5970,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beginnt die Bildschirmaufzeichnung mit den aktuellen Einstellungen"
+            "value": "Startet die Bildschirmaufnahme mit den aktuellen Einstellungen"
           }
         },
         "en": {
@@ -5982,13 +5982,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comienza la grabación de pantalla con la configuración actual"
+            "value": "Inicia la grabación de pantalla con los ajustes actuales"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commence l'enregistrement d'écran avec les paramètres actuels"
+            "value": "Démarre l’enregistrement de l’écran avec les réglages actuels"
           }
         },
         "he": {
@@ -6183,7 +6183,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufzeichnung stoppen – Dauer: %@"
+            "value": "Aufnahme stoppen – Dauer: %@"
           }
         },
         "en": {
@@ -6325,7 +6325,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "System-Audio"
+            "value": "Systemaudio"
           }
         },
         "en": {
@@ -6479,7 +6479,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija dónde Snapzy debe guardar capturas de pantalla y grabaciones"
+            "value": "Elige dónde guardar las capturas y grabaciones"
           }
         },
         "fr": {
@@ -6491,7 +6491,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר היכן Snapzy תשמור צילומי מסך והקלטות"
+            "value": "בחירת מיקום לשמירת צילומי מסך והקלטות"
           }
         },
         "ja": {
@@ -6822,7 +6822,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon-Writer-Eingabe kann nicht hinzugefügt werden"
+            "value": "Mikrofonspur konnte nicht hinzugefügt werden"
           }
         },
         "en": {
@@ -6834,19 +6834,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede agregar la entrada del escritor de micrófono"
+            "value": "No se pudo añadir la pista del micrófono"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ajouter une entrée d'écriture de microphone"
+            "value": "Impossible d’ajouter la piste du micro"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן להוסיף קלט מיקרופון לכתיבה"
+            "value": "לא ניתן להוסיף רצועת מיקרופון"
           }
         },
         "ja": {
@@ -6893,7 +6893,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "System-Audio-Writer-Eingabe"
+            "value": "Systemtonspur konnte nicht hinzugefügt werden"
           }
         },
         "en": {
@@ -6905,19 +6905,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede agregar la entrada del escritor de audio del sistema"
+            "value": "No se pudo añadir la pista de audio del sistema"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ajouter l'entrée du graveur audio système"
+            "value": "Impossible d’ajouter la piste audio du système"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן להוסיף קלט שמע מערכת לכתיבה"
+            "value": "לא ניתן להוסיף רצועת שמע של המערכת"
           }
         },
         "ja": {
@@ -6964,7 +6964,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video-Writer-Eingabe kann nicht hinzugefügt werden"
+            "value": "Videospur konnte nicht hinzugefügt werden"
           }
         },
         "en": {
@@ -6976,19 +6976,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede agregar la entrada del escritor de video"
+            "value": "No se pudo añadir la pista de vídeo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ajouter une entrée de rédacteur vidéo"
+            "value": "Impossible d’ajouter la piste vidéo"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן להוסיף קלט וידאו לכתיבה"
+            "value": "לא ניתן להוסיף רצועת וידאו"
           }
         },
         "ja": {
@@ -7106,7 +7106,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofonberechtigung verweigert"
+            "value": "Mikrofonzugriff verweigert"
           }
         },
         "en": {
@@ -7177,7 +7177,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Anzeige gefunden"
+            "value": "Kein Bildschirm gefunden"
           }
         },
         "en": {
@@ -7189,13 +7189,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró ninguna visualización"
+            "value": "Pantalla no detectada"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun affichage trouvé"
+            "value": "Aucun écran détecté"
           }
         },
         "he": {
@@ -7319,7 +7319,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Erlaubnis zur Bildschirmaufzeichnung wurde verweigert"
+            "value": "Bildschirmaufnahme nicht erlaubt"
           }
         },
         "en": {
@@ -7390,7 +7390,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswahlbereich liegt außerhalb der Anzeigegrenzen"
+            "value": "Die Auswahl ragt über den Bildschirmrand hinaus"
           }
         },
         "en": {
@@ -7402,13 +7402,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El área de selección está fuera de los límites de visualización"
+            "value": "La selección queda fuera de los límites de la pantalla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La zone de sélection est en dehors des limites d'affichage"
+            "value": "La sélection dépasse les limites de l’écran"
           }
         },
         "he": {
@@ -7461,7 +7461,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setup fehlgeschlagen: %@"
+            "value": "Einrichtung fehlgeschlagen: %@"
           }
         },
         "en": {
@@ -7473,13 +7473,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error de instalación: %@"
+            "value": "Error de configuración: %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de l'installation : %@"
+            "value": "Échec de la configuration : %@"
           }
         },
         "he": {
@@ -8029,7 +8029,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt eine Berechtigung zum Speichern des Ordners, um fortfahren zu können. Bitte wählen Sie im Onboarding einen Ordner aus oder gewähren Sie ihn jetzt."
+            "value": "Snapzy benötigt Zugriff auf den Zielordner. Wählen Sie bei der Einrichtung einen Ordner oder erlauben Sie jetzt den Zugriff."
           }
         },
         "en": {
@@ -8041,19 +8041,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy necesita un permiso para guardar la carpeta para continuar. Elija una carpeta en la incorporación o concédala ahora."
+            "value": "Snapzy necesita acceso a la carpeta de destino. Elige una durante la configuración inicial o permite el acceso ahora."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy a besoin d'une autorisation de dossier de sauvegarde pour continuer. Veuillez choisir un dossier lors de l'intégration ou l'accorder maintenant."
+            "value": "Snapzy doit accéder au dossier de destination. Choisissez un dossier à la configuration ou autorisez l’accès maintenant."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy זקוקה להרשאה לתיקיית שמירה כדי להמשיך. בחר תיקייה בתהליך ההיכרות או אשר זאת עכשיו."
+            "value": "נדרשת גישה לתיקיית השמירה. אפשר לבחור תיקייה בהגדרה הראשונית או לאשר גישה כעת."
           }
         },
         "ja": {
@@ -8100,7 +8100,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicherortzugriff erforderlich"
+            "value": "Zugriff auf Zielordner erforderlich"
           }
         },
         "en": {
@@ -8112,13 +8112,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar ubicación Se requiere acceso"
+            "value": "Se requiere acceso a la carpeta de destino"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer l'accès à l'emplacement requis"
+            "value": "Accès au dossier de destination requis"
           }
         },
         "he": {
@@ -8325,13 +8325,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado (Rectángulo)"
+            "value": "Por defecto (rectángulo)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut (Rectangle)"
+            "value": "Par défaut (rectangle)"
           }
         },
         "he": {
@@ -8828,7 +8828,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Miroir de la caméra"
+            "value": "Inverser l’image de la caméra"
           }
         },
         "he": {
@@ -8881,7 +8881,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio-Aufnahme: Die Kamera wird separat gesichert, sodass du sie im Editor verschieben, skalieren oder ausblenden kannst."
+            "value": "Im Studiomodus wird das Kamerabild separat gespeichert. Im Editor können Sie es verschieben, skalieren oder ausblenden."
           }
         },
         "en": {
@@ -9096,7 +9096,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Symbolleistenstil"
+            "value": "Stil der Symbolleiste"
           }
         },
         "en": {
@@ -9528,7 +9528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmfoto"
+            "value": "Screenshot"
           }
         },
         "en": {

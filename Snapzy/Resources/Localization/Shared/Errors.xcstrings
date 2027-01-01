@@ -7,7 +7,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log-Bundle auf die Berichtsseite ziehen"
+            "value" : "Protokolldatei auf die Meldeseite ziehen"
           }
         },
         "en" : {
@@ -19,19 +19,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrastra el paquete de logs a la página de informe"
+            "value" : "Arrastra los registros a la página del informe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser le lot de journaux vers la page de rapport"
+            "value" : "Glissez les journaux sur la page de signalement"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "גרור את חבילת היומנים לדף הדיווח"
+            "value" : "יש לגרור את קובץ היומנים לדף הדיווח"
           }
         },
         "ja" : {
@@ -78,7 +78,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy hat Ihre Diagnoseprotokolle in einer Datei gebündelt. Ziehen Sie die Datei unten auf die Berichtsseite."
+            "value" : "Snapzy hat die Diagnoseprotokolle zusammengefasst. Ziehen Sie die Datei unten auf die Meldeseite."
           }
         },
         "en" : {
@@ -90,19 +90,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy agrupó tus logs de diagnóstico en un archivo. Arrastra el archivo siguiente a la página de informe."
+            "value" : "Snapzy ha reunido los registros de diagnóstico en un archivo. Arrástralo a la página del informe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy a regroupé vos journaux de diagnostic dans un fichier. Faites glisser le fichier ci-dessous vers la page de rapport."
+            "value" : "Snapzy a regroupé les journaux de diagnostic. Glissez le fichier ci-dessous sur la page de signalement."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy ארזה את יומני האבחון שלך לקובץ אחד. גרור את הקובץ שלמטה לדף הדיווח."
+            "value" : "Snapzy ריכזה את יומני האבחון בקובץ אחד. יש לגרור את הקובץ שלמטה לדף הדיווח."
           }
         },
         "ja" : {
@@ -149,7 +149,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy konnte kein Diagnose-Log-Bundle vorbereiten. Sie können die Berichtsseite trotzdem öffnen und das Problem beschreiben."
+            "value" : "Snapzy konnte die Diagnoseprotokolle nicht bündeln. Sie können das Problem trotzdem auf der Meldeseite beschreiben."
           }
         },
         "en" : {
@@ -161,13 +161,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy no pudo preparar un paquete de logs de diagnóstico. Aun así puedes abrir la página de informe y describir el problema."
+            "value" : "Snapzy no ha podido agrupar los registros de diagnóstico. Aun así puedes describir el problema en la página del informe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snapzy n’a pas pu préparer de lot de journaux de diagnostic. Vous pouvez quand même ouvrir la page de rapport et décrire le problème."
+            "value" : "Snapzy n’a pas pu regrouper les journaux de diagnostic. Vous pouvez tout de même décrire le problème sur la page de signalement."
           }
         },
         "he" : {
@@ -362,7 +362,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Berichtsseite öffnen"
+            "value" : "Meldeseite öffnen"
           }
         },
         "en" : {
@@ -374,13 +374,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir página de informe"
+            "value" : "Abrir página del informe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir la page de rapport"
+            "value" : "Ouvrir la page de signalement"
           }
         },
         "he" : {

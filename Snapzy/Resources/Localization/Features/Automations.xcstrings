@@ -152,7 +152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die letzten 100 Durchläufe mit Schrittdauern. Es werden keine Bilder gespeichert; Text wird gekürzt."
+            "value": "Die letzten 100 Durchläufe mit der Dauer jedes Schritts. Texte werden gekürzt und Bilder nicht gespeichert."
           }
         },
         "en": {
@@ -164,19 +164,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las últimas 100 ejecuciones con la duración de cada paso. No se guardan imágenes; el texto se acorta."
+            "value": "Las 100 últimas ejecuciones con la duración de cada paso. Se acorta el texto y no se guardan imágenes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les 100 dernières exécutions avec la durée de chaque étape. Aucune image n’est stockée ; le texte est raccourci."
+            "value": "Les 100 dernières exécutions avec la durée de chaque étape. Les textes sont abrégés et aucune image n’est conservée."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "100 ההרצות האחרונות עם משך כל שלב. לא נשמרות תמונות; הטקסט מקוצר."
+            "value": "100 ההרצות האחרונות ומשך כל שלב. הטקסט מקוצר ותמונות אינן נשמרות."
           }
         },
         "ja": {
@@ -242,7 +242,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune exécution pour l’instant."
+            "value": "Aucune exécution."
           }
         },
         "he": {
@@ -440,7 +440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesicherte Datei anzeigen"
+            "value": "Gespeicherte Datei anzeigen"
           }
         },
         "en": {
@@ -584,7 +584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte erlauben"
+            "value": "Skripte und Kurzbefehle erlauben"
           }
         },
         "en": {
@@ -596,19 +596,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permitir pasos de script y atajos"
+            "value": "Permitir scripts y atajos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autoriser les étapes de script et de raccourci"
+            "value": "Autoriser les scripts et raccourcis"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לאפשר שלבי סקריפט וקיצורים"
+            "value": "מתן הרשאה לסקריפטים ולקיצורים"
           }
         },
         "ja": {
@@ -656,7 +656,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skripte und Kurzbefehle können alles, was dein Benutzerkonto kann. Führe nur Automationen aus, die du geschrieben hast oder denen du vertraust. Eine importierte Konfigurationsdatei schaltet das nie ein."
+            "value": "Skripte und Kurzbefehle haben alle Rechte Ihres Benutzerkontos. Führen Sie nur eigene oder vertrauenswürdige Automationen aus. Der Import einer Konfiguration aktiviert diese Option nie."
           }
         },
         "en": {
@@ -668,19 +668,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los scripts y atajos pueden hacer todo lo que tu cuenta de usuario puede hacer. Ejecuta solo automatizaciones que hayas escrito o en las que confíes. Un archivo de configuración importado nunca lo activa."
+            "value": "Los scripts y los atajos tienen todos los permisos de tu cuenta. Ejecuta solo automatizaciones propias o de confianza. Importar una configuración nunca activa esta opción."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les scripts et raccourcis peuvent faire tout ce que votre compte utilisateur peut faire. N’exécutez que des automatisations que vous avez écrites ou auxquelles vous faites confiance. Un fichier de configuration importé ne l’active jamais."
+            "value": "Les scripts et les raccourcis ont tous les droits de votre compte. N’exécutez que vos propres automatisations ou celles de confiance. L’importation d’une configuration n’active jamais cette option."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סקריפטים וקיצורים יכולים לעשות כל מה שחשבון המשתמש שלך יכול. יש להריץ רק אוטומציות שכתבת או שאתה סומך עליהן. קובץ תצורה מיובא לעולם לא מפעיל את זה."
+            "value": "לסקריפטים ולקיצורים יש את כל הרשאות החשבון. יש להפעיל רק אוטומציות שיצרת או ממקור מהימן. ייבוא קובץ הגדרות לעולם אינו מפעיל אפשרות זו."
           }
         },
         "ja": {
@@ -800,7 +800,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ereignis-Auslöser pausieren"
+            "value": "Ereignisauslöser pausieren"
           }
         },
         "en": {
@@ -812,7 +812,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar activadores de eventos"
+            "value": "Pausar disparadores de eventos"
           }
         },
         "fr": {
@@ -872,7 +872,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stoppt Automationen, die von selbst laufen, wenn eine Aufnahme gesichert, ein Bild kopiert oder eine Datei zu einem Ordner hinzugefügt wird."
+            "value": "Pausiert Automationen, die beim Speichern einer Aufnahme, Kopieren eines Bilds oder Hinzufügen einer Datei zu einem Ordner starten."
           }
         },
         "en": {
@@ -884,7 +884,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detiene las automatizaciones que se ejecutan solas al guardar una captura, copiar una imagen o añadir un archivo a una carpeta."
+            "value": "Pausa las automatizaciones que se inician al guardar una captura, copiar una imagen o añadir un archivo a una carpeta."
           }
         },
         "fr": {
@@ -944,7 +944,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswahl überspringen, wenn nur eine Automation passt"
+            "value": "Einzige passende Automation direkt ausführen"
           }
         },
         "en": {
@@ -956,19 +956,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omitir el selector si solo encaja una automatización"
+            "value": "Omitir el selector si solo hay una opción"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ignorer le sélecteur quand une seule automatisation convient"
+            "value": "Ignorer le choix si une seule automatisation convient"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "דילוג על הבורר כשמתאימה אוטומציה אחת"
+            "value": "דילוג על הבחירה כשיש אוטומציה מתאימה אחת"
           }
         },
         "ja": {
@@ -1016,7 +1016,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finders „Run Snapzy Automation…“ und auf das Menüleistensymbol gezogene Dateien führen sie dann sofort aus."
+            "value": "Der Finder-Befehl „Run Snapzy Automation…“ und das Ablegen von Dateien auf dem Menüleistensymbol starten die Automation sofort."
           }
         },
         "en": {
@@ -1028,19 +1028,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El «Run Snapzy Automation…» de Finder y los archivos soltados en el icono de la barra de menús la ejecutan directamente."
+            "value": "Se ejecuta directamente al elegir «Run Snapzy Automation…» en Finder o soltar archivos sobre el icono de la barra de menús."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« Run Snapzy Automation… » du Finder et les fichiers déposés sur l’icône de la barre des menus l’exécutent alors directement."
+            "value": "La commande « Run Snapzy Automation… » du Finder et le dépôt de fichiers sur l’icône de la barre des menus la lancent alors directement."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "״Run Snapzy Automation…״ ב-Finder וקבצים שמשוחררים על סמל שורת התפריטים יריצו אותה מיד."
+            "value": "הפקודה ״Run Snapzy Automation…‎״ ב־Finder וגרירת קבצים לסמל בשורת התפריטים יפעילו אותה מיד."
           }
         },
         "ja": {
@@ -1088,7 +1088,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation sendet jede Aufnahme, die sie verarbeitet, zusammen mit deinem Prompt an %@. Stimme nur zu, wenn du diesem Dienst deine Screenshots anvertraust."
+            "value": "Diese Automation sendet jede verarbeitete Aufnahme mit Ihrer Anweisung an %@. Stimmen Sie nur zu, wenn Sie diesem Dienst Ihre Screenshots anvertrauen."
           }
         },
         "en": {
@@ -1100,19 +1100,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta automatización envía cada captura que procesa, junto con tu prompt, a %@. Acepta solo si confías tus capturas de pantalla a ese servicio."
+            "value": "Esta automatización envía cada captura junto con tus instrucciones a %@. Acepta solo si confías en ese servicio para tratar tus capturas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation envoie chaque capture qu’elle traite, avec votre prompt, à %@. N’acceptez que si vous confiez vos captures d’écran à ce service."
+            "value": "Cette automatisation envoie chaque capture avec votre consigne à %@. N’acceptez que si vous faites confiance à ce service pour traiter vos captures."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האוטומציה הזו שולחת כל צילום שהיא מעבדת, יחד עם ההנחיה שלכם, אל %@. אשרו רק אם אתם סומכים על השירות הזה עם צילומי המסך שלכם."
+            "value": "האוטומציה שולחת כל צילום עם ההנחיה אל %@. יש לאשר רק אם השירות מהימן וניתן להפקיד בידיו את צילומי המסך."
           }
         },
         "ja": {
@@ -1160,7 +1160,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation übergibt jede Aufnahme, die sie verarbeitet, zusammen mit deinem Prompt an %@. Das Tool leitet sie an seinen eigenen Modellanbieter weiter und kann deine MCP-Server und Hooks laden."
+            "value": "Diese Automation übergibt jede verarbeitete Aufnahme mit Ihrer Anweisung an %@. Das Tool leitet sie an seinen Modellanbieter weiter und kann Ihre MCP-Server und Hooks laden."
           }
         },
         "en": {
@@ -1172,19 +1172,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta automatización pasa cada captura que procesa, junto con tu prompt, a %@, que la reenvía a su propio proveedor de modelos y puede cargar tus servidores MCP y hooks."
+            "value": "Esta automatización envía cada captura con tus instrucciones a %@, que la reenvía a su proveedor de modelos y puede cargar tus servidores MCP y hooks."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation transmet chaque capture qu’elle traite, avec votre prompt, à %@, qui la relaie à son propre fournisseur de modèles et peut charger vos serveurs MCP et hooks."
+            "value": "Cette automatisation transmet chaque capture avec votre consigne à %@, qui la relaie à son fournisseur de modèles et peut charger vos serveurs MCP et vos hooks."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האוטומציה הזו מעבירה כל צילום שהיא מעבדת, יחד עם ההנחיה שלכם, אל %@, שמעביר אותו לספק המודלים שלו ועשוי לטעון את שרתי ה-MCP וה-hooks שלכם."
+            "value": "האוטומציה מעבירה כל צילום עם ההנחיה אל %@, שמעביר אותו לספק המודל שלו ועשוי לטעון גם שרתי MCP ו־hooks שהגדרת."
           }
         },
         "ja": {
@@ -1304,7 +1304,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence kann keine Bilder sehen. Wähle daher einen KI-Endpunkt oder eine Agent-CLI."
+            "value": "Apple Intelligence kann hier keine Bilder verarbeiten. Wählen Sie einen KI-Endpunkt oder eine Agenten-CLI."
           }
         },
         "en": {
@@ -1316,19 +1316,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence no puede ver imágenes, así que elige un extremo de IA o una CLI de agente."
+            "value": "Apple Intelligence no procesa imágenes aquí. Elige un punto de conexión de IA o la CLI de un agente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence ne peut pas voir les images : choisissez un point de terminaison IA ou une CLI d’agent."
+            "value": "Apple Intelligence ne peut pas traiter d’images ici. Choisissez un point d’accès IA ou la CLI d’un agent."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence לא יכול לראות תמונות, לכן יש לבחור נקודת קצה של בינה מלאכותית או CLI של סוכן."
+            "value": "אין כאן תמיכה בעיבוד תמונות ב־Apple Intelligence. יש לבחור נקודת קצה של בינה מלאכותית או ממשק שורת פקודה של סוכן."
           }
         },
         "ja": {
@@ -1376,7 +1376,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Bild verlässt diesen Mac. Snapzy fragt vor dem Senden einmal pro Anbieter; Ausführungen über die CLI oder Kurzbefehle schlagen fehl, bis du zugestimmt hast."
+            "value": "Das Bild verlässt diesen Mac. Snapzy fragt vor dem Senden für jeden Anbieter einmal nach. Bis zur Zustimmung schlagen Aufrufe per CLI oder Kurzbefehle fehl."
           }
         },
         "en": {
@@ -1388,19 +1388,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La imagen sale de este Mac. Snapzy pregunta una vez por proveedor antes de enviarla; las ejecuciones desde la CLI o Atajos fallan hasta que aceptes."
+            "value": "La imagen sale de este Mac. Snapzy pide permiso una vez por proveedor antes del envío. Hasta que aceptes, fallarán las ejecuciones desde la CLI o Atajos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’image quitte ce Mac. Snapzy demande une fois par fournisseur avant l’envoi ; les exécutions depuis la CLI ou Raccourcis échouent tant que vous n’avez pas accepté."
+            "value": "L’image quitte ce Mac. Snapzy demande votre accord une fois par fournisseur. Sans cet accord, les exécutions via la CLI ou Raccourcis échouent."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התמונה יוצאת מה-Mac הזה. Snapzy שואל פעם אחת לכל ספק לפני השליחה; הרצות משורת הפקודה או מקיצורים ייכשלו עד שתאשרו."
+            "value": "התמונה תישלח מחוץ ל־Mac. לפני השליחה, Snapzy יבקש אישור פעם אחת לכל ספק. עד לאישור, הרצות משורת הפקודה או מהיישום ״קיצורים״ ייכשלו."
           }
         },
         "ja": {
@@ -1448,7 +1448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prompt"
+            "value": "Anweisung"
           }
         },
         "en": {
@@ -1460,13 +1460,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prompt"
+            "value": "Instrucciones"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prompt"
+            "value": "Consigne"
           }
         },
         "he": {
@@ -1808,7 +1808,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zifferntasten 1–9 wählen eine Option, Esc bricht ab. Ausgeschaltete Automationen werden ausgeblendet."
+            "value": "Mit 1–9 auswählen, mit Esc abbrechen. Deaktivierte Automationen sind ausgeblendet."
           }
         },
         "en": {
@@ -1826,7 +1826,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les touches 1 à 9 choisissent, Échap annule. Les automatisations désactivées sont masquées."
+            "value": "Utilisez les touches 1 à 9 pour choisir et Échap pour annuler. Les automatisations désactivées sont masquées."
           }
         },
         "he": {
@@ -2180,19 +2180,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preajuste predeterminado"
+            "value": "Plantilla predeterminada"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Préréglage par défaut"
+            "value": "Modèle par défaut"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערכת ברירת המחדל"
+            "value": "תבנית ברירת המחדל"
           }
         },
         "ja": {
@@ -2252,19 +2252,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preajuste"
+            "value": "Plantilla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Préréglage"
+            "value": "Modèle"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערכה"
+            "value": "תבנית"
           }
         },
         "ja": {
@@ -2528,7 +2528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf einen anderen Knoten ziehen zum Verbinden oder auf eine freie Fläche, um einen Schritt hinzuzufügen"
+            "value": "Zum Verbinden auf einen Knoten ziehen. Für einen neuen Schritt auf eine freie Fläche ziehen."
           }
         },
         "en": {
@@ -2552,7 +2552,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור לצומת אחר כדי לחבר, או לשטח ריק כדי להוסיף שלב"
+            "value": "גרירה לצומת אחר לחיבור או לשטח ריק להוספת שלב"
           }
         },
         "ja": {
@@ -2600,7 +2600,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie wurde in den Einstellungen entfernt, während dieses Fenster offen war. Es gibt nichts, wohin gesichert werden kann."
+            "value": "Die Automation wurde in den Einstellungen gelöscht, während dieses Fenster geöffnet war. Änderungen können nicht mehr gespeichert werden."
           }
         },
         "en": {
@@ -2612,19 +2612,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se eliminó en Ajustes mientras esta ventana estaba abierta, así que no hay dónde guardarla."
+            "value": "La automatización se eliminó en Ajustes mientras esta ventana estaba abierta. Ya no se pueden guardar los cambios."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elle a été supprimée dans les Réglages pendant que cette fenêtre était ouverte ; il n’y a donc rien où l’enregistrer."
+            "value": "L’automatisation a été supprimée dans les réglages pendant que cette fenêtre était ouverte. Les modifications ne peuvent plus être enregistrées."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "היא הוסרה בהגדרות בזמן שהחלון הזה היה פתוח, ולכן אין לאן לשמור אותה."
+            "value": "האוטומציה נמחקה בהגדרות בזמן שהחלון היה פתוח. כבר אי אפשר לשמור את השינויים."
           }
         },
         "ja": {
@@ -2744,7 +2744,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d Schritt(e) nicht verbunden"
+            "value": "Nicht verbundene Schritte (%d)"
           }
         },
         "en": {
@@ -2756,19 +2756,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d paso(s) sin conectar"
+            "value": "Pasos sin conectar (%d)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d étape(s) non reliée(s)"
+            "value": "Étapes non reliées (%d)"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d שלבים לא מחוברים"
+            "value": "שלבים לא מחוברים (%d)"
           }
         },
         "ja": {
@@ -2816,7 +2816,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht verbunden: Dieser Schritt läuft erst, wenn du ihn in die Kette einbindest."
+            "value": "Dieser Schritt wird erst ausgeführt, wenn Sie ihn mit der Schrittkette verbinden."
           }
         },
         "en": {
@@ -2828,19 +2828,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin conectar: este paso no se ejecutará hasta que lo enlaces a la cadena."
+            "value": "Este paso solo se ejecutará cuando lo conectes a la cadena."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non relié : cette étape ne s’exécutera pas tant que vous ne l’aurez pas reliée à la chaîne."
+            "value": "Cette étape ne s’exécutera qu’une fois reliée à la chaîne."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא מחובר: השלב לא ירוץ עד שתחבר אותו לשרשרת."
+            "value": "השלב יופעל רק לאחר חיבורו לרצף."
           }
         },
         "ja": {
@@ -2888,7 +2888,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt ausschalten"
+            "value": "Schritt deaktivieren"
           }
         },
         "en": {
@@ -3032,7 +3032,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Änderungen im Canvas wurden nicht gesichert."
+            "value": "Die Änderungen auf der Arbeitsfläche wurden nicht gespeichert."
           }
         },
         "en": {
@@ -3104,7 +3104,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Änderungen an „%@“ sichern?"
+            "value": "Änderungen an „%@“ speichern?"
           }
         },
         "en": {
@@ -3116,19 +3116,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Guardar los cambios en “%@”?"
+            "value": "¿Guardar los cambios en «%@»?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer les modifications de « %@ » ?"
+            "value": "Enregistrer les modifications de « %@ » ?"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לשמור את השינויים ב„%@”?"
+            "value": "לשמור את השינויים ב״%@״?"
           }
         },
         "ja": {
@@ -3248,7 +3248,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt einschalten"
+            "value": "Schritt aktivieren"
           }
         },
         "en": {
@@ -3392,7 +3392,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehen zum Verschieben · Zusammenziehen oder ⌘-Scrollen zum Zoomen"
+            "value": "Ziehen zum Verschieben · Fingergeste oder ⌘ + Scrollen zum Zoomen"
           }
         },
         "en": {
@@ -3416,7 +3416,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרור להזזה · צביטה או ⌘ + גלילה לזום"
+            "value": "גרירה להזזה · צביטה או ⌘ וגלילה לשינוי המרחק"
           }
         },
         "ja": {
@@ -3536,7 +3536,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Knoten zum Bearbeiten. Ziehe den Griff eines Knotens auf einen anderen, um sie zu verbinden, oder drücke Tab, um einen Schritt hinzuzufügen."
+            "value": "Wählen Sie einen Knoten zum Bearbeiten. Ziehen Sie seinen Griff auf einen anderen Knoten, um beide zu verbinden. Mit Tab fügen Sie einen Schritt hinzu."
           }
         },
         "en": {
@@ -3560,7 +3560,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר צומת כדי לערוך אותו. גרור את הידית של צומת אל צומת אחר כדי לחבר ביניהם, או הקש Tab כדי להוסיף שלב."
+            "value": "יש לבחור צומת לעריכה. גרירת הידית לצומת אחר תחבר ביניהם. לחיצה על Tab תוסיף שלב."
           }
         },
         "ja": {
@@ -3608,7 +3608,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übersicht: Klicken oder ziehen, um dich zu bewegen"
+            "value": "Zum Navigieren in der Übersicht klicken oder ziehen"
           }
         },
         "en": {
@@ -3620,19 +3620,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vista general: haz clic o arrastra para moverte"
+            "value": "Haz clic o arrastra en la vista general para moverte"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vue d’ensemble : cliquez ou faites glisser pour vous déplacer"
+            "value": "Cliquez ou faites glisser dans la vue d’ensemble pour vous déplacer"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סקירה: לחץ או גרור כדי לנוע"
+            "value": "לחיצה או גרירה לניווט בסקירה"
           }
         },
         "ja": {
@@ -3752,7 +3752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Canvas öffnen"
+            "value": "Auf Arbeitsfläche öffnen"
           }
         },
         "en": {
@@ -4040,7 +4040,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesichert"
+            "value": "Gespeichert"
           }
         },
         "en": {
@@ -4256,7 +4256,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt ist aus"
+            "value": "Schritt deaktiviert"
           }
         },
         "en": {
@@ -4424,7 +4424,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצגה או הסתרה של המפקח"
+            "value": "הצגה או הסתרה של חלונית המאפיינים"
           }
         },
         "ja": {
@@ -5048,7 +5048,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access"
+            "value": "Schnellzugriff"
           }
         },
         "en": {
@@ -5060,19 +5060,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access"
+            "value": "Acceso rápido"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access"
+            "value": "Accès rapide"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access"
+            "value": "גישה מהירה"
           }
         },
         "ja": {
@@ -5120,7 +5120,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht gesicherte Änderungen"
+            "value": "Ungespeicherte Änderungen"
           }
         },
         "en": {
@@ -5336,7 +5336,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Fenstergröße zoomen"
+            "value": "Ins Fenster einpassen"
           }
         },
         "en": {
@@ -5408,7 +5408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud-Upload ist nicht eingerichtet, daher wird stattdessen das Bild kopiert."
+            "value": "Kein Cloud-Upload eingerichtet. Das Bild wird kopiert."
           }
         },
         "en": {
@@ -5420,19 +5420,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La subida a la nube no está configurada, así que se copia la imagen."
+            "value": "No se ha configurado la subida a la nube. Se copiará la imagen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléversement cloud n’est pas configuré : l’image est copiée à la place."
+            "value": "L’envoi dans le cloud n’est pas configuré. L’image est copiée."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העלאה לענן לא הוגדרה, ולכן התמונה תועתק במקום זאת."
+            "value": "לא הוגדרה העלאה לענן. התמונה תועתק."
           }
         },
         "ja": {
@@ -6272,7 +6272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswählen …"
+            "value": "Auswählen…"
           }
         },
         "en": {
@@ -6632,7 +6632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hat erkannten Text"
+            "value": "Enthält erkannten Text"
           }
         },
         "en": {
@@ -6644,7 +6644,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiene texto reconocido"
+            "value": "Contiene texto reconocido"
           }
         },
         "fr": {
@@ -6776,7 +6776,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfüllen"
+            "value": "Bedingungen"
           }
         },
         "en": {
@@ -6788,7 +6788,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coincidir"
+            "value": "Cumplir"
           }
         },
         "fr": {
@@ -6920,7 +6920,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mindestens eine"
+            "value": "Eine oder mehr"
           }
         },
         "en": {
@@ -6944,7 +6944,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אחד מהם"
+            "value": "לפחות אחד"
           }
         },
         "ja": {
@@ -7208,7 +7208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lauf beenden"
+            "value": "Durchlauf beenden"
           }
         },
         "en": {
@@ -7376,7 +7376,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הופעל מ-%@"
+            "value": "הפעלה דרך %@"
           }
         },
         "ja": {
@@ -7712,7 +7712,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateigrößenlimit"
+            "value": "Max. Dateigröße"
           }
         },
         "en": {
@@ -7724,13 +7724,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Límite de tamaño de archivo"
+            "value": "Tamaño máximo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taille de fichier maximale"
+            "value": "Taille maximale"
           }
         },
         "he": {
@@ -8216,7 +8216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Automation und ihr Kurzbefehl werden entfernt."
+            "value": "Die Automation und ihr Tastenkürzel werden entfernt."
           }
         },
         "en": {
@@ -8240,7 +8240,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האוטומציה וקיצור הדרך שלה יוסרו."
+            "value": "האוטומציה וקיצור המקלדת שלה יוסרו."
           }
         },
         "ja": {
@@ -8306,13 +8306,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer « %@ » ?"
+            "value": "Supprimer « %@ » ?"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "למחוק את ”%@“?"
+            "value": "למחוק את ״%@״?"
           }
         },
         "ja": {
@@ -8360,7 +8360,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt eine Auswahl am Zeiger. Die gewählte Automation läuft mit der aktuellen Datei und beendet diesen Lauf; „Fortfahren“ geht zum nächsten Schritt."
+            "value": "Öffnet eine Auswahl am Mauszeiger. Die gewählte Automation übernimmt die Datei und beendet diesen Durchlauf. Mit „Fortfahren“ folgt der nächste Schritt."
           }
         },
         "en": {
@@ -8372,19 +8372,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra un selector junto al puntero. La automatización elegida se ejecuta con el archivo actual y termina esta ejecución; «Continuar» sigue con el siguiente paso."
+            "value": "Muestra un selector junto al puntero. La automatización elegida procesa el archivo y finaliza la ejecución actual. «Continuar» pasa al siguiente paso."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affiche un sélecteur au pointeur. L’automatisation choisie s’exécute sur le fichier actuel et termine cette exécution ; « Continuer » passe à l’étape suivante."
+            "value": "Affiche un choix près du pointeur. L’automatisation choisie traite le fichier et termine l’exécution en cours. « Continuer » passe à l’étape suivante."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מציג בורר ליד הסמן. האוטומציה שנבחרה רצה על הקובץ הנוכחי ומסיימת את ההרצה; ״המשך״ עובר לשלב הבא."
+            "value": "מציג אפשרויות ליד הסמן. האוטומציה שנבחרה תפעל על הקובץ ותסיים את ההרצה הנוכחית. ״המשך״ יעביר לשלב הבא."
           }
         },
         "ja": {
@@ -8432,7 +8432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fügt Hintergrund, Abstand und Schatten einer Annotate-Leinwandvorlage hinzu."
+            "value": "Übernimmt Hintergrund, Rand und Schatten einer Vorlage aus dem Bildeditor."
           }
         },
         "en": {
@@ -8444,19 +8444,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade el fondo, el margen y la sombra de un preajuste de lienzo de Annotate."
+            "value": "Aplica el fondo, el margen y la sombra de una plantilla del editor de imágenes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoute l’arrière-plan, la marge et l’ombre d’un préréglage de canevas Annotate."
+            "value": "Applique le fond, la marge et l’ombre d’un modèle de l’éditeur d’images."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מוסיף את הרקע, הריווח והצל של ערכת קנבס מ-Annotate."
+            "value": "הוספת רקע, שוליים וצל מתבנית של עורך הסימון."
           }
         },
         "ja": {
@@ -8504,7 +8504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fährt nur fort, wenn der Lauf passt. Sonst endet der Lauf oder überspringt die nächsten Schritte – „Bedingung · A · Stopp · B“ führt also A oder B aus."
+            "value": "Fährt bei erfüllter Bedingung fort. Andernfalls endet der Durchlauf oder überspringt Schritte. So führt „Bedingung · A · Stopp · B“ entweder A oder B aus."
           }
         },
         "en": {
@@ -8516,13 +8516,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continúa solo si la ejecución coincide. Si no, se detiene u omite los pasos siguientes, así que «condición · A · detener · B» ejecuta A o B."
+            "value": "Continúa si se cumple la condición. Si no, se detiene u omite pasos. Así, «condición · A · detener · B» ejecuta A o B."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continue seulement si l’exécution correspond. Sinon, elle s’arrête ou saute les étapes suivantes : « condition · A · arrêter · B » exécute A ou B."
+            "value": "Continue si la condition est remplie. Sinon, l’exécution s’arrête ou saute des étapes. Ainsi, « condition · A · arrêt · B » exécute A ou B."
           }
         },
         "he": {
@@ -8576,7 +8576,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kodiert das Bild mit Format, Qualität und Größenlimit neu oder mit einer Optimierungsvorlage aus dem Schnellzugriff."
+            "value": "Kodiert das Bild mit dem gewählten Format, der Qualität und dem Größenlimit oder mit einer Vorlage aus dem Schnellzugriff neu."
           }
         },
         "en": {
@@ -8588,19 +8588,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelve a codificar la imagen con un formato, una calidad y un límite de tamaño, o con un preajuste de optimización de Acceso rápido."
+            "value": "Vuelve a codificar la imagen con el formato, la calidad y el tamaño máximo elegidos o con una plantilla de optimización del acceso rápido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réencode l’image avec un format, une qualité et une limite de taille, ou un préréglage d’optimisation d’Accès rapide."
+            "value": "Réencode l’image selon le format, la qualité et la taille choisis ou avec un modèle d’optimisation de l’accès rapide."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מקודד מחדש את התמונה עם פורמט, איכות ומגבלת גודל, או עם הגדרת אופטימיזציה מוכנה מהגישה המהירה."
+            "value": "קידוד מחדש של התמונה לפי פורמט, איכות ומגבלת גודל או לפי תבנית מיטוב מהגישה המהירה."
           }
         },
         "ja": {
@@ -8792,7 +8792,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiert den hochgeladenen Link im gewählten Format."
+            "value": "Kopiert den Link zur hochgeladenen Datei im gewählten Format."
           }
         },
         "en": {
@@ -8804,19 +8804,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia el enlace subido en el formato que elijas."
+            "value": "Copia el enlace al archivo subido en el formato elegido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copie le lien téléversé dans le format choisi."
+            "value": "Copie le lien du fichier envoyé dans le format choisi."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מעתיק את הקישור שהועלה בתבנית שבחרתם."
+            "value": "העתקת הקישור לקובץ שהועלה בפורמט שנבחר."
           }
         },
         "ja": {
@@ -9296,7 +9296,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt die gesicherte Datei (oder die Aufnahme) im Finder an."
+            "value": "Zeigt die gespeicherte Datei oder die Aufnahme im Finder an."
           }
         },
         "en": {
@@ -9380,7 +9380,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejecuta los pasos de otra automatización con el archivo actual y continúa. Se ignoran su origen y activadores."
+            "value": "Ejecuta los pasos de otra automatización con el archivo actual y continúa. Se omiten su origen y sus disparadores."
           }
         },
         "fr": {
@@ -9392,7 +9392,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מריץ את השלבים של אוטומציה אחרת על הקובץ הנוכחי ואז ממשיך. המקור וההפעלות שלה אינם בשימוש."
+            "value": "הרצת השלבים של אוטומציה אחרת על הקובץ הנוכחי והמשך התהליך. המקור והטריגרים שלה לא יופעלו."
           }
         },
         "ja": {
@@ -9440,7 +9440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Führt ein Shell-Skript aus; Datei und Werte kommen als Umgebungsvariablen an."
+            "value": "Führt ein Shell-Skript aus und übergibt die Datei und die Werte als Umgebungsvariablen."
           }
         },
         "en": {
@@ -9584,7 +9584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sichert eine Kopie des Ergebnisses. Die ursprüngliche Aufnahme wird nie verändert."
+            "value": "Speichert das Ergebnis als Kopie. Die ursprüngliche Aufnahme bleibt unverändert."
           }
         },
         "en": {
@@ -9728,7 +9728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beendet den Lauf hier erfolgreich. In einer von einer anderen Automation gestarteten Automation geht es dort weiter."
+            "value": "Beendet den Durchlauf erfolgreich und kehrt gegebenenfalls zur aufrufenden Automation zurück."
           }
         },
         "en": {
@@ -9740,19 +9740,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Termina la ejecución aquí correctamente. En una automatización ejecutada por otra, vuelve a ella."
+            "value": "Finaliza correctamente la ejecución y vuelve a la automatización que la inició, si la hay."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Termine l’exécution ici, avec succès. Dans une automatisation lancée par une autre, revient à celle-ci."
+            "value": "Termine l’exécution avec succès et revient, le cas échéant, à l’automatisation qui l’a lancée."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מסיים את ההרצה כאן בהצלחה. באוטומציה שהופעלה על ידי אחרת, חוזר אליה."
+            "value": "סיום ההרצה בהצלחה וחזרה לאוטומציה שהפעילה אותה, אם יש כזו."
           }
         },
         "ja": {
@@ -9944,7 +9944,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lädt die Datei in deine Cloud hoch. Füge „Link kopieren“ hinzu, um den Link in die Zwischenablage zu legen."
+            "value": "Lädt die Datei in Ihre Cloud hoch. Mit „Link kopieren“ legen Sie den Link in die Zwischenablage."
           }
         },
         "en": {
@@ -9956,19 +9956,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sube el archivo a tu nube. Añade Copiar enlace para poner el enlace en el portapapeles."
+            "value": "Sube el archivo a tu nube. Añade «Copiar enlace» para guardar el enlace en el portapapeles."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverse le fichier vers votre cloud. Ajoutez Copier le lien pour placer le lien dans le presse-papiers."
+            "value": "Envoie le fichier dans votre cloud. Ajoutez « Copier le lien » pour le placer dans le presse-papiers."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מעלה את הקובץ לענן שלך. הוסיפו העתקת הקישור כדי לשים את הקישור בלוח."
+            "value": "העלאת הקובץ לענן. אפשר להוסיף את השלב ״העתקת הקישור״ כדי להעתיק את הקישור ללוח."
           }
         },
         "ja": {
@@ -10376,7 +10376,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Canvas"
+            "value": "Arbeitsfläche"
           }
         },
         "en": {
@@ -10448,7 +10448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Legt fest, was „Bearbeiten“ und „Neu“ öffnen: den Listeneditor oder den Knoten-Canvas."
+            "value": "Legt fest, ob „Bearbeiten“ und „Neu“ den Listeneditor oder die Arbeitsfläche mit Knoten öffnen."
           }
         },
         "en": {
@@ -10736,7 +10736,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine andere Automation hat denselben Namen. Verwende die ID, um sie über die Befehlszeile oder eine URL auszuführen."
+            "value": "Der Name ist bereits vergeben. Verwenden Sie für Aufrufe per Befehlszeile oder URL die ID."
           }
         },
         "en": {
@@ -10748,7 +10748,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otra automatización tiene este nombre. Usa el id para ejecutarla desde la línea de comandos o una URL."
+            "value": "Otra automatización tiene este nombre. Usa el ID para ejecutarla desde la línea de comandos o una URL."
           }
         },
         "fr": {
@@ -10760,7 +10760,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לאוטומציה אחרת יש את אותו השם. השתמשו במזהה כדי להפעיל אותה משורת הפקודה או מכתובת URL."
+            "value": "יש אוטומציה נוספת באותו שם. להפעלה משורת הפקודה או מכתובת URL יש להשתמש במזהה."
           }
         },
         "ja": {
@@ -10880,7 +10880,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn dieser Schritt fehlschlägt"
+            "value": "Bei Fehler"
           }
         },
         "en": {
@@ -11240,7 +11240,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Schritt aus, um ihn zu bearbeiten."
+            "value": "Schritt zum Bearbeiten auswählen."
           }
         },
         "en": {
@@ -11264,7 +11264,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחרו שלב כדי לערוך אותו."
+            "value": "יש לבחור שלב לעריכה."
           }
         },
         "ja": {
@@ -11312,7 +11312,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$d Problem(e): %2$@"
+            "value": "Probleme (%1$d) – %2$@"
           }
         },
         "en": {
@@ -11324,19 +11324,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$d problema(s): %2$@"
+            "value": "Problemas (%1$d) – %2$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$d problème(s) : %2$@"
+            "value": "Problèmes (%1$d) – %2$@"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$d בעיות: %2$@"
+            "value": "בעיות (%1$d) – %2$@"
           }
         },
         "ja": {
@@ -11672,7 +11672,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Schritt hat nichts zu verarbeiten. Behebe die markierten Schritte, um zu sichern."
+            "value": "Einem Schritt fehlen Eingabedaten. Korrigieren Sie die markierten Schritte, um zu speichern."
           }
         },
         "en": {
@@ -11684,19 +11684,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un paso no tiene nada con qué trabajar. Corrige los pasos marcados para guardar."
+            "value": "A un paso le faltan datos. Corrige los pasos marcados para guardar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une étape n’a rien à traiter. Corrigez les étapes signalées pour enregistrer."
+            "value": "Il manque des données à une étape. Corrigez les étapes signalées pour enregistrer."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לשלב אחד אין על מה לעבוד. תקנו את השלבים המסומנים כדי לשמור."
+            "value": "חסר קלט לאחד השלבים. כדי לשמור, יש לתקן את השלבים המסומנים."
           }
         },
         "ja": {
@@ -11744,7 +11744,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Exportordner sichern"
+            "value": "Im Exportordner speichern"
           }
         },
         "en": {
@@ -11816,7 +11816,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn aus, bleibt die Aufnahme im temporären Ordner von Snapzy, wie beim Ausschalten von „Sichern“ nach der Aufnahme."
+            "value": "Ist diese Option deaktiviert, bleibt die Aufnahme wie bei deaktiviertem Speichern nach der Aufnahme im temporären Snapzy-Ordner."
           }
         },
         "en": {
@@ -11834,7 +11834,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé, la capture reste dans le dossier temporaire de Snapzy, comme lorsque Enregistrer après capture est désactivé."
+            "value": "Si cette option est désactivée, la capture reste dans le dossier temporaire de Snapzy, comme lorsque l’enregistrement après capture est désactivé."
           }
         },
         "he": {
@@ -11888,7 +11888,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehl"
+            "value": "Tastenkürzel"
           }
         },
         "en": {
@@ -11900,19 +11900,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajo"
+            "value": "Atajo de teclado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourci"
+            "value": "Raccourci clavier"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קיצור דרך"
+            "value": "קיצור מקלדת"
           }
         },
         "ja": {
@@ -12122,7 +12122,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes s’exécutent dans cet ordre. L’image est copiée avant le téléversement : en cas d’échec, elle reste prête à coller."
+            "value": "Les étapes suivent cet ordre. L’image est copiée avant l’envoi pour pouvoir la coller même si l’envoi échoue."
           }
         },
         "he": {
@@ -12320,7 +12320,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelle & Auslöser"
+            "value": "Quelle und Auslöser"
           }
         },
         "en": {
@@ -12332,7 +12332,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Origen y activadores"
+            "value": "Origen y disparadores"
           }
         },
         "fr": {
@@ -12464,7 +12464,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Senden von Bildern an %@ ist noch nicht erlaubt. Führe diese Automation einmal in Snapzy aus, um zuzustimmen."
+            "value": "Der Versand von Bildern an %@ ist noch nicht erlaubt. Führen Sie die Automation einmal in Snapzy aus, um zuzustimmen."
           }
         },
         "en": {
@@ -12488,7 +12488,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עדיין אין הרשאה לשלוח תמונות אל %@. הפעילו את האוטומציה הזו פעם אחת מתוך Snapzy כדי לאשר."
+            "value": "עדיין אין הרשאה לשליחת תמונות אל %@. לאישור, יש להפעיל את האוטומציה פעם אחת מתוך Snapzy."
           }
         },
         "ja": {
@@ -12536,7 +12536,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein KI-Anbieter kann Bilder ansehen. Füge unter Einstellungen → KI einen KI-Endpunkt oder eine Agent-CLI hinzu."
+            "value": "Kein eingerichteter KI-Anbieter kann Bilder auswerten. Fügen Sie unter „Einstellungen → KI“ einen KI-Endpunkt oder eine Agenten-CLI hinzu."
           }
         },
         "en": {
@@ -12548,19 +12548,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún proveedor de IA puede ver imágenes. Añade un extremo de IA o una CLI de agente en Ajustes → IA."
+            "value": "Ningún proveedor configurado puede analizar imágenes. Añade un punto de conexión de IA o la CLI de un agente en Ajustes → IA."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun fournisseur d’IA ne peut analyser les images. Ajoutez un point de terminaison IA ou une CLI d’agent dans Réglages → IA."
+            "value": "Aucun fournisseur d’IA configuré ne peut analyser les images. Ajoutez un point d’accès IA ou une CLI d’agent dans Réglages → IA."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אף ספק בינה מלאכותית לא יכול לראות תמונות. הוסיפו נקודת קצה או CLI של סוכן בהגדרות ← בינה מלאכותית."
+            "value": "אף ספק מוגדר אינו תומך בניתוח תמונות. יש להוסיף נקודת קצה או ממשק שורת פקודה של סוכן בהגדרות ← בינה מלאכותית."
           }
         },
         "ja": {
@@ -12680,7 +12680,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“ ist nicht verfügbar (gelöscht, ausgeschaltet oder wartet auf Prüfung)."
+            "value": "„%@“ ist gelöscht, deaktiviert oder wartet auf Prüfung."
           }
         },
         "en": {
@@ -12752,7 +12752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Leinwandvorlage existiert nicht mehr"
+            "value": "Die Vorlage des Bildeditors existiert nicht mehr"
           }
         },
         "en": {
@@ -12764,19 +12764,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El preajuste de lienzo ya no existe"
+            "value": "La plantilla del editor de imágenes ya no existe"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le préréglage de canevas n’existe plus"
+            "value": "Le modèle de l’éditeur d’images n’existe plus"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערכת הקנבס כבר לא קיימת"
+            "value": "תבנית עורך הסימון אינה קיימת עוד"
           }
         },
         "ja": {
@@ -12842,7 +12842,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléversement cloud n’est pas configuré"
+            "value": "L’envoi dans le cloud n’est pas configuré"
           }
         },
         "he": {
@@ -12896,7 +12896,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte sind ausgeschaltet."
+            "value": "Skripte und Kurzbefehle sind deaktiviert."
           }
         },
         "en": {
@@ -12908,13 +12908,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los pasos de script y atajos están desactivados."
+            "value": "Los scripts y atajos están desactivados."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes de script et de raccourci sont désactivées."
+            "value": "Les scripts et raccourcis sont désactivés."
           }
         },
         "he": {
@@ -13280,7 +13280,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אף אחת מהאפשרויות אינה יכולה לרוץ כרגע."
+            "value": "אין כרגע אפשרות זמינה להפעלה."
           }
         },
         "ja": {
@@ -13340,7 +13340,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay ningún archivo con el que trabajar"
+            "value": "Falta el archivo"
           }
         },
         "fr": {
@@ -13352,7 +13352,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אין קובץ לעבוד עליו"
+            "value": "אין קובץ לעיבוד"
           }
         },
         "ja": {
@@ -13400,7 +13400,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein hochgeladener Link"
+            "value": "Kein Upload-Link"
           }
         },
         "en": {
@@ -13412,19 +13412,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay ningún enlace subido"
+            "value": "No hay enlace al archivo subido"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun lien téléversé"
+            "value": "Aucun lien après l’envoi"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אין קישור שהועלה"
+            "value": "אין קישור לקובץ שהועלה"
           }
         },
         "ja": {
@@ -13484,7 +13484,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay texto con el que trabajar"
+            "value": "No hay texto que procesar"
           }
         },
         "fr": {
@@ -13496,7 +13496,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אין טקסט לעבוד עליו"
+            "value": "אין טקסט לעיבוד"
           }
         },
         "ja": {
@@ -13628,19 +13628,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El preajuste de optimización ya no existe"
+            "value": "La plantilla de optimización ya no existe"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le préréglage d’optimisation n’existe plus"
+            "value": "Le modèle d’optimisation n’existe plus"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הגדרת האופטימיזציה המוכנה כבר לא קיימת"
+            "value": "תבנית המיטוב אינה קיימת עוד"
           }
         },
         "ja": {
@@ -13904,7 +13904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Bild konnte nicht geschrieben werden"
+            "value": "Bild konnte nicht gespeichert werden"
           }
         },
         "en": {
@@ -13916,19 +13916,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo escribir la imagen"
+            "value": "No se pudo guardar la imagen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’écrire l’image"
+            "value": "Impossible d’enregistrer l’image"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן היה לכתוב את התמונה"
+            "value": "לא ניתן לשמור את התמונה"
           }
         },
         "ja": {
@@ -14408,7 +14408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lade die Sprache unter Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen"
+            "value": "Laden Sie die Sprache unter „Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen“."
           }
         },
         "en": {
@@ -14432,7 +14432,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הורידו את השפה בהגדרות המערכת ← כללי ← שפה ואזור ← שפות תרגום"
+            "value": "יש להוריד את השפה בהגדרות המערכת ← כללי ← שפה ואזור ← שפות תרגום"
           }
         },
         "ja": {
@@ -14480,7 +14480,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle eine Zielsprache für diesen Schritt oder für „Ausschnitt übersetzen“"
+            "value": "Wählen Sie eine Zielsprache für diesen Schritt oder für „Ausschnitt übersetzen“."
           }
         },
         "en": {
@@ -14492,19 +14492,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un idioma de destino para este paso o para Recortar y traducir"
+            "value": "Elige un idioma de destino para este paso o para «Recortar y traducir»."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez une langue cible pour cette étape ou pour Capturer pour traduire"
+            "value": "Choisissez une langue cible pour cette étape ou pour « Capturer pour traduire »."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחרו שפת יעד לשלב הזה או לגזירה ותרגום"
+            "value": "יש לבחור שפת יעד לשלב הזה או עבור ״גזירה ותרגום״"
           }
         },
         "ja": {
@@ -14552,7 +14552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Übersetzen erfordert macOS 15. Wähle unter Einstellungen → Erfassen einen Übersetzungsendpunkt."
+            "value": "Apple Übersetzen erfordert macOS 15. Wählen Sie unter „Einstellungen → Aufnahmen“ einen Übersetzungsdienst."
           }
         },
         "en": {
@@ -14564,19 +14564,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Traducción de Apple requiere macOS 15. Elige un extremo de traducción en Ajustes → Captura."
+            "value": "La traducción de Apple requiere macOS 15. Elige un servicio de traducción en Ajustes → Captura."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La traduction d’Apple nécessite macOS 15. Choisissez un point de terminaison de traduction dans Réglages → Capturer."
+            "value": "La traduction d’Apple nécessite macOS 15. Choisissez un service de traduction dans Réglages → Capture."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התרגום של Apple דורש macOS 15. בחרו נקודת קצה לתרגום בהגדרות ← צילום."
+            "value": "לתרגום של Apple נדרשת macOS 15. יש לבחור שירות תרגום בהגדרות ← צילום."
           }
         },
         "ja": {
@@ -14624,7 +14624,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeitüberschreitung bei der Übersetzung. Lade die Sprache unter Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen."
+            "value": "Zeitüberschreitung bei der Übersetzung. Laden Sie die Sprache unter „Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen“."
           }
         },
         "en": {
@@ -14648,7 +14648,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זמן התרגום פג. הורידו את השפה בהגדרות המערכת ← כללי ← שפה ואזור ← שפות תרגום."
+            "value": "זמן התרגום פג. יש להוריד את השפה בהגדרות המערכת ← כללי ← שפה ואזור ← שפות תרגום."
           }
         },
         "ja": {
@@ -14768,7 +14768,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Übersetzen kann zwischen diesen Sprachen nicht übersetzen"
+            "value": "Apple Übersetzen unterstützt dieses Sprachpaar nicht."
           }
         },
         "en": {
@@ -14780,13 +14780,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Traducción de Apple no puede traducir entre estos idiomas"
+            "value": "La traducción de Apple no admite esta combinación de idiomas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La traduction d’Apple ne prend pas en charge ces langues"
+            "value": "La traduction d’Apple ne prend pas en charge cette paire de langues."
           }
         },
         "he": {
@@ -14852,19 +14852,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El cargador personalizado ya no existe."
+            "value": "El servicio de subida personalizado ya no existe."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléverseur personnalisé n’existe plus."
+            "value": "Le service d’envoi personnalisé n’existe plus."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המעלה המותאם אישית כבר לא קיים."
+            "value": "שירות ההעלאה המותאם אישית כבר אינו קיים."
           }
         },
         "ja": {
@@ -14984,7 +14984,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“ lief zu oft, seine Ereignis-Auslöser wurden pausiert. Bearbeite die Automation, um sie wieder einzuschalten."
+            "value": "„%@“ wurde zu oft ausgeführt. Die Auslöser pausieren, bis Sie die Automation bearbeiten."
           }
         },
         "en": {
@@ -14996,7 +14996,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” se ejecutó demasiadas veces y sus activadores de eventos se pausaron. Edítala para volver a activarlos."
+            "value": "«%@» se ejecutó demasiadas veces. Sus disparadores están en pausa hasta que la edites."
           }
         },
         "fr": {
@@ -15008,7 +15008,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "‏“%@” רצה לעיתים קרובות מדי והטריגרים שלה הושהו. ערוך אותה כדי להפעיל אותם שוב."
+            "value": "האוטומציה ״%@״ הופעלה לעיתים קרובות מדי. הטריגרים הושהו עד לעריכתה."
           }
         },
         "ja": {
@@ -15200,7 +15200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmen"
+            "value": "Videos"
           }
         },
         "en": {
@@ -15272,7 +15272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn eine Snapzy-Aufnahme gesichert wird"
+            "value": "Beim Speichern einer Snapzy-Aufnahme"
           }
         },
         "en": {
@@ -15344,7 +15344,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmfotos"
+            "value": "Screenshots"
           }
         },
         "en": {
@@ -15488,7 +15488,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft für Bilder, die andere Apps kopieren. Kopien von Snapzy selbst und Passwortmanager werden ignoriert."
+            "value": "Verarbeitet Bilder, die andere Apps kopieren. Kopien aus Snapzy und Passwortmanagern werden ignoriert."
           }
         },
         "en": {
@@ -15512,7 +15512,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פועל על תמונות שאפליקציות אחרות מעתיקות. העתקות של Snapzy עצמה ומנהלי סיסמאות מתעלמים מהם."
+            "value": "עיבוד תמונות שהועתקו מיישומים אחרים. תמונות שהועתקו מ־Snapzy או ממנהלי סיסמאות לא יעובדו."
           }
         },
         "ja": {
@@ -15560,7 +15560,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn eine Datei zu einem Ordner hinzugefügt wird"
+            "value": "Bei neuer Datei im Ordner"
           }
         },
         "en": {
@@ -15632,7 +15632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ändern …"
+            "value": "Ändern…"
           }
         },
         "en": {
@@ -15704,7 +15704,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordner nicht gefunden. Wähle ihn erneut aus."
+            "value": "Ordner nicht gefunden. Wählen Sie ihn erneut aus."
           }
         },
         "en": {
@@ -15848,7 +15848,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft im Hintergrund mit der neuen Datei. Dateien, die Snapzy selbst sichert, werden übersprungen, und eine Automation, die zu oft auslöst, wird pausiert, bis du sie bearbeitest. Skript- und Kurzbefehl-Schritte laufen nie durch Zwischenablage- oder Ordner-Ereignisse."
+            "value": "Verarbeitet neue Dateien im Hintergrund. Von Snapzy gespeicherte Dateien werden übersprungen. Zu häufig ausgelöste Automationen pausieren, bis Sie sie bearbeiten. Ereignisse aus Ordnern oder der Zwischenablage starten nie Skripte oder Kurzbefehle."
           }
         },
         "en": {
@@ -15872,7 +15872,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פועל ברקע על הקובץ החדש. קבצים ש-Snapzy שומרת בעצמה מדולגים, ואוטומציה שמופעלת לעיתים קרובות מדי מושהית עד שתערוך אותה. שלבי סקריפט וקיצורים לעולם אינם פועלים מאירועי לוח או תיקייה."
+            "value": "עיבוד הקובץ החדש ברקע, למעט קבצים שנשמרו על ידי Snapzy. אוטומציה שמופעלת לעיתים קרובות מדי תושהה עד לעריכתה. אירועים בלוח או בתיקייה לעולם אינם מפעילים סקריפטים או קיצורים."
           }
         },
         "ja": {
@@ -15992,7 +15992,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ereignis-Auslöser sind unter Einstellungen → Automationen → Erweitert pausiert."
+            "value": "Die Ereignisauslöser sind unter „Einstellungen → Automationen → Erweitert“ pausiert."
           }
         },
         "en": {
@@ -16004,7 +16004,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los activadores de eventos están en pausa en Ajustes → Automatizaciones → Avanzado."
+            "value": "Los disparadores de eventos están en pausa en Ajustes → Automatizaciones → Avanzado."
           }
         },
         "fr": {
@@ -16016,7 +16016,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "טריגרים של אירועים מושהים בהגדרות → אוטומציות → מתקדם."
+            "value": "טריגרים של אירועים מושהים בהגדרות ← אוטומציות ← מתקדם."
           }
         },
         "ja": {
@@ -16352,7 +16352,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kann aus anderen Apps ausgeführt werden"
+            "value": "Aus anderen Apps ausführbar"
           }
         },
         "en": {
@@ -16364,13 +16364,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se puede ejecutar desde otras apps"
+            "value": "Disponible desde otras apps"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peut être exécutée depuis d’autres apps"
+            "value": "Accessible depuis d’autres apps"
           }
         },
         "he": {
@@ -16496,7 +16496,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dann könnte ein snapzy://-Link oder ein Kurzbefehl dieses Skript ausführen. Nur einschalten, wenn du allem vertraust, was auf diesem Mac Links öffnen kann."
+            "value": "Ein snapzy://-Link oder ein Kurzbefehl könnte dieses Skript starten. Aktivieren Sie dies nur, wenn Sie allen Apps und Diensten vertrauen, die auf diesem Mac Links öffnen können."
           }
         },
         "en": {
@@ -16520,7 +16520,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כך קישור snapzy:// או קיצור יוכלו להריץ את הסקריפט. יש להפעיל רק אם סומכים על כל מה שיכול לפתוח קישורים במק הזה."
+            "value": "קישור ‎snapzy://‎ או קיצור יוכלו להפעיל את הסקריפט. יש להפעיל אפשרות זו רק אם כל היישומים והשירותים שיכולים לפתוח קישורים ב־Mac הזה מהימנים."
           }
         },
         "ja": {
@@ -16568,7 +16568,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anderen Apps erlauben, die Skript-Schritte auszuführen"
+            "value": "Skripte aus anderen Apps erlauben"
           }
         },
         "en": {
@@ -16580,13 +16580,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permitir que otras apps ejecuten sus pasos de script"
+            "value": "Permitir scripts desde otras apps"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autoriser d’autres apps à exécuter ses étapes de script"
+            "value": "Autoriser les scripts depuis d’autres apps"
           }
         },
         "he": {
@@ -16640,7 +16640,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andere Apps und Skripte können diese Automation starten, einschließlich Bildschirmaufnahme und Upload. Nur für Automationen aktivieren, die du so starten möchtest."
+            "value": "Andere Apps und Skripte können diese Automation samt Bildschirmaufnahme und Upload starten. Aktivieren Sie dies nur, wenn Sie das ausdrücklich wünschen."
           }
         },
         "en": {
@@ -16658,13 +16658,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D’autres apps et scripts pourront lancer cette automatisation, y compris capturer l’écran et téléverser. N’activez cette option que pour les automatisations à lancer ainsi."
+            "value": "D’autres apps et scripts pourront lancer cette automatisation, y compris la capture de l’écran et l’envoi de fichiers. Activez cette option uniquement si vous le souhaitez."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפליקציות וסקריפטים אחרים יוכלו להפעיל את האוטומציה, כולל צילום המסך והעלאה. הפעילו רק לאוטומציות שתרצו להפעיל כך."
+            "value": "יישומים וסקריפטים אחרים יוכלו להפעיל את האוטומציה, כולל צילום המסך והעלאה. יש לאפשר זאת רק לאוטומציות המיועדות להפעלה כזו."
           }
         },
         "ja": {
@@ -16712,7 +16712,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweiterte Einstellungen öffnen …"
+            "value": "Erweiterte Einstellungen öffnen…"
           }
         },
         "en": {
@@ -17216,7 +17216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Automation passt zu diesen Dateien. Aktiviere „In Finder & bei Menüleisten-Drop anzeigen“ in Einstellungen → Automationen."
+            "value": "Keine passende Automation. Aktivieren Sie unter „Einstellungen → Automationen“ für eine Automation die Option „Finder und Menüleiste“."
           }
         },
         "en": {
@@ -17228,19 +17228,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna automatización encaja con estos archivos. Activa «Mostrar en Finder y al soltar en la barra de menús» en Ajustes → Automatizaciones."
+            "value": "No hay una automatización compatible. En Ajustes → Automatizaciones, activa «Finder y barra de menús» para una de ellas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune automatisation ne convient à ces fichiers. Activez « Afficher dans le Finder et au dépôt sur la barre des menus » dans Réglages → Automatisations."
+            "value": "Aucune automatisation adaptée. Dans Réglages → Automatisations, activez « Finder et barre des menus » pour l’une d’elles."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אף אוטומציה לא מתאימה לקבצים האלה. הפעילו ״הצגה ב-Finder ובשחרור על שורת התפריטים״ בהגדרות ← אוטומציות."
+            "value": "אין אוטומציה מתאימה. בהגדרות ← אוטומציות יש להפעיל את האפשרות ״Finder ושורת התפריטים״ לאחת מהן."
           }
         },
         "ja": {
@@ -17504,7 +17504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordner wählen …"
+            "value": "Ordner wählen…"
           }
         },
         "en": {
@@ -18314,7 +18314,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copiez l’image, téléversez-la et copiez son lien."
+            "value": "Copiez l’image, envoyez-la et copiez son lien."
           }
         },
         "he": {
@@ -18380,13 +18380,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las ventanas de Figma y Sketch van a tu carpeta de diseño; todo lo demás, a la carpeta de exportación."
+            "value": "Las capturas de Figma y Sketch van a tu carpeta de diseño y las demás a la de exportación."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les fenêtres Figma et Sketch vont dans votre dossier design, tout le reste dans le dossier d’export."
+            "value": "Les captures de Figma et de Sketch vont dans le dossier de conception et les autres dans le dossier d’exportation."
           }
         },
         "he": {
@@ -18440,7 +18440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fensteraufnahme mit deiner Leinwandvorlage, auf 1600 px skaliert, als WebP in deinem Doku-Ordner gesichert, Markdown-Link kopiert."
+            "value": "Übernimmt die Vorlage des Bildeditors, skaliert die Fensteraufnahme auf 1600 px, speichert sie als WebP im Dokumentationsordner und kopiert den Markdown-Link."
           }
         },
         "en": {
@@ -18452,19 +18452,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de ventana con tu preajuste de lienzo, redimensionada a 1600 px, guardada como WebP en tu carpeta de documentación y con un enlace Markdown copiado."
+            "value": "Aplica tu plantilla a la captura de ventana, la ajusta a 1600 px, la guarda en WebP en la carpeta de documentación y copia el enlace Markdown."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture de fenêtre avec votre préréglage de canevas, redimensionnée à 1600 px, enregistrée en WebP dans votre dossier de documentation, avec un lien Markdown copié."
+            "value": "Applique votre modèle à la capture de fenêtre, la redimensionne à 1 600 px, l’enregistre en WebP dans le dossier de documentation et copie le lien Markdown."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "צילום חלון עם ערכת הקנבס שלכם, בגודל 1600 px, נשמר כ-WebP בתיקיית התיעוד ומעתיק קישור Markdown."
+            "value": "צילום חלון עם התבנית שנבחרה, שינוי הגודל ל־1600 פיקסלים, שמירה כ־WebP בתיקיית התיעוד והעתקת קישור Markdown."
           }
         },
         "ja": {
@@ -18530,7 +18530,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrez une zone en GIF, téléversez-le et copiez le lien."
+            "value": "Enregistrez une zone au format GIF, envoyez le fichier et copiez le lien."
           }
         },
         "he": {
@@ -18584,7 +18584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird deaktiviert hinzugefügt, bis du einen Ordner wählst"
+            "value": "Bleibt bis zur Ordnerwahl deaktiviert"
           }
         },
         "en": {
@@ -18596,19 +18596,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se añade desactivada hasta que elijas una carpeta"
+            "value": "Se desactiva hasta que elijas una carpeta"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutée désactivée jusqu’à ce que vous choisissiez un dossier"
+            "value": "Reste désactivée jusqu’au choix du dossier"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נוסף כבוי עד שתבחרו תיקייה"
+            "value": "האוטומציה תישאר כבויה עד לבחירת תיקייה"
           }
         },
         "ja": {
@@ -18728,7 +18728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "E-Mail-Adressen, Telefon- und Kartennummern sowie Tokens auf diesem Mac verdecken, dann hochladen und den Link kopieren."
+            "value": "Schwärzt E-Mail-Adressen, Telefon- und Kartennummern sowie Tokens auf diesem Mac, lädt das Bild hoch und kopiert den Link."
           }
         },
         "en": {
@@ -18740,19 +18740,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oculta correos, números de teléfono y de tarjeta y tokens en este Mac; después sube la imagen y copia el enlace."
+            "value": "Oculta direcciones de correo, números de teléfono y de tarjeta y tokens en este Mac. Después sube la imagen y copia el enlace."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquez sur ce Mac les e-mails, numéros de téléphone et de carte et les jetons, puis téléversez et copiez le lien."
+            "value": "Masque les adresses e-mail, les numéros de téléphone et de carte et les jetons sur ce Mac, puis envoie l’image et copie son lien."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסתרת כתובות אימייל, מספרי טלפון וכרטיסים וטוקנים ב-Mac הזה, ואז העלאה והעתקת הקישור."
+            "value": "הסתרת כתובות דוא״ל, מספרי טלפון וכרטיסי אשראי ואסימונים ב־Mac הזה, ואז העלאה והעתקת הקישור."
           }
         },
         "ja": {
@@ -18812,7 +18812,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un solo atajo y, tras capturar, eliges Copia rápida, Compartir en la nube o Captura para documentación."
+            "value": "Un solo atajo y, tras capturar, eliges Copia rápida, Compartir en la nube o Captura para guías."
           }
         },
         "fr": {
@@ -19232,7 +19232,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit einem Kurzbefehl aufnehmen und teilen. Jede Automation nimmt auf und führt dann ihre Schritte der Reihe nach aus."
+            "value": "Mit einem Tastenkürzel aufnehmen und teilen. Nach der Aufnahme führt jede Automation ihre Schritte der Reihe nach aus."
           }
         },
         "en": {
@@ -19664,7 +19664,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur die ersten passen: Du kannst bis zu 20 Automationen haben."
+            "value": "Maximal 20 Automationen möglich. Nur die ersten können importiert werden."
           }
         },
         "en": {
@@ -19676,19 +19676,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo caben las primeras: puedes tener hasta 20 automatizaciones."
+            "value": "Solo se importarán las primeras. El límite es de 20 automatizaciones."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seules les premières sont importées : vous pouvez avoir jusqu’à 20 automatisations."
+            "value": "La limite est de 20 automatisations. Seules les premières peuvent être importées."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רק הראשונות נכנסות: אפשר להחזיק עד 20 אוטומציות."
+            "value": "המגבלה היא 20 אוטומציות. רק הראשונות ייובאו."
           }
         },
         "ja": {
@@ -19880,7 +19880,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy lädt die Datei und zeigt, was sie enthält. Es wird nichts hinzugefügt oder aktiviert, bis du dich zum Importieren entscheidest."
+            "value": "Snapzy lädt die Datei und zeigt den Inhalt an. Erst wenn Sie den Import bestätigen, werden Automationen hinzugefügt oder aktiviert."
           }
         },
         "en": {
@@ -19904,7 +19904,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy מוריד את הקובץ ומציג מה יש בו. שום דבר לא נוסף או מופעל עד שתבחרו לייבא."
+            "value": "Snapzy יוריד את הקובץ ויציג את תוכנו. דבר לא יתווסף או יופעל לפני אישור הייבוא."
           }
         },
         "ja": {
@@ -20048,7 +20048,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפשר…"
+            "value": "מתן הרשאה…"
           }
         },
         "ja": {
@@ -20240,7 +20240,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte sind aus. Dieser Schritt läuft erst, wenn du sie erlaubst."
+            "value": "Skripte und Kurzbefehle sind deaktiviert. Dieser Schritt wird erst ausgeführt, wenn Sie sie erlauben."
           }
         },
         "en": {
@@ -20252,19 +20252,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los pasos de script y atajos están desactivados. Este paso no se ejecutará hasta que los permitas."
+            "value": "Los scripts y atajos están desactivados. Debes permitirlos para que se ejecute este paso."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes de script et de raccourci sont désactivées. Cette étape ne s’exécutera pas tant que vous ne les autorisez pas."
+            "value": "Les scripts et raccourcis sont désactivés. Autorisez-les pour exécuter cette étape."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שלבי סקריפט וקיצורים כבויים. השלב הזה לא ירוץ עד שתאפשר אותם."
+            "value": "סקריפטים וקיצורים כבויים. השלב יופעל רק לאחר מתן הרשאה."
           }
         },
         "ja": {
@@ -20768,7 +20768,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קישור → {link} (שורה ראשונה)"
+            "value": "קישור ← ‎{link}‎ (שורה ראשונה)"
           }
         },
         "ja": {
@@ -20840,7 +20840,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "טקסט → {text}"
+            "value": "טקסט ← ‎{text}‎"
           }
         },
         "ja": {
@@ -20960,7 +20960,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Login-Shell verwenden (PATH aus deinem Profil)"
+            "value": "Login-Shell nutzen (PATH aus dem Profil)"
           }
         },
         "en": {
@@ -21392,7 +21392,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim ersten Ausführen wirst du eventuell gefragt, ob der Kurzbefehl die Datei verwenden darf."
+            "value": "Beim ersten Ausführen müssen Sie eventuell den Dateizugriff für den Kurzbefehl erlauben."
           }
         },
         "en": {
@@ -21404,19 +21404,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La primera vez puede pedirte que permitas al atajo usar el archivo."
+            "value": "La primera vez, puede que debas permitir que el atajo acceda al archivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La première exécution peut vous demander d’autoriser le raccourci à utiliser le fichier."
+            "value": "Au premier lancement, vous devrez peut-être autoriser le raccourci à accéder au fichier."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בהרצה הראשונה ייתכן שתתבקש לאשר לקיצור להשתמש בקובץ."
+            "value": "בהפעלה הראשונה ייתכן שיידרש אישור לגישה של הקיצור לקובץ."
           }
         },
         "ja": {
@@ -22040,7 +22040,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud (laut Einstellungen)"
+            "value": "Cloud aus Einstellungen"
           }
         },
         "en": {
@@ -22130,7 +22130,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverser vers"
+            "value": "Envoyer vers"
           }
         },
         "he": {
@@ -22196,19 +22196,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gestionar cargadores…"
+            "value": "Gestionar servicios de subida…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gérer les téléverseurs…"
+            "value": "Gérer les services d’envoi…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ניהול מעלים…"
+            "value": "ניהול שירותי העלאה…"
           }
         },
         "ja": {
@@ -22904,7 +22904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In einem JSON-Body werden Werte JSON-maskiert. Lege Tokens als Secret ab und schreibe {secret:NAME}, damit sie nicht in deiner Konfigurationsdatei landen."
+            "value": "Sonderzeichen im JSON-Inhalt werden maskiert. Speichern Sie Tokens als Secret und verwenden Sie {secret:NAME}. So bleiben die Tokens außerhalb der Konfigurationsdatei."
           }
         },
         "en": {
@@ -22928,7 +22928,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בגוף JSON הערכים עוברים escape של JSON. כדאי לשמור טוקנים כסוד ולכתוב {secret:NAME} כדי שלא יופיעו בקובץ התצורה."
+            "value": "בגוף JSON תווים מיוחדים מסומנים לפי כללי JSON. כדי שאסימונים לא ייכללו בקובץ ההגדרות, יש לשמור אותם כסוד ולהשתמש ב־‎{secret:NAME}‎."
           }
         },
         "ja": {
@@ -23480,7 +23480,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slack Incoming Webhook"
+            "value": "Eingehender Slack-Webhook"
           }
         },
         "en": {
@@ -23720,7 +23720,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שימוש בתשובה כ-{text}"
+            "value": "שימוש בתשובה בתור ‎{text}‎"
           }
         },
         "ja": {
@@ -24272,7 +24272,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Führt eine Snapzy-Automation aus: nimmt den Bildschirm auf oder nutzt die übergebenen Dateien und führt dann ihre Schritte aus. Gibt den Upload-Link oder den Dateipfad zurück."
+            "value": "Startet eine Snapzy-Automation mit einer Bildschirmaufnahme oder den übergebenen Dateien. Gibt den Link zur hochgeladenen Datei oder den Dateipfad zurück."
           }
         },
         "en": {
@@ -24284,19 +24284,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejecuta una automatización de Snapzy: captura la pantalla o usa los archivos que pases y luego ejecuta sus pasos. Devuelve el enlace subido o la ruta del archivo."
+            "value": "Ejecuta una automatización de Snapzy con una captura de pantalla o los archivos indicados. Devuelve el enlace al archivo subido o su ruta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exécute une automatisation Snapzy : capture l’écran ou utilise les fichiers transmis, puis exécute ses étapes. Renvoie le lien téléversé ou le chemin du fichier."
+            "value": "Lance une automatisation Snapzy avec une capture d’écran ou les fichiers fournis. Renvoie le lien du fichier envoyé ou son chemin d’accès."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מפעיל אוטומציה של Snapzy: מצלם את המסך או משתמש בקבצים שהועברו, ואז מריץ את השלבים. מחזיר את הקישור שהועלה או את נתיב הקובץ."
+            "value": "הפעלת אוטומציה של Snapzy על צילום מסך או על הקבצים שהועברו. התוצאה היא קישור לקובץ שהועלה או נתיב הקובץ."
           }
         },
         "ja": {
@@ -24488,7 +24488,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme gesichert"
+            "value": "Aufnahme gespeichert"
           }
         },
         "en": {
@@ -24860,19 +24860,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajo"
+            "value": "Atajo de teclado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourci"
+            "value": "Raccourci clavier"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קיצור מקשים"
+            "value": "קיצור מקלדת"
           }
         },
         "ja": {
@@ -25448,7 +25448,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחרו אוטומציה"
+            "value": "יש לבחור אוטומציה"
           }
         },
         "ja": {
@@ -25496,7 +25496,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Leinwandvorlage wurde gelöscht."
+            "value": "Die Vorlage des Bildeditors wurde gelöscht."
           }
         },
         "en": {
@@ -25508,19 +25508,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se eliminó el preajuste de lienzo."
+            "value": "Se eliminó la plantilla del editor de imágenes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le préréglage de canevas a été supprimé."
+            "value": "Le modèle de l’éditeur d’images a été supprimé."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערכת הקנבס נמחקה."
+            "value": "תבנית עורך הסימון נמחקה."
           }
         },
         "ja": {
@@ -25592,7 +25592,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסיפו לפחות אפשרות אחת"
+            "value": "יש להוסיף אפשרות אחת לפחות"
           }
         },
         "ja": {
@@ -25664,7 +25664,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחרו ערך לכל תנאי"
+            "value": "יש לבחור ערך לכל תנאי"
           }
         },
         "ja": {
@@ -25736,7 +25736,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחרו תיקייה"
+            "value": "יש לבחור תיקייה"
           }
         },
         "ja": {
@@ -25784,7 +25784,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt eine Datei zum Verarbeiten."
+            "value": "Datei zur Verarbeitung erforderlich."
           }
         },
         "en": {
@@ -25796,7 +25796,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesita un archivo con el que trabajar."
+            "value": "Se necesita un archivo que procesar."
           }
         },
         "fr": {
@@ -25808,7 +25808,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נדרש קובץ לעבודה."
+            "value": "נדרש קובץ לעיבוד."
           }
         },
         "ja": {
@@ -25856,7 +25856,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt ein Bild: Diese Quelle liefert ein Video oder GIF."
+            "value": "Bild erforderlich. Diese Quelle liefert ein Video oder GIF."
           }
         },
         "en": {
@@ -25868,19 +25868,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesita una imagen: este origen da un vídeo o un GIF."
+            "value": "Se necesita una imagen. Este origen genera un vídeo o un GIF."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Image requise : cette source fournit une vidéo ou un GIF."
+            "value": "Une image est requise. Cette source fournit une vidéo ou un GIF."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נדרשת תמונה: המקור הזה מפיק וידאו או GIF."
+            "value": "נדרשת תמונה. המקור הזה מפיק וידאו או GIF."
           }
         },
         "ja": {
@@ -25928,7 +25928,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt einen Link: Füge vor diesem Schritt „Hochladen“ hinzu."
+            "value": "Link erforderlich. Fügen Sie vorher „Hochladen“ ein."
           }
         },
         "en": {
@@ -25940,19 +25940,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesita un enlace: añade Subir antes de este paso."
+            "value": "Se necesita un enlace. Añade «Subir» antes de este paso."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lien requis : ajoutez Téléverser avant cette étape."
+            "value": "Un lien est requis. Ajoutez « Envoyer » avant cette étape."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נדרש קישור: הוסיפו העלאה לפני השלב הזה."
+            "value": "נדרש קישור. יש להוסיף ״העלאה״ לפני שלב זה."
           }
         },
         "ja": {
@@ -26000,7 +26000,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt Text: Füge vor diesem Schritt „Text erkennen“ hinzu."
+            "value": "Text erforderlich. Fügen Sie vorher „Text erkennen“ ein."
           }
         },
         "en": {
@@ -26012,19 +26012,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesita texto: añade Reconocer texto antes de este paso."
+            "value": "Se necesita texto. Añade «Reconocer texto» antes de este paso."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texte requis : ajoutez Reconnaître le texte avant cette étape."
+            "value": "Il faut du texte. Ajoutez « Reconnaître le texte » avant cette étape."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נדרש טקסט: הוסיפו זיהוי טקסט לפני השלב הזה."
+            "value": "נדרש טקסט. יש להוסיף ״זיהוי טקסט״ לפני שלב זה."
           }
         },
         "ja": {
@@ -26072,7 +26072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt ein Video: Verwende eine Videoaufzeichnung als Quelle."
+            "value": "Video erforderlich. Wählen Sie eine Videoaufnahme als Quelle."
           }
         },
         "en": {
@@ -26084,19 +26084,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesita un vídeo: usa una grabación de vídeo como origen."
+            "value": "Se necesita un vídeo. Elige una grabación de vídeo como origen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vidéo requise : utilisez un enregistrement vidéo comme source."
+            "value": "Une vidéo est requise. Choisissez un enregistrement vidéo comme source."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נדרש וידאו: השתמשו במקור של הקלטת וידאו."
+            "value": "נדרש וידאו. יש לבחור הקלטת וידאו כמקור."
           }
         },
         "ja": {
@@ -26216,7 +26216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft erst, nachdem das Bild gesendet wurde; „Schwärzen“ nach oben verschieben"
+            "value": "Das Bild würde vor dem Schwärzen gesendet. Verschieben Sie „Schwärzen“ nach oben."
           }
         },
         "en": {
@@ -26228,19 +26228,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ejecuta cuando la imagen ya se envió; sube Ocultar datos"
+            "value": "La imagen se enviaría antes de ocultar los datos. Mueve «Ocultar datos» hacia arriba."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute après l’envoi de l’image ; remontez Masquer"
+            "value": "L’image serait envoyée avant le masquage. Remontez « Masquer »."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רץ אחרי שהתמונה כבר נשלחה; יש להעביר את ״הסתרת מידע״ למעלה"
+            "value": "התמונה תישלח לפני הסתרת המידע. יש להעביר את ״הסתרת מידע״ למעלה."
           }
         },
         "ja": {
@@ -26504,7 +26504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überspringt über den letzten Schritt hinaus"
+            "value": "Sprungziel liegt hinter dem letzten Schritt"
           }
         },
         "en": {
@@ -26516,7 +26516,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omite más allá del último paso"
+            "value": "El salto supera el último paso"
           }
         },
         "fr": {
@@ -26576,7 +26576,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die gewählte Automation kann mit dieser Eingabe nicht laufen"
+            "value": "Die gewählte Automation kann diese Eingabe nicht verarbeiten"
           }
         },
         "en": {
@@ -26600,7 +26600,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האוטומציה שנבחרה לא יכולה לרוץ על הקלט הזה"
+            "value": "האוטומציה שנבחרה לא יכולה לעבד את הקלט הזה"
           }
         },
         "ja": {
@@ -26732,19 +26732,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un cargador personalizado"
+            "value": "Elige un servicio de subida personalizado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un téléverseur"
+            "value": "Choisissez un service d’envoi personnalisé"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "יש לבחור מעלה מותאם"
+            "value": "יש לבחור שירות העלאה מותאם אישית"
           }
         },
         "ja": {
@@ -26792,7 +26792,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://-URL eingeben"
+            "value": "URL mit https:// eingeben"
           }
         },
         "en": {
@@ -26816,7 +26816,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "יש להזין כתובת https://"
+            "value": "יש להזין כתובת המתחילה ב־‎https://‎"
           }
         },
         "ja": {
@@ -26864,7 +26864,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst bis zu %d Automationen anlegen."
+            "value": "Bis zu %d Automationen möglich."
           }
         },
         "en": {
@@ -27152,7 +27152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weise einer Automation einen Kurzbefehl zu, um sie auszuführen. Ihre Aufnahmen überspringen die Aktionen nach der Aufnahme und folgen ihren Schritten."
+            "value": "Weisen Sie einer Automation ein Tastenkürzel zu. Für ihre Aufnahmen gelten die eigenen Schritte anstelle der Standardaktionen."
           }
         },
         "en": {
@@ -27164,19 +27164,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asigna un atajo a una automatización para ejecutarla. Sus capturas omiten las acciones posteriores y siguen sus pasos."
+            "value": "Asigna un atajo de teclado a la automatización. Sus capturas siguen sus propios pasos en lugar de las acciones predeterminadas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attribuez un raccourci à une automatisation pour l’exécuter. Ses captures ignorent les actions après capture et suivent ses étapes."
+            "value": "Attribuez un raccourci clavier à l’automatisation. Ses captures suivent ses étapes à la place des actions par défaut."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקצו קיצור דרך לאוטומציה כדי להריץ אותה. הצילומים שלה מדלגים על הפעולות שלאחר הצילום ופועלים לפי השלבים שלה."
+            "value": "אפשר להקצות קיצור מקלדת לאוטומציה. על הצילומים שלה יבוצעו השלבים שהוגדרו בה במקום פעולות ברירת המחדל."
           }
         },
         "ja": {
@@ -27224,7 +27224,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Automationen"
+            "value": "Ihre Automationen"
           }
         },
         "en": {
@@ -27512,7 +27512,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Bereiche verdeckt"
+            "value": "Bereiche geschwärzt (%lld)"
           }
         },
         "en": {
@@ -27524,19 +27524,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld áreas ocultadas"
+            "value": "Zonas ocultas (%lld)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld zones masquées"
+            "value": "Zones masquées (%lld)"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld אזורים הוסתרו"
+            "value": "אזורים שהוסתרו (%lld)"
           }
         },
         "ja": {
@@ -27584,7 +27584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Durch Bedingung übersprungen"
+            "value": "Aufgrund der Bedingung übersprungen"
           }
         },
         "en": {
@@ -27656,7 +27656,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automationen verwalten …"
+            "value": "Automationen verwalten…"
           }
         },
         "en": {
@@ -28304,7 +28304,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrollende Aufnahme"
+            "value": "Scrollaufnahme"
           }
         },
         "en": {
@@ -29024,7 +29024,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloud einrichten …"
+            "value": "Cloud einrichten…"
           }
         },
         "en": {
@@ -29252,7 +29252,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Correcto en parte"
+            "value": "Éxito parcial"
           }
         },
         "fr": {
@@ -29324,7 +29324,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Correcto"
+            "value": "Completado"
           }
         },
         "fr": {
@@ -30200,7 +30200,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפליקציה"
+            "value": "יישום"
           }
         },
         "ja": {
@@ -30560,7 +30560,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הופעל מ"
+            "value": "הפעלה דרך"
           }
         },
         "ja": {
@@ -30752,7 +30752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Design-Weiche"
+            "value": "Designs sortieren"
           }
         },
         "en": {
@@ -30764,19 +30764,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enrutador de diseño"
+            "value": "Clasificar diseños"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aiguillage design"
+            "value": "Trier les maquettes"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נתב עיצוב"
+            "value": "מיון עיצובים"
           }
         },
         "ja": {
@@ -30836,7 +30836,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura para documentación"
+            "value": "Captura para guías"
           }
         },
         "fr": {
@@ -31052,7 +31052,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compartir seguro"
+            "value": "Compartir con seguridad"
           }
         },
         "fr": {
@@ -31208,7 +31208,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תרגום גזיר"
+            "value": "תרגום קטע מסך"
           }
         },
         "ja": {
@@ -31688,7 +31688,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmeausgabe"
+            "value": "Ausgabeformat"
           }
         },
         "en": {
@@ -31700,13 +31700,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salida de la grabación"
+            "value": "Formato de salida"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sortie de l’enregistrement"
+            "value": "Format de sortie"
           }
         },
         "he": {
@@ -31832,7 +31832,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verdecken"
+            "value": "Schwärzen"
           }
         },
         "en": {
@@ -31904,7 +31904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passwörter & Tokens"
+            "value": "Passwörter und Tokens"
           }
         },
         "en": {
@@ -31928,7 +31928,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סיסמאות וטוקנים"
+            "value": "סיסמאות ואסימונים"
           }
         },
         "ja": {
@@ -32000,7 +32000,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כתובות אימייל"
+            "value": "כתובות דוא״ל"
           }
         },
         "ja": {
@@ -32408,7 +32408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Erkennung läuft auf diesem Mac. Es wird nichts gesendet, und das Ausführungsprotokoll speichert nur, wie viele Bereiche verdeckt wurden."
+            "value": "Die Erkennung erfolgt lokal auf diesem Mac. Es wird nichts gesendet. Das Protokoll speichert nur die Anzahl der geschwärzten Bereiche."
           }
         },
         "en": {
@@ -32420,19 +32420,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La detección se hace en este Mac. No se envía nada a ningún sitio y el registro solo guarda cuántas áreas se ocultaron."
+            "value": "La detección se realiza en este Mac. No se envían datos. El registro solo guarda el número de zonas ocultas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La détection s’effectue sur ce Mac. Rien n’est envoyé, et le journal ne conserve que le nombre de zones masquées."
+            "value": "La détection a lieu sur ce Mac. Rien n’est envoyé. Seul le nombre de zones masquées figure dans le journal."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזיהוי מתבצע ב-Mac הזה. שום דבר לא נשלח, ויומן ההרצה שומר רק כמה אזורים הוסתרו."
+            "value": "הזיהוי מתבצע ב־Mac הזה. דבר לא נשלח וביומן נשמר רק מספר האזורים שהוסתרו."
           }
         },
         "ja": {
@@ -32552,7 +32552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unschärfe"
+            "value": "Weichzeichnen"
           }
         },
         "en": {
@@ -32840,7 +32840,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mehrere Automationen haben diesen Namen. Verwende stattdessen die ID."
+            "value": "Mehrere Automationen haben diesen Namen. Verwenden Sie die ID."
           }
         },
         "en": {
@@ -32852,7 +32852,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varias automatizaciones tienen ese nombre. Usa el id de la automatización."
+            "value": "Varias automatizaciones tienen ese nombre. Usa el ID de la automatización."
           }
         },
         "fr": {
@@ -32864,7 +32864,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לכמה אוטומציות יש את השם הזה. השתמשו במזהה של האוטומציה."
+            "value": "לכמה אוטומציות יש אותו שם. יש להשתמש במזהה האוטומציה."
           }
         },
         "ja": {
@@ -33056,7 +33056,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation führt ein Skript oder einen Kurzbefehl aus; solche Schritte sind unter Einstellungen → Automationen ausgeschaltet."
+            "value": "Diese Automation benötigt Skripte oder Kurzbefehle. Beides ist unter „Einstellungen → Automationen“ deaktiviert."
           }
         },
         "en": {
@@ -33080,7 +33080,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האוטומציה מריצה סקריפט או קיצור, והשלבים האלה כבויים בהגדרות → אוטומציות."
+            "value": "האוטומציה מפעילה סקריפט או קיצור. הפעולות האלה כבויות בהגדרות ← אוטומציות."
           }
         },
         "ja": {
@@ -33200,7 +33200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skript- und Kurzbefehl-Schritte laufen nicht durch Zwischenablage- oder Ordner-Ereignisse."
+            "value": "Ereignisse aus der Zwischenablage oder aus Ordnern starten keine Skripte oder Kurzbefehle."
           }
         },
         "en": {
@@ -33344,7 +33344,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation kann nicht aus anderen Apps ausgeführt werden. Erlaube es unter Einstellungen → Automationen."
+            "value": "Der Start aus anderen Apps ist gesperrt. Erlauben Sie ihn unter „Einstellungen → Automationen“."
           }
         },
         "en": {
@@ -33368,7 +33368,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן להפעיל את האוטומציה הזו מאפליקציות אחרות. אפשרו זאת בהגדרות ← אוטומציות."
+            "value": "הפעלה מיישומים אחרים חסומה. אפשר לאשר אותה בהגדרות ← אוטומציות."
           }
         },
         "ja": {
@@ -33440,7 +33440,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@” לא נמצא."
+            "value": "״%@״ לא נמצא."
           }
         },
         "ja": {
@@ -33488,7 +33488,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Schritt dieser Automation hat nichts zu verarbeiten. Behebe das unter Einstellungen → Automationen."
+            "value": "Einem Schritt fehlen Eingabedaten. Korrigieren Sie ihn unter „Einstellungen → Automationen“."
           }
         },
         "en": {
@@ -33500,19 +33500,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un paso de esta automatización no tiene nada con qué trabajar. Corrígelo en Ajustes → Automatizaciones."
+            "value": "A un paso le faltan datos. Corrígelo en Ajustes → Automatizaciones."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une étape de cette automatisation n’a rien à traiter. Corrigez-la dans Réglages → Automatisations."
+            "value": "Il manque des données à une étape. Corrigez-la dans Réglages → Automatisations."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לאחד השלבים של האוטומציה אין על מה לעבוד. תקנו זאת בהגדרות ← אוטומציות."
+            "value": "חסר קלט לאחד השלבים. יש לתקן זאת בהגדרות ← אוטומציות."
           }
         },
         "ja": {
@@ -33560,7 +33560,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation wird auf eine Datei angewendet. Übergib eine Datei."
+            "value": "Übergeben Sie der Automation eine Datei, um sie zu starten."
           }
         },
         "en": {
@@ -33572,19 +33572,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta automatización se ejecuta en un archivo. Pasa un archivo para ejecutarla."
+            "value": "Proporciona un archivo para ejecutar esta automatización."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation s’exécute sur un fichier. Transmettez un fichier pour la lancer."
+            "value": "Fournissez un fichier pour lancer cette automatisation."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האוטומציה הזו פועלת על קובץ. העבירו קובץ כדי להפעיל אותה."
+            "value": "יש לספק קובץ להפעלת האוטומציה."
           }
         },
         "ja": {
@@ -33632,7 +33632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation wurde mit Netzwerk- oder Skript-Schritten importiert. Öffne und sichere sie, um sie zuzulassen."
+            "value": "Diese importierte Automation enthält Netzwerkaktionen oder Skripte. Öffnen und speichern Sie sie, um die Ausführung zu erlauben."
           }
         },
         "en": {
@@ -33788,7 +33788,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna automatización coincide con ese nombre o id."
+            "value": "Ninguna automatización coincide con ese nombre o ID."
           }
         },
         "fr": {
@@ -33944,7 +33944,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@” אינו תמונה, וידאו או GIF."
+            "value": "״%@״ אינו תמונה, וידאו או GIF."
           }
         },
         "ja": {
@@ -34208,7 +34208,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Größe ändern nach"
+            "value": "Skalieren nach"
           }
         },
         "en": {
@@ -34874,7 +34874,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléversement cloud n’est pas configuré. L’image est dans le presse-papiers."
+            "value": "L’envoi dans le cloud n’est pas configuré. L’image est dans le presse-papiers."
           }
         },
         "he": {
@@ -35144,7 +35144,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hochgeladen. Der Link ist in Cloud-Uploads."
+            "value": "Hochgeladen. Der Link steht unter „Cloud-Uploads“."
           }
         },
         "en": {
@@ -35156,19 +35156,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Subido. El enlace está en Cloud Uploads."
+            "value": "Archivo subido. El enlace está en «Subidas a la nube»."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléversé. Le lien se trouve dans Cloud Uploads."
+            "value": "Envoi terminé. Retrouvez le lien dans « Envois vers le cloud »."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הועלה. הקישור נמצא ב-Cloud Uploads."
+            "value": "ההעלאה הסתיימה. הקישור נמצא ב״העלאות לענן״."
           }
         },
         "ja": {
@@ -35216,7 +35216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ gesichert"
+            "value": "%@ gespeichert"
           }
         },
         "en": {
@@ -35432,7 +35432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hochladen fehlgeschlagen. Das Bild ist in der Zwischenablage; versuche es über Quick Access erneut."
+            "value": "Upload fehlgeschlagen. Das Bild ist in der Zwischenablage. Versuchen Sie es im Schnellzugriff erneut."
           }
         },
         "en": {
@@ -35444,19 +35444,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error al subir. La imagen está en el portapapeles; vuelve a intentarlo desde Quick Access."
+            "value": "Error al subir el archivo. La imagen está en el portapapeles. Vuelve a intentarlo desde el acceso rápido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec du téléversement. L’image est dans le presse-papiers ; réessayez depuis Quick Access."
+            "value": "Échec de l’envoi. L’image est dans le presse-papiers. Réessayez depuis l’accès rapide."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ההעלאה נכשלה. התמונה בלוח; נסו שוב מ-Quick Access."
+            "value": "ההעלאה נכשלה. התמונה נמצאת בלוח. אפשר לנסות שוב דרך הגישה המהירה."
           }
         },
         "ja": {
@@ -35576,7 +35576,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit Netzwerk- oder Skript-Schritten importiert. Prüfe, was jeder Schritt sendet oder ausführt, und sichere dann, um die Automation zuzulassen."
+            "value": "Die importierte Automation enthält Netzwerkaktionen oder Skripte. Prüfen Sie, was jeder Schritt sendet oder ausführt, und speichern Sie die Automation zur Freigabe."
           }
         },
         "en": {
@@ -35720,7 +35720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn die App ist"
+            "value": "Bei folgender App"
           }
         },
         "en": {
@@ -35744,7 +35744,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כשהאפליקציה היא"
+            "value": "אם היישום הוא"
           }
         },
         "ja": {
@@ -35792,7 +35792,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Danach beenden. Andere Apps überspringen sie und führen die Schritte unter dem Block aus."
+            "value": "Danach beenden. Bei anderen Apps wird mit den Schritten unter diesem Block fortgefahren."
           }
         },
         "en": {
@@ -35804,19 +35804,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Luego se detiene. Las demás apps los omiten y ejecutan los pasos bajo el bloque."
+            "value": "Después, detener la ejecución. En otras apps, se continúa debajo del bloque."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puis arrêter. Les autres apps les sautent et exécutent les étapes sous le bloc."
+            "value": "Puis arrêter. Pour les autres apps, l’exécution reprend sous le bloc."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ואז לעצור. אפליקציות אחרות מדלגות עליהם ומריצות את השלבים שמתחת לבלוק."
+            "value": "לאחר מכן ההרצה נעצרת. ביישומים אחרים ההרצה ממשיכה מתחת למקטע."
           }
         },
         "ja": {
@@ -36008,7 +36008,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach App verzweigen …"
+            "value": "Nach App verzweigen…"
           }
         },
         "en": {
@@ -36020,19 +36020,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enrutar por app…"
+            "value": "Elegir pasos según la app…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Router selon l’app…"
+            "value": "Aiguiller selon l’app…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ניתוב לפי אפליקציה…"
+            "value": "ניתוב לפי יישום…"
           }
         },
         "ja": {
@@ -36080,7 +36080,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Automation ist ausgeschaltet; der Schritt schlägt fehl, bis sie eingeschaltet ist."
+            "value": "Die Automation ist deaktiviert. Aktivieren Sie sie, damit dieser Schritt funktioniert."
           }
         },
         "en": {
@@ -36092,19 +36092,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta automatización está desactivada; el paso fallará hasta que se active."
+            "value": "La automatización está desactivada. Actívala para que funcione este paso."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette automatisation est désactivée ; l’étape échouera tant qu’elle ne sera pas activée."
+            "value": "L’automatisation est désactivée. Activez-la pour que cette étape fonctionne."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האוטומציה כבויה; השלב ייכשל עד שתופעל."
+            "value": "האוטומציה כבויה. השלב ייכשל עד להפעלתה."
           }
         },
         "ja": {
@@ -36440,7 +36440,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst bis zu %lld Secrets speichern."
+            "value": "Bis zu %lld Secrets möglich."
           }
         },
         "en": {
@@ -36728,7 +36728,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens für Webhooks und eigene Uploader, im Schlüsselbund gespeichert. Mit {secret:NAME} verwenden; Werte werden nie exportiert oder protokolliert."
+            "value": "Tokens für Webhooks und eigene Uploader liegen im Schlüsselbund. Verwenden Sie {secret:NAME}, um ein Token einzufügen. Werte werden nie exportiert oder protokolliert."
           }
         },
         "en": {
@@ -36740,19 +36740,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens para webhooks y cargadores personalizados, guardados en tu llavero. Escribe {secret:NAME} para usar uno; los valores nunca se exportan ni se registran."
+            "value": "El llavero guarda los tokens de webhooks y servicios de subida. Escribe {secret:NAME} para usar uno. Los valores nunca se exportan ni se registran."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetons pour webhooks et téléverseurs personnalisés, conservés dans votre trousseau. Écrivez {secret:NAME} pour en utiliser un ; les valeurs ne sont jamais exportées ni journalisées."
+            "value": "Les jetons des webhooks et services d’envoi sont conservés dans le trousseau. Utilisez {secret:NAME} pour en insérer un. Les valeurs ne sont jamais exportées ni journalisées."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "טוקנים ל-Webhooks ולמעלים מותאמים, שמורים במחזיק המפתחות. כותבים {secret:NAME} כדי להשתמש; הערכים לא מיוצאים ולא נרשמים ביומן."
+            "value": "אסימונים ל־webhooks ולשירותי העלאה שמורים בצרור המפתחות. כדי להשתמש באסימון, יש לכתוב ‎{secret:NAME}‎. הערכים לעולם אינם מיוצאים או נרשמים ביומן."
           }
         },
         "ja": {
@@ -37160,7 +37160,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einrichten …"
+            "value": "Einrichten…"
           }
         },
         "en": {
@@ -37448,7 +37448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus Quick Access und dem Verlauf wird sie auf die Datei des Eintrags angewendet, statt aufzunehmen."
+            "value": "Im Schnellzugriff und im Verlauf verarbeitet die Automation die gewählte Datei und startet keine neue Aufnahme."
           }
         },
         "en": {
@@ -37460,13 +37460,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desde Acceso rápido y el Historial, se ejecuta en el archivo de ese elemento en lugar de capturar."
+            "value": "En el acceso rápido y el historial se procesa el archivo seleccionado sin crear otra captura."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Depuis Accès rapide et l’Historique, elle s’exécute sur le fichier de l’élément au lieu de capturer."
+            "value": "Dans l’accès rapide et l’historique, l’automatisation traite le fichier sélectionné sans créer de capture."
           }
         },
         "he": {
@@ -37520,7 +37520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finder & Menüleisten-Drop"
+            "value": "Finder und Menüleiste"
           }
         },
         "en": {
@@ -37532,19 +37532,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finder y soltar en la barra de menús"
+            "value": "Finder y barra de menús"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finder et dépôt sur la barre des menus"
+            "value": "Finder et barre des menus"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finder ושחרור על שורת התפריטים"
+            "value": "Finder ושורת התפריטים"
           }
         },
         "ja": {
@@ -37664,7 +37664,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird auf die Datei des gewählten Eintrags angewendet. Für die Menüleiste ist eine Automation nötig, die aufnimmt."
+            "value": "Verarbeitet die gewählte Datei. Für die Menüleiste muss die Automation selbst eine Aufnahme starten."
           }
         },
         "en": {
@@ -37676,13 +37676,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ejecuta en el archivo del elemento seleccionado. La barra de menús necesita una automatización que capture."
+            "value": "Procesa el archivo seleccionado. La barra de menús requiere una automatización que inicie una captura."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute sur le fichier de l’élément choisi. La barre des menus nécessite une automatisation qui capture."
+            "value": "Traite le fichier sélectionné. La barre des menus exige une automatisation qui lance une capture."
           }
         },
         "he": {
@@ -37808,7 +37808,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menü der Quick-Access-Karte"
+            "value": "Menü der Schnellzugriffskarte"
           }
         },
         "en": {
@@ -38024,7 +38024,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Führt die Schritte mit dem Bild in der Zwischenablage aus. Es wird zuerst als neue Aufnahme gesichert."
+            "value": "Speichert das Bild aus der Zwischenablage als neue Aufnahme und führt die Schritte darauf aus."
           }
         },
         "en": {
@@ -38168,7 +38168,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird auf die übergebene Datei angewendet: aus einer Quick-Access-Karte, dem Verlauf, der Befehlszeile oder Kurzbefehlen. Ohne Tastenkürzel, da nichts aufgenommen wird."
+            "value": "Verarbeitet Dateien aus dem Schnellzugriff, dem Verlauf, der Befehlszeile oder der App „Kurzbefehle“. Ohne eigene Aufnahme steht kein Tastenkürzel zur Verfügung."
           }
         },
         "en": {
@@ -38180,13 +38180,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ejecuta en el archivo que recibe: desde una tarjeta de Acceso rápido, el Historial, la línea de comandos o Atajos. No tiene atajo porque no hay nada que capturar."
+            "value": "Procesa archivos del acceso rápido, el historial, la línea de comandos o Atajos. No dispone de atajo de teclado porque no inicia una captura."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute sur le fichier reçu : depuis une carte Accès rapide, l’Historique, la ligne de commande ou Raccourcis. Pas de raccourci clavier, car il n’y a rien à capturer."
+            "value": "Traite un fichier transmis par l’accès rapide, l’historique, la ligne de commande ou Raccourcis. Aucun raccourci clavier, car il n’y a rien à capturer."
           }
         },
         "he": {
@@ -38528,7 +38528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sendet das Bild und deinen Prompt an deinen KI-Anbieter. Die Antwort wird zu {text} für „Text kopieren“, Speichern oder einen Webhook."
+            "value": "Sendet das Bild und Ihre Anweisung an Ihren KI-Anbieter. Die Antwort steht als {text} zum Kopieren, Speichern oder für einen Webhook bereit."
           }
         },
         "en": {
@@ -38540,19 +38540,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envía la imagen y tu prompt a tu proveedor de IA. Su respuesta pasa a ser {text} para Copiar texto, Guardar o un webhook."
+            "value": "Envía la imagen y tus instrucciones al proveedor de IA. La respuesta queda en {text} para copiarla, guardarla o usarla en un webhook."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoie l’image et votre prompt à votre fournisseur d’IA. Sa réponse devient {text} pour Copier le texte, Enregistrer ou un webhook."
+            "value": "Envoie l’image et votre consigne au fournisseur d’IA. Sa réponse est disponible dans {text} pour la copie, l’enregistrement ou un webhook."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שולח את התמונה וההנחיה שלכם לספק הבינה המלאכותית. התשובה הופכת ל-{text} עבור העתקת טקסט, שמירה או Webhook."
+            "value": "שליחת התמונה וההנחיה לספק הבינה המלאכותית. התשובה תהיה זמינה דרך ‎{text}‎ להעתקה, לשמירה או לשליחה דרך webhook."
           }
         },
         "ja": {
@@ -38600,7 +38600,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leinwandvorlage anwenden"
+            "value": "Bildvorlage anwenden"
           }
         },
         "en": {
@@ -38612,19 +38612,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aplicar preajuste de lienzo"
+            "value": "Aplicar plantilla de imagen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appliquer un préréglage de canevas"
+            "value": "Appliquer un modèle d’image"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החלת ערכת קנבס"
+            "value": "החלת תבנית תמונה"
           }
         },
         "ja": {
@@ -39464,7 +39464,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Annotate öffnen"
+            "value": "Im Bildeditor öffnen"
           }
         },
         "en": {
@@ -39476,19 +39476,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir en Annotate"
+            "value": "Abrir en el editor de imágenes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir dans Annotate"
+            "value": "Ouvrir dans l’éditeur d’images"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתיחה ב-Annotate"
+            "value": "פתיחה בעורך הסימון"
           }
         },
         "ja": {
@@ -39752,7 +39752,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Findet E-Mail-Adressen, Telefonnummern, Kartennummern, Tokens, Gesichter oder Personen auf diesem Mac und verdeckt sie. Setze den Schritt vor jedes Hochladen."
+            "value": "Erkennt und schwärzt E-Mail-Adressen, Telefon- und Kartennummern, Tokens, Gesichter oder Personen lokal. Platzieren Sie diesen Schritt vor jedem Upload."
           }
         },
         "en": {
@@ -39764,19 +39764,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encuentra correos, números de teléfono, números de tarjeta, tokens, caras o personas en este Mac y los oculta. Colócalo antes de cualquier subida."
+            "value": "Detecta y oculta en este Mac direcciones de correo, números de teléfono y de tarjeta, tokens, caras o personas. Coloca este paso antes de subir archivos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repère sur ce Mac les e-mails, numéros de téléphone, numéros de carte, jetons, visages ou personnes, et les masque. Placez-la avant tout téléversement."
+            "value": "Détecte et masque sur ce Mac les adresses e-mail, numéros de téléphone et de carte, jetons, visages ou personnes. Placez cette étape avant tout envoi."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מאתר ב-Mac הזה כתובות אימייל, מספרי טלפון, מספרי כרטיסים, טוקנים, פנים או אנשים ומסתיר אותם. יש למקם לפני כל העלאה."
+            "value": "זיהוי והסתרה של כתובות דוא״ל, מספרי טלפון וכרטיסי אשראי, אסימונים, פנים או אנשים ב־Mac הזה. יש למקם את השלב לפני כל העלאה."
           }
         },
         "ja": {
@@ -40184,7 +40184,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Ordner sichern"
+            "value": "In Ordner speichern"
           }
         },
         "en": {
@@ -40328,7 +40328,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Access anzeigen"
+            "value": "Schnellzugriff anzeigen"
           }
         },
         "en": {
@@ -40340,19 +40340,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar Quick Access"
+            "value": "Mostrar acceso rápido"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher Quick Access"
+            "value": "Afficher l’accès rapide"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצגת Quick Access"
+            "value": "הצגת חלונית הגישה המהירה"
           }
         },
         "ja": {
@@ -40634,7 +40634,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverser"
+            "value": "Envoyer"
           }
         },
         "he": {
@@ -40706,7 +40706,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléverser et copier le lien"
+            "value": "Envoyer et copier le lien"
           }
         },
         "he": {
@@ -40922,7 +40922,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ exécute un enchaînement personnalisé"
+            "value": "%@ suit une séquence personnalisée"
           }
         },
         "he": {
@@ -40994,7 +40994,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnaliser l’enchaînement…"
+            "value": "Personnaliser la séquence…"
           }
         },
         "he": {
@@ -41120,7 +41120,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läuft nach jeder Aufnahme, die keine Automation gestartet hat. Die Option zum Speichern findest du in den Erfassen-Einstellungen."
+            "value": "Gilt für Aufnahmen, die Sie ohne Automation starten. Die Speicheroption befindet sich unter „Aufnahmen“."
           }
         },
         "en": {
@@ -41138,7 +41138,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’exécute après chaque capture qui n’a pas été lancée par une automatisation. Son option Enregistrer se trouve dans les réglages Capturer."
+            "value": "S’applique aux captures lancées sans automatisation. L’option d’enregistrement se trouve dans les réglages de capture."
           }
         },
         "he": {
@@ -41264,7 +41264,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard nach Aufzeichnung"
+            "value": "Nach Videos"
           }
         },
         "en": {
@@ -41276,19 +41276,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado tras grabación"
+            "value": "Tras una grabación"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut après enregistrement"
+            "value": "Après un enregistrement"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ברירת מחדל אחרי הקלטה"
+            "value": "אחרי הקלטה"
           }
         },
         "ja": {
@@ -41336,7 +41336,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf einfach zurücksetzen"
+            "value": "Zum einfachen Modus"
           }
         },
         "en": {
@@ -41348,7 +41348,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer a simple"
+            "value": "Volver al modo sencillo"
           }
         },
         "fr": {
@@ -41408,7 +41408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritte, die die Kontrollkästchen nicht abbilden können, werden entfernt."
+            "value": "Alle Schritte, die Sie nicht über die Kontrollkästchen auswählen können, werden entfernt."
           }
         },
         "en": {
@@ -41420,13 +41420,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se eliminarán los pasos que las casillas no pueden mostrar."
+            "value": "Se eliminarán los pasos que no se puedan elegir con las casillas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les étapes que les cases à cocher ne peuvent pas afficher seront supprimées."
+            "value": "Les étapes non disponibles sous forme de cases à cocher seront supprimées."
           }
         },
         "he": {
@@ -41480,7 +41480,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard nach Screenshot"
+            "value": "Nach Screenshots"
           }
         },
         "en": {
@@ -41492,19 +41492,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado tras captura de pantalla"
+            "value": "Tras una captura de pantalla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut après capture d’écran"
+            "value": "Après une capture d’écran"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ברירת מחדל אחרי צילום מסך"
+            "value": "אחרי צילום מסך"
           }
         },
         "ja": {
@@ -41552,7 +41552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard nach der Aufnahme"
+            "value": "Standardaktionen nach der Aufnahme"
           }
         },
         "en": {
@@ -41564,19 +41564,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado después de la captura"
+            "value": "Acciones predeterminadas tras la captura"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut après la capture"
+            "value": "Actions par défaut après capture"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ברירת מחדל אחרי הצילום"
+            "value": "פעולות ברירת המחדל אחרי הצילום"
           }
         },
         "ja": {
@@ -41624,7 +41624,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeder Screenshot und jede Aufzeichnung, die nicht von einer Automation gestartet wurde, führt diese Schritte aus. Die Optionen „Nach der Aufnahme“ in den Erfassen-Einstellungen bearbeiten dieselben Abläufe."
+            "value": "Diese Schritte gelten für alle Screenshots und Videos, die Sie ohne Automation aufnehmen. Unter „Aufnahmen → Nach der Aufnahme“ bearbeiten Sie dieselben Abläufe."
           }
         },
         "en": {
@@ -41636,19 +41636,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada captura de pantalla o grabación que no inicia una automatización ejecuta estos pasos. Las opciones de Después de la captura en los ajustes de Captura editan los mismos flujos."
+            "value": "Estos pasos se aplican a las capturas y grabaciones iniciadas sin una automatización. En «Captura → Después de la captura» puedes editar los mismos flujos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque capture d’écran ou enregistrement non lancé par une automatisation exécute ces étapes. Les options Après la capture des réglages Capturer modifient les mêmes enchaînements."
+            "value": "Ces étapes s’appliquent aux captures et enregistrements lancés sans automatisation. Les options « Après la capture » des réglages de capture modifient les mêmes séquences."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל צילום מסך או הקלטה שלא הופעלו על ידי אוטומציה מריצים את השלבים האלה. האפשרויות ״אחרי הצילום״ בהגדרות הצילום עורכות את אותם תהליכים."
+            "value": "השלבים האלה חלים על כל צילום מסך או הקלטה שהופעלו ללא אוטומציה. אותן פעולות ניתנות לעריכה גם בהגדרות הצילום תחת ״אחרי הצילום״."
           }
         },
         "ja": {
@@ -41912,7 +41912,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "{text} ist der erkannte oder übersetzte Text. Verwende {saved.relativePath} nach „In Ordner sichern“ für Markdown-Bildlinks."
+            "value": "{text} enthält den erkannten oder übersetzten Text. Verwenden Sie nach „In Ordner speichern“ den Platzhalter {saved.relativePath} für Markdown-Bildlinks."
           }
         },
         "en": {
@@ -41936,7 +41936,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "{text} הוא הטקסט שזוהה או תורגם. השתמשו ב-{saved.relativePath} אחרי שמירה בתיקייה עבור קישורי תמונה ב-Markdown."
+            "value": "‎{text}‎ מכיל את הטקסט שזוהה או תורגם. אחרי ״שמירה בתיקייה״ אפשר להשתמש ב־‎{saved.relativePath}‎ לקישורי תמונה ב־Markdown."
           }
         },
         "ja": {
@@ -41984,7 +41984,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorlagen-Platzhalter"
+            "value": "Platzhalter"
           }
         },
         "en": {
@@ -42002,13 +42002,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetons de modèle"
+            "value": "Variables du modèle"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אסימוני תבנית"
+            "value": "משתני תבנית"
           }
         },
         "ja": {
@@ -42140,13 +42140,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa la Traducción de Apple en macOS 15 o posterior, o el extremo elegido en Recortar y traducir."
+            "value": "Usa la traducción de Apple en macOS 15 o posterior o el servicio elegido para «Recortar y traducir»."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilise la traduction d’Apple sur macOS 15 ou ultérieur, ou le point de terminaison choisi pour Capturer pour traduire."
+            "value": "Utilise la traduction d’Apple à partir de macOS 15 ou le service choisi pour « Capturer pour traduire »."
           }
         },
         "he": {
@@ -42560,7 +42560,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit einer neueren Snapzy-Version erstellt. Aktualisiere, um sie auszuführen."
+            "value": "Mit einer neueren Snapzy-Version erstellt. Aktualisieren Sie Snapzy, um die Automation auszuführen."
           }
         },
         "en": {
@@ -42584,7 +42584,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נוצרה בגרסה חדשה יותר של Snapzy. עדכנו כדי להריץ אותה."
+            "value": "האוטומציה נוצרה בגרסה חדשה יותר של Snapzy. נדרש עדכון להפעלתה."
           }
         },
         "ja": {
@@ -42632,7 +42632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge eine Sondertaste wie ⌘, ⌥, ⌃ oder ⇧ hinzu."
+            "value": "Fügen Sie eine Sondertaste wie ⌘, ⌥, ⌃ oder ⇧ hinzu."
           }
         },
         "en": {
@@ -42656,7 +42656,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוסיפו מקש צירוף כמו ⌘, ⌥, ⌃ או ⇧."
+            "value": "יש להוסיף מקש צירוף כמו ⌘, ⌥, ⌃ או ⇧."
           }
         },
         "ja": {
@@ -42728,7 +42728,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כבר בשימוש על ידי האוטומציה ”%@“"
+            "value": "כבר בשימוש על ידי האוטומציה ״%@״"
           }
         },
         "ja": {
@@ -42848,7 +42848,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Datei ist immer noch größer als das Limit."
+            "value": "Die Datei überschreitet das Limit weiterhin."
           }
         },
         "en": {
@@ -42920,7 +42920,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Mac kann dieses Format nicht schreiben, daher wird PNG verwendet."
+            "value": "Dieser Mac unterstützt das Ausgabeformat nicht. Die Datei wird als PNG gespeichert."
           }
         },
         "en": {
@@ -42932,19 +42932,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este Mac no puede escribir ese formato, así que se usa PNG."
+            "value": "Este Mac no permite guardar en ese formato. Se usará PNG."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce Mac ne peut pas écrire ce format : PNG est utilisé à la place."
+            "value": "Ce Mac ne peut pas enregistrer dans ce format. Le fichier sera enregistré en PNG."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ה-Mac הזה לא יכול לכתוב בפורמט הזה, ולכן נעשה שימוש ב-PNG."
+            "value": "ה־Mac הזה לא תומך בשמירה בפורמט זה. הקובץ יישמר כ־PNG."
           }
         },
         "ja": {

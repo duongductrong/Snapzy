@@ -1,4 +1,4 @@
-"NSMicrophoneUsageDescription" = "Snapzy benötigt Mikrofonzugriff, um Audio mit Ihren Bildschirmaufnahmen aufzunehmen.";
-"NSCameraUsageDescription" = "Snapzy benötigt Kamerazugriff, um Ihren Bildschirmaufnahmen ein Kamerabild hinzuzufügen.";
-"NSScreenCaptureUsageDescription" = "Snapzy benötigt die Berechtigung zur Bildschirmaufzeichnung, um Screenshots aufzunehmen und Ihren Bildschirm aufzuzeichnen.";
-"NSSpeechRecognitionUsageDescription" = "Snapzy transkribiert deine Aufnahmen auf diesem Mac, wenn du die KI im Video-Editor nach dem Gesprochenen fragst.";
+"NSMicrophoneUsageDescription" = "Snapzy benötigt Zugriff auf das Mikrofon, um Ihre Stimme bei Bildschirmaufnahmen aufzuzeichnen.";
+"NSCameraUsageDescription" = "Snapzy benötigt Zugriff auf die Kamera, um Ihr Kamerabild in Bildschirmaufnahmen einzublenden.";
+"NSScreenCaptureUsageDescription" = "Snapzy benötigt die Erlaubnis zur Bildschirmaufnahme für Screenshots und Videos.";
+"NSSpeechRecognitionUsageDescription" = "Snapzy transkribiert Aufnahmen auf diesem Mac, wenn Sie die KI im Videoeditor nach dem Gesprochenen fragen.";

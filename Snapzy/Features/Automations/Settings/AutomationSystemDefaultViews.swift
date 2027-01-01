@@ -74,14 +74,16 @@ extension View {
 
 extension Automation {
   /// "Copy file → Quick Access" for a default automation; "Save only" when it has no step.
-  var systemDefaultSummary: String {
+  func stepSummary(direction: LayoutDirection) -> String {
     let steps = activeActions.map(\.kind.displayName)
-    return steps.isEmpty ? L10n.Automations.systemDefaultNoSteps : steps.joined(separator: " → ")
+    let separator = direction == .rightToLeft ? " ← " : " → "
+    return steps.isEmpty ? L10n.Automations.systemDefaultNoSteps : steps.joined(separator: separator)
   }
 }
 
 /// Settings → Automations: "Default after capture" with one row per capture type.
 struct AutomationSystemDefaultSection: View {
+  @Environment(\.layoutDirection) private var layoutDirection
   @ObservedObject private var store = AutomationStore.shared
   @State private var editing: CaptureType?
   @State private var resetting: CaptureType?
@@ -112,7 +114,7 @@ struct AutomationSystemDefaultSection: View {
             customBadge
           }
         }
-        Text(automation.systemDefaultSummary)
+        Text(automation.stepSummary(direction: layoutDirection))
           .font(.caption)
           .foregroundStyle(.secondary)
           .lineLimit(2)
@@ -140,6 +142,7 @@ struct AutomationSystemDefaultSection: View {
 
 /// Capture settings → After Capture: custom-pipeline notes and "Customize Pipeline…".
 struct AfterCaptureCustomizeRow: View {
+  @Environment(\.layoutDirection) private var layoutDirection
   @ObservedObject private var store = AutomationStore.shared
   @State private var editing: CaptureType?
   @State private var resetting: CaptureType?
@@ -152,7 +155,7 @@ struct AfterCaptureCustomizeRow: View {
             .foregroundStyle(.secondary)
           VStack(alignment: .leading, spacing: 1) {
             Text(L10n.Automations.systemDefaultCustomSummary(type.displayName))
-            Text(store.defaultAutomation(for: type).systemDefaultSummary)
+            Text(store.defaultAutomation(for: type).stepSummary(direction: layoutDirection))
               .font(.caption)
               .foregroundStyle(.secondary)
               .lineLimit(2)

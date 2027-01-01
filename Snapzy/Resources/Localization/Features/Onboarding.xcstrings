@@ -18,13 +18,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerrar bienvenida"
+            "value": "Cerrar el tutorial"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermer l’intégration"
+            "value": "Fermer le guide"
           }
         },
         "he": {
@@ -146,7 +146,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie auf Fortfahren, um fortzufahren"
+            "value": "Klicken Sie auf „Fortfahren“."
           }
         },
         "en": {
@@ -170,7 +170,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ על ״המשך״ כדי להתקדם"
+            "value": "לחיצה על ״המשך״ למעבר לשלב הבא"
           }
         },
         "ja": {
@@ -426,7 +426,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie ein Anmerkungswerkzeug (Pfeil, Rechteck, Weichzeichnen)."
+            "value": "Wählen Sie ein Werkzeug (Pfeil, Rechteck, Unschärfe)."
           }
         },
         "en": {
@@ -450,7 +450,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר כלי סימון (חץ, מלבן, טשטוש)."
+            "value": "בחירת כלי סימון (חץ, מלבן, טשטוש)."
           }
         },
         "ja": {
@@ -496,7 +496,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme landet in der Schnellzugriffskarte."
+            "value": "Die Aufnahme erscheint im Schnellzugriff."
           }
         },
         "en": {
@@ -590,7 +590,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל את הסימון של ⇧⌘3,‏ ⇧⌘4,‏ ⇧⌘5 במקלדת > צילומי מסך."
+            "value": "יש להסיר את הסימון מ־‎⇧⌘3‎, ‏‎⇧⌘4‎ ו־‎⇧⌘5‎ במקלדת > צילומי מסך."
           }
         },
         "ja": {
@@ -660,7 +660,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אשר נגישות (אופציונלי)."
+            "value": "מתן הרשאת נגישות (אופציונלי)."
           }
         },
         "ja": {
@@ -706,7 +706,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie den Speicherordner für Aufnahmen."
+            "value": "Wählen Sie den Zielordner für Aufnahmen."
           }
         },
         "en": {
@@ -730,7 +730,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר תיקייה לשמירת הצילומים."
+            "value": "בחירת תיקייה לשמירת הצילומים."
           }
         },
         "ja": {
@@ -800,7 +800,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אשר הקלטת מסך."
+            "value": "מתן הרשאה להקלטת מסך."
           }
         },
         "ja": {
@@ -846,7 +846,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewegen Sie den Mauszeiger über die Schnellzugriffskarte."
+            "value": "Zeigen Sie auf die Karte im Schnellzugriff."
           }
         },
         "en": {
@@ -870,7 +870,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רחף מעל כרטיס הגישה המהירה."
+            "value": "הצבת הסמן מעל כרטיס הגישה המהירה."
           }
         },
         "ja": {
@@ -916,7 +916,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicken Sie auf die Karte, um das Anmerkungsfenster zu öffnen."
+            "value": "Klicken Sie auf die Karte, um den Bildeditor zu öffnen."
           }
         },
         "en": {
@@ -928,19 +928,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en la tarjeta para abrir la ventana de anotación."
+            "value": "Haz clic en la tarjeta para abrir el editor de imágenes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur la carte pour ouvrir la fenêtre d’annotation."
+            "value": "Cliquez sur la carte pour ouvrir l’éditeur d’images."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ על הכרטיס כדי לפתוח את חלון הסימון."
+            "value": "לחיצה על הכרטיס תפתח את עורך הסימון."
           }
         },
         "ja": {
@@ -986,7 +986,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie den Video-Editor über die Karte."
+            "value": "Öffnen Sie den Videoeditor über die Karte."
           }
         },
         "en": {
@@ -1010,7 +1010,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח את עורך הווידאו מהכרטיס."
+            "value": "פתיחת עורך הווידאו מהכרטיס."
           }
         },
         "ja": {
@@ -1056,7 +1056,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nehmen Sie einen kurzen 3-Sekunden-Videoclip auf."
+            "value": "Nehmen Sie drei Sekunden Video auf."
           }
         },
         "en": {
@@ -1080,7 +1080,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקלט סרטון קצר של 3 שניות."
+            "value": "הקלטת סרטון של 3 שניות."
           }
         },
         "ja": {
@@ -1126,7 +1126,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Bereich auf dem Bildschirm aus."
+            "value": "Wählen Sie einen Bildschirmbereich aus."
           }
         },
         "en": {
@@ -1150,7 +1150,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר אזור במסך."
+            "value": "בחירת אזור במסך."
           }
         },
         "ja": {
@@ -1196,7 +1196,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Bereich für die Bildschirmaufnahme aus."
+            "value": "Wählen Sie den Aufnahmebereich aus."
           }
         },
         "en": {
@@ -1220,7 +1220,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר אזור להקלטת המסך."
+            "value": "בחירת אזור להקלטת המסך."
           }
         },
         "ja": {
@@ -1290,7 +1290,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ ⌘C להעתקה או ⌘E לעריכה."
+            "value": "‏‎⌘C‎ להעתקה או ‎⌘E‎ לעריכה."
           }
         },
         "ja": {
@@ -1348,13 +1348,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerrar bienvenida"
+            "value": "Cerrar el tutorial"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermer l’intégration"
+            "value": "Fermer le guide"
           }
         },
         "he": {
@@ -1616,7 +1616,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einfrieren, zuschneiden und direkt zu Anmerkungen senden oder kopieren."
+            "value": "Einfrieren, zuschneiden und direkt im Bildeditor öffnen oder kopieren."
           }
         },
         "en": {
@@ -1628,13 +1628,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Congela, recorta y pasa directamente a Anotar o copia al portapapeles."
+            "value": "Congela, recorta y abre la imagen en el editor o cópiala."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Figez, cadrez et basculez directement vers Annoter ou copiez."
+            "value": "Figez l’écran, recadrez et ouvrez l’image dans l’éditeur ou copiez-la."
           }
         },
         "he": {
@@ -1826,7 +1826,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist in Ihrer Menüleiste bereit. Machen Sie Screenshots, nehmen Sie Clips auf, extrahieren Sie Text und annotieren Sie jederzeit."
+            "value": "Snapzy ist über die Menüleiste bereit. Erstellen Sie Screenshots und Videos, extrahieren Sie Text und markieren Sie Details."
           }
         },
         "en": {
@@ -1850,7 +1850,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy מוכנה בשורת התפריטים. צלם מסך, הקלט קליפים, חלץ טקסט וסמן בכל עת."
+            "value": "‏Snapzy מוכנה בשורת התפריטים. אפשר לצלם מסך, להקליט סרטונים, לחלץ טקסט ולסמן פרטים בכל עת."
           }
         },
         "ja": {
@@ -1914,7 +1914,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous êtes prêt !"
+            "value": "Tout est prêt !"
           }
         },
         "he": {
@@ -1967,7 +1967,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist fertig. Greifen Sie über die Menüleiste darauf zu oder verwenden Sie Ihre Tastaturkürzel."
+            "value": "Snapzy ist bereit. Nutzen Sie die Menüleiste oder Ihre Tastenkürzel."
           }
         },
         "en": {
@@ -1979,7 +1979,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy está listo. Accede a él desde la barra de menú o utiliza tus atajos de teclado."
+            "value": "Snapzy está lista. Ábrela desde la barra de menús o usa tus atajos de teclado."
           }
         },
         "fr": {
@@ -2038,7 +2038,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erste Schritte"
+            "value": "Loslegen"
           }
         },
         "en": {
@@ -2056,7 +2056,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez"
+            "value": "Commencer"
           }
         },
         "he": {
@@ -2191,13 +2191,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barra de menú"
+            "value": "Barra de menús"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barre de menus"
+            "value": "Barre des menus"
           }
         },
         "he": {
@@ -2262,19 +2262,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Busque el ícono de la cámara en su barra de menú"
+            "value": "Busca el icono de la cámara en la barra de menús"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherchez l'icône de l'appareil photo dans votre barre de menus"
+            "value": "Cherchez l’icône de caméra dans la barre des menus"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חפש את סמל המצלמה בשורת התפריטים"
+            "value": "סמל המצלמה נמצא בשורת התפריטים"
           }
         },
         "ja": {
@@ -2320,7 +2320,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Greifen Sie auf aktuelle Aufnahmen, Verlauf, Kurzbefehle und Einstellungen zu."
+            "value": "Direkt zu Aufnahmen, Verlauf, Tastenkürzeln und Einstellungen."
           }
         },
         "en": {
@@ -2390,7 +2390,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menüleisten-Hub"
+            "value": "Snapzy-Menü"
           }
         },
         "en": {
@@ -2402,19 +2402,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centro de la barra de menús"
+            "value": "Menú de Snapzy"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centre de la barre des menus"
+            "value": "Menu Snapzy"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מרכז שורת התפריטים"
+            "value": "תפריט Snapzy"
           }
         },
         "ja": {
@@ -2601,7 +2601,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Einstellungen"
+            "value": "Einstellungen öffnen"
           }
         },
         "en": {
@@ -2613,19 +2613,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Preferencias"
+            "value": "Abrir Ajustes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir les préférences"
+            "value": "Ouvrir les réglages"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתיחת ההעדפות"
+            "value": "פתיחת ההגדרות"
           }
         },
         "ja": {
@@ -2672,7 +2672,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passen Sie Verknüpfungen, Ausgabeformat und mehr an"
+            "value": "Tastenkürzel, Ausgabeformat und mehr anpassen"
           }
         },
         "en": {
@@ -2684,13 +2684,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personaliza accesos directos, formato de salida y más"
+            "value": "Personaliza los atajos, el formato de salida y más"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnalisez les raccourcis, le format de sortie et bien plus encore"
+            "value": "Personnaliser les raccourcis, le format de sortie et plus"
           }
         },
         "he": {
@@ -2742,7 +2742,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie Esc, um vorherige Schritte zu überprüfen"
+            "value": "Mit Esc zu vorherigen Schritten zurückkehren"
           }
         },
         "en": {
@@ -2766,7 +2766,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ Esc כדי לחזור לשלבים הקודמים"
+            "value": "לחיצה על Esc לחזרה לשלבים הקודמים"
           }
         },
         "ja": {
@@ -2812,7 +2812,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon, Systemsound und Klicks aufnehmen. Als MP4 oder GIF exportieren."
+            "value": "Mikrofon, Systemton und Klicks aufnehmen. Als MP4 oder GIF exportieren."
           }
         },
         "en": {
@@ -2953,7 +2953,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwenden Sie ⇧⌘3, ⇧⌘4, ⇧⌘5, um jederzeit"
+            "value": "Mit ⇧⌘3, ⇧⌘4 oder ⇧⌘5 jederzeit aufnehmen"
           }
         },
         "en": {
@@ -2965,7 +2965,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilice ⇧⌘3, ⇧⌘4, ⇧⌘5 para capturar en cualquier momento"
+            "value": "Usa ⇧⌘3, ⇧⌘4 o ⇧⌘5 para capturar en cualquier momento"
           }
         },
         "fr": {
@@ -2977,7 +2977,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השתמש ב־⇧⌘3,‏ ⇧⌘4,‏ ⇧⌘5 כדי לצלם בכל עת"
+            "value": "צילום בכל עת באמצעות ‎⇧⌘3‎, ‏‎⇧⌘4‎ או ‎⇧⌘5‎"
           }
         },
         "ja": {
@@ -3093,7 +3093,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf GitHub mit Stern bewerten"
+            "value": "Stern auf GitHub geben"
           }
         },
         "en": {
@@ -3105,7 +3105,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dar estrella en GitHub"
+            "value": "Dar una estrella en GitHub"
           }
         },
         "fr": {
@@ -3175,13 +3175,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comenzar a usar Snapzy"
+            "value": "Empezar a usar Snapzy"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencer à utiliser Snapzy"
+            "value": "Démarrer Snapzy"
           }
         },
         "he": {
@@ -3234,7 +3234,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles ist bereit!"
+            "value": "Alles bereit!"
           }
         },
         "en": {
@@ -3246,13 +3246,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Estás listo!"
+            "value": "¡Todo listo!"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous êtes prêt !"
+            "value": "Tout est prêt !"
           }
         },
         "he": {
@@ -3374,7 +3374,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gewähre einmal Zugriff. Snapzy erstellt config.toml bei Bedarf und wendet gültige direkte Bearbeitungen beim Start an."
+            "value": "Erlauben Sie einmalig den Zugriff. Snapzy erstellt bei Bedarf config.toml und liest gültige Änderungen beim Start ein."
           }
         },
         "en": {
@@ -3398,7 +3398,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אשר גישה פעם אחת. Snapzy תיצור את config.toml במידת הצורך ותחיל עריכות ישירות תקינות בעת ההפעלה."
+            "value": "יש לאשר גישה פעם אחת. Snapzy תיצור את config.toml במידת הצורך ותחיל שינויים תקינים בהפעלה."
           }
         },
         "ja": {
@@ -3444,7 +3444,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Config-Ordner"
+            "value": "Konfigurationsordner"
           }
         },
         "en": {
@@ -3462,7 +3462,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dossier de config"
+            "value": "Dossier de configuration"
           }
         },
         "he": {
@@ -3584,7 +3584,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dies gewährt Snapzy nur Zugriff auf seinen Config-Ordner. Es importiert keine Secrets und scannt keine Dateien."
+            "value": "Snapzy erhält nur Zugriff auf den eigenen Konfigurationsordner. Es werden weder Secrets importiert noch Ihre Dateien durchsucht."
           }
         },
         "en": {
@@ -3602,7 +3602,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela donne seulement à Snapzy accès à son dossier de config. Il n’importe aucun secret et n’analyse pas vos fichiers."
+            "value": "Snapzy accède uniquement à son dossier de configuration. L’app n’importe aucun secret et n’analyse pas vos fichiers."
           }
         },
         "he": {
@@ -3934,7 +3934,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simulation auf der Testbühne ausführen"
+            "value": "Simulation in der Vorschau starten"
           }
         },
         "en": {
@@ -3952,13 +3952,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancer la simulation sur la scène virtuelle"
+            "value": "Lancer la simulation dans l’aperçu"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הרצת סימולציה על במת הדגמה"
+            "value": "הפעלת הדגמה בתצוגה המקדימה"
           }
         },
         "ja": {
@@ -4005,7 +4005,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy kann anonyme Diagnoseprotokolle sammeln, wenn etwas schief geht. Diese Protokolle helfen uns, Fehler schneller zu finden und zu beheben."
+            "value": "Bei Problemen kann Snapzy anonyme Diagnoseprotokolle sammeln. Sie helfen uns, Fehler schneller zu finden und zu beheben."
           }
         },
         "en": {
@@ -4076,7 +4076,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnoseprotokollierung aktivieren"
+            "value": "Diagnoseprotokolle aktivieren"
           }
         },
         "en": {
@@ -4088,13 +4088,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habilitar registro de diagnóstico"
+            "value": "Activar registros de diagnóstico"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activer la journalisation des diagnostics"
+            "value": "Activer les journaux de diagnostic"
           }
         },
         "he": {
@@ -4159,7 +4159,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los registros se almacenan localmente en su dispositivo"
+            "value": "Los registros se guardan localmente en tu dispositivo"
           }
         },
         "fr": {
@@ -4289,7 +4289,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Helfen Sie uns,"
+            "value": "Snapzy verbessern"
           }
         },
         "en": {
@@ -4307,13 +4307,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aidez-nous à améliorer"
+            "value": "Aidez-nous à améliorer Snapzy"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עזרו לנו להשתפר"
+            "value": "שיפור Snapzy"
           }
         },
         "ja": {
@@ -4431,7 +4431,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folgt macOS. Aktuell %@."
+            "value": "Systemsprache (derzeit %@)."
           }
         },
         "en": {
@@ -4443,13 +4443,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue a macOS. Actualmente %@."
+            "value": "Idioma de macOS (%@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suit macOS. Actuellement %@."
+            "value": "Langue de macOS (%@)."
           }
         },
         "he": {
@@ -4573,7 +4573,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können dies jederzeit unter Einstellungen -> Allgemein ändern."
+            "value": "Jederzeit unter „Einstellungen → Allgemein“ änderbar."
           }
         },
         "en": {
@@ -4585,19 +4585,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puedes cambiarlo cuando quieras en Preferencias -> General."
+            "value": "Puedes cambiarlo en Ajustes → General."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pourrez le modifier à tout moment dans Préférences -> Général."
+            "value": "Vous pourrez changer ce choix dans Réglages → Général."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפשר לשנות זאת בכל עת בהעדפות ← כללי."
+            "value": "אפשר לשנות זאת בכל עת בהגדרות ← כללי."
           }
         },
         "ja": {
@@ -4644,7 +4644,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy kann Ihrem Mac folgen oder während der Einrichtung eine bestimmte App-Sprache in der Vorschau zeigen."
+            "value": "Übernehmen Sie die Sprache Ihres Mac oder probieren Sie hier eine andere aus."
           }
         },
         "en": {
@@ -4656,13 +4656,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy puede seguir tu Mac o previsualizar un idioma específico para la app durante la configuración."
+            "value": "Usa el idioma de tu Mac o prueba otro durante la configuración."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy peut suivre votre Mac ou prévisualiser une langue d'app spécifique pendant la configuration."
+            "value": "Utilisez la langue du Mac ou essayez-en une autre pendant la configuration."
           }
         },
         "he": {
@@ -4739,7 +4739,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר את השפה שלך"
+            "value": "בחירת שפה"
           }
         },
         "ja": {
@@ -5065,7 +5065,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Kurzbefehlskonflikte erkannt (⇧⌘3, ⇧⌘4, ⇧⌘5)"
+            "value": "Konflikte mit macOS-Kürzeln (⇧⌘3, ⇧⌘4, ⇧⌘5)"
           }
         },
         "en": {
@@ -5135,7 +5135,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Absturzberichte, keinerlei Aufnahmeinhalte"
+            "value": "Nur Absturzberichte, keine Aufnahmen"
           }
         },
         "en": {
@@ -5147,7 +5147,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo informes de fallos, cero contenido de capturas"
+            "value": "Solo informes de fallos, sin incluir capturas"
           }
         },
         "fr": {
@@ -5579,7 +5579,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתיחת הגדרות המערכת..."
+            "value": "פתיחת הגדרות המערכת…"
           }
         },
         "ja": {
@@ -5695,7 +5695,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie ⇧⌘4 oder klicken Sie zum Aufnehmen"
+            "value": "Zum Aufnehmen ⇧⌘4 drücken oder klicken"
           }
         },
         "en": {
@@ -5713,13 +5713,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur ⇧⌘4 ou cliquez pour capturer"
+            "value": "⇧⌘4 ou clic pour capturer"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ ⇧⌘4 או לחץ כאן כדי לצלם"
+            "value": "צילום בלחיצה כאן או עם ‎⇧⌘4‎"
           }
         },
         "ja": {
@@ -5765,7 +5765,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme klicken zum Starten (3s-Demo)"
+            "value": "Klicken Sie auf „Aufnehmen“ (3-Sekunden-Demo)"
           }
         },
         "en": {
@@ -5777,19 +5777,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en Grabar para empezar (demo 3s)"
+            "value": "Pulsa «Grabar» (demo de 3 s)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur Enregistrer (démo 3s)"
+            "value": "Cliquez sur Enregistrer (démo de 3 s)"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ ״הקלטה״ כדי להתחיל (הדגמה של 3 שניות)"
+            "value": "לחיצה על ״הקלטה״ להדגמה של 3 שניות"
           }
         },
         "ja": {
@@ -6045,7 +6045,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard wiederherstellen"
+            "value": "Zurücksetzen"
           }
         },
         "en": {
@@ -6057,13 +6057,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer valores por omisión"
+            "value": "Restablecer"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rétablir les valeurs par défaut"
+            "value": "Réinitialiser"
           }
         },
         "he": {
@@ -6115,7 +6115,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle globalen Kurzbefehle aktiv & konfliktfrei"
+            "value": "Alle globalen Tastenkürzel aktiv und konfliktfrei"
           }
         },
         "en": {
@@ -6185,7 +6185,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy-Kurzbefehle bereit"
+            "value": "Snapzy-Tastenkürzel bereit"
           }
         },
         "en": {
@@ -6349,7 +6349,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החלק כדי לסגור"
+            "value": "החלקה לסגירה"
           }
         },
         "ja": {
@@ -6537,7 +6537,7 @@
       "de": {
         "stringUnit": {
           "state": "translated",
-          "value": "Auf dem Desktop gespeichert (⌘S)"
+          "value": "Auf dem Schreibtisch gespeichert (⌘S)"
         }
       },
       "en": {
@@ -6754,7 +6754,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voll"
+            "value": "Vollbild"
           }
         },
         "es": {
@@ -6824,7 +6824,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme"
+            "value": "Aufnehmen"
           }
         },
         "es": {
@@ -6894,7 +6894,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Karte anklicken, um den Video-Editor zu öffnen"
+            "value": "Karte anklicken, um den Videoeditor zu öffnen"
           }
         },
         "es": {
@@ -6912,7 +6912,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ על הכרטיס כדי לפתוח את עורך הווידאו"
+            "value": "לחיצה על הכרטיס לפתיחת עורך הווידאו"
           }
         },
         "ja": {
@@ -7098,7 +7098,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren Sie unten ⇧⌘3, ⇧⌘4, ⇧⌘5, um die standardmäßigen macOS-Kurzbefehle auszuschalten."
+            "value": "Entfernen Sie unten die Häkchen bei den macOS-Kürzeln ⇧⌘3, ⇧⌘4 und ⇧⌘5."
           }
         },
         "en": {
@@ -7122,7 +7122,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל את הסימון של ⇧⌘3,‏ ⇧⌘4,‏ ⇧⌘5 למטה כדי להשבית את קיצורי macOS המובנים."
+            "value": "כדי לכבות את קיצורי macOS יש להסיר למטה את הסימון של ‎⇧⌘3‎, ‏‎⇧⌘4‎ ו־‎⇧⌘5‎."
           }
         },
         "ja": {
@@ -7168,7 +7168,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren zum Lösen"
+            "value": "Häkchen entfernen"
           }
         },
         "en": {
@@ -7192,7 +7192,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל סימון כדי לפתור"
+            "value": "הסרת הסימון לפתרון"
           }
         },
         "ja": {
@@ -7309,7 +7309,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle aktivieren…"
+            "value": "Tastenkürzel aktivieren…"
           }
         },
         "en": {
@@ -7449,7 +7449,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liest niemals Passwörter oder zeichnet Tastatureingaben auf."
+            "value": "Liest keine Passwörter und protokolliert keine Tastatureingaben."
           }
         },
         "en": {
@@ -7589,7 +7589,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reagiert in jeder App auf ⇧⌘4 und Ihre benutzerdefinierten Tastenkombinationen"
+            "value": "Erkennt ⇧⌘4 und Ihre globalen Tastenkürzel in allen Apps."
           }
         },
         "en": {
@@ -7659,7 +7659,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erteilen Sie alle oder nur einige Rechte – Sie können die Berechtigungen jederzeit in den Systemeinstellungen anpassen."
+            "value": "Sie entscheiden, welche Zugriffe Sie erlauben. Alle Berechtigungen sind in den Systemeinstellungen änderbar."
           }
         },
         "en": {
@@ -7671,7 +7671,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Concede todos o solo algunos; puedes modificar los permisos en Ajustes del Sistema cuando quieras."
+            "value": "Concede todos los permisos o solo algunos. Puedes cambiarlos en Ajustes del Sistema."
           }
         },
         "fr": {
@@ -7683,7 +7683,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אשר את כולן או רק חלק — אפשר לשנות הרשאות בהגדרות המערכת בכל עת."
+            "value": "אפשר לאשר את כל ההרשאות או רק חלק ולשנות אותן בהגדרות המערכת בכל עת."
           }
         },
         "ja": {
@@ -7870,7 +7870,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Ordner für Snapzy-Aufnahmen (Standard: Desktop/Snapzy)"
+            "value": "Zielordner für Aufnahmen wählen (Standard: Schreibtisch/Snapzy)"
           }
         },
         "en": {
@@ -7882,19 +7882,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija una carpeta para las capturas de Snapzy (predeterminado: Escritorio/Snapzy)"
+            "value": "Elige una carpeta para las capturas (por defecto: Escritorio/Snapzy)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un dossier pour les captures Snapzy (par défaut : Desktop/Snapzy)"
+            "value": "Choisissez un dossier de capture (par défaut : Bureau/Snapzy)"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר תיקייה לצילומי Snapzy (ברירת מחדל: שולחן העבודה/Snapzy)"
+            "value": "בחירת תיקייה לצילומי Snapzy (ברירת מחדל: שולחן העבודה/Snapzy)"
           }
         },
         "ja": {
@@ -8012,7 +8012,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Aufbau einer Identität erfordert Aufmerksamkeit"
+            "value": "App-Identität prüfen"
           }
         },
         "en": {
@@ -8024,19 +8024,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Construir identidad necesita atención"
+            "value": "Revisa la identidad de la app"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La construction d’une identité nécessite une attention particulière"
+            "value": "Identité de l’app à vérifier"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זהות הבנייה דורשת טיפול"
+            "value": "נדרשת בדיקת זהות האפליקציה"
           }
         },
         "ja": {
@@ -8083,7 +8083,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Systemeinstellungen gewährt, aber dieser Build kann die Berechtigung nicht verwenden, bis die unten aufgeführten Identitätsprobleme behoben sind."
+            "value": "Der Zugriff ist in den Systemeinstellungen erlaubt. Diese Version kann ihn erst nutzen, wenn die folgenden Probleme mit der App-Identität behoben sind."
           }
         },
         "en": {
@@ -8095,19 +8095,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se concede en la configuración del sistema, pero esta compilación no puede utilizar el permiso hasta que se solucionen los problemas de identidad que aparecen a continuación."
+            "value": "El permiso se ha concedido en Ajustes del Sistema. Esta versión solo podrá usarlo cuando se resuelvan los problemas de identidad indicados abajo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accordé dans les paramètres système, mais cette version ne peut pas utiliser l'autorisation tant que les problèmes d'identité ci-dessous ne sont pas résolus."
+            "value": "L’autorisation est accordée dans Réglages Système. Cette version ne pourra l’utiliser qu’une fois les problèmes d’identité ci-dessous résolus."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ההרשאה ניתנה בהגדרות המערכת, אבל הבנייה הזו לא יכולה להשתמש בה עד שבעיות הזהות שלמטה יתוקנו."
+            "value": "ההרשאה ניתנה בהגדרות המערכת. גרסה זו תוכל להשתמש בה רק לאחר פתרון בעיות הזיהוי שלהלן."
           }
         },
         "ja": {
@@ -8296,7 +8296,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional für globale Verknüpfungen"
+            "value": "Optional für globale Tastenkürzel"
           }
         },
         "en": {
@@ -8438,7 +8438,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional für Sprachaufzeichnung"
+            "value": "Optional für Sprachaufnahmen"
           }
         },
         "en": {
@@ -8508,7 +8508,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vision OCR, Bildanmerkungen und Audioaufnahme werden vollständig lokal auf der Hardware Ihres Macs verarbeitet."
+            "value": "Apple Vision erkennt Text lokal. Auch Bildmarkierungen und Tonaufnahmen werden auf Ihrem Mac verarbeitet."
           }
         },
         "en": {
@@ -8520,13 +8520,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vision OCR, las anotaciones y la captura de audio se procesan localmente en el hardware de tu Mac."
+            "value": "El reconocimiento de texto con Vision, las anotaciones y el audio se procesan en tu Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vision OCR, annotations et capture audio sont traitées localement sur le matériel de votre Mac."
+            "value": "Reconnaissance de texte avec Vision, annotations et prise de son sont traitées sur votre Mac."
           }
         },
         "he": {
@@ -8578,7 +8578,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "100 % lokal auf dem Gerät & privat"
+            "value": "Privat und 100 % lokal"
           }
         },
         "en": {
@@ -8590,19 +8590,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "100 % en el dispositivo y privado"
+            "value": "Privado, 100 % en tu Mac"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "100 % sur l’appareil et privé"
+            "value": "Privé, à 100 % sur le Mac"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "100% במכשיר ופרטי"
+            "value": "פרטי, 100% על ה־Mac"
           }
         },
         "ja": {
@@ -8718,7 +8718,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Widerrufen Sie Berechtigungen jederzeit in den Systemeinstellungen; Snapzy funktioniert mit den verbleibenden Tools weiter."
+            "value": "Sie können Zugriffe jederzeit in den Systemeinstellungen widerrufen. Die übrigen Werkzeuge funktionieren weiter."
           }
         },
         "en": {
@@ -8730,7 +8730,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retira los permisos en Ajustes del Sistema cuando gustes; Snapzy continuará con las funciones restantes."
+            "value": "Puedes retirar permisos en Ajustes del Sistema. Snapzy seguirá funcionando con las herramientas restantes."
           }
         },
         "fr": {
@@ -8742,7 +8742,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפשר לבטל הרשאות בהגדרות המערכת מתי שתרצה, ו־Snapzy תמשיך לעבוד עם שאר הכלים."
+            "value": "אפשר לבטל הרשאות בהגדרות המערכת בכל עת. שאר הכלים ימשיכו לפעול."
           }
         },
         "ja": {
@@ -8788,7 +8788,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jederzeit in den Einstellungen widerrufen"
+            "value": "Jederzeit widerrufbar"
           }
         },
         "en": {
@@ -8858,7 +8858,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy bleibt vollkommen inaktiv, bis Sie einen Kurzbefehl drücken. Kein Hintergrund-Scannen des Bildschirms."
+            "value": "Snapzy wartet auf Ihr Tastenkürzel. Der Bildschirm wird nie im Hintergrund gescannt."
           }
         },
         "en": {
@@ -8870,7 +8870,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy permanece totalmente inactiva hasta que pulsas un atajo. Cero escaneo en segundo plano."
+            "value": "Snapzy espera a que pulses un atajo. No analiza la pantalla en segundo plano."
           }
         },
         "fr": {
@@ -8882,7 +8882,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy נשארת רדומה לגמרי עד שתלחץ על קיצור. אין שום סריקה ברקע של המסך שלך."
+            "value": "‏Snapzy ממתינה להפעלת קיצור. המסך אינו נסרק ברקע."
           }
         },
         "ja": {
@@ -8952,7 +8952,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אתה מפעיל כל צילום"
+            "value": "כל צילום מתחיל ביוזמתך"
           }
         },
         "ja": {
@@ -9070,7 +9070,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erforderlich für Screenshots und Aufnahmen"
+            "value": "Für Screenshots und Videos erforderlich"
           }
         },
         "en": {
@@ -9082,7 +9082,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requerido para capturas de pantalla y grabaciones."
+            "value": "Necesario para capturas y grabaciones"
           }
         },
         "fr": {
@@ -9141,7 +9141,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicherordner"
+            "value": "Zielordner"
           }
         },
         "en": {
@@ -9153,13 +9153,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar carpeta"
+            "value": "Carpeta de destino"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer le dossier"
+            "value": "Dossier de destination"
           }
         },
         "he": {
@@ -9305,7 +9305,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy נוגעת רק בתיקייה שהוקצתה לה (ברירת מחדל: שולחן העבודה/Snapzy)."
+            "value": "ל־Snapzy יש גישה רק לתיקייה שהוקצתה לה (ברירת מחדל: שולחן העבודה/Snapzy)."
           }
         },
         "ja": {
@@ -9351,7 +9351,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichert mit anpassbaren Namensmustern und Unterordnern."
+            "value": "Speichert Dateien mit eigenen Namensvorlagen und Unterordnern."
           }
         },
         "en": {
@@ -9363,7 +9363,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guarda con tokens de nomenclatura y subcarpetas personalizables."
+            "value": "Guarda en subcarpetas con nombres de archivo personalizables."
           }
         },
         "fr": {
@@ -9702,7 +9702,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nimmt nur auf, wenn Sie einen Kurzbefehl oder eine Aktion auslösen."
+            "value": "Aufnahmen starten nur per Tastenkürzel oder Aktion."
           }
         },
         "en": {
@@ -9726,7 +9726,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מצלמת רק כשאתה מפעיל קיצור או פעולה."
+            "value": "הצילום מתחיל רק בהפעלת קיצור או פעולה."
           }
         },
         "ja": {
@@ -9772,7 +9772,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Hintergrund-Streaming oder verdeckte Aufnahmen."
+            "value": "Keine Übertragung im Hintergrund und keine versteckten Aufnahmen."
           }
         },
         "en": {
@@ -9842,7 +9842,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die OCR-Texterkennung läuft komplett lokal auf dem Gerät."
+            "value": "Die Texterkennung (OCR) läuft lokal auf Ihrem Mac."
           }
         },
         "en": {
@@ -9912,7 +9912,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nimmt Ihre Bildschirme, Fenster und Bereiche mit Pixelpräzision auf"
+            "value": "Erfasst Bildschirme, Fenster und Bereiche pixelgenau"
           }
         },
         "en": {
@@ -10337,7 +10337,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können Verknüpfungen jederzeit unter „Einstellungen“ → „Verknüpfungen“ anpassen oder deaktivieren."
+            "value": "Unter „Einstellungen → Tastenkürzel“ können Sie Kürzel ändern oder deaktivieren."
           }
         },
         "en": {
@@ -10349,19 +10349,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puede personalizar o desactivar los atajos en cualquier momento en Preferencias → Atajos."
+            "value": "Puedes cambiar o desactivar los atajos en Ajustes → Atajos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez personnaliser ou désactiver les raccourcis à tout moment dans Préférences → Raccourcis."
+            "value": "Modifiez ou désactivez les raccourcis dans Réglages → Raccourcis."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפשר להתאים או לכבות קיצורים בכל עת בהעדפות ← קיצורים."
+            "value": "אפשר לשנות או לכבות קיצורים בהגדרות ← קיצורים."
           }
         },
         "ja": {
@@ -10408,7 +10408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ja, Verknüpfungen aktivieren"
+            "value": "Ja, Tastenkürzel aktivieren"
           }
         },
         "en": {
@@ -10420,13 +10420,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sí, habilitar atajos"
+            "value": "Sí, activar atajos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oui, activez les raccourcis"
+            "value": "Oui, activer les raccourcis"
           }
         },
         "he": {
@@ -10479,7 +10479,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie Systemeinstellungen → Tastatur → Tastaturkürzel"
+            "value": "Öffnen Sie „Systemeinstellungen → Tastatur → Tastaturkurzbefehle“"
           }
         },
         "en": {
@@ -10491,19 +10491,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra Configuración del sistema → Teclado → Atajos de teclado"
+            "value": "Abre Ajustes del Sistema → Teclado → Atajos de teclado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Paramètres système → Clavier → Raccourcis clavier"
+            "value": "Ouvrez Réglages Système → Clavier → Raccourcis clavier"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתח את הגדרות המערכת ← מקלדת ← קיצורי מקלדת"
+            "value": "פתיחת הגדרות המערכת ← מקלדת ← קיצורי מקלדת"
           }
         },
         "ja": {
@@ -10550,7 +10550,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie Screenshots aus der Seitenleiste"
+            "value": "Wählen Sie „Bildschirmfotos“ in der Seitenleiste"
           }
         },
         "en": {
@@ -10562,7 +10562,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleccione Capturas de pantalla en la barra lateral"
+            "value": "Elige Capturas de pantalla en la barra lateral"
           }
         },
         "fr": {
@@ -10574,7 +10574,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר ״צילומי מסך״ בסרגל הצד"
+            "value": "בחירת ״צילומי מסך״ בסרגל הצד"
           }
         },
         "ja": {
@@ -10621,7 +10621,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deaktivieren Sie die macOS-Screenshot-Verknüpfungen, die sich mit den Snapzy-Verknüpfungen überschneiden, die Sie behalten möchten"
+            "value": "Deaktivieren Sie die macOS-Kürzel, die Sie in Snapzy verwenden möchten."
           }
         },
         "en": {
@@ -10633,19 +10633,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desmarque los atajos de captura de pantalla de macOS que se superponen con los atajos de Snapzy que desea conservar"
+            "value": "Desmarca los atajos de captura de macOS que quieras usar en Snapzy."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Décochez les raccourcis de capture d'écran macOS qui chevauchent les raccourcis Snapzy que vous souhaitez conserver"
+            "value": "Décochez les raccourcis de capture macOS que vous souhaitez utiliser dans Snapzy."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטל את הסימון של קיצורי צילום המסך של macOS שחופפים לקיצורי Snapzy שברצונך להשאיר פעילים"
+            "value": "יש להסיר את הסימון מקיצורי צילום המסך של macOS שישמשו ב־Snapzy."
           }
         },
         "ja": {
@@ -10692,7 +10692,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine überlappenden MacOS-Screenshot-Verknüpfungen erkannt – sofort einsatzbereit!"
+            "value": "Keine Konflikte mit Screenshot-Kürzeln von macOS. Alles bereit!"
           }
         },
         "en": {
@@ -10704,13 +10704,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se detectaron atajos de captura de pantalla de macOS superpuestos: ¡listo para usar!"
+            "value": "No hay conflictos con los atajos de captura de macOS. ¡Todo listo!"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun raccourci de capture d'écran macOS qui se chevauche n'est détecté : prêt à partir !"
+            "value": "Aucun conflit avec les raccourcis de capture de macOS. Tout est prêt !"
           }
         },
         "he": {
@@ -10846,13 +10846,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra Configuración →"
+            "value": "Abrir ajustes →"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Paramètres →"
+            "value": "Ouvrir les réglages →"
           }
         },
         "he": {
@@ -10905,7 +10905,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überlappung von macOS-Verknüpfungen beheben"
+            "value": "Konflikte mit macOS-Kürzeln lösen"
           }
         },
         "en": {
@@ -10917,13 +10917,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resolver la superposición de accesos directos de macOS"
+            "value": "Resolver conflictos con atajos de macOS"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Résoudre le chevauchement des raccourcis macOS"
+            "value": "Résoudre les conflits de raccourcis macOS"
           }
         },
         "he": {
@@ -11118,7 +11118,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weisen Sie Snapzy Systemverknüpfungen für den schnellen Zugriff zu."
+            "value": "Mit Systemkürzeln schnell auf Snapzy zugreifen."
           }
         },
         "en": {
@@ -11130,7 +11130,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asigne accesos directos del sistema a Snapzy para un acceso rápido."
+            "value": "Asigna atajos del sistema a Snapzy para acceder rápido."
           }
         },
         "fr": {
@@ -11189,7 +11189,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Standard-Screenshot-Tool festlegen?"
+            "value": "Snapzy als Standard für Screenshots?"
           }
         },
         "en": {
@@ -11201,13 +11201,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Establecer como herramienta de captura de pantalla predeterminada?"
+            "value": "¿Usar Snapzy por defecto para las capturas?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Définir comme outil de capture d'écran par défaut ?"
+            "value": "Utiliser Snapzy par défaut pour les captures ?"
           }
         },
         "he": {
@@ -11260,7 +11260,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle übrigen Einstellungen verwenden ihre Standardeinstellungen. Sie können sie später jederzeit in den Einstellungen ändern."
+            "value": "Für die übrigen Optionen gelten die Standardwerte. Sie können diese später in den Einstellungen ändern."
           }
         },
         "en": {
@@ -11272,19 +11272,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas las configuraciones restantes utilizarán sus valores predeterminados. Siempre puedes cambiarlos más tarde en Preferencias."
+            "value": "Las demás opciones conservarán sus valores por defecto. Puedes cambiarlas en Ajustes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tous les paramètres restants utiliseront leurs valeurs par défaut. Vous pourrez toujours les modifier ultérieurement dans les Préférences."
+            "value": "Les autres réglages garderont leurs valeurs par défaut. Vous pourrez les modifier dans Réglages."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל שאר ההגדרות יקבלו את ערכי ברירת המחדל. תמיד אפשר לשנות אותן בהמשך בהעדפות."
+            "value": "שאר האפשרויות יקבלו את ערכי ברירת המחדל. אפשר לשנות אותן בהמשך בהגדרות."
           }
         },
         "ja": {
@@ -11331,7 +11331,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geh zurück"
+            "value": "Zurück"
           }
         },
         "en": {
@@ -11349,7 +11349,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retourner"
+            "value": "Retour"
           }
         },
         "he": {
@@ -11402,7 +11402,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastaturkürzel – Systemstandards"
+            "value": "Standardkürzel von macOS"
           }
         },
         "en": {
@@ -11414,13 +11414,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajos de teclado: valores predeterminados del sistema"
+            "value": "Atajos por defecto de macOS"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raccourcis clavier — paramètres par défaut du système"
+            "value": "Raccourcis par défaut de macOS"
           }
         },
         "he": {
@@ -11615,7 +11615,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist jetzt Open Source. Wenn Sie dadurch Zeit sparen, sollten Sie darüber nachdenken, die fortlaufende Entwicklung zu unterstützen."
+            "value": "Snapzy ist jetzt Open Source. Wenn Sie damit Zeit sparen, können Sie die weitere Entwicklung unterstützen."
           }
         },
         "en": {
@@ -11627,7 +11627,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ahora es de código abierto. Si le ahorra tiempo, considere apoyar el desarrollo continuo."
+            "value": "Snapzy es de código abierto. Si te ahorra tiempo, puedes apoyar su desarrollo."
           }
         },
         "fr": {
@@ -11639,7 +11639,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy היא עכשיו קוד פתוח. אם היא חוסכת לך זמן, שקול לתמוך בהמשך הפיתוח."
+            "value": "‏Snapzy היא כעת תוכנה בקוד פתוח. אם היא חוסכת לך זמן, אפשר לתמוך בהמשך הפיתוח."
           }
         },
         "ja": {
@@ -11698,13 +11698,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El soporte es opcional. Snapzy sigue siendo totalmente utilizable sin patrocinio."
+            "value": "El apoyo económico es opcional. Puedes usar todas las funciones sin hacer una aportación."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'assistance est facultative. Snapzy reste entièrement utilisable sans sponsoring."
+            "value": "Les dons sont facultatifs. Toutes les fonctions restent accessibles sans contribution."
           }
         },
         "he": {
@@ -11757,7 +11757,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sponsern Sie den Autor"
+            "value": "Entwickler unterstützen"
           }
         },
         "en": {
@@ -11775,7 +11775,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parrainez l'auteur"
+            "value": "Soutenir l’auteur"
           }
         },
         "he": {
@@ -11897,7 +11897,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme im Schnellzugriff! Klicken Sie auf die Karte oder ✎, um das Anmerkungsfenster zu öffnen."
+            "value": "Aufnahme im Schnellzugriff. Klicken Sie auf die Karte oder ✎, um den Bildeditor zu öffnen."
           }
         },
         "en": {
@@ -11921,7 +11921,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצילום בגישה המהירה! לחץ על הכרטיס או על ✎ כדי לפתוח את חלון הסימון."
+            "value": "הצילום בגישה המהירה. לחיצה על הכרטיס או על ✎ תפתח את עורך הסימון."
           }
         },
         "ja": {
@@ -11967,7 +11967,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anmerkungsfenster geöffnet! Klicken Sie, um den Ablauf von vorn zu wiederholen."
+            "value": "Bildeditor geöffnet. Zum Wiederholen der Demo klicken."
           }
         },
         "en": {
@@ -11979,19 +11979,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Ventana de anotación abierta! Haz clic para repetir todo el flujo desde el principio."
+            "value": "¡Editor abierto! Haz clic para repetir la demo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fenêtre d’annotation ouverte ! Cliquez pour rejouer le flux complet depuis le début."
+            "value": "Éditeur ouvert ! Cliquez pour rejouer toute la démo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חלון הסימון פתוח! לחץ כדי להפעיל מחדש את כל התהליך מההתחלה."
+            "value": "העורך פתוח. לחיצה תפעיל את ההדגמה מחדש."
           }
         },
         "ja": {
@@ -12061,7 +12061,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ כדי להקפיא את המסך ולדמות בחירת אזור עם ⇧⌘4."
+            "value": "לחיצה להקפאת המסך ולהדמיית בחירת אזור עם ‎⇧⌘4‎."
           }
         },
         "ja": {
@@ -12107,7 +12107,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich ausgewählt! Klicken Sie, um die Aufnahme abzuschließen und an den Schnellzugriff zu senden."
+            "value": "Bereich gewählt. Zum Aufnehmen und Senden an den Schnellzugriff klicken."
           }
         },
         "en": {
@@ -12131,7 +12131,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האזור נבחר! לחץ כדי להשלים את הצילום ולשלוח לגישה המהירה."
+            "value": "האזור נבחר. לחיצה לסיום הצילום ושליחתו לגישה המהירה."
           }
         },
         "ja": {
@@ -12247,7 +12247,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie ⇧⌘4, um den Bildschirm einzufrieren und einen Bereich auszuwählen. Die Aufnahme landet sofort in einer schwebenden Schnellzugriffskarte – bereit zum Kopieren, Speichern oder Bearbeiten."
+            "value": "Drücken Sie ⇧⌘4, um den Bildschirm einzufrieren und einen Bereich zu wählen. Im Schnellzugriff können Sie die Aufnahme direkt kopieren, speichern oder bearbeiten."
           }
         },
         "en": {
@@ -12271,7 +12271,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ ⇧⌘4 כדי להקפיא ולבחור אזור. הצילום מגיע מיד לכרטיס גישה מהירה צף — מוכן להעתקה, לשמירה או לפתיחה בעורך הסימון."
+            "value": "לחיצה על ‎⇧⌘4‎ מקפיאה את המסך לבחירת אזור. הצילום מופיע בכרטיס צף בגישה המהירה, מוכן להעתקה, לשמירה או לעריכה."
           }
         },
         "ja": {
@@ -12317,7 +12317,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Klick auf die Schnellzugriffskarte öffnet direkt das vollständige Vektor-Anmerkungsfenster."
+            "value": "Ein Klick auf die Karte im Schnellzugriff öffnet den Bildeditor mit allen Vektorwerkzeugen."
           }
         },
         "en": {
@@ -12387,7 +12387,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmaufnahme & Anmerkungen"
+            "value": "Aufnehmen und markieren"
           }
         },
         "en": {
@@ -12527,7 +12527,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy läuft vollständig auf Ihrem Mac. Diese macOS-Berechtigungen ermöglichen Bildschirmaufnahme, Audioaufzeichnung und globale Kurzbefehle."
+            "value": "Snapzy läuft auf Ihrem Mac. Diese Berechtigungen ermöglichen Screenshots, Tonaufnahmen und globale Tastenkürzel."
           }
         },
         "en": {
@@ -12597,7 +12597,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sämtliche OCR-Texterkennung und Verarbeitung erfolgen lokal auf dem Gerät via Apple Vision."
+            "value": "Apple Vision erkennt und verarbeitet den Text direkt auf dem Mac."
           }
         },
         "en": {
@@ -12737,7 +12737,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahme läuft (%ds)... Tippen Sie auf Stopp oder warten Sie 3s."
+            "value": "Aufnahme läuft (%d s). Auf „Stopp“ klicken oder 3 s warten."
           }
         },
         "en": {
@@ -12749,19 +12749,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grabación en curso (%ds)... Pulsa Detener o espera 3s."
+            "value": "Grabando (%d s)… Pulsa Detener o espera 3 s."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrement en cours (%ds)... Appuyez sur Arrêter ou attendez 3 s."
+            "value": "Enregistrement (%d s)… Cliquez sur Arrêter ou attendez 3 s."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקלטה מתבצעת (%d שנ׳)... הקש ״עצירה״ או המתן 3 שניות."
+            "value": "הקלטה פעילה (%d שנ׳). אפשר ללחוץ על ״עצירה״ או להמתין 3 שניות."
           }
         },
         "ja": {
@@ -12807,7 +12807,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video im Schnellzugriff! Klicken Sie auf die Karte oder tippen Sie hier, um den Video-Editor zu öffnen."
+            "value": "Video im Schnellzugriff. Klicken Sie hier oder auf die Karte, um den Videoeditor zu öffnen."
           }
         },
         "en": {
@@ -12831,7 +12831,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הווידאו בגישה המהירה! לחץ על הכרטיס או כאן כדי לפתוח את עורך הווידאו."
+            "value": "הווידאו בגישה המהירה. לחיצה כאן או על הכרטיס תפתח את עורך הווידאו."
           }
         },
         "ja": {
@@ -12877,7 +12877,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich festgelegt! Klicken Sie auf „Record MP4“ oder tippen Sie hier, um den 3s-Countdown zu starten."
+            "value": "Bereich gewählt. Klicken Sie hier oder auf „MP4 aufnehmen“, um den Countdown von 3 s zu starten."
           }
         },
         "en": {
@@ -12889,19 +12889,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Región encuadrada! Haz clic en 'Record MP4' o pulsa aquí para la cuenta atrás de 3s."
+            "value": "Área seleccionada. Pulsa aquí o en «Grabar MP4» para iniciar la cuenta atrás de 3 s."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone cadrée ! Cliquez sur « Record MP4 » ou ici pour lancer le compte à rebours de 3 s."
+            "value": "Zone sélectionnée ! Cliquez ici ou sur « Enregistrer MP4 » pour lancer le décompte de 3 s."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האזור נבחר! לחץ ״הקלטת MP4״ או כאן כדי להתחיל ספירה לאחור של 3 שניות."
+            "value": "האזור נבחר. לחיצה כאן או על ״הקלטת MP4״ תתחיל ספירה לאחור של 3 שניות."
           }
         },
         "ja": {
@@ -12947,7 +12947,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video-Editor geöffnet! Klicken Sie hier oder auf „Wiederholen“, um die Aufnahme erneut zu testen."
+            "value": "Videoeditor geöffnet. Klicken Sie hier oder auf „Demo wiederholen“, um erneut aufzunehmen."
           }
         },
         "en": {
@@ -12959,19 +12959,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Editor de vídeo abierto! Haz clic aquí o en 'Repetir' para probar el flujo de nuevo."
+            "value": "¡Editor abierto! Pulsa aquí o en «Repetir demo» para volver a grabar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Éditeur vidéo ouvert ! Cliquez ici ou sur « Rejouer » pour tester à nouveau le flux d’enregistrement."
+            "value": "Éditeur vidéo ouvert ! Cliquez ici ou sur « Rejouer la démo » pour recommencer."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עורך הווידאו פתוח! לחץ כאן או ״הפעלה מחדש״ כדי לבדוק שוב את תהליך ההקלטה."
+            "value": "עורך הווידאו פתוח. לחיצה כאן או על ״הפעלת ההדגמה מחדש״ תחזור על תהליך ההקלטה."
           }
         },
         "ja": {
@@ -13087,7 +13087,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufzeichnung"
+            "value": "Videoaufnahme"
           }
         },
         "en": {
@@ -13157,7 +13157,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie ⇧⌘5, um einen Bereich festzulegen. Nehmen Sie Systemsound & Mikrofon auf, schneiden Sie in der Zeitleiste und exportieren Sie gestochen scharfe MP4 oder GIF."
+            "value": "Wählen Sie mit ⇧⌘5 einen Bereich. Nehmen Sie Systemton und Mikrofon auf, schneiden Sie das Video auf der Zeitleiste und exportieren Sie es als MP4 oder GIF."
           }
         },
         "en": {
@@ -13175,13 +13175,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur ⇧⌘5 pour cadrer une région. Enregistrez le son système et le micro, découpez sur la timeline et exportez en MP4 ou GIF net."
+            "value": "Cadrez une zone avec ⇧⌘5. Enregistrez le son système et le micro, ajustez la durée sur la chronologie et exportez en MP4 ou GIF."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ ⇧⌘5 כדי לסמן אזור כלשהו. הקלט שמע מערכת ומיקרופון, חתוך בציר הזמן וייצא ל־MP4 או GIF חדים."
+            "value": "בחירת אזור עם ‎⇧⌘5‎, הקלטת שמע המערכת והמיקרופון, חיתוך בציר הזמן וייצוא ל־MP4 או GIF."
           }
         },
         "ja": {
@@ -13297,7 +13297,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmaufnahme & Video-Editor"
+            "value": "Bildschirmaufnahme und Videoeditor"
           }
         },
         "en": {
@@ -13437,7 +13437,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konflikte gelöst! Testen Sie die Kurzbefehlstasten oder erlauben Sie unten den Zugriff auf config.toml."
+            "value": "Konflikte gelöst. Testen Sie die Tastenkürzel oder erlauben Sie unten den Zugriff auf config.toml."
           }
         },
         "en": {
@@ -13507,7 +13507,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle"
+            "value": "Tastenkürzel"
           }
         },
         "en": {
@@ -13577,7 +13577,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gehen Sie zu Systemeinstellungen > Tastatur > Tastaturkurzbefehle > Bildschirmfotos und deaktivieren Sie ⇧⌘3, ⇧⌘4 und ⇧⌘5, um Konflikte mit Snapzy zu vermeiden. config.toml sichert portables Arbeiten."
+            "value": "Deaktivieren Sie ⇧⌘3, ⇧⌘4 und ⇧⌘5 unter „Systemeinstellungen > Tastatur > Tastaturkurzbefehle > Bildschirmfotos“. Ihre Einstellungen lassen sich mit config.toml übertragen."
           }
         },
         "en": {
@@ -13647,7 +13647,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie können jeden Kurzbefehl jederzeit unter Einstellungen → Kurzbefehle anpassen."
+            "value": "Alle Kürzel lassen sich unter „Einstellungen → Tastenkürzel“ ändern."
           }
         },
         "en": {
@@ -13671,7 +13671,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפשר להתאים כל קיצור בכל עת בהעדפות ← קיצורים."
+            "value": "אפשר לשנות כל קיצור בהגדרות ← קיצורים."
           }
         },
         "ja": {
@@ -13717,7 +13717,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS-Kurzbefehle & Konflikte"
+            "value": "macOS-Kürzel und Konflikte"
           }
         },
         "en": {
@@ -13788,7 +13788,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass es uns tun!"
+            "value": "Los geht’s!"
           }
         },
         "en": {
@@ -13800,13 +13800,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Vamos a hacerlo!"
+            "value": "¡Empecemos!"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faisons-le!"
+            "value": "C’est parti !"
           }
         },
         "he": {
@@ -13859,7 +13859,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kommentieren und bearbeiten Sie Captures"
+            "value": "Aufnahmen markieren und bearbeiten"
           }
         },
         "en": {
@@ -13930,7 +13930,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmebereich oder Vollbild-Screenshots"
+            "value": "Bereich oder ganzen Bildschirm aufnehmen"
           }
         },
         "en": {
@@ -13942,13 +13942,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Área de captura o capturas de pantalla a pantalla completa"
+            "value": "Capturar un área o toda la pantalla"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone de capture ou captures d'écran en plein écran"
+            "value": "Capturer une zone ou tout l’écran"
           }
         },
         "he": {
@@ -14142,7 +14142,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine leistungsstarke Screenshot- und Bildschirmaufzeichnungs-App für macOS"
+            "value": "Screenshots und Bildschirmaufnahmen für macOS"
           }
         },
         "en": {
@@ -14154,13 +14154,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una potente aplicación de captura de pantalla y grabación de pantalla para macOS"
+            "value": "Capturas y grabaciones de pantalla para macOS"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une puissante application de capture d'écran et d'enregistrement d'écran pour macOS"
+            "value": "Captures et enregistrements d’écran sur macOS"
           }
         },
         "he": {
@@ -14237,7 +14237,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אל תציג שוב"
+            "value": "לא להציג שוב"
           }
         },
         "ja": {
@@ -14284,7 +14284,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücken Sie die Eingabetaste ↵"
+            "value": "Eingabetaste ↵"
           }
         },
         "en": {
@@ -14296,7 +14296,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presione Entrar ↵"
+            "value": "Pulsa Intro ↵"
           }
         },
         "fr": {
@@ -14308,7 +14308,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לחץ Enter ↵"
+            "value": "לחיצה על Enter ↵"
           }
         },
         "ja": {
@@ -14355,7 +14355,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Screenshot und Aufnahme, vereinfacht."
+            "value": "Screenshots und Videos leicht gemacht."
           }
         },
         "en": {
@@ -14367,13 +14367,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Captura de pantalla y grabación, simplificadas."
+            "value": "Captura y graba sin complicaciones."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture d'écran et enregistrement, simplifiés."
+            "value": "Capturez et enregistrez en toute simplicité."
           }
         },
         "he": {
@@ -14444,7 +14444,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bienvenue chez Snapzy"
+            "value": "Bienvenue dans Snapzy"
           }
         },
         "he": {
@@ -14515,7 +14515,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assistance directe"
+            "value": "Soutien direct"
           }
         },
         "he": {
@@ -14639,7 +14639,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederkehrender Support"
+            "value": "Regelmäßig unterstützen"
           }
         },
         "en": {
@@ -14657,7 +14657,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Support récurrent"
+            "value": "Soutien régulier"
           }
         },
         "he": {

@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy konnte den Zugriff auf diesen Ordner nicht aufrechterhalten. Bitte wählen Sie den Ordner erneut aus und bestätigen Sie die Berechtigung."
+            "value": "Snapzy konnte das Zugriffsrecht nicht speichern. Wählen Sie den Ordner erneut und bestätigen Sie den Zugriff."
           }
         },
         "en": {
@@ -19,19 +19,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy no pudo mantener el acceso a esta carpeta. Elija la carpeta nuevamente y confirme el permiso."
+            "value": "Snapzy no ha podido conservar el acceso a esta carpeta. Vuelve a elegirla y confirma el permiso."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy n'a pas pu conserver l'accès à ce dossier. Veuillez choisir à nouveau le dossier et confirmer l'autorisation."
+            "value": "Snapzy n’a pas pu conserver l’accès à ce dossier. Sélectionnez-le à nouveau et confirmez l’autorisation."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy לא הצליחה לשמור גישה לתיקייה זו. בחר שוב את התיקייה ואשר את ההרשאה."
+            "value": "לא ניתן לשמור את הרשאת הגישה. יש לבחור שוב את התיקייה ולאשר את הגישה."
           }
         },
         "ja": {
@@ -78,7 +78,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordnerzugriff nicht gewährt"
+            "value": "Kein Ordnerzugriff"
           }
         },
         "en": {
@@ -90,13 +90,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acceso a la carpeta no concedido"
+            "value": "Sin acceso a la carpeta"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accès au dossier non accordé"
+            "value": "Accès au dossier refusé"
           }
         },
         "he": {
@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie, wo Snapzy Screenshots und Aufnahmen speichern soll"
+            "value": "Speicherort für Screenshots und Aufnahmen wählen"
           }
         },
         "en": {
@@ -161,19 +161,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija dónde Snapzy debe guardar capturas de pantalla y grabaciones"
+            "value": "Elige dónde guardar capturas y grabaciones"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez où Snapzy doit enregistrer les captures d'écran et les enregistrements"
+            "value": "Choisissez où enregistrer les captures d’écran et les vidéos"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחר היכן Snapzy תשמור צילומי מסך והקלטות"
+            "value": "יש לבחור היכן לשמור צילומי מסך והקלטות"
           }
         },
         "ja": {
@@ -220,7 +220,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie Ordner"
+            "value": "Ordner wählen"
           }
         },
         "en": {
@@ -291,7 +291,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr Speicherordner wurde gelöscht oder befindet sich im Papierkorb. Snapzy hat ihn auf den Standardordner zurückgesetzt."
+            "value": "Der Zielordner wurde gelöscht oder liegt im Papierkorb. Snapzy verwendet wieder den Standardordner."
           }
         },
         "en": {
@@ -303,19 +303,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu carpeta de guardado se eliminó o está en la Papelera. Snapzy la restableció a la carpeta predeterminada."
+            "value": "La carpeta se ha eliminado o está en la papelera. Snapzy vuelve a usar la carpeta predeterminada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre dossier d’enregistrement a été supprimé ou se trouve dans la Corbeille. Snapzy l’a réinitialisé sur le dossier par défaut."
+            "value": "Le dossier a été supprimé ou placé dans la corbeille. Snapzy utilise à nouveau le dossier par défaut."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תיקיית השמירה נמחקה או נמצאת באשפה. Snapzy איפס אותה לתיקיית ברירת המחדל."
+            "value": "תיקיית השמירה נמחקה או הועברה לפח. Snapzy חזרה לתיקיית ברירת המחדל."
           }
         },
         "ja": {
@@ -380,7 +380,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accorder l'accès"
+            "value": "Accorder l’accès"
           }
         },
         "he": {
@@ -433,7 +433,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zugegeben"
+            "value": "Erlaubt"
           }
         },
         "en": {
@@ -451,7 +451,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accordé"
+            "value": "Accordée"
           }
         },
         "he": {
@@ -587,7 +587,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requerido"
+            "value": "Obligatorio"
           }
         },
         "fr": {
@@ -646,7 +646,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy benötigt bestimmte Berechtigungen, um Ihren Bildschirm und Audio aufzunehmen."
+            "value": "Snapzy benötigt Berechtigungen für Bildschirm- und Tonaufnahmen."
           }
         },
         "en": {
@@ -658,13 +658,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy requiere ciertos permisos para capturar su pantalla y audio."
+            "value": "Snapzy necesita permisos para grabar la pantalla y el audio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy nécessite certaines autorisations pour capturer votre écran et votre audio."
+            "value": "Snapzy a besoin d’autorisations pour enregistrer l’écran et le son."
           }
         },
         "he": {

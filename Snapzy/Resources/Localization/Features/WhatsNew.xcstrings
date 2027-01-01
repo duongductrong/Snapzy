@@ -19,7 +19,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was ist neu in Snapzy"
+            "value": "Neu in Snapzy"
           }
         },
         "es": {
@@ -90,7 +90,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entdecken Sie die neuesten Funktionen in Version %@."
+            "value": "Entdecken Sie die Neuerungen in Version %@."
           }
         },
         "es": {
@@ -102,7 +102,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Découvrez les dernières nouveautés de la version %@."
+            "value": "Découvrez les nouveautés de la version %@."
           }
         },
         "ja": {
@@ -161,19 +161,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Notarisierung"
+            "value": "Von Apple beglaubigt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notarización de Apple"
+            "value": "Certificación de Apple"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notarisation d'Apple"
+            "value": "Notarisation par Apple"
           }
         },
         "ja": {
@@ -209,7 +209,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אישור (Notarization) של Apple"
+            "value": "אישור של Apple"
           }
         }
       }
@@ -232,19 +232,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ist jetzt offiziell beim Apple Developer Program registriert und von Apple zertifiziert, um die Gatekeeper-Schutzfunktionen für einen sicheren Start zu umgehen."
+            "value": "Snapzy ist jetzt im Apple Developer Program registriert und von Apple beglaubigt. Gatekeeper erkennt die App beim Start."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy ahora está oficialmente registrada en el Programa de Desarrolladores de Apple y certificada por Apple, lo que evita las protecciones de Gatekeeper para un inicio seguro."
+            "value": "Snapzy forma parte del programa Apple Developer y cuenta con la certificación de Apple. Gatekeeper reconoce la app al abrirla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy est désormais officiellement enregistrée auprès du programme de développement Apple et certifiée by Apple, contournant les protections Gatekeeper pour un lancement sécurisé."
+            "value": "Snapzy est désormais inscrite au programme Apple Developer et notariée par Apple. Gatekeeper reconnaît l’app au lancement."
           }
         },
         "ja": {
@@ -280,7 +280,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snapzy רשומה כעת רשמית בתוכנית המפתחים של Apple ומאושרת על ידי Apple, כך שהיא נפתחת בבטחה ללא חסימת Gatekeeper."
+            "value": "Snapzy רשומה כעת בתוכנית המפתחים של Apple וקיבלה את אישורה. Gatekeeper מזהה את האפליקציה בעת הפתיחה."
           }
         }
       }
