@@ -24,6 +24,7 @@
   </p>
 
   <p>
+    <a href="#sponsors">赞助商</a> •
     <a href="#install">安装</a> •
     <a href="#uninstall">卸载</a> •
     <a href="#quick-start">快速上手</a> •
@@ -50,6 +51,7 @@
   <p>
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="询问 DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="加入 Discord 社区" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
+    <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE"><img alt="在 Alook 上获取帮助" src="https://img.shields.io/badge/Alook-Help%20%26%20Q%26A-FE4365?style=flat" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Raycast 扩展" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
     <a href="#featured-on"><img alt="推荐与收录" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
@@ -60,6 +62,27 @@
 </div>
 
 Snapzy 是一款原生 macOS 菜单栏应用，用于截图、录屏、标注和编辑。需要 macOS 13.0 或更高版本。
+
+<a id="sponsors"></a>
+
+## 赞助商
+
+Snapzy 免费且开源。赞助商的支持帮助项目持续开发。
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://alook.ai"><img src="./assets/sponsors/alook.svg" width="64" height="64" alt="Alook" /></a>
+    </td>
+    <td>
+      <strong><a href="https://alook.ai">Alook</a></strong><br />
+      开源聊天应用，让人与 AI 智能体在同一个房间里协作。<br />
+      <a href="https://alook.ai">访问 Alook</a> · <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE">在 Alook 上获取 Snapzy 帮助</a>
+    </td>
+  </tr>
+</table>
+
+想支持 Snapzy？<a href="https://github.com/sponsors/duongductrong">成为赞助者</a>。
 
 <a id="install"></a>
 
