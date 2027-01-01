@@ -21,6 +21,7 @@ enum MenuBarItemGroup: String, CaseIterable {
 /// Preferences, Quit) are intentionally not represented here.
 enum MenuBarItemKind: String, CaseIterable {
   // Capture
+  case allInOne
   case captureArea
   case captureAreaAnnotate
   case captureApplication
@@ -33,6 +34,7 @@ enum MenuBarItemKind: String, CaseIterable {
   case captureObjectCutout
   case captureDelayed
   case captureDelayedFullscreen
+  case screenMemory
   /// Submenu of automations marked "Show in menu bar"; hidden when there are none.
   case automations
 
@@ -55,9 +57,9 @@ enum MenuBarItemKind: String, CaseIterable {
 
   var group: MenuBarItemGroup? {
     switch self {
-    case .captureArea, .captureAreaAnnotate, .captureApplication, .captureFullscreen,
+    case .allInOne, .captureArea, .captureAreaAnnotate, .captureApplication, .captureFullscreen,
          .captureActiveWindow, .scrollingCapture, .captureOCR, .captureTranslate, .captureSmartElement,
-         .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .automations:
+         .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .screenMemory, .automations:
       return .capture
     case .recordScreen, .recordApplication:
       return .recording
@@ -77,6 +79,7 @@ enum MenuBarItemKind: String, CaseIterable {
   /// Title shown in the settings list. Reuses the same L10n keys as the menu.
   var settingsTitle: String {
     switch self {
+    case .allInOne: return L10n.AllInOne.captureTitle
     case .captureArea: return L10n.Actions.captureArea
     case .captureAreaAnnotate: return L10n.Actions.captureAreaAnnotate
     case .captureApplication: return L10n.PreferencesShortcuts.applicationCaptureTitle
@@ -89,6 +92,7 @@ enum MenuBarItemKind: String, CaseIterable {
     case .captureObjectCutout: return GlobalShortcutKind.objectCutout.displayName
     case .captureDelayed: return L10n.Actions.captureDelayed
     case .captureDelayedFullscreen: return L10n.Actions.captureDelayedFullscreen
+    case .screenMemory: return L10n.ScreenMemory.title
     case .automations: return L10n.Automations.menuTitle
     case .recordScreen: return L10n.Menu.recordScreen
     case .recordApplication: return L10n.PreferencesShortcuts.applicationRecordingTitle
@@ -107,6 +111,7 @@ enum MenuBarItemKind: String, CaseIterable {
   /// SF Symbol matching the icon used by the menu entry.
   var systemImage: String {
     switch self {
+    case .allInOne: return "viewfinder"
     case .captureArea: return "crop"
     case .captureAreaAnnotate: return "pencil.and.scribble"
     case .captureApplication: return "macwindow"
@@ -119,6 +124,7 @@ enum MenuBarItemKind: String, CaseIterable {
     case .captureObjectCutout: return "person.crop.rectangle"
     case .captureDelayed: return "timer"
     case .captureDelayedFullscreen: return "display"
+    case .screenMemory: return "rectangle.stack"
     case .automations: return "bolt"
     case .recordScreen: return "record.circle"
     case .recordApplication: return "square.on.square"

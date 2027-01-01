@@ -26,9 +26,12 @@ nonisolated struct AnnotateToolbarSnapshot: Equatable {
   var canApplyCutOut: Bool
   var canRotateImage: Bool
   var canUseBackgroundCutout: Bool
+  var canUseInteractiveTextSelection: Bool
   var hasImage: Bool
   var isCutoutApplied: Bool
   var isCutoutProcessing: Bool
+  var isInteractiveTextSelectionActive: Bool
+  var isInteractiveTextAnalyzing: Bool
   var canUndo: Bool
   var canRedo: Bool
   var isCombineMode: Bool
@@ -45,9 +48,12 @@ nonisolated struct AnnotateToolbarSnapshot: Equatable {
     canApplyCutOut = state.canApplyCutOut
     canRotateImage = state.canRotateImage
     canUseBackgroundCutout = state.canUseBackgroundCutout
+    canUseInteractiveTextSelection = state.canUseInteractiveTextSelection
     hasImage = state.hasImage
     isCutoutApplied = state.isCutoutApplied
     isCutoutProcessing = state.isCutoutProcessing
+    isInteractiveTextSelectionActive = state.isInteractiveTextSelectionActive
+    isInteractiveTextAnalyzing = state.isInteractiveTextAnalyzing
     canUndo = state.canUndo
     canRedo = state.canRedo
     isCombineMode = state.isCombineMode
@@ -106,6 +112,7 @@ private struct AnnotateToolbarContent: View, Equatable {
         state: state,
         items: collapsibleItems,
         selectedTool: snapshot.selectedTool,
+        isInteractiveTextSelectionActive: snapshot.isInteractiveTextSelectionActive,
         leading: { annotationToolButton(for: .selection) },
         item: { collapsibleItemButton($0) },
         trailing: { undoRedoGroup }
@@ -184,15 +191,29 @@ private struct AnnotateToolbarContent: View, Equatable {
     switch item {
     case .tool(let tool):
       annotationToolButton(for: tool)
+    case .interactiveOCR:
+      interactiveOCRButton
+        .padding(.leading, AnnotateToolbarCollapseLayout.utilityGroupLeadingPadding)
     case .backgroundCutout:
       backgroundCutoutButton
-        .padding(.leading, AnnotateToolbarCollapseLayout.backgroundCutoutLeadingPadding)
     case .addImage:
       ToolbarButton(icon: "photo.badge.plus", isSelected: false) {
         AnnotateToolbarCollapsibleItem.postAddImage()
       }
       .help(L10n.Combine.pickerTitle)
     }
+  }
+
+  private var interactiveOCRButton: some View {
+    ToolbarButton(
+      icon: snapshot.isInteractiveTextAnalyzing ? "hourglass" : "text.viewfinder",
+      isSelected: snapshot.isInteractiveTextSelectionActive,
+      activeGlassTint: nil
+    ) {
+      state.toggleInteractiveTextSelection()
+    }
+    .disabled(!snapshot.canUseInteractiveTextSelection)
+    .help(L10n.AnnotateUI.selectText)
   }
 
   private var backgroundCutoutButton: some View {
@@ -220,7 +241,7 @@ private struct AnnotateToolbarContent: View, Equatable {
   private func annotationToolButton(for tool: AnnotationToolType) -> some View {
     ToolbarButton(
       icon: tool.icon,
-      isSelected: snapshot.selectedTool == tool,
+      isSelected: snapshot.selectedTool == tool && !snapshot.isInteractiveTextSelectionActive,
       activeGlassTint: nil
     ) {
       state.activateTool(tool)
@@ -345,13 +366,14 @@ private struct AnnotateToolbarContent: View, Equatable {
 /// A toolbar slot that may collapse into the "More" menu when space runs out.
 enum AnnotateToolbarCollapsibleItem: Hashable, Identifiable {
   case tool(AnnotationToolType)
+  case interactiveOCR
   case backgroundCutout
   case addImage
 
   var id: Self { self }
 
   /// Built once: the row diffs these on every render, so avoid rebuilding them per frame.
-  static let standardItems: [Self] = AnnotationToolType.drawableTools.map(Self.tool) + [.backgroundCutout]
+  static let standardItems: [Self] = AnnotationToolType.drawableTools.map(Self.tool) + [.interactiveOCR, .backgroundCutout]
   static let combineItems: [Self] = standardItems + [.addImage]
 
   static func postAddImage() {
@@ -364,7 +386,8 @@ enum AnnotateToolbarCollapsibleItem: Hashable, Identifiable {
 /// computed arithmetically instead of measuring each button (no layout feedback, no flicker).
 enum AnnotateToolbarCollapseLayout {
   static let itemSpacing: CGFloat = 4
-  static let backgroundCutoutLeadingPadding: CGFloat = 2
+  static let utilityGroupLeadingPadding: CGFloat = 2
+  static let backgroundCutoutLeadingPadding: CGFloat = utilityGroupLeadingPadding
 
   private static let button = ControlMetrics.toolbarButton
   /// `ToolbarButton` with `showsMenuIndicator`: glyph (button - 4) + leading 2 + chevron + trailing 4.
@@ -381,7 +404,7 @@ enum AnnotateToolbarCollapseLayout {
       var width = button + trailingGroups
       for item in items.prefix(count) {
         width += itemSpacing + button
-        if item == .backgroundCutout { width += backgroundCutoutLeadingPadding }
+        if item == .interactiveOCR { width += utilityGroupLeadingPadding }
       }
       if withOverflow { width += itemSpacing + overflowButton }
       return width
@@ -406,6 +429,7 @@ private struct AnnotateToolbarCollapsibleRow<Leading: View, Item: View, Trailing
   let state: AnnotateState
   let items: [AnnotateToolbarCollapsibleItem]
   let selectedTool: AnnotationToolType
+  let isInteractiveTextSelectionActive: Bool
   @ViewBuilder let leading: () -> Leading
   @ViewBuilder let item: (AnnotateToolbarCollapsibleItem) -> Item
   @ViewBuilder let trailing: () -> Trailing
@@ -441,7 +465,12 @@ private struct AnnotateToolbarCollapsibleRow<Leading: View, Item: View, Trailing
             }
 
             if !overflow.isEmpty {
-              AnnotateToolbarOverflowButton(state: state, items: overflow, selectedTool: selectedTool)
+              AnnotateToolbarOverflowButton(
+                state: state,
+                items: overflow,
+                selectedTool: selectedTool,
+                isInteractiveTextSelectionActive: isInteractiveTextSelectionActive
+              )
                 .help(L10n.Common.more)
             }
           }
@@ -480,26 +509,32 @@ private struct AnnotateToolbarCollapsibleRow<Leading: View, Item: View, Trailing
 /// "More" pull-down holding collapsed tools. When the active tool lives in the menu, the button
 /// takes that tool's glyph and selected state so the current tool stays visible.
 private struct AnnotateToolbarOverflowButton: View {
-  /// Not observed: the glyph depends only on `selectedTool`, and the menu reads live state when
-  /// it opens.
+  /// Not observed: the glyph depends only on `selectedTool` / `isInteractiveTextSelectionActive`,
+  /// and the menu reads live state when it opens.
   let state: AnnotateState
   let items: [AnnotateToolbarCollapsibleItem]
   let selectedTool: AnnotationToolType
+  let isInteractiveTextSelectionActive: Bool
 
   @State private var anchor = MenuAnchor()
   @State private var isMenuOpen = false
 
   private var collapsedSelectedTool: AnnotationToolType? {
-    items.lazy.compactMap { item -> AnnotationToolType? in
+    guard !isInteractiveTextSelectionActive else { return nil }
+    return items.lazy.compactMap { item -> AnnotationToolType? in
       if case .tool(let tool) = item, tool == selectedTool { return tool }
       return nil
     }.first
   }
 
+  private var isCollapsedInteractiveOCRActive: Bool {
+    isInteractiveTextSelectionActive && items.contains(.interactiveOCR)
+  }
+
   var body: some View {
     ToolbarButton(
-      icon: collapsedSelectedTool?.icon ?? "ellipsis",
-      isSelected: collapsedSelectedTool != nil || isMenuOpen,
+      icon: isCollapsedInteractiveOCRActive ? "text.viewfinder" : (collapsedSelectedTool?.icon ?? "ellipsis"),
+      isSelected: isCollapsedInteractiveOCRActive || collapsedSelectedTool != nil || isMenuOpen,
       activeGlassTint: nil,
       showsMenuIndicator: true
     ) {
@@ -514,7 +549,7 @@ private struct AnnotateToolbarOverflowButton: View {
     menu.autoenablesItems = false
 
     for item in items {
-      if item == .backgroundCutout || item == .addImage {
+      if !menu.items.isEmpty && (item == .interactiveOCR || item == .addImage) {
         menu.addItem(.separator())
       }
       menu.addItem(menuItem(for: item))
@@ -536,8 +571,20 @@ private struct AnnotateToolbarOverflowButton: View {
       }
       menuItem.keyEquivalentModifierMask = []
       menuItem.image = NSImage(systemSymbolName: tool.icon, accessibilityDescription: nil)
-      menuItem.state = state.selectedTool == tool ? .on : .off
+      menuItem.state = (state.selectedTool == tool && !state.isInteractiveTextSelectionActive) ? .on : .off
       menuItem.isEnabled = !(state.editorMode == .mockup && tool != .selection)
+      return menuItem
+
+    case .interactiveOCR:
+      let menuItem = ClosureMenuItem(
+        title: L10n.AnnotateUI.selectText,
+        keyEquivalent: ""
+      ) { [weak state] in
+        state?.toggleInteractiveTextSelection()
+      }
+      menuItem.image = NSImage(systemSymbolName: "text.viewfinder", accessibilityDescription: nil)
+      menuItem.state = state.isInteractiveTextSelectionActive ? .on : .off
+      menuItem.isEnabled = state.canUseInteractiveTextSelection
       return menuItem
 
     case .backgroundCutout:

@@ -129,6 +129,39 @@ tool, not a regression test. Colors are not faithful: `ImageRenderer` does not r
 dynamic `NSColor`s in `VSDesignSystem.Colors` to their dark-appearance values, so treat the
 output as a geometry and layout check only.
 
+## Benchmark All-in-One drags
+
+`scripts/run-all-in-one-drag-perf-probe.sh` gives repeatable before/after numbers for All-in-One move and resize drags (#900). It builds the Debug app, then relaunches it with `SNAPZY_ALLINONE_PERF=1`. The DEBUG-only `AllInOneDragPerfHarness` frames a 735 × 420 pt area on the main display. It then runs an idle phase, a move drag and a resize drag through the real overlay delegate path at a fixed synthetic event rate, without moving the mouse. While it runs, the overlays ignore real pointer input.
+
+```bash
+./scripts/run-all-in-one-drag-perf-probe.sh --label after
+./scripts/run-all-in-one-drag-perf-probe.sh --no-build --event-hz 240 --label after-240
+```
+
+- `--event-hz` sets the drag event rate (default 120). Use an event rate of about twice the display refresh to exercise per-frame coalescing, e.g. 240 on a 120 Hz panel, or 120 on a 60 Hz one.
+- `--seconds` sets the length of each drag phase (default 8).
+- The default label is the short commit hash, plus `-dirty` with uncommitted changes.
+- Results go to `build/perf/all-in-one-drag/<label>/summary.txt`, with `report.json`, raw `top`/`sample` output and the build log.
+
+The summary reports, per phase:
+
+- From the harness:
+  - HUD state publishes;
+  - SwiftUI `body` evaluations per HUD view (`AllInOnePerfProbe` counters);
+  - live geometry applies;
+  - process and main-thread CPU;
+  - display-link frame pacing (FPS, p95, hitches).
+- From `top`: Snapzy and WindowServer CPU.
+- From `sample`: the main-thread share in `NSHostingView.layout`, and the idle share.
+
+Timings depend on the machine, the display refresh rate and the Debug build. Compare runs on one machine with the same flags, and take the median of several runs. The counters do not depend on the device. The script stops any running `Snapzy Debug` build; a release `Snapzy.app` is left alone.
+
+Xcode's build service can wedge on its toolchain probe: `clang -v -E -dM` blocks writing to a pipe that `SWBBuildService` never drains, and the build hangs with no output. The script kills just that probe once it outlives 10 seconds, and the build then continues. Do the same by hand for any other `xcodebuild` that stalls there:
+
+```bash
+pkill -f "clang -v -E -dM"
+```
+
 ## Related docs
 
 - For archive, export, and DMG packaging commands, see [BUILD.md](BUILD.md).

@@ -373,6 +373,141 @@ final class SnapzyConfigurationSyncCoordinatorTests: XCTestCase {
     }
   }
 
+  /// Issue #867: each sync writes the applied signature to defaults, which posts
+  /// `didChangeNotification`. When the export differs run to run, that write
+  /// must not schedule another sync, or the app syncs every ~2s forever.
+  func testOwnBookkeepingWriteDoesNotRetriggerSyncWhenExportVaries() async throws {
+    let fileURL = temporaryConfigURL()
+    let notificationCenter = NotificationCenter()
+    var syncCount = 0
+    var exportRun = 0
+    var snapshotReads = 0
+    let coordinator = makeCoordinator(
+      notificationCenter: notificationCenter,
+      debounceInterval: 0.01,
+      sync: {
+        syncCount += 1
+        exportRun += 1
+        // What `markCurrentFileApplied` does after writing config.toml.
+        notificationCenter.post(name: UserDefaults.didChangeNotification, object: nil)
+        return SnapzyConfigurationSyncResult(
+          status: .synced,
+          fileURL: fileURL,
+          exportedSettingsSignature: "export-\(exportRun)"
+        )
+      },
+      currentSettingsSignature: {
+        exportRun += 1
+        return "export-\(exportRun)"
+      },
+      defaultsSnapshot: {
+        snapshotReads += 1
+        return ["capture.format": "png"] as NSDictionary
+      }
+    )
+    defer { coordinator.stop() }
+
+    coordinator.start()
+    coordinator.scheduleSync(reason: .defaultsChanged)
+    // One read in `beginSync`, one when the self-triggered debounce is skipped.
+    try await waitUntil { snapshotReads >= 2 && coordinator.status == .idle }
+    // Room for a loop to show itself: each turn takes one 10 ms debounce.
+    try await Task.sleep(nanoseconds: 150_000_000)
+
+    XCTAssertEqual(syncCount, 1, "The sync's own defaults write re-triggered it")
+    XCTAssertEqual(coordinator.status, .idle)
+  }
+
+  func testStoredDefaultsChangeAfterSyncStillSyncs() async throws {
+    let fileURL = temporaryConfigURL()
+    let notificationCenter = NotificationCenter()
+    var syncCount = 0
+    var storedDefaults: NSDictionary = ["capture.format": "png"]
+    let coordinator = makeCoordinator(
+      notificationCenter: notificationCenter,
+      debounceInterval: 0.01,
+      sync: {
+        syncCount += 1
+        return SnapzyConfigurationSyncResult(
+          status: .synced,
+          fileURL: fileURL,
+          exportedSettingsSignature: "sync-\(syncCount)"
+        )
+      },
+      currentSettingsSignature: { "changed" },
+      defaultsSnapshot: { storedDefaults }
+    )
+    defer { coordinator.stop() }
+
+    coordinator.start()
+    try coordinator.syncNow(reason: .manual)
+    storedDefaults = ["capture.format": "jpeg"]
+    notificationCenter.post(name: UserDefaults.didChangeNotification, object: nil)
+
+    try await waitUntil { syncCount == 2 }
+  }
+
+  /// A setting changed while a sync runs must not be skipped: the snapshot is
+  /// read before the export, so it still differs afterwards.
+  func testDefaultsChangedDuringBackgroundSyncStillSyncsAgain() async throws {
+    let fileURL = temporaryConfigURL()
+    let notificationCenter = NotificationCenter()
+    var syncCount = 0
+    var storedDefaults: NSDictionary = ["capture.format": "png"]
+    let coordinator = makeCoordinator(
+      notificationCenter: notificationCenter,
+      debounceInterval: 0.01,
+      backgroundSync: {
+        syncCount += 1
+        if syncCount == 1 {
+          storedDefaults = ["capture.format": "jpeg"]
+          notificationCenter.post(name: UserDefaults.didChangeNotification, object: nil)
+        }
+        return SnapzyConfigurationSyncResult(
+          status: .synced,
+          fileURL: fileURL,
+          exportedSettingsSignature: "sync-\(syncCount)"
+        )
+      },
+      currentSettingsSignature: { "changed" },
+      defaultsSnapshot: { storedDefaults }
+    )
+    defer { coordinator.stop() }
+
+    coordinator.start()
+    coordinator.scheduleSync(reason: .defaultsChanged)
+
+    try await waitUntil { syncCount == 2 }
+  }
+
+  func testPersistentDefaultsSnapshotIgnoresSyncBookkeepingKeys() throws {
+    let suiteName = "snapzy-config-sync-snapshot-\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+    defaults.set("png", forKey: "capture.format")
+    defaults.set("signature-a", forKey: PreferencesKeys.configurationLastAppliedSignature)
+
+    let before = try XCTUnwrap(
+      SnapzyConfigurationSyncCoordinator.persistentDefaultsSnapshot(defaults: defaults, domainName: suiteName)
+    )
+    defaults.set("signature-b", forKey: PreferencesKeys.configurationLastAppliedSignature)
+    defaults.set(["x": 100, "y": 200, "width": 800, "height": 600], forKey: PreferencesKeys.screenshotLastAreaRect)
+    defaults.set(["x": 120, "y": 240, "width": 700, "height": 500], forKey: PreferencesKeys.recordingLastAreaRect)
+    defaults.set("{500, 300}", forKey: PreferencesKeys.recordingHoverBarFrameOrigin)
+    defaults.set("/Users/test/Receipts", forKey: CaptureSaveAsPrompter.lastDirectoryKey(.screenshot))
+    defaults.set("/Users/test/Recordings", forKey: CaptureSaveAsPrompter.lastDirectoryKey(.recording))
+    let afterBookkeeping = try XCTUnwrap(
+      SnapzyConfigurationSyncCoordinator.persistentDefaultsSnapshot(defaults: defaults, domainName: suiteName)
+    )
+    defaults.set("jpeg", forKey: "capture.format")
+    let afterSetting = try XCTUnwrap(
+      SnapzyConfigurationSyncCoordinator.persistentDefaultsSnapshot(defaults: defaults, domainName: suiteName)
+    )
+
+    XCTAssertEqual(before, afterBookkeeping)
+    XCTAssertNotEqual(before, afterSetting)
+  }
+
   private func makeCoordinator(
     notificationCenter: NotificationCenter = NotificationCenter(),
     debounceInterval: TimeInterval = 0.01,
@@ -383,7 +518,8 @@ final class SnapzyConfigurationSyncCoordinatorTests: XCTestCase {
     confirmedSync: @escaping @MainActor (URL?, String?) throws -> URL = { url, _ in
       url ?? URL(fileURLWithPath: "/tmp/config.toml")
     },
-    currentSettingsSignature: @escaping @MainActor () -> String = { "" }
+    currentSettingsSignature: @escaping @MainActor () -> String = { "" },
+    defaultsSnapshot: @escaping @MainActor () -> NSDictionary? = { nil }
   ) -> SnapzyConfigurationSyncCoordinator {
     SnapzyConfigurationSyncCoordinator(
       notificationCenter: notificationCenter,
@@ -391,8 +527,26 @@ final class SnapzyConfigurationSyncCoordinatorTests: XCTestCase {
       syncManagedConfigIfSafe: sync,
       syncManagedConfigIfSafeInBackground: backgroundSync,
       syncCurrentSettingsAfterConfirmation: confirmedSync,
-      currentSettingsSignature: currentSettingsSignature
+      currentSettingsSignature: currentSettingsSignature,
+      defaultsSnapshot: defaultsSnapshot
     )
+  }
+
+  /// Polls `condition` on the main actor; fails the test after `timeout`.
+  private func waitUntil(
+    timeout: TimeInterval = 2,
+    file: StaticString = #filePath,
+    line: UInt = #line,
+    _ condition: @MainActor () -> Bool
+  ) async throws {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !condition() {
+      guard Date() < deadline else {
+        XCTFail("Timed out waiting for condition", file: file, line: line)
+        return
+      }
+      try await Task.sleep(nanoseconds: 10_000_000)
+    }
   }
 
   private func temporaryConfigURL() -> URL {

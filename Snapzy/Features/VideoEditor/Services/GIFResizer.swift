@@ -28,6 +28,7 @@ final class GIFResizer {
     sourceURL: URL,
     targetSize: CGSize,
     outputURL: URL,
+    persistSession: (@MainActor () async throws -> Void)? = nil,
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws {
     let sourceAccess = SandboxFileAccessManager.shared.beginAccessingURL(sourceURL)
@@ -39,14 +40,18 @@ final class GIFResizer {
       outputDirAccess.stop()
     }
 
+    let staged = StagedMediaExport(destination: outputDirAccess.url.appendingPathComponent(outputURL.lastPathComponent))
+    defer { staged.discard() }
+    let renderURL = staged.renderURL
     try await Task.detached(priority: .userInitiated) {
       try resizeFrames(
         sourceURL: sourceURL,
         targetSize: targetSize,
-        outputURL: outputURL,
+        outputURL: renderURL,
         onProgress: onProgress
       )
     }.value
+    try await staged.publish(persistSession: persistSession)
   }
 
   private nonisolated static func resizeFrames(

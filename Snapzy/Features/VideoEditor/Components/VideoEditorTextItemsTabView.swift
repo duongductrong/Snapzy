@@ -10,7 +10,7 @@ import AVFoundation
 import SwiftUI
 
 struct VideoEditorTextItemsTabView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
   let onCommitTextFocus: () -> Void
 
   var body: some View {

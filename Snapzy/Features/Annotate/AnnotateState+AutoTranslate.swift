@@ -68,6 +68,9 @@ final class AnnotateAutoTranslateRuntime {
   var lastRegion: CGRect?
   /// Where the current Translate Area drag started (annotate space).
   var areaDragStart: CGPoint?
+
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
 }
 
 // MARK: - Flow
@@ -123,6 +126,11 @@ extension AnnotateState {
   /// explicit "Translate with …" after Apple failed).
   func autoTranslate(using endpoint: CustomOCRModel? = nil, region: CGRect? = nil) {
     guard !isAutoTranslateRunning, canAutoTranslate, let image = effectiveSourceImage else { return }
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if isTranslateAreaSelecting {
       endTranslateAreaSelection()
     }
@@ -203,6 +211,11 @@ extension AnnotateState {
   /// Starts Translate Area: the next drag on the canvas picks the area to translate.
   func beginTranslateAreaSelection() {
     guard !isAutoTranslateRunning, canAutoTranslate else { return }
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if editingTextAnnotationId != nil {
       commitTextEditing()
     }

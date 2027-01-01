@@ -19,7 +19,6 @@ struct VideoEditorClipStripView: View, Equatable {
     lhs.state === rhs.state && lhs.thumbnailCache === rhs.thumbnailCache
       && lhs.timelineWidth == rhs.timelineWidth && lhs.trackHeight == rhs.trackHeight
       && lhs.visibleRange == rhs.visibleRange
-      && abs(lhs.stickyLeadingX - rhs.stickyLeadingX) < 0.5
   }
 
   let state: VideoEditorState
@@ -30,7 +29,6 @@ struct VideoEditorClipStripView: View, Equatable {
   let timelineWidth: CGFloat
   let trackHeight: CGFloat
   let visibleRange: ClosedRange<CGFloat>?
-  let stickyLeadingX: CGFloat
 
   private static let selectionGold = Color(red: 1.0, green: 0.78, blue: 0.16)
 
@@ -39,8 +37,7 @@ struct VideoEditorClipStripView: View, Equatable {
     thumbnailCache: VideoEditorClipThumbnailCache,
     timelineWidth: CGFloat,
     trackHeight: CGFloat,
-    visibleRange: ClosedRange<CGFloat>? = nil,
-    stickyLeadingX: CGFloat = 0
+    visibleRange: ClosedRange<CGFloat>? = nil
   ) {
     self.state = state
     _observation = StateObject(wrappedValue: VideoEditorTimelineObservation(state: state, surface: .clips))
@@ -48,7 +45,6 @@ struct VideoEditorClipStripView: View, Equatable {
     self.timelineWidth = timelineWidth
     self.trackHeight = trackHeight
     self.visibleRange = visibleRange
-    self.stickyLeadingX = stickyLeadingX
   }
 
   /// Visual separation between neighbouring clips. Purely cosmetic — the blocks still
@@ -166,8 +162,9 @@ struct VideoEditorClipStripView: View, Equatable {
       }
 
       // Sticky V1 NLE track badge
-      videoTrackBadge
-        .offset(x: max(4, min(stickyLeadingX + 4, max(4, timelineWidth - 40))), y: -trackHeight / 2 + 14)
+      TimelineStickyBadge(viewport: state.timelineViewport, maxX: timelineWidth - 40) { videoTrackBadge }
+        .frame(width: timelineWidth, height: 20)
+        .offset(y: -trackHeight / 2 + 14)
         .zIndex(7)
         .allowsHitTesting(false)
     }
@@ -415,7 +412,7 @@ struct VideoEditorClipStripView: View, Equatable {
     .offset(x: frameOffsetX)
     .zIndex(isMoving ? 5 : (isSelected ? 1 : 0))
     .gesture(bodyGesture(placement))
-    .contextMenu { contextMenu(placement) }
+    .contextMenu { TimelineSegmentMenu { contextMenu(placement) } }
     .accessibilityLabel(tooltip(for: clip))
     .accessibilityIdentifier("video-editor.clip-item.\(clip.id.uuidString)")
     .help(tooltip(for: clip))
@@ -484,27 +481,33 @@ struct VideoEditorClipStripView: View, Equatable {
           Int(ceil((sourceOffset + max(localLower, localUpper)) / max(CGFloat.leastNonzeroMagnitude, cellWidth)))
         )
       )
-      HStack(spacing: 0) {
-        Color.clear.frame(width: CGFloat(first) * cellWidth)
-        ForEach(first ..< last, id: \.self) { index in
-          Image(nsImage: images[index])
-            .resizable()
-            .interpolation(.high)
-            .antialiased(true)
-            .aspectRatio(contentMode: .fill)
-            .frame(width: cellWidth, height: trackHeight)
-            .clipped()
-            .overlay(alignment: .trailing) {
-              if index < images.count - 1 {
-                Rectangle()
-                  .fill(Color.black.opacity(0.26))
-                  .frame(width: 0.5, height: trackHeight)
-              }
-            }
+      // One canvas, not a view per frame: a pinch or trim lays all of them out again.
+      let origin = max(0, CGFloat(first) * cellWidth - sourceOffset)
+      let end = min(blockWidth, CGFloat(last) * cellWidth - sourceOffset)
+      Canvas { context, size in
+        for index in first ..< last {
+          let cell = CGRect(
+            x: CGFloat(index) * cellWidth - sourceOffset - origin, y: 0, width: cellWidth, height: size.height
+          )
+          let image = images[index]
+          guard image.size.width > 0, image.size.height > 0 else { continue }
+          let fill = max(cell.width / image.size.width, cell.height / image.size.height)
+          let drawn = CGSize(width: image.size.width * fill, height: image.size.height * fill)
+          var cellContext = context
+          cellContext.clip(to: Path(cell))
+          cellContext.draw(Image(nsImage: image).interpolation(.high).antialiased(true), in: CGRect(
+            x: cell.midX - drawn.width / 2, y: cell.midY - drawn.height / 2, width: drawn.width, height: drawn.height
+          ))
+          if index < images.count - 1 {
+            context.fill(
+              Path(CGRect(x: cell.maxX - 0.5, y: 0, width: 0.5, height: size.height)),
+              with: .color(.black.opacity(0.26))
+            )
+          }
         }
       }
-      .frame(width: fullWidth, alignment: .leading)
-      .offset(x: -sourceOffset)
+      .frame(width: max(0, end - origin), height: trackHeight)
+      .offset(x: origin)
       .frame(width: blockWidth, alignment: .leading)
       .clipped()
     }
@@ -585,13 +588,13 @@ struct VideoEditorClipStripView: View, Equatable {
   private func trimGesture(placement: TimelineSequence.Placement, isLeading: Bool) -> some Gesture {
     // Use minimumDistance: 0 so pressing a trim handle never falls through to the
     // clip body gesture and jumps the playhead; mutation begins once travel >= 2 pt.
-    // Measured in the fixed viewport space so auto-scrolling never lags by one layout frame.
-    DragGesture(minimumDistance: 0, coordinateSpace: .named(VideoTimelineView.viewportCoordinateSpace))
+    // `TimelineScrollHost` moves with `scrollOffset`, so auto-scrolling never lags by a frame.
+    DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.coordinateSpace))
       .onChanged { value in
         let clip = placement.clip
         let viewport = state.timelineViewport
-        let viewportX = value.location.x
-        let contentX = viewport.scrollOffset + viewportX
+        let contentX = value.location.x
+        let viewportX = contentX - viewport.scrollOffset
         if drag == nil {
           let extraRightRoom: TimeInterval = (placement.index + 1 < state.clips.count)
             ? max(0, state.clips[placement.index + 1].leadingGap)
@@ -762,13 +765,13 @@ struct VideoEditorClipStripView: View, Equatable {
   }
 
   private func bodyGesture(_ placement: TimelineSequence.Placement) -> some Gesture {
-    // Measured in the fixed viewport space so live scroll-offset changes during edge
-    // auto-scroll never disagree with SwiftUI's pending layout transform by one frame.
-    DragGesture(minimumDistance: 0, coordinateSpace: .named(VideoTimelineView.viewportCoordinateSpace))
+    // `TimelineScrollHost` moves with `scrollOffset`, so edge auto-scroll never disagrees
+    // with the pointer location by one frame.
+    DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.coordinateSpace))
       .onChanged { value in
         let viewport = state.timelineViewport
-        let viewportX = value.location.x
-        let contentX = viewport.scrollOffset + viewportX
+        let contentX = value.location.x
+        let viewportX = contentX - viewport.scrollOffset
         if drag == nil {
           drag = DragSession(
             clipId: placement.clip.id,
@@ -835,7 +838,7 @@ struct VideoEditorClipStripView: View, Equatable {
         // A click on macOS can finish a zero-distance drag without `onChanged`.
         state.selectClip(id: placement.clip.id)
 
-        let endContentX = state.timelineViewport.scrollOffset + value.location.x
+        let endContentX = value.location.x
         guard let session = endedSession, session.clipId == placement.clip.id, !session.isTrimming else {
           guard endedSession == nil else { return }
           let seconds = TimeInterval(endContentX / max(pixelsPerSecond, 0.0001))

@@ -160,6 +160,7 @@ Snapzy/
     AppStatusBarController.swift
 
   Features/
+    AllInOne/
     Annotate/
     Automations/
     Capture/
@@ -263,6 +264,7 @@ SnapzyUITests/
 | `App/` | Entry point, app lifecycle, menu bar bootstrap, preferences wiring |
 | `Features/Splash/` | Splash window, onboarding root coordinator, intro flow, multilingual welcome screen |
 | `Features/Onboarding/` | Onboarding step views and visual system, including first-run language selection |
+| `Features/AllInOne/` | All-in-One Capture Mode: customizable Twin-Pod + Circular Satellite Liquid Glass dock (inline `W × H` & aspect-ratio pod), shared editable region framing, and zero-reselect engine handoff |
 | `Features/Capture/` | High-level screenshot, OCR, Snip to Translate card (`Translation/`), cutout, scrolling-capture, and recording entry actions |
 | `Features/Recording/` | Recording toolbar, overlays, live annotation, stop/GIF handoff |
 | `Features/QuickAccess/` | Floating post-capture stack, temp-file persistence UX, drag-to-app, pinned screenshot windows; `Services/QuickAccessActionPerformer` runs card Copy / Upload through automation step handlers |

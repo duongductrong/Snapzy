@@ -9,6 +9,8 @@
 //
 //  Matrix ↔ steps:
 //    Save            → source `saveToExportDirectory`
+//    Ask where to save → source `askSaveLocation` (not a matrix cell; exclusive
+//                        with Save, kept across matrix edits)
 //    Copy file       → `copyFile`
 //    Quick Access    → `showQuickAccess`
 //    Open Annotate   → `openAnnotate` (screenshots only; the recording cell is disabled)
@@ -83,15 +85,18 @@ enum AutomationSystemDefault {
     return kinds
   }
 
-  static func source(for type: CaptureType, save: Bool) -> AutomationSource {
+  static func source(for type: CaptureType, save: Bool, askSaveLocation: Bool = false) -> AutomationSource {
     switch type {
-    case .screenshot: .capture(AutomationCaptureSpec(mode: .area, saveToExportDirectory: save))
-    case .recording: .capture(AutomationCaptureSpec(mode: .recordingArea, saveToExportDirectory: save))
+    case .screenshot:
+      .capture(AutomationCaptureSpec(mode: .area, saveToExportDirectory: save, askSaveLocation: askSaveLocation))
+    case .recording:
+      .capture(AutomationCaptureSpec(mode: .recordingArea, saveToExportDirectory: save, askSaveLocation: askSaveLocation))
     }
   }
 
   /// The default automation the matrix describes. `reusing` keeps step ids
-  /// (by kind) so toggling a cell doesn't churn the editor selection.
+  /// (by kind) so toggling a cell doesn't churn the editor selection, and its
+  /// Ask where to save flag unless the matrix turns Save on.
   static func make(
     for type: CaptureType,
     matrix: [AfterCaptureAction: Bool],
@@ -101,6 +106,7 @@ enum AutomationSystemDefault {
       (previous?.steps ?? []).compactMap { step in step.action.map { ($0.kind, step.id) } },
       uniquingKeysWith: { first, _ in first }
     )
+    let save = matrix[.save] ?? true
     let steps = stepKinds(for: type, matrix: matrix).map { kind in
       AutomationStep(id: previousIDs[kind] ?? UUID(), kind.defaultAction)
     }
@@ -110,7 +116,11 @@ enum AutomationSystemDefault {
       symbol: type == .screenshot ? "camera.viewfinder" : "record.circle",
       isEnabled: true,
       triggers: [],
-      source: source(for: type, save: matrix[.save] ?? true),
+      source: source(
+        for: type,
+        save: save,
+        askSaveLocation: !save && (previous?.captureSpec?.askSaveLocation ?? false)
+      ),
       steps: steps,
       presetID: presetID(for: type),
       // Canvas layout and unconnected steps survive matrix edits.
@@ -196,6 +206,17 @@ enum AutomationSystemDefault {
         copy.steps.removeAll(where: matches)
       }
     }
+    return copy
+  }
+
+  /// `automation` with Ask where to save turned on or off. On turns Save off
+  /// (the spec enforces it); off leaves Save as it is. Steps never change, so a
+  /// simple pipeline stays simple.
+  static func settingAskSaveLocation(_ enabled: Bool, in automation: Automation) -> Automation {
+    guard var spec = automation.captureSpec else { return automation }
+    var copy = automation
+    spec.askSaveLocation = enabled
+    copy.source = .capture(spec)
     return copy
   }
 

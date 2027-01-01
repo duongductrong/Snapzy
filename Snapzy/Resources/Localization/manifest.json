@@ -20,6 +20,7 @@
       "file": "Features/Capture.xcstrings",
       "prefixes": [
         "after-capture.",
+        "all-in-one.",
         "capture-kind.",
         "capture-storage.",
         "foreground-cutout.",
@@ -149,6 +150,12 @@
       "file": "Features/CommandLine.xcstrings",
       "prefixes": [
         "command-line."
+      ]
+    },
+    {
+      "file": "Features/ScreenMemory.xcstrings",
+      "prefixes": [
+        "screen-memory."
       ]
     }
   ]

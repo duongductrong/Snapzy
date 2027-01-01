@@ -166,6 +166,7 @@ final class AppStatusBarControllerTests: XCTestCase {
       backing: .buffered,
       defer: false
     )
+    closingWindow.isReleasedWhenClosed = false
     closingWindow.title = "Settings"
     closingWindow.orderFront(nil)
     controller.trackedPreferencesWindowForTesting = closingWindow

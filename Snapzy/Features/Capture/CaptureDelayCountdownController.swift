@@ -23,6 +23,7 @@ final class CaptureDelayCountdownController {
   private var timer: Timer?
   private var countdown = CaptureDelayCountdown(seconds: 0)
   private var onFinish: (@MainActor () -> Void)?
+  private var onCancel: (@MainActor () -> Void)?
   /// The capture scheduled after the HUD settles; still part of the countdown.
   private var pendingCapture: Task<Void, Never>?
   private var globalKeyMonitor: Any?
@@ -39,12 +40,14 @@ final class CaptureDelayCountdownController {
     seconds: Int,
     captureName: String,
     detail: String? = nil,
+    onCancel: (@MainActor () -> Void)? = nil,
     onFinish: @escaping @MainActor () -> Void
   ) {
     guard !isActive else {
       DiagnosticLogger.shared.log(.debug, .capture, "Capture delay ignored: countdown already running", context: [
         "capture": captureName,
       ])
+      onCancel?()
       return
     }
     guard seconds > 0 else {
@@ -57,6 +60,7 @@ final class CaptureDelayCountdownController {
       "seconds": "\(seconds)",
     ])
     self.onFinish = onFinish
+    self.onCancel = onCancel
     countdown = CaptureDelayCountdown(seconds: seconds)
     model.remainingSeconds = seconds
     model.detail = detail
@@ -73,10 +77,13 @@ final class CaptureDelayCountdownController {
   func cancel() {
     guard isActive else { return }
     DiagnosticLogger.shared.log(.info, .capture, "Capture delay cancelled")
+    let cancelHandler = onCancel
     onFinish = nil
+    onCancel = nil
     pendingCapture?.cancel()
     pendingCapture = nil
     tearDown()
+    cancelHandler?()
   }
 
   private func tick() {
@@ -85,6 +92,7 @@ final class CaptureDelayCountdownController {
     guard didFinish, let onFinish else { return }
 
     self.onFinish = nil
+    self.onCancel = nil
     tearDown()
     // Let the HUD disappear so it never ends up in the screenshot.
     let settleDelay = UInt64(hudDismissSettleDelay * 1_000_000_000)

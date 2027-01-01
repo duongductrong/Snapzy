@@ -138,7 +138,7 @@ enum CaptureOutputNaming {
     return fallbackName(for: kind, date: date)
   }
 
-  static func makeUniqueFileURL(in directory: URL, baseName: String, fileExtension: String) -> URL {
+  nonisolated static func makeUniqueFileURL(in directory: URL, baseName: String, fileExtension: String) -> URL {
     var candidate = directory.appendingPathComponent("\(baseName).\(fileExtension)")
     var suffix = 2
 

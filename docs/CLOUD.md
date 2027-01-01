@@ -70,14 +70,14 @@ flowchart LR
 - `CloudUploadHistoryWindowController` (`PreferencesCloudUploadHistoryView.swift`): 1040×680 floating panel (`panelSize`).
 - Open via: menu bar → Cloud Uploads (enabled only when `CloudManager.isConfigured`), ⇧⌘L, `snapzy://open/cloud-uploads`.
 - Browse / search / filter (status active-expired, provider, expire time) / sort.
-- Per-card actions: copy link, open URL, delete (`CloudManager.deleteFromCloud` — deletes cloud object + history record + thumbnail). imgbb records have no delete API: delete opens the stored `deleteURL` page in the browser, where the user confirms, and removes the local record.
-- Clear-all: **Delete from cloud and clear** vs **Clear history only**. Bulk delete skips imgbb records (one browser tab per image would flood the browser), so imgbb images stay online until they expire or the user deletes them on imgbb.
+- Per-card actions: copy link, open URL, delete (`CloudManager.deleteFromCloud` — verifies the upload destination fingerprint, deletes cloud object + history record + thumbnail), and context-menu **Remove from History** (`CloudManager.removeFromHistoryOnly` — removes a local record and its thumbnail without touching cloud storage, useful for legacy rows or uploads from another bucket/account). imgbb and custom uploader records have no delete API: delete opens the stored `deleteURL` page in the browser, where the user confirms, and removes the local record.
+- Clear-all: **Delete from cloud and clear** vs **Clear history only**. Bulk delete pins the active provider and destination for the whole run, removes only records whose remote delete succeeded, and keeps failures, foreign/legacy records, concurrent new uploads, and web-only (`imgbb` / `custom_http`) records (with a notice when web-only items remain so their delete links are not lost).
 - No upload button inside the window — uploads originate from capture surfaces only.
 
 ## Upload history storage
 
 - GRDB `snapzy.db` via `CloudUploadHistoryStore`; table `cloudUploadRecord` (migration `v1_createCloudUploadRecords` in `DatabaseManager`).
-- `CloudUploadRecord` fields: `id` (UUID), `fileName`, `publicURL`, `key`, `fileSize`, `uploadedAt`, `providerType`, `expireTime`, `contentType?`, `deleteURL?` (imgbb delete page; migration `v3_addCloudUploadDeleteURL`).
+- `CloudUploadRecord` fields: `id` (UUID), `fileName`, `publicURL`, `key`, `fileSize`, `uploadedAt`, `providerType`, `expireTime`, `contentType?`, `deleteURL?` (imgbb / custom uploader delete page; migration `v3_addCloudUploadDeleteURL`), `destinationID?` (SHA-256 fingerprint of the normalized storage destination captured at upload time — bucket/region/endpoint for S3/R2, signed-in account email for Google Drive; migration `v5_addUploadDestination`). Older rows with `destinationID == nil` cannot authorize remote deletes and remain removable locally.
 - Derived: `isExpired` (local check from `expireTime.seconds`), `isImageType`, `thumbnailURL`.
 
 ## Custom uploader

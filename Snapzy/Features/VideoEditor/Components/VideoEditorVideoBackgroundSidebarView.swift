@@ -11,11 +11,37 @@ import UniformTypeIdentifiers
 
 /// Sidebar content for video background and padding customization
 struct VideoBackgroundSidebarView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
   @StateObject private var wallpaperManager = SystemWallpaperManager.shared
   @State private var aspectRatioOrientation: AspectRatioOrientation = .horizontal
 
+  /// What the swatches and ratio buttons show. The sliders follow their own values, so a
+  /// drag never renders the wallpaper grid again.
+  @MainActor
+  private struct Inputs: Equatable {
+    let style: BackgroundStyle
+    let preset: ExportDimensionPreset
+
+    init(state: VideoEditorState) {
+      style = state.backgroundStyle
+      preset = state.exportSettings.dimensionPreset
+    }
+  }
+
+  private struct SliderValues: Equatable {
+    let padding: CGFloat
+    let shadow: CGFloat
+    let corners: CGFloat
+  }
+
+  init(state: VideoEditorState) {
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
+  }
+
   var body: some View {
+    let _ = observed.value
     ScrollView(.vertical, showsIndicators: true) {
       VStack(alignment: .leading, spacing: Spacing.md) {
         noneButton
@@ -25,7 +51,11 @@ struct VideoBackgroundSidebarView: View {
 
         Divider()
 
-        slidersSection
+        VideoEditorObserving(state, read: {
+          SliderValues(
+            padding: $0.backgroundPadding, shadow: $0.backgroundShadowIntensity, corners: $0.backgroundCornerRadius
+          )
+        }) { slidersSection($0) }
         ratioSection
 
         Spacer(minLength: Spacing.lg)
@@ -239,12 +269,12 @@ struct VideoBackgroundSidebarView: View {
 
   // MARK: - Sliders Section
 
-  private var slidersSection: some View {
+  private func slidersSection(_ values: SliderValues) -> some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       VideoSliderRow(
         label: L10n.Common.padding,
         value: Binding(
-          get: { state.backgroundPadding },
+          get: { values.padding },
           set: { newValue in
             state.backgroundPadding = newValue
             // Auto-apply white background when padding increases from 0
@@ -260,7 +290,7 @@ struct VideoBackgroundSidebarView: View {
       )
       VideoSliderRow(
         label: L10n.Common.shadow,
-        value: $state.backgroundShadowIntensity,
+        value: Binding(get: { values.shadow }, set: { state.backgroundShadowIntensity = $0 }),
         range: 0 ... 1,
         onDragging: { isDragging, _ in
           if isDragging { state.beginFrameEdit() } else { state.endFrameEdit() }
@@ -268,7 +298,7 @@ struct VideoBackgroundSidebarView: View {
       )
       VideoSliderRow(
         label: L10n.Common.corners,
-        value: $state.backgroundCornerRadius,
+        value: Binding(get: { values.corners }, set: { state.backgroundCornerRadius = $0 }),
         range: 0 ... 60,
         onDragging: { isDragging, _ in
           if isDragging { state.beginFrameEdit() } else { state.endFrameEdit() }

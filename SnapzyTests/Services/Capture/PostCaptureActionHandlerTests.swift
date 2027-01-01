@@ -272,6 +272,8 @@ final class PostCaptureActionHandlerTests: XCTestCase {
 
   func testScreenshotPresetAutoApplier_validPresetRendersFileAndReturnsEditableSession() throws {
     let preset = saveDefaultPreset(padding: 12)
+    ScreenshotMarker.mark(at: tempFileURL)
+    let marker = try XCTUnwrap(ScreenshotMarker.read(at: tempFileURL))
     let beforeSize = try XCTUnwrap(imagePixelSize(at: tempFileURL))
     let beforeData = try Data(contentsOf: tempFileURL)
 
@@ -282,10 +284,22 @@ final class PostCaptureActionHandlerTests: XCTestCase {
 
     XCTAssertGreaterThan(afterSize.width, beforeSize.width)
     XCTAssertGreaterThan(afterSize.height, beforeSize.height)
+    XCTAssertEqual(ScreenshotMarker.read(at: tempFileURL), marker)
     XCTAssertEqual(sessionData.originalImageData, beforeData)
     XCTAssertEqual(sessionData.selectedCanvasPresetId, preset.id)
     XCTAssertEqual(sessionData.canvasEffects.padding, 12)
     XCTAssertEqual(sessionData.annotations.count, 0)
+  }
+
+  func testScreenshotPresetAutoApplier_copiesMarkerToDestination() throws {
+    let preset = saveDefaultPreset(padding: 12)
+    let destination = tempDirectory.appendingPathComponent("preset.png")
+    ScreenshotMarker.mark(at: tempFileURL)
+    let marker = try XCTUnwrap(ScreenshotMarker.read(at: tempFileURL))
+
+    _ = try screenshotPresetAutoApplier.apply(preset, from: tempFileURL, writingTo: destination)
+
+    XCTAssertEqual(ScreenshotMarker.read(at: destination), marker)
   }
 
   func testScreenshotPresetAutoApplier_stalePresetClearsDefaultAndPreservesFile() throws {

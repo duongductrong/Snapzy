@@ -121,6 +121,8 @@ nonisolated enum HeadlessCapturePostProcessor {
       }
     }
 
+    // Keep the capture's Finder screenshot marker (and anything else it carried).
+    ScreenshotMarker.copyAttributes(from: url, to: temporary)
     _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
   }
 }

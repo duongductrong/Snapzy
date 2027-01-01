@@ -17,6 +17,7 @@ enum CaptureSettingsPreviewScene: Hashable {
   case screenshot
   case recording
   case ocr
+  case allInOne
 }
 
 struct CaptureSettingsPreview: View {
@@ -65,6 +66,10 @@ struct CaptureSettingsPreview: View {
   @AppStorage(PreferencesKeys.ocrLinkDetectionEnabled) private var ocrLinkDetection = true
 
   @ObservedObject private var quickAccessActions = QuickAccessActionConfigurationStore.shared
+  @ObservedObject private var allInOneStore = AllInOneConfigurationStore.shared
+  @StateObject private var allInOnePreviewState = AllInOneSessionState(
+    target: .rect(CGRect(x: 0, y: 0, width: 842, height: 516))
+  )
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -128,6 +133,7 @@ struct CaptureSettingsPreview: View {
       case .screenshot: screenshotLayer
       case .recording: recordingLayer
       case .ocr: ocrLayer
+      case .allInOne: allInOneLayer
       }
 
       specLine
@@ -147,7 +153,7 @@ struct CaptureSettingsPreview: View {
       recordingShowCursor, dimNonSelectedArea, showAreaBorder, hoverBarVisible,
       showTimeOnMenuBar, highlightSize, highlightDuration, rippleCount, highlightOpacity,
       highlightColorData?.hashValue ?? 0, keystrokeFontSize, keystrokePosition,
-      keystrokeDuration, ocrNotification, ocrLinkDetection,
+      keystrokeDuration, ocrNotification, ocrLinkDetection, allInOneStore.configuration,
     ]
     return "\(scene)-\(reduceMotion)-" + settings.map { "\($0)" }.joined(separator: ",")
   }
@@ -158,12 +164,17 @@ struct CaptureSettingsPreview: View {
     case .screenshot: return [0.8, 0.8, 0.25, 0.9, 1.6, 0.6]
     case .recording: return Array(repeating: 1.0, count: 8)
     case .ocr: return [0.7, 0.45, 1.0, 1.0, 1.8, 0.5]
+    case .allInOne: return [0.5]
     }
   }
 
   /// Representative still frame when Reduce Motion is on.
   private var restingStep: Int {
-    scene == .recording ? 2 : 4
+    switch scene {
+    case .recording: return 2
+    case .allInOne: return 0
+    default: return 4
+    }
   }
 
   @MainActor
@@ -206,6 +217,7 @@ struct CaptureSettingsPreview: View {
     case .screenshot: return (1...2).contains(step)
     case .recording: return true
     case .ocr: return (1...3).contains(step)
+    case .allInOne: return true
     }
   }
 
@@ -776,6 +788,51 @@ struct CaptureSettingsPreview: View {
       ]
     case .ocr:
       return []
+    case .allInOne:
+      let config = allInOneStore.configuration
+      return [
+        config.displayStyle.title,
+        "\(config.visibleEntries.count)/\(config.entries.count)",
+        config.entryMode.title,
+      ]
+    }
+  }
+
+  // MARK: - All-in-One Live Preview Layer
+
+  private var allInOneLayer: some View {
+    let selection = CGRect(x: 108, y: 40, width: 384, height: 106)
+
+    return ZStack(alignment: .topLeading) {
+      DimOutsideShape(hole: selection)
+        .fill(Color.black.opacity(0.38), style: FillStyle(eoFill: true))
+        .frame(width: Self.canvas.width, height: Self.canvas.height)
+
+      // Selection border
+      Rectangle()
+        .stroke(Color.white.opacity(0.95), lineWidth: 1.25)
+        .frame(width: selection.width, height: selection.height)
+        .position(x: selection.midX, y: selection.midY)
+
+      // Live scaled miniature of the real Twin-Pod Liquid Glass Dock
+      AllInOneActionBarView(
+        state: allInOnePreviewState,
+        store: allInOneStore,
+        onSelectScope: { _ in },
+        onExecuteAction: { _ in },
+        onApplySize: { _, _ in },
+        onSelectAspectPreset: { _ in },
+        onToggleAspectLock: {},
+        onCenterOnDisplay: {},
+        onRecallLastArea: {},
+        onInteractiveFocusChanged: { _ in },
+        onOpenCustomize: {},
+        isPreviewMode: true
+      )
+      .scaleEffect(0.72)
+      .frame(width: Self.canvas.width, alignment: .center)
+      .position(x: Self.canvas.width / 2, y: selection.maxY + 34)
+      .allowsHitTesting(false)
     }
   }
 

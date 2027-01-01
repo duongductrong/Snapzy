@@ -63,7 +63,6 @@ final class SmartElementCaptureController: NSObject {
 
   func cancel() {
     guard isActive else { return }
-    snapshotProvider.cancelPendingQueries()
     dismiss()
     restorePreviousApplication()
     DiagnosticLogger.shared.log(.info, .capture, "Smart element capture cancelled")
@@ -166,6 +165,7 @@ final class SmartElementCaptureController: NSObject {
   }
 
   private func dismiss() {
+    snapshotProvider.cancelPendingQueries()
     for window in windows.values {
       window.updateHighlight(nil)
       window.orderOut(nil)
@@ -210,6 +210,20 @@ extension SmartElementCaptureController: SmartElementOverlayWindowDelegate {
       return
     }
     commit(rect)
+  }
+
+  func smartElementOverlayWindow(
+    _ window: SmartElementOverlayWindowProviding,
+    scrolledBy delta: CGFloat,
+    hasPreciseScrollingDeltas: Bool
+  ) {
+    guard isActive, !isCommitting else { return }
+    snapshotProvider.handleScroll(delta: delta, hasPreciseScrollingDeltas: hasPreciseScrollingDeltas)
+  }
+
+  func smartElementOverlayWindowDidResetScrollGesture(_ window: SmartElementOverlayWindowProviding) {
+    guard isActive, !isCommitting else { return }
+    snapshotProvider.resetScrollGesture()
   }
 
   func smartElementOverlayWindowDidCancel(_ window: SmartElementOverlayWindowProviding) {

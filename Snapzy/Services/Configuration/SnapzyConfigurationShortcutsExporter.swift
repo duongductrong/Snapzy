@@ -186,6 +186,8 @@ extension GlobalShortcutKind {
     case .history: return "history"
     case .pickColor: return "pick_color"
     case .measureScreen: return "measure_screen"
+    case .allInOne: return "all_in_one"
+    case .screenMemory: return "screen_memory"
     }
   }
 }

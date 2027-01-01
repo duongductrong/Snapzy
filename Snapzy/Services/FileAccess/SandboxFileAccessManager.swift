@@ -20,6 +20,8 @@ final class SandboxFileAccessManager {
   private let exportLocationResetHandler: ((URL) -> Void)?
   private var didPromptForMissingExportPermissionThisSession = false
   private var didAttemptLegacyMigrationThisSession = false
+  /// Last stored export path already checked against the Trash (see `ensureExportLocationInitialized`).
+  private var verifiedOutsideTrashPath: String?
 
   private convenience init() {
     self.init(defaults: .standard)
@@ -104,9 +106,18 @@ final class SandboxFileAccessManager {
         "Default export location initialized",
         context: ["directory": defaultExportDirectory.lastPathComponent]
       )
-    } else if Self.isInsideTrash(URL(fileURLWithPath: storedPath, isDirectory: true)) {
-      // Heals installs where a stale bookmark already persisted a Trash path.
-      resetExportLocationToDefault(reason: "persisted path is inside the Trash")
+    } else if storedPath != verifiedOutsideTrashPath {
+      // `isInsideTrash` asks the file system for the volume's Trash
+      // (`getRelationship`), which blocked the main thread for 1.2 s on a loaded
+      // Mac. Every capture and every TOML sync reads the export path, so check a
+      // stored path once. The answer only depends on the path string: a folder
+      // moved to the Trash leaves the stored path pointing at nothing.
+      if Self.isInsideTrash(URL(fileURLWithPath: storedPath, isDirectory: true)) {
+        // Heals installs where a stale bookmark already persisted a Trash path.
+        resetExportLocationToDefault(reason: "persisted path is inside the Trash")
+      } else {
+        verifiedOutsideTrashPath = storedPath
+      }
     }
 
     if !isRunningSandboxed {

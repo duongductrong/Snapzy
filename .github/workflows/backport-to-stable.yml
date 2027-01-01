@@ -345,6 +345,8 @@ jobs:
       - name: Dispatch Release Prepare for stable maintenance branch
         env:
           GH_TOKEN: ${{ secrets.BACKPORT_TOKEN || secrets.GITHUB_TOKEN }}
+          # This job has no checkout, so gh cannot infer the repo from .git.
+          GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
         run: |

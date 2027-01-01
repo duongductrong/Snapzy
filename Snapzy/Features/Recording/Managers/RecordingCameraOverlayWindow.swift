@@ -110,7 +110,7 @@ enum RecordingCameraDeviceProvider {
     }
   }
 
-  private static func captureDevices() -> [AVCaptureDevice] {
+  static func captureDevices() -> [AVCaptureDevice] {
     CaptureDeviceListCache.devices(for: .video, discover: discoverCaptureDevices)
   }
 

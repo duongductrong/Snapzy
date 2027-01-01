@@ -455,7 +455,12 @@ final class CaptureHistoryStore: ObservableObject {
 
   /// Check whether an active history record exists for a given file path
   func hasRecord(forFilePath filePath: String) -> Bool {
-    guard let dbPool = requireDatabase(for: "check capture history record existence") else { return false }
+    referencesFile(atPath: filePath) ?? false
+  }
+
+  /// Cleanup callers must distinguish a missing record from a failed lookup.
+  func referencesFile(atPath filePath: String) -> Bool? {
+    guard let dbPool = requireDatabase(for: "check capture history record existence") else { return nil }
 
     do {
       let count = try dbPool.read { db in
@@ -472,7 +477,31 @@ final class CaptureHistoryStore: ObservableObject {
         "Capture history record existence check failed",
         context: ["fileName": (filePath as NSString).lastPathComponent]
       )
-      return false
+      return nil
+    }
+  }
+
+  /// Fetch all distinct referenced file paths in one read so startup/retention
+  /// cleanup avoids per-file scans and fails closed (`nil`) on DB read errors.
+  func referencedFilePaths() -> Set<String>? {
+    guard let dbPool = requireDatabase(for: "fetch capture history file paths") else { return nil }
+
+    do {
+      let paths = try dbPool.read { db in
+        try CaptureHistoryRecord
+          .select(Column("filePath"), as: String.self)
+          .distinct()
+          .fetchAll(db)
+      }
+      return Set(paths)
+    } catch {
+      logger.error("Failed to fetch referenced file paths: \(error.localizedDescription)")
+      DiagnosticLogger.shared.logError(
+        .history,
+        error,
+        "Capture history referenced file paths fetch failed"
+      )
+      return nil
     }
   }
 

@@ -91,29 +91,109 @@ struct OptionsButtonStyle: ButtonStyle {
 // MARK: - Recording Toolbar Divider
 
 struct RecordingToolbarDivider: View {
+  @Environment(\.recordingToolbarDisplayStyle) private var style
+
   var body: some View {
     Rectangle()
       .fill(Color.primary.opacity(0.15))
-      .frame(width: 1, height: ToolbarConstants.dividerHeight)
+      .frame(width: 1, height: style.recordingToolbarDividerHeight)
       .padding(.horizontal, 4)
   }
 }
 
+/// Label for every icon control in the pre-record toolbar. In the classic `.iconOnly` style it is
+/// the 32pt icon square; with a `title` and another display style it renders an All-in-One tile.
 struct ToolbarIconButtonLabel: View {
   let systemName: String
   var iconSize: CGFloat = ToolbarConstants.iconSize
+  /// Short tile label; `nil` keeps the classic icon in every style.
+  var title: String? = nil
+  var keycap: String? = nil
+  var showsDropdownArrow: Bool = false
+  /// `false` dims the classic icon (unselected capture mode).
+  var isSelected: Bool = true
+  /// Selected mode or open dropdown: tiles keep their highlight plate.
+  var isActive: Bool = false
+  /// Tiles only: `false` when the host draws the highlight itself.
+  var drawsPlate: Bool = true
+  /// Icon & Keycap only: show the title as text in the keycap row.
+  var showsLabelInKeycapRow: Bool = false
   let isHovered: Bool
 
+  @Environment(\.recordingToolbarDisplayStyle) private var style
+
+  /// Unselected mode 0.5, selected mode 1.0, plain controls 0.85 → 1.0 on hover.
+  private var classicIconOpacity: Double {
+    guard isSelected else { return 0.5 }
+    return isActive || isHovered ? 1.0 : 0.85
+  }
+
   var body: some View {
-    Image(systemName: systemName)
-      .font(.system(size: iconSize, weight: .medium))
-      .foregroundColor(.primary.opacity(isHovered ? 1.0 : 0.85))
-      .frame(
-        width: ToolbarConstants.iconButtonSize,
-        height: ToolbarConstants.iconButtonSize
+    if let title, !style.usesClassicRecordingToolbar {
+      AllInOneUnifiedTileContent(
+        systemName: systemName,
+        label: title,
+        displayStyle: style,
+        keycap: keycap,
+        showsDropdownArrow: showsDropdownArrow,
+        isHovered: isHovered,
+        isActive: isActive,
+        drawsPlate: drawsPlate,
+        showsLabelInKeycapRow: showsLabelInKeycapRow
       )
-      .liquidGlassChrome(shape: ToolbarConstants.buttonShape, isVisible: isHovered)
-      .animation(LiquidGlassTokens.hoverSpring, value: isHovered)
+      // The window sizes to its fitting size; keep labels from truncating to an ellipsis.
+      .fixedSize()
+    } else {
+      Image(systemName: systemName)
+        .font(.system(size: iconSize, weight: .medium))
+        .foregroundColor(.primary.opacity(classicIconOpacity))
+        .frame(
+          width: ToolbarConstants.iconButtonSize,
+          height: ToolbarConstants.iconButtonSize
+        )
+        .recordingToolbarHoverPlate(shape: ToolbarConstants.buttonShape, isVisible: isHovered)
+        .animation(LiquidGlassTokens.hoverSpring, value: isHovered)
+    }
+  }
+}
+
+// MARK: - Hover Plate
+
+private struct RecordingToolbarHoverPlateModifier<S: InsettableShape>: ViewModifier {
+  let shape: S
+  let isVisible: Bool
+  let isActive: Bool
+
+  @Environment(\.liquidGlassRenderMode) private var renderMode
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @AppStorage(PreferencesKeys.useLiquidGlass) private var isLiquidGlassEnabled = true
+
+  func body(content: Content) -> some View {
+    content
+      .background {
+        AllInOneTilePlate(
+          shape: shape,
+          isHovered: isVisible,
+          isActive: isActive,
+          usesNativeGlass: !reduceTransparency
+            && LiquidGlassCapabilities.usesNativeGlass(for: renderMode, userEnabled: isLiquidGlassEnabled)
+        )
+      }
+      .contentShape(shape)
+  }
+}
+
+extension View {
+  /// Hover/active highlight for pre-record toolbar controls. A plain plate instead of a per-control
+  /// `.glassEffect`: toggling `Glass.identity` ↔ `.regular` on hover re-composites the label inside
+  /// the glass layer, which blinks text and can leave controls (notably AppKit-hosted `Menu`
+  /// labels) blank until the next hover. Same fix as the All-in-One HUD tiles.
+  func recordingToolbarHoverPlate<S: InsettableShape>(
+    shape: S,
+    isVisible: Bool,
+    isActive: Bool = false
+  ) -> some View {
+    modifier(RecordingToolbarHoverPlateModifier(shape: shape, isVisible: isVisible, isActive: isActive))
   }
 }
 

@@ -5,6 +5,7 @@
 //  Model for persisted cloud upload history entries
 //
 
+import CryptoKit
 import Foundation
 import GRDB
 
@@ -22,6 +23,18 @@ struct CloudUploadRecord: Identifiable, Codable, Equatable, FetchableRecord, Per
   let contentType: String?
   /// Web page that deletes the upload (imgbb). Nil for providers deleted through their API.
   var deleteURL: URL? = nil
+  /// Destination fingerprint captured at upload time. Legacy rows without one cannot authorize a remote delete.
+  var destinationID: String? = nil
+
+  func belongs(to config: CloudConfiguration, googleAccountEmail: String? = nil) -> Bool {
+    guard providerType == config.providerType,
+      let destinationID,
+      let expectedDestinationID = config.uploadDestinationID(googleAccountEmail: googleAccountEmail)
+    else {
+      return false
+    }
+    return destinationID == expectedDestinationID
+  }
 
   /// Human-readable file size
   var formattedFileSize: String {
@@ -62,5 +75,64 @@ struct CloudUploadRecord: Identifiable, Codable, Equatable, FetchableRecord, Per
       .appendingPathComponent("thumbnails", isDirectory: true)
       .appendingPathComponent("\(id.uuidString).jpg")
     return FileManager.default.fileExists(atPath: thumbURL.path) ? thumbURL : nil
+  }
+}
+
+extension CloudConfiguration {
+  /// Public links can share a CDN across buckets. Bind remote deletes to the storage
+  /// destination captured at upload time, independent of link style or expiration.
+  /// Returns `nil` for web-only providers or when destination identity is incomplete.
+  func uploadDestinationID(googleAccountEmail: String? = nil) -> String? {
+    let fields: [String]
+    switch providerType {
+    case .awsS3:
+      let normalizedBucket = bucket.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !normalizedBucket.isEmpty else { return nil }
+      let trimmedRegion = region.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+      let normalizedRegion = trimmedRegion.isEmpty ? "us-east-1" : trimmedRegion
+      let normalizedEndpoint = Self.normalizedEndpoint(endpoint)
+        ?? "https://s3.\(normalizedRegion).amazonaws.com"
+      fields = [providerType.rawValue, normalizedBucket, normalizedRegion, normalizedEndpoint]
+    case .cloudflareR2:
+      let normalizedBucket = bucket.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !normalizedBucket.isEmpty,
+        let normalizedEndpoint = Self.normalizedEndpoint(endpoint)
+      else {
+        return nil
+      }
+      // R2CloudProvider always signs with region "auto", ignoring any stale region value.
+      fields = [providerType.rawValue, normalizedBucket, "auto", normalizedEndpoint]
+    case .googleDrive:
+      // Google Drive deletes by global file ID rather than folder, so bind to the signed-in account.
+      guard let normalizedEmail = googleAccountEmail?
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .lowercased(),
+        !normalizedEmail.isEmpty
+      else {
+        return nil
+      }
+      fields = [providerType.rawValue, normalizedEmail]
+    case .imgbb, .customHTTP:
+      return nil
+    }
+
+    let data = Data(fields.map { "\($0.utf8.count):\($0)" }.joined().utf8)
+    return Data(SHA256.hash(data: data)).base64EncodedString()
+  }
+
+  private static func normalizedEndpoint(_ raw: String?) -> String? {
+    guard let raw else { return nil }
+    let trimmed = S3CloudProvider.trimmingTrailingSlashes(
+      raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    )
+    guard !trimmed.isEmpty else { return nil }
+    if var components = URLComponents(string: trimmed) {
+      components.scheme = components.scheme?.lowercased()
+      components.host = components.host?.lowercased()
+      if let normalized = components.string {
+        return S3CloudProvider.trimmingTrailingSlashes(normalized)
+      }
+    }
+    return trimmed.lowercased()
   }
 }

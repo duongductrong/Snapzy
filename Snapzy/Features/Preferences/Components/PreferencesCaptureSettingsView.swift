@@ -14,6 +14,7 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
   case screenshot
   case recording
   case ocr
+  case allInOne
 
   var id: Self {
     self
@@ -29,6 +30,8 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
       CaptureType.recording.displayName
     case .ocr:
       L10n.PreferencesCapture.ocrTab
+    case .allInOne:
+      L10n.AllInOne.title
     }
   }
 
@@ -38,6 +41,7 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
     case .screenshot: .screenshot
     case .recording: .recording
     case .ocr: .ocr
+    case .allInOne: .allInOne
     }
   }
 }
@@ -93,6 +97,10 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.recordingDimNonSelectedArea) private var recordingDimNonSelectedArea = true
   @AppStorage(PreferencesKeys.recordingShowAreaBorder) private var recordingShowAreaBorder = true
   @AppStorage(PreferencesKeys.recordingHoverBarVisible) private var recordingHoverBarVisible = true
+  @AppStorage(PreferencesKeys.hideAreaToolbarWhileDragging)
+  private var hideAreaToolbarWhileDragging = false
+  @AppStorage(PreferencesKeys.recordingToolbarDisplayStyle)
+  private var recordingToolbarDisplayStyle: RecordingToolbarDisplayStyle = .recordingToolbarDefault
   @AppStorage(PreferencesKeys.recordingShowTimeOnMenuBar) private var recordingShowTimeOnMenuBar = true
 
   // Mouse Highlight settings
@@ -644,6 +652,27 @@ struct CaptureSettingsView: View {
         if selectedPane == .recording {
           Section(L10n.PreferencesCapture.recordingControlsSection) {
             SettingRow(
+              title: L10n.RecordingToolbar.displayStyleTitle,
+              description: L10n.RecordingToolbar.displayStyleDescription
+            ) {
+              Picker("", selection: $recordingToolbarDisplayStyle) {
+                ForEach(RecordingToolbarDisplayStyle.allCases) { style in
+                  Text(style.title).tag(style)
+                }
+              }
+              .labelsHidden()
+              .fixedSize()
+            }
+
+            SettingRow(
+              title: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingTitle,
+              description: L10n.PreferencesCapture.hideAreaToolbarWhileDraggingDescription
+            ) {
+              Toggle("", isOn: $hideAreaToolbarWhileDragging)
+                .labelsHidden()
+            }
+
+            SettingRow(
               title: L10n.PreferencesCapture.hoverBarVisibleTitle,
               description: L10n.PreferencesCapture.hoverBarVisibleDescription
             ) {
@@ -840,6 +869,10 @@ struct CaptureSettingsView: View {
                 .labelsHidden()
             }
           }
+        }
+
+        if selectedPane == .allInOne {
+          AllInOneSettingsSections()
         }
       }
       .formStyle(.grouped)

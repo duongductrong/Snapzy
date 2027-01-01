@@ -442,8 +442,7 @@ final class QuickAccessCoreTests: XCTestCase {
     }
 
     let monitor = QuickAccessDragMonitorView(
-      fileURL: URL(fileURLWithPath: "/tmp/demo.png"),
-      thumbnail: NSImage(size: CGSize(width: 16, height: 16)),
+      files: { [] },
       dismissDirection: 1,
       dragDropEnabled: true,
       twoFingerSwipeToDismissEnabled: true,

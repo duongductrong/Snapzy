@@ -18,6 +18,8 @@ import Foundation
 protocol SmartElementQueryProviding: AnyObject {
   var elementDetectedPublisher: AnyPublisher<CGRect?, Never> { get }
   func updateMouseLocation(pid: Int32?)
+  func handleScroll(delta: CGFloat, hasPreciseScrollingDeltas: Bool)
+  func resetScrollGesture()
   func cancelPendingQueries()
   @discardableResult
   func ensureAccessibilityPermission() -> Bool
@@ -70,6 +72,12 @@ protocol SmartElementOverlayWindowProviding: AnyObject {
 protocol SmartElementOverlayWindowDelegate: AnyObject {
   func smartElementOverlayWindow(_ window: SmartElementOverlayWindowProviding, mouseMovedAt point: CGPoint)
   func smartElementOverlayWindow(_ window: SmartElementOverlayWindowProviding, mouseDownAt point: CGPoint)
+  func smartElementOverlayWindow(
+    _ window: SmartElementOverlayWindowProviding,
+    scrolledBy delta: CGFloat,
+    hasPreciseScrollingDeltas: Bool
+  )
+  func smartElementOverlayWindowDidResetScrollGesture(_ window: SmartElementOverlayWindowProviding)
   func smartElementOverlayWindowDidCancel(_ window: SmartElementOverlayWindowProviding)
 }
 

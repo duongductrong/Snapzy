@@ -10,7 +10,7 @@ import AppKit
 import SwiftUI
 
 struct VideoEditorTextStyleTabView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
   let overlay: VideoEditorTextOverlay?
   let onCommitTextFocus: () -> Void
 

@@ -509,6 +509,7 @@ final class VideoEditorState: ObservableObject {
 
   /// Downsampled audio peak waveforms for primary and inserted clips on the timeline.
   let audioWaveformCache = VideoEditorAudioWaveformCache()
+  private let frameExtractionToken = VideoEditorLoadingToken()
 
   /// Independent audio clips on the Multi-Track Audio timeline lanes (primary recording + imported/detached audio).
   @Published var audioClips: [AudioTimelineClip] = [] {
@@ -2023,6 +2024,9 @@ final class VideoEditorState: ObservableObject {
   }
 
   func play() {
+    // GIFs animate on their own without a timeline, and a video has no clips until its
+    // metadata loads. Neither has a transport to start.
+    guard !isGIF, !clips.isEmpty else { return }
     stopReverseShuttleTimer()
     if playbackState.shuttleRate <= 0 {
       playbackState.setShuttleRate(1)
@@ -2622,9 +2626,13 @@ final class VideoEditorState: ObservableObject {
     syncPlayerAudioWithExportSettings(forIncomingClip: clip)
   }
 
-  /// Clamp to the sequence axis.
+  /// Clamp to the sequence axis. `CMTimeClampToRange` returns an invalid time for an empty
+  /// range, whose NaN seconds would trap in `activeTimelineTime`; an empty axis (GIF, or
+  /// metadata not loaded yet) only has zero.
   private func clampTimelineTime(_ time: CMTime) -> CMTime {
-    CMTimeClampToRange(time, range: CMTimeRange(start: .zero, end: timelineDuration))
+    let end = timelineDuration
+    guard time.isNumeric, end.isNumeric, end > .zero else { return .zero }
+    return CMTimeClampToRange(time, range: CMTimeRange(start: .zero, end: end))
   }
 
   /// Snap a structural timeline time to the nearest active clip material. Trimmed
@@ -2747,6 +2755,7 @@ final class VideoEditorState: ObservableObject {
       totalSeconds: totalSeconds,
       tolerance: profile.tolerance
     )
+    guard !frameExtractionToken.isCancelled else { return }
 
     frameThumbnails = cgImages.map { image in
       let pointSize = NSSize(
@@ -2807,6 +2816,7 @@ final class VideoEditorState: ObservableObject {
     // timeline filmstrip (even when zoomed in) and hover scrub previews (~16 MB max).
     let targetSize = CGSize(width: 480, height: 270)
     let inputURL = editingSourceURL
+    let token = frameExtractionToken
 
     return await withCheckedContinuation { continuation in
       DispatchQueue.global(qos: .userInitiated).async {
@@ -2824,7 +2834,7 @@ final class VideoEditorState: ObservableObject {
           // each frame off-center by up to half a cell, a drift that grows
           // with the zoom level.
           var slots: [CGImage?] = Array(repeating: nil, count: safeCount)
-          for i in 0 ..< safeCount {
+          for i in 0 ..< safeCount where !token.isCancelled {
             let progress = (Double(i) + 0.5) / Double(safeCount)
             let time = CMTime(seconds: totalSeconds * progress, preferredTimescale: 600)
             if let cgImage = try? generator.copyCGImage(at: time, actualTime: nil) {
@@ -3268,7 +3278,8 @@ final class VideoEditorState: ObservableObject {
     NSWorkspace.shared.activateFileViewerSelecting([sourceURL])
   }
 
-  /// Rename the source file
+  /// Rename the source file. History, the Quick Access card and session
+  /// sidecars follow the new name (`CaptureFileRenameService`).
   func renameFile(to newName: String) throws {
     DiagnosticLogger.shared.log(
       .info,
@@ -3277,41 +3288,8 @@ final class VideoEditorState: ObservableObject {
       context: ["from": sourceURL.lastPathComponent, "to": newName]
     )
     let oldSourceURL = sourceURL
-    let directory = sourceURL.deletingLastPathComponent()
-    let sourceAccess = SandboxFileAccessManager.shared.beginAccessingURL(oldSourceURL)
-    let directoryAccess = SandboxFileAccessManager.shared.beginAccessingURL(directory)
-    defer {
-      sourceAccess.stop()
-      directoryAccess.stop()
-    }
-
-    let ext = sourceURL.pathExtension
-    let sanitizedName = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    guard !sanitizedName.isEmpty else {
-      throw NSError(domain: "VideoEditor", code: 1, userInfo: [NSLocalizedDescriptionKey: "Filename cannot be empty"])
-    }
-
-    let newURL = directoryAccess.url.appendingPathComponent(sanitizedName).appendingPathExtension(ext)
-
-    guard newURL != sourceURL else { return }
-
-    guard !FileManager.default.fileExists(atPath: newURL.path) else {
-      throw NSError(
-        domain: "VideoEditor",
-        code: 2,
-        userInfo: [NSLocalizedDescriptionKey: "A file with this name already exists"]
-      )
-    }
-
-    try FileManager.default.moveItem(at: sourceAccess.url, to: newURL)
-
-    do {
-      try RecordingMetadataStore.moveAssociation(from: oldSourceURL, to: newURL)
-    } catch {
-      DiagnosticLogger.shared.logError(.editor, error, "Metadata association move failed during rename")
-      print("[RecordingMetadata] Failed to move metadata association during rename: \(error.localizedDescription)")
-    }
+    let newURL = try CaptureFileRenameService.rename(oldSourceURL, to: newName)
+    guard newURL != oldSourceURL else { return }
 
     sourceURL = newURL
     if originalURL == oldSourceURL {
@@ -3611,8 +3589,10 @@ final class VideoEditorState: ObservableObject {
       }
     }
 
-    guard end - start >= SpeedSegment.minDuration else { return nil }
-    return (start, end - start)
+    // Tolerate float rounding: a drag pinned at the minimum rebuilds `end` as
+    // `start + duration`, which can land a hair under 0.5s.
+    guard end - start >= SpeedSegment.minDuration - 1e-9 else { return nil }
+    return (start, max(SpeedSegment.minDuration, end - start))
   }
 
   /// Add a speed segment centered at a structural timeline time, using the default
@@ -5816,6 +5796,9 @@ final class VideoEditorState: ObservableObject {
 
   func cancelPendingPerformanceWork() {
     isPerformanceWorkClosed = true
+    frameExtractionToken.cancel()
+    clipThumbnailCache.close()
+    audioWaveformCache.close()
     stopReverseShuttleTimer()
     stopAudioTailPlayback()
     addedAudioPlayer.stopAll()

@@ -17,11 +17,21 @@ Persistent history of screenshots, videos, and GIFs backed by GRDB SQLite, surfa
 
 ## Card Actions
 
-- Context menu (`HistoryContextMenu`): Open in Finder, Copy, Edit, Upload to Cloud (only when `CloudManager.isConfigured`; live overlay states via `HistoryCloudUploadOverlayView`), Delete — destructive last.
+- Context menu (`HistoryContextMenu`): Open in Finder, Copy, Rename… (see [Rename](#rename)), Edit, Upload to Cloud (only when `CloudManager.isConfigured`; live overlay states via `HistoryCloudUploadOverlayView`), Delete — destructive last.
 - Double-click opens the editor; cards expose a Restore pill.
 - Compact-carousel and expanded-grid cards also support native file drag-out. Dragging a card carries its existing screenshot, video, or GIF file directly to Finder, Messages, Mail, Notes, Slack, Discord, browser file-upload controls, editors, and other compatible drop targets. Single-click selection and double-click editor opening remain unchanged. When a scrollable list receives an unambiguous primary-axis mouse drag, the list keeps scrolling; cross-axis or diagonal card movement starts the file drag.
 - History drag is file-centric: apps that only accept inline pixel data may reject it, and cards whose source file is missing do not start a drag. History records and files remain in place after a successful drop.
 - Cloud upload here is manual; commit `dd4ccd5` removed only the after-capture auto-upload preference option, not this surface.
+
+## Rename
+
+**Rename…** (History and Quick Access context menus, disabled when the file is missing) opens `CaptureFileRenamePrompt`: a modal alert with the base name preselected (the floating panels' shortcuts never see its keystrokes). The extension is fixed; a typed copy of it is dropped. A failed rename re-asks with the typed name and the reason; success shows a toast.
+
+- Refused (toast) when the file is gone, open in Annotate / Video Editor including `.snapzy` project windows whose original is the file (`AnnotateManager.isEditingFile`, `VideoEditorManager.isEditingFile`; an open editor saves back to its original path), or while its Quick Access card is processing (GIF conversion, optimize). The Quick Access menu entry is absent while the card is busy (`canPerformCardActions`).
+- A Quick Access card showing the file holds its auto-dismiss countdown while the dialog is open.
+- `CaptureFileRenameService.rename` validates (empty, leading `.`, `/`, `:`, control characters, > 255 UTF-8 bytes), marks the destination for `AutomationFileOriginTracker`, renames with `renamex_np` + `RENAME_EXCL` (never overwrites; case-only renames allowed when both names resolve to the same file), then `followMove` updates History rows (`updateFilePath(from:to:)`), Annotate and Video Editor session sidecars, `CaptureOriginStore`, recording metadata (movies), the Quick Access card + pin, plain-URL Video Editor window tracking (`VideoEditorManager.sourceFileDidMove`), and the clipboard when Snapzy's last copy still references the old file (re-copied under the new name, which also keeps temp cleanup from deleting it). History thumbnails are keyed by record id and stay valid.
+- The Video Editor toolbar rename (`VideoEditorState.renameFile`) and "Ask where to save" (`followMove`) go through the same service.
+- Renaming in Finder still breaks these links; there is no re-link.
 
 ## Restore Flow
 
@@ -55,7 +65,7 @@ flowchart TD
 ## Storage
 
 - Database: GRDB SQLite at `~/Library/Application Support/Snapzy/snapzy.db` via `DatabaseManager` (`Services/Cloud/`). Migrations: `v1_createCloudUploadRecords`, `v2_createCaptureHistoryRecords`. Launch repair/reset recovery archives db files to `DatabaseRecovery-<timestamp>/`.
-- `CaptureHistoryStore` — GRDB `ValueObservation` publishes records; `add` is a no-op when `history.enabled` is off; `updateFilePath` (temp→export move), `markFileChanged`, `hasRecord(forFilePath:)`, `removeByFilePath`.
+- `CaptureHistoryStore` — GRDB `ValueObservation` publishes records; `add` is a no-op when `history.enabled` is off; `updateFilePath` (temp→export move), `markFileChanged`, `hasRecord(forFilePath:)`, `referencesFile(atPath:)` (3-state `Bool?`), `referencedFilePaths()` (batched `Set<String>?` for fail-closed cleanup), `removeByFilePath`.
 - Media files: temp captures live in Application Support temp root; saved captures in the user export folder — history only records paths.
 - Thumbnails: `HistoryThumbnailGenerator` — JPEG, max dimension 208, stored in `HistoryThumbnails/`; `NSCache` memory cache 160 items / 48MB.
 
@@ -70,8 +80,8 @@ flowchart TD
 
 ## Temp File Interplay
 
-- Launch `TempCaptureManager.cleanupOrphanedFiles` skips files referenced by active history records and keeps recent temp files while history is enabled (retention window); retention owns their eventual deletion.
-- Quick Access dismiss deletes the temp file unless a history record exists or the general pasteboard still references it (`ClipboardHelper.isReferencedByGeneralPasteboard`, changeCount-matched); Quick Access delete removes the record first so the temp file actually goes away.
+- Launch `TempCaptureManager.cleanupOrphanedFiles` queries `CaptureHistoryStore.referencedFilePaths()` once (fail-closed: if the DB is unavailable or the read fails, cleanup logs a warning and skips deletion), skips files referenced by active history records (symlink-normalized via `standardizedFileURL.path`) or protected by `CaptureFileLifetime`, and keeps recent temp files while history is enabled (retention window); retention owns their eventual deletion (also using batched fail-closed `referencedFilePaths()`).
+- Quick Access dismiss deletes the temp file only when history is off or `referencesFile(atPath:) == false` (a failed lookup while history is enabled preserves the file) and the general pasteboard no longer references it (`ClipboardHelper.isReferencedByGeneralPasteboard`, changeCount-matched); Quick Access delete removes the record first so the temp file actually goes away.
 
 ## Preferences Surface
 

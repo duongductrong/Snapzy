@@ -9,15 +9,12 @@
 //  runnable locally.
 //
 //  NOTE ON CI SKIPPING: `xcodebuild test` does NOT forward the shell's `CI` /
-//  `GITHUB_ACTIONS` env vars to the separate XCTest host process, so this
-//  runtime gate does NOT trip during `xcodebuild test` in GitHub Actions.
-//  Guaranteed CI skipping is done by the `SNAPZY_CI_SKIP_TESTS` allowlist in
-//  .github/workflows/ci.yml (passed as `-skip-testing:` identifiers). Any test
-//  calling `skipIfRunningInCI()` MUST also be listed there. This gate remains
-//  as defense-in-depth: it trips when env IS forwarded (Xcode scheme env, or a
-//  `TEST_RUNNER_CI=1` / `CI=1` value the runner actually sees), and documents
-//  intent at the call site.
-//
+//  `GITHUB_ACTIONS` env vars to the separate XCTest host process. CI therefore
+//  sets `TEST_RUNNER_CI=1` (.github/workflows/ci.yml, scripts/run-tests.sh):
+//  xcodebuild strips the `TEST_RUNNER_` prefix and sets `CI=1` in the host, so
+//  this gate trips there. Tests that crash or hang before reaching this call
+//  (class-level setup, host aborts) still belong in the `SNAPZY_CI_SKIP_TESTS`
+//  list in ci.yml.
 
 import XCTest
 

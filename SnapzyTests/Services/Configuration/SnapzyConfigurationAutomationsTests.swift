@@ -305,4 +305,19 @@ final class SnapzyConfigurationAutomationsTests: XCTestCase {
     XCTAssertEqual(result.warnings.count, 1)
     XCTAssertEqual(result.automations?.first?.activeActions, [.resize(AutomationResizeConfig(maxDimension: 900))])
   }
+
+  /// Issue #867: the config sync compares export signatures, so the embedded
+  /// JSON must not depend on key order.
+  func testExportedAutomationDataUsesSortedKeys() throws {
+    let automation = AutomationPreset.cloudShare.makeAutomation()
+    var writer = SimpleTOMLWriter()
+    SnapzyConfigurationAutomationsCodec.write([automation], to: &writer)
+    let document = try SimpleTOMLParser.parse(writer.output)
+
+    let data = document.value(at: "automations", automation.id.uuidString.lowercased(), "data")
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    let expected = String(data: try encoder.encode(automation), encoding: .utf8)
+    XCTAssertEqual(data?.stringValue, expected)
+  }
 }

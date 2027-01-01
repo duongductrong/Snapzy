@@ -6,13 +6,21 @@
 //  sidebar with the matching configuration panel.
 //
 
+import Combine
 import SwiftUI
 
 /// Vertical icon rail on the leading edge of the editor workspace. Inactive
 /// entries render in secondary gray; the active entry is tinted with the
 /// accent (primary) color.
 struct VideoEditorLeftRail: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  /// The open panel; the rail follows nothing else.
+  @State private var openPanel: VideoEditorLeftSidebarPanel?
+
+  init(state: VideoEditorState) {
+    self.state = state
+    _openPanel = State(initialValue: state.isLeftSidebarVisible ? state.leftSidebarPanel : nil)
+  }
 
   private enum Metrics {
     static let railWidth: CGFloat = 44
@@ -27,7 +35,7 @@ struct VideoEditorLeftRail: View {
       ForEach(VideoEditorLeftSidebarPanel.allCases, id: \.self) { panel in
         VideoEditorRailButton(
           panel: panel,
-          isSelected: state.isLeftSidebarVisible && state.leftSidebarPanel == panel
+          isSelected: openPanel == panel
         ) {
           state.selectLeftSidebarPanel(panel)
         }
@@ -38,6 +46,11 @@ struct VideoEditorLeftRail: View {
     .padding(.top, Metrics.topPadding)
     .frame(width: Metrics.railWidth)
     .frame(maxHeight: .infinity, alignment: .top)
+    .onReceive(
+      state.$isLeftSidebarVisible.combineLatest(state.$leftSidebarPanel)
+        .map { isVisible, panel in isVisible ? panel : nil }
+        .removeDuplicates()
+    ) { openPanel = $0 }
   }
 }
 

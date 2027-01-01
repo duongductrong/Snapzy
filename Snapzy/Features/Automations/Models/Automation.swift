@@ -37,18 +37,36 @@ enum AutomationRecordingOutput: String, Codable, CaseIterable, Identifiable, Sen
   var id: String { rawValue }
 }
 
-struct AutomationCaptureSpec: Codable, Equatable, Sendable {
+/// Not `Codable` on its own: `AutomationSource` encodes / decodes it so old
+/// JSON (no `askSaveLocation`) reads and the Save / Ask invariant holds.
+struct AutomationCaptureSpec: Equatable, Sendable {
   var mode: AutomationCaptureMode
   /// `false` writes the capture into the temp capture directory, like turning
-  /// off the after-capture Save action.
-  var saveToExportDirectory: Bool
+  /// off the after-capture Save action. Turning it on turns `askSaveLocation` off.
+  var saveToExportDirectory: Bool {
+    didSet { if saveToExportDirectory { askSaveLocation = false } }
+  }
   /// Recording sources only; ignored for screenshots.
   var recordingOutput: AutomationRecordingOutput
+  /// After-capture "Ask where to save" (default automations): the capture is
+  /// written to temp, then a Save panel picks its name and folder. Exclusive
+  /// with `saveToExportDirectory`: turning it on turns that off, so readers of
+  /// the Save flag (temp-vs-export, recording save plan) send it to temp.
+  var askSaveLocation: Bool {
+    didSet { if askSaveLocation { saveToExportDirectory = false } }
+  }
 
-  init(mode: AutomationCaptureMode, saveToExportDirectory: Bool, recordingOutput: AutomationRecordingOutput = .video) {
+  /// `askSaveLocation` wins when both are requested.
+  init(
+    mode: AutomationCaptureMode,
+    saveToExportDirectory: Bool,
+    recordingOutput: AutomationRecordingOutput = .video,
+    askSaveLocation: Bool = false
+  ) {
     self.mode = mode
-    self.saveToExportDirectory = saveToExportDirectory
+    self.saveToExportDirectory = saveToExportDirectory && !askSaveLocation
     self.recordingOutput = recordingOutput
+    self.askSaveLocation = askSaveLocation
   }
 }
 
@@ -64,7 +82,7 @@ enum AutomationSource: Equatable {
 
 extension AutomationSource: Codable {
   private enum CodingKeys: String, CodingKey {
-    case kind, mode, saveToExportDirectory, recordingOutput
+    case kind, mode, saveToExportDirectory, recordingOutput, askSaveLocation
   }
 
   init(from decoder: Decoder) throws {
@@ -77,7 +95,8 @@ extension AutomationSource: Codable {
       self = .capture(AutomationCaptureSpec(
         mode: mode,
         saveToExportDirectory: container.value(.saveToExportDirectory, default: false),
-        recordingOutput: container.value(.recordingOutput, default: .video)
+        recordingOutput: container.value(.recordingOutput, default: .video),
+        askSaveLocation: container.value(.askSaveLocation, default: false)
       ))
     } else if kind == "input" {
       self = .input
@@ -97,6 +116,10 @@ extension AutomationSource: Codable {
       try container.encode(spec.saveToExportDirectory, forKey: .saveToExportDirectory)
       if spec.mode.isRecording {
         try container.encode(spec.recordingOutput, forKey: .recordingOutput)
+      }
+      // Written only when on: older builds and existing files stay unchanged.
+      if spec.askSaveLocation {
+        try container.encode(true, forKey: .askSaveLocation)
       }
     case .input:
       var container = encoder.container(keyedBy: CodingKeys.self)

@@ -19,6 +19,10 @@ protocol QuickAccessManaging {
 
   @discardableResult
   func pinScreenshot(url: URL) async -> QuickAccessItem?
+
+  /// Points the card showing `oldURL` (if any) at `newURL`, e.g. after the
+  /// after-capture Save panel moved a temp capture the card already shows.
+  func replaceItemURL(_ oldURL: URL, with newURL: URL)
 }
 
 extension QuickAccessManager: QuickAccessManaging {}

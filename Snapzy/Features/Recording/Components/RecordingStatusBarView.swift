@@ -78,7 +78,7 @@ struct RecordingStatusBarView: View {
   /// Show the audio waveform only when it accurately describes the recording:
   /// microphone is being captured and the output supports audio (GIF has none).
   private var shouldShowWaveform: Bool {
-    state.captureMicrophone && state.outputMode != .gif
+    state.isMicrophoneCaptureActive
   }
 
   var body: some View {

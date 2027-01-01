@@ -115,70 +115,109 @@ nonisolated final class RecordingAudioLevelMeter: ObservableObject, @unchecked S
   }
 
   /// Root-mean-square amplitude across every sample/channel of a PCM audio buffer.
-  /// Handles interleaved & deinterleaved Float32 / Int16 / Int32. Returns nil for
-  /// non-audio or unsupported formats.
-  private static func rms(from sampleBuffer: CMSampleBuffer) -> Float? {
-    guard let formatDesc = CMSampleBufferGetFormatDescription(sampleBuffer) else {
+  /// Handles interleaved & deinterleaved Float32 / Int16 / Int32 with any channel count
+  /// (including >2ch interfaces without an explicit AudioChannelLayout). Returns nil for
+  /// non-audio, non-PCM, or unsupported formats.
+  static func rms(from sampleBuffer: CMSampleBuffer) -> Float? {
+    guard let formatDesc = CMSampleBufferGetFormatDescription(sampleBuffer),
+          let asbdPtr = CMAudioFormatDescriptionGetStreamBasicDescription(formatDesc) else {
       return nil
     }
-    let format = AVAudioFormat(cmAudioFormatDescription: formatDesc)
+    let asbd = asbdPtr.pointee
+    guard asbd.mFormatID == kAudioFormatLinearPCM,
+          (asbd.mFormatFlags & kAudioFormatFlagIsBigEndian) == 0 else {
+      return nil
+    }
     let frames = CMSampleBufferGetNumSamples(sampleBuffer)
-    guard frames > 0,
-          let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)) else {
+    guard frames > 0 else {
       return nil
     }
-    pcm.frameLength = AVAudioFrameCount(frames)
-    guard CMSampleBufferCopyPCMDataIntoAudioBufferList(
+
+    // Query exact AudioBufferList byte size first so multi-channel non-interleaved
+    // buffers (>1 AudioBuffer) never overflow a single-buffer struct.
+    var bufferListSizeNeeded = 0
+    let sizeStatus = CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
       sampleBuffer,
-      at: 0,
-      frameCount: Int32(frames),
-      into: pcm.mutableAudioBufferList
-    ) == noErr else {
+      bufferListSizeNeededOut: &bufferListSizeNeeded,
+      bufferListOut: nil,
+      bufferListSize: 0,
+      blockBufferAllocator: nil,
+      blockBufferMemoryAllocator: nil,
+      flags: 0,
+      blockBufferOut: nil
+    )
+    guard sizeStatus == noErr,
+          bufferListSizeNeeded >= MemoryLayout<AudioBufferList>.size else {
       return nil
     }
 
-    let asbd = format.streamDescription.pointee
-    let isFloat = asbd.mFormatFlags & kAudioFormatFlagIsFloat != 0
-    let bits = asbd.mBitsPerChannel
-    let buffers = UnsafeMutableAudioBufferListPointer(pcm.mutableAudioBufferList)
+    let rawBufferList = UnsafeMutableRawPointer.allocate(
+      byteCount: bufferListSizeNeeded,
+      alignment: MemoryLayout<AudioBufferList>.alignment
+    )
+    defer { rawBufferList.deallocate() }
+    let audioBufferList = rawBufferList.bindMemory(to: AudioBufferList.self, capacity: 1)
 
-    var sumSquares: Double = 0
-    var total = 0
-
-    for buffer in buffers {
-      guard let data = buffer.mData else { continue }
-      let byteCount = Int(buffer.mDataByteSize)
-      if isFloat, bits == 32 {
-        let count = byteCount / MemoryLayout<Float>.size
-        let ptr = data.assumingMemoryBound(to: Float.self)
-        for i in 0 ..< count {
-          let s = ptr[i]
-          sumSquares += Double(s * s)
-        }
-        total += count
-      } else if !isFloat, bits == 16 {
-        let count = byteCount / MemoryLayout<Int16>.size
-        let ptr = data.assumingMemoryBound(to: Int16.self)
-        let scale = Float(Int16.max)
-        for i in 0 ..< count {
-          let s = Float(ptr[i]) / scale
-          sumSquares += Double(s * s)
-        }
-        total += count
-      } else if !isFloat, bits == 32 {
-        let count = byteCount / MemoryLayout<Int32>.size
-        let ptr = data.assumingMemoryBound(to: Int32.self)
-        let scale = Float(Int32.max)
-        for i in 0 ..< count {
-          let s = Float(ptr[i]) / scale
-          sumSquares += Double(s * s)
-        }
-        total += count
-      }
+    var retainedBlockBuffer: CMBlockBuffer?
+    let status = CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
+      sampleBuffer,
+      bufferListSizeNeededOut: nil,
+      bufferListOut: audioBufferList,
+      bufferListSize: bufferListSizeNeeded,
+      blockBufferAllocator: kCFAllocatorDefault,
+      blockBufferMemoryAllocator: kCFAllocatorDefault,
+      flags: kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment,
+      blockBufferOut: &retainedBlockBuffer
+    )
+    guard status == noErr else {
+      return nil
     }
 
-    guard total > 0 else { return nil }
-    return Float((sumSquares / Double(total)).squareRoot())
+    let isFloat = (asbd.mFormatFlags & kAudioFormatFlagIsFloat) != 0
+    let bits = asbd.mBitsPerChannel
+
+    return withExtendedLifetime(retainedBlockBuffer) {
+      let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
+
+      var sumSquares: Double = 0
+      var total = 0
+
+      for buffer in buffers {
+        guard let data = buffer.mData else { continue }
+        let byteCount = Int(buffer.mDataByteSize)
+        if isFloat, bits == 32 {
+          let count = byteCount / MemoryLayout<Float>.size
+          for i in 0 ..< count {
+            let s = data.loadUnaligned(fromByteOffset: i &* MemoryLayout<Float>.stride, as: Float.self)
+            guard s.isFinite else { continue }
+            sumSquares += Double(s * s)
+            total += 1
+          }
+        } else if !isFloat, bits == 16 {
+          let count = byteCount / MemoryLayout<Int16>.size
+          let scale = Float(Int16.max)
+          for i in 0 ..< count {
+            let sample = data.loadUnaligned(fromByteOffset: i &* MemoryLayout<Int16>.stride, as: Int16.self)
+            let s = Float(sample) / scale
+            sumSquares += Double(s * s)
+            total += 1
+          }
+        } else if !isFloat, bits == 32 {
+          let count = byteCount / MemoryLayout<Int32>.size
+          let scale = Float(Int32.max)
+          for i in 0 ..< count {
+            let sample = data.loadUnaligned(fromByteOffset: i &* MemoryLayout<Int32>.stride, as: Int32.self)
+            let s = Float(sample) / scale
+            sumSquares += Double(s * s)
+            total += 1
+          }
+        }
+      }
+
+      guard total > 0 else { return nil }
+      let value = Float((sumSquares / Double(total)).squareRoot())
+      return value.isFinite ? value : nil
+    }
   }
 
   func flushQueueForTesting() {

@@ -1,127 +1,198 @@
 //
-//  ToolbarOutputModeToggle.swift
+//  RecordingToolbarOutputModeToggle.swift
 //  Snapzy
 //
-//  Small chevron-down dropdown button for switching recording output
-//  Designed as part of a button group with the Record button
+//  Split Record button: the main segment records as the current output type, the chevron
+//  segment switches between Video and GIF
 //
 
 import SwiftUI
 
-/// Small dropdown arrow button that opens output mode selection (Video / GIF)
-struct ToolbarOutputModeDropdown: View {
-  @ObservedObject var state: RecordingToolbarState
-
-  @State private var isHovered = false
-  @State private var showPopover = false
-
-  var body: some View {
-    Button {
-      showPopover.toggle()
-    } label: {
-      Image(systemName: "chevron.down")
-        .font(.system(size: 9, weight: .bold))
-        .foregroundColor(.primary.opacity(0.7))
-        .frame(width: 20, height: 30)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .onHover { hovering in
-      withAnimation(LiquidGlassTokens.hoverSpring) {
-        isHovered = hovering
-      }
-    }
-    .liquidGlassChrome(
-      shape: ToolbarConstants.buttonShape,
-      isVisible: isHovered || showPopover,
-      isActive: showPopover
-    )
-    .popover(isPresented: $showPopover, arrowEdge: .bottom) {
-      OutputModePopoverContent(state: state)
-    }
-    .accessibilityLabel(
-      "\(L10n.RecordingToolbar.outputModeAccessibilityPrefix): \(state.outputMode.displayName)"
-    )
-    .accessibilityHint(L10n.RecordingToolbar.outputModeHint)
-  }
-}
-
-/// Record button with inline badge showing current output mode (Video/GIF)
-struct RecordButtonWithBadge: View {
+/// One control for "record" and "record as what". The main segment carries the output type as its
+/// label, so the type needs no tile of its own; right-clicking anywhere also switches it.
+struct ToolbarRecordSplitButton: View {
   @ObservedObject var state: RecordingToolbarState
   let onRecord: () -> Void
 
-  @State private var isHovered = false
+  private enum Segment { case record, outputMode }
+
+  private static let chevronWidth: CGFloat = 18
+  private static let innerCornerRadius = Radius.ornament
+
+  @State private var hoveredSegment: Segment?
+  @State private var showPopover = false
+  @Environment(\.recordingToolbarDisplayStyle) private var style
 
   var body: some View {
-    Button {
+    HStack(spacing: 1) {
+      recordSegment
+      outputModeSegment
+    }
+    .fixedSize()
+    .contextMenu {
+      Picker(L10n.RecordingToolbar.outputModeAccessibilityPrefix, selection: outputModeBinding) {
+        ForEach(RecordingOutputMode.allCases, id: \.self) { mode in
+          Label(mode.displayName, systemImage: mode.iconName).tag(mode)
+        }
+      }
+      .pickerStyle(.inline)
+      .disabled(state.isPreparingToRecord)
+    }
+  }
+
+  // MARK: Segments
+
+  private var recordSegment: some View {
+    let isHighlighted = hoveredSegment == .record && !state.isPreparingToRecord
+    return Button {
       guard !state.isPreparingToRecord else { return }
       onRecord()
     } label: {
-      HStack(spacing: 6) {
-        Text(L10n.RecordingToolbar.record)
-          .font(.system(size: 13, weight: .regular))
-
-        // Output mode badge
-        Text(state.outputMode.displayName)
-          .font(.system(size: 8, weight: .semibold))
-          .foregroundColor(badgeTextColor)
-          .padding(.horizontal, 5)
-          .padding(.vertical, 2)
-          .background(
-            Capsule()
-              .fill(badgeBackgroundColor)
-          )
+      // The window is sized once, so reserve the widest mode's width (hidden siblings)
+      // to keep Video ↔ GIF switches from clipping the toolbar.
+      ZStack {
+        ForEach(RecordingOutputMode.allCases, id: \.self) { mode in
+          recordLabel(mode, isHighlighted: false).hidden()
+        }
+        recordLabel(state.outputMode, isHighlighted: isHighlighted)
       }
-      // Preparing-to-record dimming is applied to the label, not around the glass surface:
-      // an `.opacity()` wrapper would detach the backdrop (Rule 2).
-      .foregroundColor(.primary.opacity(state.isPreparingToRecord ? 0.65 : 1))
-      .padding(.horizontal, 12)
-      .padding(.vertical, 6)
-      // The glass chrome is applied to the outer button so it can merge with the adjacent
-      // output-mode control. Keep the label's hit shape explicit as well; Button otherwise
-      // falls back to the text and ignores the padded pill area.
-      .contentShape(ToolbarConstants.textButtonShape)
+      .opacity(state.isPreparingToRecord ? 0.65 : 1)
+      // The plate also declares the hit shape, so the padded area stays clickable.
+      .recordingToolbarHoverPlate(shape: recordShape, isVisible: isHighlighted)
     }
     .buttonStyle(.plain)
     .disabled(state.isPreparingToRecord)
-    .onHover { hovering in
-      withAnimation(LiquidGlassTokens.hoverSpring) {
-        isHovered = hovering
-      }
-    }
-    .liquidGlassChrome(
-      shape: ToolbarConstants.textButtonShape,
-      isVisible: isHovered && !state.isPreparingToRecord
-    )
+    .onHover { setHover(.record, $0) }
+    .help(L10n.RecordingToolbar.startRecordingAs(state.outputMode.displayName))
     .accessibilityLabel(L10n.RecordingToolbar.startRecordingAs(state.outputMode.displayName))
     .accessibilityHint(L10n.RecordingToolbar.startRecordingHint)
   }
 
-  private var badgeTextColor: Color {
-    state.outputMode == .gif ? .white : .white
+  private var outputModeSegment: some View {
+    let isHighlighted = hoveredSegment == .outputMode || showPopover
+    return Button {
+      showPopover.toggle()
+    } label: {
+      Image(systemName: "chevron.down")
+        .font(.system(size: 9, weight: .bold))
+        .foregroundStyle(isHighlighted ? .primary : .secondary)
+        .rotationEffect(.degrees(showPopover ? 180 : 0))
+        .animation(LiquidGlassTokens.hoverSpring, value: showPopover)
+        .frame(width: Self.chevronWidth, height: segmentHeight)
+        .recordingToolbarHoverPlate(
+          shape: outputModeShape,
+          isVisible: isHighlighted,
+          isActive: showPopover
+        )
+    }
+    .buttonStyle(.plain)
+    .disabled(state.isPreparingToRecord)
+    .onHover { setHover(.outputMode, $0) }
+    .popover(isPresented: $showPopover, arrowEdge: .bottom) {
+      OutputModePopoverContent(selection: state.outputMode) { mode in
+        outputModeBinding.wrappedValue = mode
+        showPopover = false
+      }
+    }
+    .help(outputModeDescription)
+    .accessibilityLabel(outputModeDescription)
+    .accessibilityHint(L10n.RecordingToolbar.outputModeHint)
   }
 
-  private var badgeBackgroundColor: Color {
-    state.outputMode == .gif ? .orange : .accentColor
+  @ViewBuilder
+  private func recordLabel(_ mode: RecordingOutputMode, isHighlighted: Bool) -> some View {
+    if style.usesClassicRecordingToolbar {
+      HStack(spacing: 5) {
+        Image(systemName: "record.circle")
+          .font(.system(size: ToolbarConstants.iconSize, weight: .medium))
+        Text(mode.displayName)
+          .font(.system(size: 13, weight: .regular))
+      }
+      .foregroundColor(.primary)
+      .padding(.horizontal, 10)
+      .frame(height: segmentHeight)
+    } else {
+      ToolbarIconButtonLabel(
+        systemName: "record.circle",
+        title: mode.displayName,
+        drawsPlate: false,
+        // Icon & Keycap: the type is a label, not a shortcut, so it must not look like a keycap.
+        showsLabelInKeycapRow: true,
+        isHovered: isHighlighted
+      )
+    }
+  }
+
+  // MARK: Shape
+
+  private var segmentHeight: CGFloat {
+    style.isTallPodStyle ? AllInOneTileMetrics.tallTileHeight : AllInOneTileMetrics.compactControlHeight
+  }
+
+  /// Pill ends for the text styles, the tile radius for the tall ones.
+  private var outerCornerRadius: CGFloat {
+    style.isTallPodStyle ? Radius.control(forHeight: segmentHeight) : segmentHeight / 2
+  }
+
+  private var recordShape: UnevenRoundedRectangle {
+    segmentShape(leading: outerCornerRadius, trailing: Self.innerCornerRadius)
+  }
+
+  private var outputModeShape: UnevenRoundedRectangle {
+    segmentShape(leading: Self.innerCornerRadius, trailing: outerCornerRadius)
+  }
+
+  private func segmentShape(leading: CGFloat, trailing: CGFloat) -> UnevenRoundedRectangle {
+    UnevenRoundedRectangle(
+      topLeadingRadius: leading,
+      bottomLeadingRadius: leading,
+      bottomTrailingRadius: trailing,
+      topTrailingRadius: trailing,
+      style: .continuous
+    )
+  }
+
+  // MARK: State
+
+  private var outputModeDescription: String {
+    "\(L10n.RecordingToolbar.outputModeAccessibilityPrefix): \(state.outputMode.displayName)"
+  }
+
+  private var outputModeBinding: Binding<RecordingOutputMode> {
+    Binding(
+      get: { state.outputMode },
+      set: { mode in
+        state.outputMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: PreferencesKeys.recordingOutputMode)
+      }
+    )
+  }
+
+  private func setHover(_ segment: Segment, _ hovering: Bool) {
+    withAnimation(LiquidGlassTokens.hoverSpring) {
+      if hovering {
+        hoveredSegment = segment
+      } else if hoveredSegment == segment {
+        hoveredSegment = nil
+      }
+    }
   }
 }
 
 // MARK: - Popover Content
 
 private struct OutputModePopoverContent: View {
-  @ObservedObject var state: RecordingToolbarState
+  let selection: RecordingOutputMode
+  let onSelect: (RecordingOutputMode) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       ForEach(RecordingOutputMode.allCases, id: \.self) { mode in
         OutputModeRow(
           mode: mode,
-          isSelected: state.outputMode == mode
+          isSelected: selection == mode
         ) {
-          state.outputMode = mode
-          // Persist selection
-          UserDefaults.standard.set(mode.rawValue, forKey: PreferencesKeys.recordingOutputMode)
+          onSelect(mode)
         }
       }
     }
@@ -180,9 +251,11 @@ private struct OutputModeRow: View {
 }
 
 #Preview {
-  HStack(spacing: 1) {
-    RecordButtonWithBadge(state: RecordingToolbarState(), onRecord: {})
-    ToolbarOutputModeDropdown(state: RecordingToolbarState())
+  VStack(spacing: 12) {
+    ForEach(RecordingToolbarDisplayStyle.allCases, id: \.self) { style in
+      ToolbarRecordSplitButton(state: RecordingToolbarState(), onRecord: {})
+        .environment(\.recordingToolbarDisplayStyle, style)
+    }
   }
   .padding(10)
   .background(.ultraThinMaterial)

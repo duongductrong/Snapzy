@@ -16,6 +16,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable, Hashable {
   case ai
   case translate
   case quickAccess
+  case screenMemory
   case history
   case shortcuts
   case automations
@@ -53,6 +54,8 @@ enum PreferencesTab: String, CaseIterable, Identifiable, Hashable {
       return L10n.Preferences.translateTab
     case .quickAccess:
       return L10n.Preferences.quickAccessTab
+    case .screenMemory:
+      return L10n.ScreenMemory.title
     case .history:
       return L10n.Preferences.historyTab
     case .shortcuts:
@@ -90,6 +93,8 @@ enum PreferencesTab: String, CaseIterable, Identifiable, Hashable {
       return "translate"
     case .quickAccess:
       return "square.stack.3d.up.fill"
+    case .screenMemory:
+      return "rectangle.stack.fill"
     case .history:
       return "clock.arrow.circlepath"
     case .shortcuts:
@@ -133,6 +138,8 @@ enum PreferencesTab: String, CaseIterable, Identifiable, Hashable {
       return ["translation", "language", "snip to translate", "auto translate", "apple translation", "claude", "codex", "opencode", "agent", "cli"]
     case .quickAccess:
       return ["floating", "overlay", "card", "swipe", "pin"]
+    case .screenMemory:
+      return ["memory", "notes", "floating", "card", "sticky", "ocr", "shake", "throw", "pinch", "calculator", "lock", "pill"]
     case .history:
       return ["retention", "storage", "panel"]
     case .shortcuts:
@@ -155,7 +162,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable, Hashable {
   /// The sidebar list, in unlabelled groups separated by whitespace.
   /// The profile header at the top of the sidebar also opens About.
   static let groups: [[PreferencesTab]] = [
-    [.general, .capture, .quickAccess, .shortcuts, .automations],
+    [.general, .capture, .quickAccess, .screenMemory, .shortcuts, .automations],
     [.annotate, .ai, .translate, .history, .menuBar, .cloud],
     [.permissions, .commandLine, .advanced],
     [.about],

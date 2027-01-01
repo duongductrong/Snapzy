@@ -7,6 +7,7 @@
 
 import AppKit
 import Combine
+import QuartzCore
 import SwiftUI
 
 enum RecordingToolbarMode {
@@ -132,6 +133,16 @@ enum RecordingToolbarPreferences {
     defaults.object(forKey: PreferencesKeys.recordingShowAreaBorder) as? Bool ?? true
   }
 
+  /// Display style of the pre-record toolbar. Defaults to Stacked Tiles (`.iconAndLabel`).
+  static func toolbarDisplayStyle(defaults: UserDefaults = .standard) -> RecordingToolbarDisplayStyle {
+    guard let raw = defaults.string(forKey: PreferencesKeys.recordingToolbarDisplayStyle),
+          let style = RecordingToolbarDisplayStyle(rawValue: raw)
+    else {
+      return .recordingToolbarDefault
+    }
+    return style
+  }
+
   /// Whether the floating recording controls bar is shown during recording.
   /// Defaults to `true` (visible) to preserve prior behavior when unset.
   static func hoverBarVisible(defaults: UserDefaults = .standard) -> Bool {
@@ -141,6 +152,17 @@ enum RecordingToolbarPreferences {
   /// Whether the elapsed recording time is shown next to the menu bar icon. Defaults to `true`.
   static func showTimeOnMenuBar(defaults: UserDefaults = .standard) -> Bool {
     defaults.object(forKey: PreferencesKeys.recordingShowTimeOnMenuBar) as? Bool ?? true
+  }
+
+  /// Whether floating All-in-One and Recording pre-record toolbars temporarily hide while
+  /// moving/resizing the selection area. Defaults to `false` (stay visible and follow via GPU transform).
+  static func hideAreaToolbarWhileDragging(defaults: UserDefaults = .standard) -> Bool {
+    #if DEBUG || SNAPZY_DRAG_PERF_BENCH
+    if let override = ProcessInfo.processInfo.environment["SNAPZY_PERF_HIDE_TOOLBAR"] {
+      return override == "1" || override.lowercased() == "true"
+    }
+    #endif
+    return defaults.bool(forKey: PreferencesKeys.hideAreaToolbarWhileDragging)
   }
 }
 
@@ -167,7 +189,7 @@ enum RecordingToolbarPlacement {
       : rect.minY + insideSelectionBottomInset
     let safeY = max(minY, min(preferredY, maxY))
 
-    return CGPoint(x: safeX, y: safeY)
+    return CGPoint(x: round(safeX), y: round(safeY))
   }
 }
 
@@ -196,6 +218,9 @@ final class RecordingToolbarState: ObservableObject {
   @Published var studioRecording: Bool
   /// Studio recording applies to video output with a visible cursor only.
   var isStudioRecordingActive: Bool { studioRecording && outputMode != .gif && showCursor }
+  /// Audio tracks only apply to video output (GIF has no audio).
+  var isSystemAudioCaptureActive: Bool { captureAudio && outputMode != .gif }
+  var isMicrophoneCaptureActive: Bool { captureMicrophone && outputMode != .gif }
   @Published var highlightClicks: Bool
   @Published var showKeystrokes: Bool
   @Published var dimNonSelectedArea: Bool
@@ -233,7 +258,33 @@ final class RecordingToolbarWindow: NSWindow {
   private var mode: RecordingToolbarMode = .preRecord
   private var hostingView: NSHostingView<AnyView>?
   private var effectView: NSVisualEffectView?
+  private var preRecordBarContainer: NSView?
   private var cachedContentSize: CGSize?
+  private var isHiddenForLiveDrag = false
+  private var isGPUFollowingDrag = false
+  private var dragBaseLocalOrigin: CGPoint = .zero
+  private var lastDragTransformOffset: CGPoint = .zero
+  private var cachedDragScreens: [(frame: CGRect, visibleFrame: CGRect)] = []
+
+  /// Visible pre-record bar frame in global screen coordinates (used when transitioning to
+  /// the compact recording status bar and in tests).
+  var preRecordBarFrameInScreen: CGRect {
+    guard mode == .preRecord, let container = preRecordBarContainer, let size = cachedContentSize else {
+      return frame
+    }
+    let localOrigin = isGPUFollowingDrag
+      ? CGPoint(
+        x: dragBaseLocalOrigin.x + lastDragTransformOffset.x,
+        y: dragBaseLocalOrigin.y + lastDragTransformOffset.y
+      )
+      : container.frame.origin
+    return CGRect(
+      x: frame.minX + localOrigin.x,
+      y: frame.minY + localOrigin.y,
+      width: size.width,
+      height: size.height
+    )
+  }
 
   // Callbacks
   var onRecord: (() -> Void)?
@@ -366,16 +417,25 @@ final class RecordingToolbarWindow: NSWindow {
 
   func showPreRecordToolbar() {
     mode = .preRecord
+    isHiddenForLiveDrag = false
+    isGPUFollowingDrag = false
+    cachedDragScreens = []
+    alphaValue = 1
+    isMovableByWindowBackground = false
+    hasShadow = false
 
     let view = RecordingToolbarView(
       state: state,
+      // Read once: the window measures its fitting size when the content is set.
+      displayStyle: RecordingToolbarPreferences.toolbarDisplayStyle(),
       onRecord: { [weak self] in self?.onRecord?() },
       onCapture: { [weak self] in self?.onCapture?() },
       onCancel: { [weak self] in self?.onCancel?() }
     )
 
-    setContent(AnyView(view))
-    showBelowRect(anchorRect)
+    setPreRecordCanvasContent(AnyView(view))
+    repositionPreRecordCommitted()
+    orderFrontRegardless()
   }
 
   /// Present the recording status bar.
@@ -384,8 +444,17 @@ final class RecordingToolbarWindow: NSWindow {
   ///   from the menu bar and global shortcuts). Visibility also tracks the preference live so toggling
   ///   it mid-recording stays in sync with the menu bar stop control.
   func showRecordingStatusBar(recorder: ScreenRecordingManager, visible: Bool = true) {
+    let wasPreRecord = (mode == .preRecord)
+    let carriedBarFrame = wasPreRecord ? preRecordBarFrameInScreen : frame
+
     mode = .recording
+    isHiddenForLiveDrag = false
+    isGPUFollowingDrag = false
+    cachedDragScreens = []
+    preRecordBarContainer = nil
+    alphaValue = 1
     annotateButtonCenterXOffset = 0
+    hasShadow = true
 
     let view = RecordingStatusBarView(
       recorder: recorder,
@@ -403,7 +472,22 @@ final class RecordingToolbarWindow: NSWindow {
       }
     )
 
-    setContent(AnyView(view))
+    setCompactContent(AnyView(view))
+    if wasPreRecord, visible, let size = cachedContentSize {
+      // Transition cleanly from the full-screen pre-record canvas to a compact movable bar at
+      // the persisted location or centered on the pre-record bar's settled position.
+      if let origin = persistedOrigin() {
+        setFrameOrigin(clampOriginToVisibleScreens(origin, size: size))
+      } else if !carriedBarFrame.isEmpty {
+        let centeredOrigin = CGPoint(
+          x: round(carriedBarFrame.midX - size.width / 2),
+          y: round(carriedBarFrame.minY)
+        )
+        setFrameOrigin(clampOriginToVisibleScreens(centeredOrigin, size: size))
+      } else {
+        positionCompactBelowRect(anchorRect)
+      }
+    }
     applyRecordingBarVisibility(visible)
 
     // Track live preference toggles during recording so the on-screen bar and the menu bar stop
@@ -451,7 +535,8 @@ final class RecordingToolbarWindow: NSWindow {
       setFrameOrigin(clampOriginToVisibleScreens(origin, size: size))
       orderFrontRegardless()
     } else {
-      showBelowRect(anchorRect)
+      positionCompactBelowRect(anchorRect)
+      orderFrontRegardless()
     }
 
     // Persist future drags. Added after the initial placement so restore doesn't re-save.
@@ -528,7 +613,10 @@ final class RecordingToolbarWindow: NSWindow {
     )
   }
 
-  private func setContent(_ view: AnyView) {
+  private func buildEffectView(
+    for view: AnyView,
+    includeMaskImage: Bool
+  ) -> (effect: NSVisualEffectView, hosting: NSHostingView<AnyView>, fittingSize: CGSize) {
     let themedView = view.preferredColorScheme(ThemeManager.shared.systemAppearance)
     let hosting = NSHostingView(rootView: AnyView(themedView))
     hosting.translatesAutoresizingMaskIntoConstraints = false
@@ -543,6 +631,12 @@ final class RecordingToolbarWindow: NSWindow {
     effect.layer?.cornerRadius = ToolbarConstants.toolbarCornerRadius
     effect.layer?.cornerCurve = .continuous
     effect.layer?.masksToBounds = true
+    if includeMaskImage {
+      // Behind-window material ignores the layer mask when the window server derives the shadow,
+      // leaving square shadow corners around the rounded bar (obvious on light backgrounds).
+      // A rounded mask image shapes the material's alpha, so the shadow follows the corners.
+      effect.maskImage = Self.roundedMaskImage(cornerRadius: ToolbarConstants.toolbarCornerRadius)
+    }
 
     // Make hosting view transparent so material shows through
     hosting.layer?.backgroundColor = .clear
@@ -555,9 +649,48 @@ final class RecordingToolbarWindow: NSWindow {
       hosting.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
     ])
 
-    // Size the effect view to match hosting content
     let fittingSize = hosting.fittingSize
     effect.frame = CGRect(origin: .zero, size: fittingSize)
+    return (effect, hosting, fittingSize)
+  }
+
+  /// Hosts the pre-record toolbar inside a full-screen transparent pass-through canvas so live
+  /// drags move the bar at 120 Hz via GPU `layer.transform` with zero per-frame `setFrameOrigin`
+  /// WindowServer fence IPCs.
+  private func setPreRecordCanvasContent(_ view: AnyView) {
+    let (effect, hosting, fittingSize) = buildEffectView(for: view, includeMaskImage: false)
+
+    let container = NSView(frame: CGRect(origin: .zero, size: fittingSize))
+    container.wantsLayer = true
+    if let layer = container.layer {
+      layer.masksToBounds = false
+      layer.shadowColor = NSColor.black.cgColor
+      layer.shadowOpacity = 0.28
+      layer.shadowRadius = 12
+      layer.shadowOffset = CGSize(width: 0, height: -4)
+      let r = ToolbarConstants.toolbarCornerRadius
+      layer.shadowPath = CGPath(
+        roundedRect: CGRect(origin: .zero, size: fittingSize),
+        cornerWidth: r,
+        cornerHeight: r,
+        transform: nil
+      )
+    }
+    container.addSubview(effect)
+
+    let canvas = RecordingToolbarCanvasView(frame: .zero)
+    canvas.barContainer = container
+    canvas.addSubview(container)
+
+    contentView = canvas
+    preRecordBarContainer = container
+    hostingView = hosting
+    effectView = effect
+    cachedContentSize = fittingSize
+  }
+
+  private func setCompactContent(_ view: AnyView) {
+    let (effect, hosting, fittingSize) = buildEffectView(for: view, includeMaskImage: true)
 
     contentView = effect
     hostingView = hosting
@@ -566,29 +699,122 @@ final class RecordingToolbarWindow: NSWindow {
     setContentSize(fittingSize)
     cachedContentSize = fittingSize
     invalidateShadow()
+    // The first pass runs before the new content has drawn; recompute once it has.
+    DispatchQueue.main.async { [weak self] in self?.invalidateShadow() }
   }
 
-  private func positionBelowRect(_ rect: CGRect) {
+  /// Stretchable rounded-rect alpha mask for the toolbar material (only the corners are drawn).
+  private static func roundedMaskImage(cornerRadius: CGFloat) -> NSImage {
+    let edge = cornerRadius * 2 + 1
+    let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+      NSColor.black.setFill()
+      NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+      return true
+    }
+    image.capInsets = NSEdgeInsets(
+      top: cornerRadius, left: cornerRadius, bottom: cornerRadius, right: cornerRadius
+    )
+    image.resizingMode = .stretch
+    return image
+  }
+
+  private func resolvedScreenBounds(for rect: CGRect) -> (frame: CGRect, visibleFrame: CGRect) {
+    let screens = cachedDragScreens.isEmpty
+      ? NSScreen.screens.map { ($0.frame, $0.visibleFrame) }
+      : cachedDragScreens
+    var bestArea: CGFloat = -1
+    var best: (frame: CGRect, visibleFrame: CGRect)?
+    for screen in screens {
+      let hit = screen.frame.intersection(rect)
+      guard !hit.isNull, !hit.isEmpty else { continue }
+      let area = hit.width * hit.height
+      if area > bestArea {
+        bestArea = area
+        best = screen
+      }
+    }
+    if let best { return best }
+    let active = ScreenUtility.activeScreen()
+    return (active.frame, active.visibleFrame)
+  }
+
+  private func positionCompactBelowRect(_ rect: CGRect) {
     guard let size = cachedContentSize ?? contentView?.fittingSize else { return }
-
-    // Find the screen containing the anchor rect (not NSScreen.main which is always primary)
-    let screen = NSScreen.screens.first(where: { $0.frame.intersects(rect) })
-      ?? ScreenUtility.activeScreen()
-    let screenFrame = screen.visibleFrame
-
+    let bounds = resolvedScreenBounds(for: rect)
     let origin = RecordingToolbarPlacement.frameOrigin(
       toolbarSize: size,
       anchorRect: rect,
-      screenFrame: screenFrame
+      screenFrame: bounds.visibleFrame
     )
-
+    guard frame.origin != origin else { return }
     setFrameOrigin(origin)
   }
 
-  /// Position and order the window to the front (initial show only).
-  private func showBelowRect(_ rect: CGRect) {
-    positionBelowRect(rect)
-    orderFrontRegardless()
+  private func repositionPreRecordCommitted() {
+    guard mode == .preRecord, let container = preRecordBarContainer, let size = cachedContentSize else {
+      return
+    }
+    let bounds = resolvedScreenBounds(for: anchorRect)
+    if frame != bounds.frame {
+      setFrame(bounds.frame, display: false)
+    }
+    let globalOrigin = RecordingToolbarPlacement.frameOrigin(
+      toolbarSize: size,
+      anchorRect: anchorRect,
+      screenFrame: bounds.visibleFrame
+    )
+    let localOrigin = CGPoint(
+      x: globalOrigin.x - bounds.frame.minX,
+      y: globalOrigin.y - bounds.frame.minY
+    )
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    container.layer?.transform = CATransform3DIdentity
+    if container.frame.origin != localOrigin {
+      container.frame.origin = localOrigin
+    }
+    CATransaction.commit()
+    dragBaseLocalOrigin = localOrigin
+    lastDragTransformOffset = .zero
+  }
+
+  private func repositionPreRecordDuringGPUDrag() {
+    guard mode == .preRecord, let container = preRecordBarContainer, let size = cachedContentSize else {
+      return
+    }
+    let bounds = resolvedScreenBounds(for: anchorRect)
+    let globalOrigin = RecordingToolbarPlacement.frameOrigin(
+      toolbarSize: size,
+      anchorRect: anchorRect,
+      screenFrame: bounds.visibleFrame
+    )
+    let localOrigin = CGPoint(
+      x: globalOrigin.x - bounds.frame.minX,
+      y: globalOrigin.y - bounds.frame.minY
+    )
+
+    if frame != bounds.frame {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      container.layer?.transform = CATransform3DIdentity
+      setFrame(bounds.frame, display: false)
+      container.frame.origin = localOrigin
+      CATransaction.commit()
+      dragBaseLocalOrigin = localOrigin
+      lastDragTransformOffset = .zero
+      return
+    }
+
+    let offset = CGPoint(
+      x: localOrigin.x - dragBaseLocalOrigin.x,
+      y: localOrigin.y - dragBaseLocalOrigin.y
+    )
+    guard offset != lastDragTransformOffset else { return }
+    lastDragTransformOffset = offset
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    container.layer?.transform = CATransform3DMakeTranslation(offset.x, offset.y, 0)
+    CATransaction.commit()
   }
 
   override var canBecomeKey: Bool {
@@ -597,6 +823,92 @@ final class RecordingToolbarWindow: NSWindow {
 
   func updateAnchorRect(_ rect: CGRect) {
     anchorRect = rect
-    positionBelowRect(rect)
+    guard mode == .preRecord, !isHiddenForLiveDrag else { return }
+    if isGPUFollowingDrag {
+      repositionPreRecordDuringGPUDrag()
+    } else {
+      repositionPreRecordCommitted()
+    }
+  }
+
+  /// Starts a live move/resize gesture in pre-record mode:
+  /// - `hideToolbar == false` (default): keeps the toolbar visible and follows the selection at
+  ///   120 Hz via GPU `layer.transform` inside the fixed full-screen canvas.
+  /// - `hideToolbar == true`: hides the floating toolbar until mouse-up.
+  func beginLiveDrag(hideToolbar: Bool) {
+    guard mode == .preRecord else { return }
+    cachedDragScreens = NSScreen.screens.map { ($0.frame, $0.visibleFrame) }
+    if hideToolbar {
+      if isGPUFollowingDrag {
+        isGPUFollowingDrag = false
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        preRecordBarContainer?.layer?.transform = CATransform3DIdentity
+        CATransaction.commit()
+        lastDragTransformOffset = .zero
+      }
+      guard !isHiddenForLiveDrag else { return }
+      isHiddenForLiveDrag = true
+      orderOut(nil)
+      return
+    }
+    guard !isGPUFollowingDrag else { return }
+    isGPUFollowingDrag = true
+    dragBaseLocalOrigin = preRecordBarContainer?.frame.origin ?? .zero
+    lastDragTransformOffset = .zero
+  }
+
+  /// Finishes a live move/resize gesture in pre-record mode, committing the settled frame or
+  /// smoothly fading the toolbar back in.
+  func endLiveDrag() {
+    cachedDragScreens = []
+    guard mode == .preRecord else { return }
+    if isHiddenForLiveDrag {
+      isHiddenForLiveDrag = false
+      repositionPreRecordCommitted()
+      if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        alphaValue = 1
+        orderFrontRegardless()
+        return
+      }
+      alphaValue = 0
+      orderFrontRegardless()
+      NSAnimationContext.runAnimationGroup { ctx in
+        ctx.duration = 0.10
+        ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        animator().alphaValue = 1
+      }
+      return
+    }
+    if isGPUFollowingDrag {
+      isGPUFollowingDrag = false
+      repositionPreRecordCommitted()
+    }
+  }
+}
+
+/// Transparent full-screen pass-through canvas hosting the pre-record toolbar container.
+/// Clicks outside the toolbar pill pass straight through to the selection overlay beneath.
+private final class RecordingToolbarCanvasView: NSView {
+  weak var barContainer: NSView?
+
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    wantsLayer = true
+    layer?.backgroundColor = NSColor.clear.cgColor
+    autoresizingMask = [.width, .height]
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override var isOpaque: Bool { false }
+
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    guard let barContainer, !barContainer.isHidden else { return nil }
+    let localPoint = convert(point, from: superview)
+    guard barContainer.frame.contains(localPoint) else { return nil }
+    return barContainer.hitTest(localPoint)
   }
 }

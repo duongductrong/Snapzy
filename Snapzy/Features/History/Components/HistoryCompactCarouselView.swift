@@ -6,66 +6,68 @@
 //
 
 import AppKit
+import QuartzCore
 import SwiftUI
+
+struct HistoryCompactRevealRequest: Equatable {
+  let id = UUID()
+  let recordID: UUID
+  let animated: Bool
+}
 
 struct HistoryCompactCarouselView: View {
   let records: [CaptureHistoryRecord]
   let selectedId: UUID?
-  let selectionRevealTrigger: Int
+  let revealRequest: HistoryCompactRevealRequest?
   @Binding var scrollOffset: CGFloat
   let onSelect: (CaptureHistoryRecord) -> Void
 
   @State private var dragTranslation: CGFloat = 0
   @State private var isHoveringZone = false
   @State private var isDraggingContent = false
+  @State private var handledRevealID: UUID?
+  @State private var keyboardScroll: KeyboardScroll?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage(PreferencesKeys.historyBackgroundStyle) private var backgroundStyle: HistoryBackgroundStyle = .defaultStyle
 
-  private let cardWidth: CGFloat = 196
-  private let cardSpacing: CGFloat = 26
-  private let horizontalPadding: CGFloat = 4
+  private static let cardWidth: CGFloat = 196
+  private static let cardSpacing: CGFloat = 26
+  private static let horizontalPadding: CGFloat = 4
 
   var body: some View {
     GeometryReader { geometry in
-      let metrics = Metrics(
+      let layout = Layout(
         viewportWidth: geometry.size.width,
-        contentWidth: contentWidth
+        cardCount: records.count,
+        request: revealRequest,
+        targetIndex: revealRequest.flatMap { request in records.firstIndex { $0.id == request.recordID } },
+        reduceMotion: reduceMotion,
+        isDragging: isDraggingContent
       )
-      let visibleOffset = clampedOffset(scrollOffset - dragTranslation, metrics: metrics)
-      let centeredOffset = max((metrics.viewportWidth - metrics.contentWidth) / 2, 0)
+      let cards = cardRow(layout: layout)
 
-      LazyHStack(spacing: cardSpacing) {
-        ForEach(records) { record in
-          HistoryCardView(
-            record: record,
-            isSelected: selectedId == record.id,
-            onTap: { onSelect(record) },
-            reservedScrollAxis: metrics.isScrollable ? .horizontal : nil,
-            backgroundStyle: backgroundStyle
-          )
-          .equatable()
-          .frame(width: cardWidth)
-          .contextMenu {
-            HistoryContextMenu(record: record)
-          }
-        }
+      // Only the row's translation needs to update at animation-frame frequency.
+      TimelineView(.animation(paused: keyboardScroll == nil)) { _ in
+        let offset = layout.clamped(displayedScrollOffset - dragTranslation)
+        cards.offset(x: layout.isScrollable ? -offset : layout.centeredOffset)
       }
-      .padding(.horizontal, horizontalPadding)
-      .padding(.vertical, 6)
-      .offset(x: metrics.isScrollable ? -visibleOffset : centeredOffset)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .contentShape(Rectangle())
-      .simultaneousGesture(carouselDragGesture(metrics: metrics))
+      .simultaneousGesture(carouselDragGesture(layout: layout))
       .background(
-        HistoryCompactTrackpadScrollObserver(isEnabled: metrics.isScrollable) { delta in
-          scrollOffset = clampedOffset(scrollOffset - delta, metrics: metrics)
+        HistoryCompactTrackpadScrollObserver(isEnabled: layout.isScrollable) { delta in
+          setScrollOffset(layout.clamped(displayedScrollOffset - delta))
         }
       )
       .clipped()
       .onAppear {
-        clampScrollOffsetIfNeeded(metrics: metrics)
-        updateCursor(for: metrics)
+        updateLayout(layout)
+        updateCursor(isScrollable: layout.isScrollable)
       }
+      .onChange(of: layout) { newLayout in updateLayout(newLayout) }
+      .onChange(of: layout.isScrollable) { scrollable in updateCursor(isScrollable: scrollable) }
       .onDisappear {
+        keyboardScroll = nil
         isDraggingContent = false
         isHoveringZone = false
         dragTranslation = 0
@@ -73,97 +75,106 @@ struct HistoryCompactCarouselView: View {
       }
       .onHover { hovering in
         isHoveringZone = hovering
-        updateCursor(for: metrics)
+        updateCursor(isScrollable: layout.isScrollable)
       }
-      .onChange(of: metrics.viewportWidth) { _ in
-        clampScrollOffsetIfNeeded(metrics: metrics)
-        updateCursor(for: metrics)
-      }
-      .onChange(of: metrics.contentWidth) { _ in
-        clampScrollOffsetIfNeeded(metrics: metrics)
-        updateCursor(for: metrics)
-      }
-      .onChange(of: records.map(\.id)) { _ in
-        clampScrollOffsetIfNeeded(metrics: metrics)
-      }
-      .onChange(of: selectionRevealTrigger) { _ in
-        revealSelectedRecordIfNeeded(metrics: metrics)
+      .task(id: keyboardScroll) {
+        guard let keyboardScroll else { return }
+        let remaining = keyboardScroll.endTime - CACurrentMediaTime()
+        try? await Task.sleep(for: .seconds(max(remaining, 0)))
+        guard !Task.isCancelled, self.keyboardScroll == keyboardScroll else { return }
+        self.keyboardScroll = nil
       }
     }
   }
 
-  private var contentWidth: CGFloat {
-    guard !records.isEmpty else { return 0 }
-    let cardCount = CGFloat(records.count)
-    let spacingCount = CGFloat(max(records.count - 1, 0))
-    return (cardCount * cardWidth) + (spacingCount * cardSpacing) + (horizontalPadding * 2)
+  private func cardRow(layout: Layout) -> some View {
+    LazyHStack(spacing: Self.cardSpacing) {
+      ForEach(records) { record in
+        HistoryCardView(
+          record: record,
+          isSelected: selectedId == record.id,
+          onTap: {
+            if keyboardScroll != nil {
+              setScrollOffset(displayedScrollOffset)
+            }
+            onSelect(record)
+          },
+          reservedScrollAxis: layout.isScrollable ? .horizontal : nil,
+          backgroundStyle: backgroundStyle
+        )
+        .equatable()
+        .frame(width: Self.cardWidth)
+        .contextMenu {
+          HistoryContextMenu(record: record)
+        }
+      }
+    }
+    .padding(.horizontal, Self.horizontalPadding)
+    .padding(.vertical, 6)
   }
 
-  private func carouselDragGesture(metrics: Metrics) -> some Gesture {
+  private var displayedScrollOffset: CGFloat {
+    keyboardScroll?.offset(at: CACurrentMediaTime()) ?? scrollOffset
+  }
+
+  private func setScrollOffset(_ offset: CGFloat) {
+    keyboardScroll = nil
+    if scrollOffset != offset {
+      scrollOffset = offset
+    }
+  }
+
+  private func carouselDragGesture(layout: Layout) -> some Gesture {
     DragGesture(minimumDistance: 6)
       .onChanged { value in
-        guard metrics.isScrollable else { return }
+        guard layout.isScrollable else { return }
+        if keyboardScroll != nil {
+          setScrollOffset(layout.clamped(displayedScrollOffset))
+        }
         dragTranslation = value.translation.width
         isDraggingContent = true
-        updateCursor(for: metrics)
+        updateCursor(isScrollable: true)
       }
       .onEnded { value in
-        guard metrics.isScrollable else {
-          dragTranslation = 0
-          isDraggingContent = false
-          updateCursor(for: metrics)
-          return
+        if layout.isScrollable {
+          setScrollOffset(layout.clamped(displayedScrollOffset - value.translation.width))
         }
-
-        scrollOffset = clampedOffset(scrollOffset - value.translation.width, metrics: metrics)
         dragTranslation = 0
         isDraggingContent = false
-        updateCursor(for: metrics)
+        updateCursor(isScrollable: layout.isScrollable)
       }
   }
 
-  private func revealSelectedRecordIfNeeded(metrics: Metrics) {
-    guard metrics.isScrollable else {
-      scrollOffset = 0
+  private func updateLayout(_ layout: Layout) {
+    guard layout.viewportWidth > 0 else { return }
+    // While a pointer drag owns the row, keep the latest reveal pending until release.
+    if layout.isDragging {
+      setScrollOffset(layout.clamped(scrollOffset))
       return
     }
 
-    guard let selectedId,
-      let selectedIndex = records.firstIndex(where: { $0.id == selectedId })
-    else {
-      scrollOffset = clampedOffset(scrollOffset, metrics: metrics)
+    let needsReveal = handledRevealID != layout.request?.id || keyboardScroll != nil
+    handledRevealID = layout.request?.id
+    guard needsReveal, let request = layout.request, let targetIndex = layout.targetIndex else {
+      let offset = layout.request == nil ? scrollOffset : displayedScrollOffset
+      setScrollOffset(layout.clamped(offset))
       return
     }
 
-    let selectedLeading = horizontalPadding + (CGFloat(selectedIndex) * (cardWidth + cardSpacing))
-    let selectedTrailing = selectedLeading + cardWidth
-    let visibleLeading = scrollOffset
-    let visibleTrailing = scrollOffset + metrics.viewportWidth
-
-    if selectedLeading < visibleLeading {
-      scrollOffset = clampedOffset(selectedLeading, metrics: metrics)
-    } else if selectedTrailing > visibleTrailing {
-      scrollOffset = clampedOffset(selectedTrailing - metrics.viewportWidth, metrics: metrics)
-    } else {
-      scrollOffset = clampedOffset(scrollOffset, metrics: metrics)
-    }
-  }
-
-  private func clampScrollOffsetIfNeeded(metrics: Metrics) {
-    guard metrics.isScrollable else {
-      scrollOffset = 0
+    let now = CACurrentMediaTime()
+    let current = layout.clamped(keyboardScroll?.offset(at: now) ?? scrollOffset)
+    let target = layout.offsetToReveal(cardAt: targetIndex, from: current)
+    guard request.animated, !layout.reduceMotion, abs(target - current) > 0.5 else {
+      setScrollOffset(target)
       return
     }
 
-    scrollOffset = clampedOffset(scrollOffset, metrics: metrics)
+    keyboardScroll = KeyboardScroll(start: current, target: target, startTime: now)
+    scrollOffset = target
   }
 
-  private func clampedOffset(_ offset: CGFloat, metrics: Metrics) -> CGFloat {
-    min(max(offset, 0), metrics.maxScrollOffset)
-  }
-
-  private func updateCursor(for metrics: Metrics) {
-    guard metrics.isScrollable else {
+  private func updateCursor(isScrollable: Bool) {
+    guard isScrollable else {
       NSCursor.arrow.set()
       return
     }
@@ -179,16 +190,57 @@ struct HistoryCompactCarouselView: View {
 }
 
 private extension HistoryCompactCarouselView {
-  struct Metrics: Equatable {
+  struct Layout: Equatable {
     let viewportWidth: CGFloat
-    let contentWidth: CGFloat
+    let cardCount: Int
+    let request: HistoryCompactRevealRequest?
+    let targetIndex: Int?
+    let reduceMotion: Bool
+    let isDragging: Bool
+
+    var contentWidth: CGFloat {
+      guard cardCount > 0 else { return 0 }
+      return CGFloat(cardCount) * cardWidth + CGFloat(cardCount - 1) * cardSpacing + 2 * horizontalPadding
+    }
 
     var maxScrollOffset: CGFloat {
       max(contentWidth - viewportWidth, 0)
     }
 
+    var centeredOffset: CGFloat {
+      max((viewportWidth - contentWidth) / 2, 0)
+    }
+
     var isScrollable: Bool {
       maxScrollOffset > 1
+    }
+
+    func clamped(_ offset: CGFloat) -> CGFloat {
+      isScrollable ? min(max(offset, 0), maxScrollOffset) : 0
+    }
+
+    func offsetToReveal(cardAt index: Int, from offset: CGFloat) -> CGFloat {
+      // Include the existing padding to give the selected card's scaled border room.
+      let leading = CGFloat(index) * (cardWidth + cardSpacing)
+      let trailing = leading + cardWidth + 2 * horizontalPadding
+      if leading < offset { return clamped(leading) }
+      if trailing > offset + viewportWidth { return clamped(trailing - viewportWidth) }
+      return offset
+    }
+  }
+
+  struct KeyboardScroll: Equatable {
+    let start: CGFloat
+    let target: CGFloat
+    let startTime: CFTimeInterval
+
+    private static let duration: CFTimeInterval = 0.18
+
+    var endTime: CFTimeInterval { startTime + Self.duration }
+
+    func offset(at time: CFTimeInterval) -> CGFloat {
+      let remaining = CGFloat(1 - min(max((time - startTime) / Self.duration, 0), 1))
+      return target + (start - target) * remaining * remaining * remaining
     }
   }
 }

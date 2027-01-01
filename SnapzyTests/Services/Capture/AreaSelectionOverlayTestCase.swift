@@ -20,6 +20,9 @@ class AreaSelectionOverlayTestCase: XCTestCase {
     super.setUp()
     originalSettingValue = UserDefaults.standard.object(forKey: PreferencesKeys.screenshotShowSelectionAreaOverlay)
     overlayView = AreaSelectionOverlayView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
+    // Magnifier updates normally coalesce to display rate; tests assert on layer
+    // state immediately after each input, so render synchronously instead.
+    overlayView.testMagnifierCoalescingEnabled = false
   }
 
   override func tearDown() {

@@ -2060,6 +2060,77 @@
         }
       }
     },
+    "cloud-operation.unverifiable-upload-destination": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ursprüngliche Upload-Ziel konnte nicht überprüft werden. Prüfen Sie Ihre Cloud-Einstellungen, löschen Sie die Datei direkt beim Anbieter oder entfernen Sie den Eintrag aus dem Verlauf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original upload destination could not be verified. Check your cloud settings, delete the file directly with the provider, or remove it from history."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo verificar el destino de subida original. Comprueba la configuración de la nube, elimina el archivo directamente en el proveedor o quítalo del historial."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de vérifier la destination de téléversement d’origine. Vérifiez vos réglages cloud, supprimez le fichier directement chez le fournisseur ou retirez-le de l’historique."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לאמת את יעד ההעלאה המקורי. בדוק את הגדרות הענן, מחק את הקובץ ישירות אצל הספק או הסר אותו מההיסטוריה."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元のアップロード先を確認できませんでした。クラウド設定を確認するか、プロバイダー側で直接ファイルを削除するか、履歴から削除してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원래 업로드 대상을 확인할 수 없습니다. 클라우드 설정을 확인하거나 제공업체에서 파일을 직접 삭제하거나 기록에서 제거하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить исходное место загрузки. Проверьте настройки облака, удалите файл напрямую у провайдера или удалите запись из истории."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể xác minh đích tải lên ban đầu. Hãy kiểm tra cài đặt Cloud, xóa tệp trực tiếp trên nhà cung cấp hoặc xóa khỏi lịch sử."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证原始上传目标。请检查云端设置、直接在服务商处删除文件，或将其从历史记录中移除。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法驗證原始上傳目標。請檢查雲端設定、直接在服務商處刪除檔案，或將其從歷史記錄中移除。"
+          }
+        }
+      }
+    },
     "cloud-operation.upload-failed": {
       "extractionState": "stale",
       "localizations": {
@@ -19738,6 +19809,77 @@
         }
       }
     },
+    "preferences-cloud-history.remove-from-history": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Verlauf entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from History"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar del historial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer de l’historique"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסר מההיסטוריה"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "履歴から削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기록에서 제거"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить из истории"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa khỏi lịch sử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从历史记录中移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從歷史記錄中移除"
+          }
+        }
+      }
+    },
     "preferences-cloud-history.reset-filters": {
       "extractionState": "stale",
       "localizations": {
@@ -20444,6 +20586,77 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d 上傳"
+          }
+        }
+      }
+    },
+    "preferences-cloud-history.web-only-uploads-kept": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Upload(s) mit reiner Web-Löschung blieben im Verlauf, um ihre Löschlinks zu erhalten. Verwenden Sie „Nur Verlauf leeren“, um sie zu entfernen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d upload(s) with web-only deletion were kept in history to preserve their delete links. Use Clear History Only to remove them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se conservaron %d subida(s) con eliminación solo web en el historial para preservar sus enlaces de eliminación. Usa «Solo borrar historial» para quitarlas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d téléversement(s) à suppression web uniquement ont été conservés dans l’historique afin de préserver leurs liens de suppression. Utilisez « Effacer l’historique uniquement » pour les retirer."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d העלאות עם מחיקה בדפדפן בלבד נשמרו בהיסטוריה כדי לשמור על קישורי המחיקה שלהן. השתמש ב״נקה היסטוריה בלבד״ כדי להסיר אותן."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web からのみ削除できるアップロード %d 件は削除リンクを保持するため履歴に残されました。履歴から消すには「履歴のみを消去」を使用してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "웹에서만 삭제할 수 있는 업로드 %d건은 삭제 링크를 보존하기 위해 기록에 유지되었습니다. 제거하려면 '기록만 지우기'를 사용하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузок с удалением только через веб: %d — они оставлены в истории, чтобы сохранить ссылки для удаления. Используйте «Очистить только историю», чтобы убрать их."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã giữ lại %d mục tải lên chỉ xóa qua web trong lịch sử để bảo toàn liên kết xóa. Hãy dùng «Chỉ xóa lịch sử» để gỡ bỏ chúng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在历史记录中保留 %d 个仅支持网页删除的上传项，以保留其删除链接。使用“仅清除历史记录”可将它们移除。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在歷史記錄中保留 %d 個僅支援網頁刪除的上傳項目，以保留其刪除連結。使用「僅清除歷史記錄」可將它們移除。"
           }
         }
       }

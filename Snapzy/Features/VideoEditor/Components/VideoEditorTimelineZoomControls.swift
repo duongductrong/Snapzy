@@ -13,10 +13,18 @@ import SwiftUI
 /// Sized to match the status badges in the controls bar so the row reads as
 /// one set of instrument chips.
 struct TimelineZoomControls: View {
-  @ObservedObject var viewport: VideoEditorTimelineViewport
+  let viewport: VideoEditorTimelineViewport
+  /// Zoom only: scrolling changes nothing here.
+  @ObservedObject private var layout: VideoEditorTimelineContentLayout
   /// Time the zoom anchors on (typically the playhead). Read on tap, not passed as a
   /// value, so the playhead moving doesn't re-render this cluster.
   let anchorTime: () -> TimeInterval
+
+  init(viewport: VideoEditorTimelineViewport, anchorTime: @escaping () -> TimeInterval) {
+    self.viewport = viewport
+    self.anchorTime = anchorTime
+    _layout = ObservedObject(wrappedValue: viewport.contentLayout)
+  }
 
   private let badgeIconSize: CGFloat = 11
   private let badgeFontSize: CGFloat = 11
@@ -30,6 +38,7 @@ struct TimelineZoomControls: View {
   }
 
   var body: some View {
+    let _ = layout.value
     HStack(spacing: 2) {
       controlButton(systemName: "minus", label: L10n.VideoEditorTimeline.zoomOut) {
         viewport.zoomOut(anchorTime: anchorTime())

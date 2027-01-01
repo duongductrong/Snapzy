@@ -147,9 +147,16 @@ final class CanvasInteractionProxyNSView: NSView {
     var ancestor = superview
     while let view = ancestor {
       if let menu = view.menu(for: event) {
-        // Copy so the Arrange items are never appended twice to SwiftUI's menu.
+        // Copy so the Arrange / OCR items are never appended twice to SwiftUI's menu.
         let combined = (menu.copy() as? NSMenu) ?? menu
-        canvas?.appendArrangeItems(to: combined)
+        if canvas?.state.isInteractiveTextSelectionActive == true {
+          canvas?.prependInteractiveTextItems(to: combined)
+        } else {
+          if canvas?.state.hasInteractiveTextSelection == true {
+            canvas?.prependInteractiveTextItems(to: combined)
+          }
+          canvas?.appendArrangeItems(to: combined)
+        }
         return combined
       }
       ancestor = view.superview
@@ -391,7 +398,7 @@ final class StaticCanvasLayerView: NSView {
 }
 
 /// NSView subclass handling mouse events and drawing
-final class DrawingCanvasNSView: NSView {
+final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   private static let drawingCommitDragThreshold: CGFloat = 2
   /// Measure: pointer travel (screen points) still read as a click that pins a span.
   private static let measureClickThreshold: CGFloat = 4
@@ -491,6 +498,16 @@ final class DrawingCanvasNSView: NSView {
   private var cropDrawStartDisplayPoint: CGPoint = .zero
   private var cropDrawDidMove = false
   private let cropDrawActivationDistance: CGFloat = 4
+
+  // Interactive OCR text selection drag state (shared by explicit lock mode and passive Selection mode)
+  private enum InteractiveTextDragMode {
+    case pending(startPoint: CGPoint)
+    case character(anchor: AnnotateTextCursorPosition)
+    case word(anchorSelection: AnnotateTextSelection)
+    case line(anchorSelection: AnnotateTextSelection)
+  }
+  private var isInteractiveTextGestureActive = false
+  private var interactiveTextDragMode: InteractiveTextDragMode?
 
   // Blur cache manager for performance optimization
   private let blurCacheManager = BlurCacheManager()
@@ -684,7 +701,12 @@ final class DrawingCanvasNSView: NSView {
     // Enable mouse tracking for cursor updates
     let trackingArea = NSTrackingArea(
       rect: .zero,
-      options: [.activeInKeyWindow, .inVisibleRect, .mouseMoved, .mouseEnteredAndExited],
+      options: [
+        acceptsInactiveWindowMouse ? .activeAlways : .activeInKeyWindow,
+        .inVisibleRect,
+        .mouseMoved,
+        .mouseEnteredAndExited,
+      ],
       owner: self,
       userInfo: nil
     )
@@ -730,6 +752,32 @@ final class DrawingCanvasNSView: NSView {
     state.$isTranslateAreaSelecting
       .removeDuplicates()
       .sink { [weak self] _ in self?.refreshCursorAtPointer() }
+      .store(in: &stateObservers)
+    state.$isInteractiveTextSelectionActive
+      .removeDuplicates()
+      .sink { [weak self] isActive in
+        guard let self else { return }
+        if !isActive {
+          self.isInteractiveTextGestureActive = false
+          self.interactiveTextDragMode = nil
+        }
+        self.invalidateSelectionChrome()
+        self.refreshCursorAtPointer()
+      }
+      .store(in: &stateObservers)
+    state.$isInteractiveTextAnalyzing
+      .removeDuplicates()
+      .sink { [weak self] _ in
+        self?.invalidateSelectionChrome()
+        self?.refreshCursorAtPointer()
+      }
+      .store(in: &stateObservers)
+    state.$interactiveTextSelection
+      .removeDuplicates()
+      .sink { [weak self] _ in self?.invalidateSelectionChrome() }
+      .store(in: &stateObservers)
+    state.interactiveTextLayoutDidChangeSubject
+      .sink { [weak self] in self?.refreshCursorAtPointer() }
       .store(in: &stateObservers)
     state.$isPeekingOriginalTranslations
       .removeDuplicates()
@@ -817,6 +865,7 @@ final class DrawingCanvasNSView: NSView {
 
   private var needsSelectionChromeLayer: Bool {
     state.hasSelectedAnnotations
+      || state.hasInteractiveTextSelection
       || (isResizingAnnotation && activeResizeHandle == .rotation)
   }
 
@@ -918,6 +967,13 @@ final class DrawingCanvasNSView: NSView {
       }
 
     case 53: // Escape
+      if state.handleInteractiveTextEscape() {
+        isInteractiveTextGestureActive = false
+        interactiveTextDragMode = nil
+        invalidateSelectionChrome()
+        refreshCursorAtPointer()
+        return
+      }
       // Cancel cut out first — mode tools share the shared bottom slot one at a time.
       if state.isCutOutInteractionActive {
         Task { @MainActor in
@@ -1241,12 +1297,78 @@ final class DrawingCanvasNSView: NSView {
 
   /// Select the layer under a right-click when it is not already part of the selection.
   func selectAnnotationForContextMenu(_ event: NSEvent) {
-    guard state.selectedTool == .selection, state.editingTextAnnotationId == nil else { return }
+    guard !state.isInteractiveTextSelectionActive,
+          state.selectedTool == .selection,
+          state.editingTextAnnotationId == nil else { return }
     let imagePoint = displayToImage(convert(event.locationInWindow, from: nil))
     guard let hit = hitTestAnnotation(at: imagePoint),
           !state.isAnnotationSelected(hit.id) else { return }
     state.setSelectedAnnotationIds([hit.id])
     invalidateDrawing()
+  }
+
+  /// Prepend interactive OCR actions ("Copy", "Select All") when interactive text mode
+  /// is active or passive text is currently selected.
+  func prependInteractiveTextItems(to menu: NSMenu) {
+    guard state.isInteractiveTextSelectionActive || state.hasInteractiveTextSelection else { return }
+
+    var itemsToInsert: [NSMenuItem] = []
+    if state.hasInteractiveTextSelection {
+      let copyItem = AnnotateClosureMenuItem(title: L10n.Common.copy, keyEquivalent: "c") { [weak self] in
+        self?.state.copyInteractiveTextSelection()
+      }
+      copyItem.keyEquivalentModifierMask = [.command]
+      itemsToInsert.append(copyItem)
+    }
+
+    if state.interactiveTextLayout?.selectAll(visibleBounds: state.interactiveTextVisibleBounds) != nil {
+      let selectAllItem = AnnotateClosureMenuItem(title: L10n.AnnotateUI.selectAllText, keyEquivalent: "a") { [weak self] in
+        self?.state.selectAllInteractiveText()
+      }
+      selectAllItem.keyEquivalentModifierMask = [.command]
+      itemsToInsert.append(selectAllItem)
+    }
+
+    guard !itemsToInsert.isEmpty else { return }
+    let hadExistingItems = !menu.items.isEmpty
+    for (offset, item) in itemsToInsert.enumerated() {
+      menu.insertItem(item, at: offset)
+    }
+    if hadExistingItems {
+      menu.insertItem(.separator(), at: itemsToInsert.count)
+    }
+  }
+
+  override func menu(for event: NSEvent) -> NSMenu? {
+    if state.isInteractiveTextSelectionActive || state.hasInteractiveTextSelection {
+      let menu = NSMenu()
+      menu.autoenablesItems = false
+      prependInteractiveTextItems(to: menu)
+      return menu.items.isEmpty ? nil : menu
+    }
+    return super.menu(for: event)
+  }
+
+  @objc func copy(_ sender: Any?) {
+    if state.copyInteractiveTextSelection() {
+      return
+    }
+    _ = state.copySelectedAnnotations()
+  }
+
+  private var canSelectAllInteractiveText: Bool {
+    state.isInteractiveTextSelectionActive || state.hasInteractiveTextSelection
+  }
+
+  /// Never forward to `super`: `NSResponder` declares `selectAll:` but `NSView` does not
+  /// implement it, so the call raises an unrecognized-selector exception.
+  override func selectAll(_: Any?) {
+    guard canSelectAllInteractiveText else { return }
+    state.selectAllInteractiveText()
+  }
+
+  func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    menuItem.action == #selector(selectAll(_:)) ? canSelectAllInteractiveText : true
   }
 
   /// Append an "Arrange" submenu acting on the current selection.
@@ -1499,6 +1621,15 @@ final class DrawingCanvasNSView: NSView {
     if state.updateTranslateAreaDrag(from: imagePoint, to: imagePoint) {
       return
     }
+    // Interactive OCR owns the press: drag selects text on the base image, no annotation edits.
+    if state.isInteractiveTextSelectionActive {
+      handleInteractiveTextMouseDown(
+        at: displayToImage(displayPoint),
+        event: event,
+        allowPendingMarginDrag: true
+      )
+      return
+    }
     dragStart = imagePoint // Store in image coords
     // The just-drawn marker lasts until the next press: read the selection
     // drawing-tool routing honours first, then drop the marker.
@@ -1597,6 +1728,7 @@ final class DrawingCanvasNSView: NSView {
     // Selection uses image coordinates
     if state.selectedTool == .selection {
       if let annotation = hitTestAnnotation(at: imagePoint) {
+        state.clearInteractiveTextSelection()
         if !state.isAnnotationSelected(annotation.id) {
           // The annotation has already been hit-tested with the canvas' fit ×
           // zoom tolerance above. Re-running the model-only hit test here used
@@ -1606,11 +1738,29 @@ final class DrawingCanvasNSView: NSView {
         }
         beginAnnotationDrag(anchor: annotation, at: imagePoint)
         return
-      } else {
-        beginAreaSelection(at: imagePoint)
-        invalidateDrawing()
-        return
+      } else if state.canPassiveSelectText,
+                let layout = state.interactiveTextLayout {
+        let rawImagePoint = displayToImage(displayPoint)
+        let hitTolerance = selectionChromeMetrics.imageLength(forScreenPoints: 6)
+        let isExtendingWithShift = event.modifierFlags.contains(.shift) && state.hasInteractiveTextSelection
+        if isExtendingWithShift || layout.containsText(
+          at: rawImagePoint,
+          visibleBounds: state.interactiveTextVisibleBounds,
+          tolerance: hitTolerance
+        ) {
+          state.deselectAnnotation()
+          handleInteractiveTextMouseDown(
+            at: rawImagePoint,
+            event: event,
+            allowPendingMarginDrag: false
+          )
+          return
+        }
       }
+      state.clearInteractiveTextSelection()
+      beginAreaSelection(at: imagePoint)
+      invalidateDrawing()
+      return
     }
 
     // Drawing tools: a press on an existing annotation's visible edge selects
@@ -1800,6 +1950,10 @@ final class DrawingCanvasNSView: NSView {
     updateCanvasMouseLocation(for: displayPoint)
     let imagePoint = interactionPoint(from: displayPoint)
     if state.updateTranslateAreaDrag(from: nil, to: imagePoint) {
+      return
+    }
+    if isInteractiveTextGestureActive || state.isInteractiveTextSelectionActive {
+      handleInteractiveTextMouseDragged(to: displayToImage(displayPoint))
       return
     }
 
@@ -2185,6 +2339,10 @@ final class DrawingCanvasNSView: NSView {
     let imagePoint = interactionPoint(from: displayPoint)
     defer { state.endCanvasGesture() }
     if state.finishTranslateAreaDrag(at: imagePoint) {
+      return
+    }
+    if isInteractiveTextGestureActive || state.isInteractiveTextSelectionActive {
+      handleInteractiveTextMouseUp(event: event)
       return
     }
     drawingToolGesture?.trackPointer(at: displayPoint, zoomLevel: state.zoomLevel)
@@ -2860,6 +3018,142 @@ final class DrawingCanvasNSView: NSView {
       )
     }
     drawRotationAngleLabel()
+    drawInteractiveTextSelection()
+  }
+
+  private func handleInteractiveTextMouseDown(
+    at imagePoint: CGPoint,
+    event: NSEvent,
+    allowPendingMarginDrag: Bool
+  ) {
+    isInteractiveTextGestureActive = true
+    interactiveTextDragMode = nil
+    guard let layout = state.interactiveTextLayout else { return }
+    let visibleBounds = state.interactiveTextVisibleBounds
+    let hitTolerance = selectionChromeMetrics.imageLength(forScreenPoints: 6)
+
+    if event.clickCount >= 3 {
+      if let lineSelection = layout.lineSelection(
+        at: imagePoint,
+        visibleBounds: visibleBounds,
+        tolerance: hitTolerance
+      ) {
+        state.interactiveTextSelection = lineSelection
+        interactiveTextDragMode = .line(anchorSelection: lineSelection)
+      } else {
+        state.clearInteractiveTextSelection()
+      }
+    } else if event.clickCount == 2 {
+      if let wordSelection = layout.wordSelection(
+        at: imagePoint,
+        visibleBounds: visibleBounds,
+        tolerance: hitTolerance
+      ) {
+        state.interactiveTextSelection = wordSelection
+        interactiveTextDragMode = .word(anchorSelection: wordSelection)
+      } else {
+        state.clearInteractiveTextSelection()
+      }
+    } else if event.modifierFlags.contains(.shift),
+              let existing = state.interactiveTextSelection,
+              let focus = layout.nearestPosition(
+                to: imagePoint,
+                visibleBounds: visibleBounds,
+                maxDistance: nil
+              ) {
+      state.interactiveTextSelection = AnnotateTextSelection(anchor: existing.anchor, focus: focus)
+      interactiveTextDragMode = .character(anchor: existing.anchor)
+    } else if let anchor = layout.nearestPosition(
+      to: imagePoint,
+      visibleBounds: visibleBounds,
+      maxDistance: hitTolerance
+    ) {
+      state.interactiveTextSelection = AnnotateTextSelection(anchor: anchor, focus: anchor)
+      interactiveTextDragMode = .character(anchor: anchor)
+    } else {
+      state.clearInteractiveTextSelection()
+      if allowPendingMarginDrag {
+        interactiveTextDragMode = .pending(startPoint: imagePoint)
+      }
+    }
+    invalidateSelectionChrome()
+  }
+
+  private func handleInteractiveTextMouseDragged(to imagePoint: CGPoint) {
+    guard let layout = state.interactiveTextLayout,
+          let dragMode = interactiveTextDragMode else { return }
+    let visibleBounds = state.interactiveTextVisibleBounds
+
+    switch dragMode {
+    case .pending(let startPoint):
+      let hitTolerance = selectionChromeMetrics.imageLength(forScreenPoints: 6)
+      guard layout.containsText(at: imagePoint, visibleBounds: visibleBounds, tolerance: hitTolerance),
+            let anchor = layout.nearestPosition(to: startPoint, visibleBounds: visibleBounds, maxDistance: nil),
+            let focus = layout.nearestPosition(to: imagePoint, visibleBounds: visibleBounds, maxDistance: nil) else {
+        return
+      }
+      interactiveTextDragMode = .character(anchor: anchor)
+      state.interactiveTextSelection = AnnotateTextSelection(anchor: anchor, focus: focus)
+
+    case .character(let anchor):
+      guard let focus = layout.nearestPosition(
+        to: imagePoint,
+        visibleBounds: visibleBounds,
+        maxDistance: nil
+      ) else { return }
+      state.interactiveTextSelection = AnnotateTextSelection(anchor: anchor, focus: focus)
+
+    case .word(let anchorSelection):
+      state.interactiveTextSelection = layout.expandedWordSelection(
+        anchorWord: anchorSelection,
+        draggingTo: imagePoint,
+        visibleBounds: visibleBounds
+      )
+
+    case .line(let anchorSelection):
+      state.interactiveTextSelection = layout.expandedLineSelection(
+        anchorLine: anchorSelection,
+        draggingTo: imagePoint,
+        visibleBounds: visibleBounds
+      )
+    }
+    invalidateSelectionChrome()
+  }
+
+  private func handleInteractiveTextMouseUp(event: NSEvent) {
+    isInteractiveTextGestureActive = false
+    interactiveTextDragMode = nil
+    if state.interactiveTextSelection?.isEmpty == true {
+      state.clearInteractiveTextSelection()
+    }
+    invalidateSelectionChrome()
+    updateCursor(for: event)
+  }
+
+  private func drawInteractiveTextSelection() {
+    let rects = state.interactiveTextHighlightRects()
+    guard !rects.isEmpty,
+          let context = NSGraphicsContext.current?.cgContext else { return }
+
+    context.saveGState()
+    context.scaleBy(x: displayScale, y: displayScale)
+    context.translateBy(x: -effectiveCanvasBounds.minX, y: -effectiveCanvasBounds.minY)
+
+    let fillColor = NSColor.selectedTextBackgroundColor
+      .usingColorSpace(.sRGB)?
+      .withAlphaComponent(0.45)
+      ?? NSColor.systemBlue.withAlphaComponent(0.35)
+    context.setFillColor(fillColor.cgColor)
+
+    let cornerRadius = selectionChromeMetrics.imageLength(forScreenPoints: 2)
+    for rect in rects {
+      let radius = min(cornerRadius, rect.width / 2, rect.height / 2)
+      let path = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+      context.addPath(path)
+      context.fillPath()
+    }
+
+    context.restoreGState()
   }
 
   /// While the rotation handle is dragged, shows the angle next to the pointer.
@@ -3441,6 +3735,22 @@ final class DrawingCanvasNSView: NSView {
     let imagePoint = displayToImage(displayPoint)
     let isDrawingTool = state.selectedTool != .selection && state.selectedTool != .crop
 
+    // Interactive OCR: I-beam over detected text, standard arrow elsewhere,
+    // no annotation affordances.
+    if state.isInteractiveTextSelectionActive {
+      if let layout = state.interactiveTextLayout,
+         layout.containsText(
+           at: imagePoint,
+           visibleBounds: state.interactiveTextVisibleBounds,
+           tolerance: selectionChromeMetrics.imageLength(forScreenPoints: 4)
+         ) {
+        NSCursor.iBeam.set()
+      } else {
+        NSCursor.arrow.set()
+      }
+      return
+    }
+
     // Cut out always draws a full-crossing strip, and Translate Area draws a
     // marquee — crosshair everywhere, no annotation affordances.
     if state.selectedTool == .cutOut || state.isTranslateAreaSelecting {
@@ -3498,6 +3808,18 @@ final class DrawingCanvasNSView: NSView {
     // Show hand cursor when hovering over any annotation (for move/resize)
     if hitTestAnnotation(at: imagePoint) != nil {
       NSCursor.pointingHand.set()
+      return
+    }
+
+    // Passive Preview-style text hover when Selection tool is active and background OCR is ready
+    if state.canPassiveSelectText,
+       let layout = state.interactiveTextLayout,
+       layout.containsText(
+         at: imagePoint,
+         visibleBounds: state.interactiveTextVisibleBounds,
+         tolerance: selectionChromeMetrics.imageLength(forScreenPoints: 4)
+       ) {
+      NSCursor.iBeam.set()
       return
     }
 

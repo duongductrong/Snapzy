@@ -5,13 +5,14 @@
 //  Pre-record toolbar with options menu and record/cancel buttons
 //  Styled to match Apple's native macOS recording toolbar aesthetic
 //
-//  Layout: [✕] | [📷] | [□ □] | [🎥 🎙 🔊] | [Options▾] [Record]
+//  Layout: [✕] | [📷] | [□ □] | [🎥 🎙 🔊] | [Options▾] [◉ Video|▾]
 //
 
 import SwiftUI
 
 struct RecordingToolbarView: View {
   @ObservedObject var state: RecordingToolbarState
+  var displayStyle: RecordingToolbarDisplayStyle = .recordingToolbarDefault
   let onRecord: () -> Void
   let onCapture: () -> Void
   let onCancel: () -> Void
@@ -22,7 +23,9 @@ struct RecordingToolbarView: View {
       ToolbarIconButton(
         systemName: "xmark",
         action: onCancel,
-        accessibilityLabel: L10n.RecordingToolbar.cancelRecording
+        accessibilityLabel: L10n.RecordingToolbar.cancelRecording,
+        title: L10n.RecordingToolbar.tileClose,
+        keycap: RecordingToolbarKeycaps.cancel
       )
 
       RecordingToolbarDivider()
@@ -31,7 +34,8 @@ struct RecordingToolbarView: View {
       ToolbarIconButton(
         systemName: "camera",
         action: onCapture,
-        accessibilityLabel: L10n.RecordingToolbar.captureScreenshot
+        accessibilityLabel: L10n.RecordingToolbar.captureScreenshot,
+        title: L10n.RecordingToolbar.tileScreenshot
       )
 
       RecordingToolbarDivider()
@@ -53,19 +57,15 @@ struct RecordingToolbarView: View {
       // Options menu (text button with chevron)
       ToolbarOptionsMenu(state: state)
 
-      // Record button group: [Record <badge>] [▼]
-      HStack(spacing: 1) {
-        RecordButtonWithBadge(state: state, onRecord: onRecord)
-
-        ToolbarOutputModeDropdown(state: state)
-      }
-      .fixedSize()
+      // Record split button: [◉ Video | ▾]
+      ToolbarRecordSplitButton(state: state, onRecord: onRecord)
     }
     .padding(.horizontal, ToolbarConstants.horizontalPadding)
     .padding(.vertical, ToolbarConstants.verticalPadding)
-    // One effect container for the whole bar: glass is evaluated once, and adjacent lit controls
-    // merge optically on macOS 26+.
-    .liquidGlassGroup(spacing: ToolbarConstants.itemSpacing)
+    .environment(\.recordingToolbarDisplayStyle, displayStyle)
+    // No `GlassEffectContainer` here: the bar's material is the window's `NSVisualEffectView`, and
+    // controls highlight with plates, so there is no glass to batch. A container around plain
+    // content re-composites the whole bar whenever a control's state changes.
     .accessibilityElement(children: .contain)
     .accessibilityLabel(L10n.RecordingToolbar.toolbarAccessibility)
   }

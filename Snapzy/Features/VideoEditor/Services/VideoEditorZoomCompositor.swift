@@ -376,6 +376,14 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   private var cachedBlurredSize: CGSize?
   private var cachedBlurredWallpaper: CIImage?
 
+  private struct CornerMaskKey: Equatable {
+    let cornerRadius: CGFloat
+    let roundedRect: CGRect
+    let canvasSize: CGSize
+  }
+
+  private var cachedCornerMask: (key: CornerMaskKey, image: CIImage)?
+
   /// Precomputed CoreText layouts + byte-budgeted LRU cache of rasterized text overlay pills so
   /// export evaluates `VideoEditorCaptionLayout.make` once per overlay and bounds RGBA memory.
   private var cachedTextOverlayLayouts: [
@@ -398,6 +406,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       if cachedWallpaperSize != newRenderContext.size {
         cachedScaledWallpaper = nil
         cachedBlurredWallpaper = nil
+        cachedCornerMask = nil
         cachedTextOverlayLayouts.removeAll()
         cachedTextOverlayImages.removeAll()
         cachedTextOverlayTotalBytes = 0
@@ -413,7 +422,27 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
   }
 
   func cancelAllPendingVideoCompositionRequests() {
-    // No pending requests to cancel
+    // Drain in-flight work on the serial queue so every queued request finishes
+    // before CoreMedia tears down the render context.
+    queue.sync {}
+  }
+
+  /// Renders a passthrough source frame into an exclusively owned output buffer from
+  /// `renderContext` so downstream CoreMedia/VideoToolbox output conformance never
+  /// shares or races on the upstream decoder's `CVPixelBuffer` attachments.
+  private func finishPassthrough(
+    _ sourceBuffer: CVPixelBuffer,
+    for request: AVAsynchronousVideoCompositionRequest
+  ) {
+    if let outputBuffer = renderContext?.newPixelBuffer(),
+       CVPixelBufferGetWidth(outputBuffer) == CVPixelBufferGetWidth(sourceBuffer),
+       CVPixelBufferGetHeight(outputBuffer) == CVPixelBufferGetHeight(sourceBuffer) {
+      let sourceImage = CIImage(cvPixelBuffer: sourceBuffer)
+      ciContext.render(sourceImage, to: outputBuffer)
+      request.finish(withComposedVideoFrame: outputBuffer)
+      return
+    }
+    request.finish(withComposedVideoFrame: sourceBuffer)
   }
 
   // MARK: - Frame Processing
@@ -465,7 +494,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
       if let firstTrackID = availableTrackIDs.first(where: { !auxiliaryIDs.contains($0) }),
          let fallbackBuffer = request.sourceFrame(byTrackID: firstTrackID) {
         print("🔄 [Compositor] Frame \(frameCount): Using fallback trackID \(firstTrackID)")
-        request.finish(withComposedVideoFrame: fallbackBuffer)
+        finishPassthrough(fallbackBuffer, for: request)
         return
       }
 
@@ -547,7 +576,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
        !instruction.hasStudioLayers,
        !hasActiveTextAtTime,
        activeTransition == nil {
-      request.finish(withComposedVideoFrame: sourceBuffer)
+      finishPassthrough(sourceBuffer, for: request)
       return
     }
 
@@ -572,7 +601,7 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
           context: ["frame": "\(frameCount)"]
         )
       }
-      request.finish(withComposedVideoFrame: sourceBuffer)
+      finishPassthrough(sourceBuffer, for: request)
       return
     }
 
@@ -895,45 +924,11 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
     canvasSize: CGSize
   ) -> CIImage {
     let extent = CGRect(origin: .zero, size: canvasSize)
-
-    // Create a rounded rectangle mask using CGContext
-    let maskSize = canvasSize
-    guard let cgContext = CGContext(
-      data: nil,
-      width: Int(maskSize.width),
-      height: Int(maskSize.height),
-      bitsPerComponent: 8,
-      bytesPerRow: Int(maskSize.width) * 4,
-      space: CGColorSpaceCreateDeviceRGB(),
-      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    guard let maskImage = cornerMask(
+      cornerRadius: cornerRadius, roundedRect: roundedRect, canvasSize: canvasSize
     ) else {
       return image
     }
-
-    // Scale corner radius to the displayed video frame, not the whole canvas.
-    let scaleFactor = min(roundedRect.width, roundedRect.height) / min(canvasSize.width, canvasSize.height)
-    let scaledCornerRadius = cornerRadius * scaleFactor
-
-    // Clamp corner radius to prevent visual artifacts (max = half of smaller dimension)
-    let maxRadius = min(roundedRect.width, roundedRect.height) / 2
-    let clampedCornerRadius = min(scaledCornerRadius, maxRadius)
-
-    // Draw white rounded rectangle (mask)
-    cgContext.setFillColor(CGColor.white)
-    let path = CGPath(
-      roundedRect: roundedRect,
-      cornerWidth: clampedCornerRadius,
-      cornerHeight: clampedCornerRadius,
-      transform: nil
-    )
-    cgContext.addPath(path)
-    cgContext.fillPath()
-
-    guard let maskCGImage = cgContext.makeImage() else {
-      return image
-    }
-
-    let maskImage = CIImage(cgImage: maskCGImage)
 
     // Use CIBlendWithAlphaMask to apply the rounded corner mask
     guard let blendFilter = CIFilter(name: "CIBlendWithAlphaMask") else {
@@ -948,6 +943,39 @@ nonisolated class ZoomVideoCompositorClass: NSObject, AVVideoCompositing {
     blendFilter.setValue(maskImage, forKey: kCIInputMaskImageKey)
 
     return blendFilter.outputImage ?? image
+  }
+
+  /// The white rounded rectangle, drawn once and reused for every frame of the same size.
+  /// Core Image keeps each bitmap it is given, so a new one per frame added gigabytes.
+  private func cornerMask(cornerRadius: CGFloat, roundedRect: CGRect, canvasSize: CGSize) -> CIImage? {
+    let key = CornerMaskKey(cornerRadius: cornerRadius, roundedRect: roundedRect, canvasSize: canvasSize)
+    if let cachedCornerMask, cachedCornerMask.key == key { return cachedCornerMask.image }
+
+    guard let cgContext = CGContext(
+      data: nil,
+      width: Int(canvasSize.width),
+      height: Int(canvasSize.height),
+      bitsPerComponent: 8,
+      bytesPerRow: Int(canvasSize.width) * 4,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else {
+      return nil
+    }
+
+    // Scale corner radius to the displayed video frame, not the whole canvas.
+    let scaleFactor = min(roundedRect.width, roundedRect.height) / min(canvasSize.width, canvasSize.height)
+    // Clamp corner radius to prevent visual artifacts (max = half of smaller dimension)
+    let radius = min(cornerRadius * scaleFactor, min(roundedRect.width, roundedRect.height) / 2)
+
+    cgContext.setFillColor(CGColor.white)
+    cgContext.addPath(CGPath(roundedRect: roundedRect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+    cgContext.fillPath()
+
+    guard let mask = cgContext.makeImage() else { return nil }
+    let image = CIImage(cgImage: mask)
+    cachedCornerMask = (key, image)
+    return image
   }
 
   private func placeImageOnCanvas(_ image: CIImage, canvasSize: CGSize, fittedRect: CGRect) -> CIImage {

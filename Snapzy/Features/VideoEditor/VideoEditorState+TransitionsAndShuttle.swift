@@ -141,7 +141,7 @@ extension VideoEditorState {
 
   /// `L` key: play forward and step shuttle speed `1× → 2× → 4×`.
   func shuttleForward() {
-    guard !isGIF else { return }
+    guard !isGIF, !clips.isEmpty else { return }
     let current = playbackState.shuttleRate
     let wasReversing = reverseShuttleTimer != nil || current < 0
     stopReverseShuttleTimer()

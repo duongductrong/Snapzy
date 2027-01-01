@@ -48,16 +48,12 @@ final class RecordingStudioCameraTests: XCTestCase {
     let result = try XCTUnwrap(finished)
 
     XCTAssertEqual(result.naturalSize, CGSize(width: 64, height: 36))
+    // Gaps follow frame arrivals, so frames the real-time encoder skips while busy (common on
+    // the slower CI runner) neither add a gap nor move its edges.
     XCTAssertEqual(result.gaps.count, 2)
-    // The real-time encoder may skip a frame that arrives while it is busy.
-    XCTAssertGreaterThanOrEqual(result.gaps[0].start, 0.5)
-    XCTAssertLessThanOrEqual(result.gaps[0].start, 0.9)
-    // The gap ends at the first frame actually written after the dropout, which is 2.1 s or
-    // later when the encoder skips the 2.0 s frame (seen on the slower CI runner).
-    XCTAssertGreaterThanOrEqual(result.gaps[0].end, 2.0 - 1e-6)
-    XCTAssertLessThanOrEqual(result.gaps[0].end, 2.4 + 1e-6)
-    XCTAssertGreaterThanOrEqual(result.gaps[1].start, result.gaps[0].end)
-    XCTAssertLessThanOrEqual(result.gaps[1].start, 2.4)
+    XCTAssertEqual(result.gaps[0].start, 0.9, accuracy: 1e-6)
+    XCTAssertEqual(result.gaps[0].end, 2.0, accuracy: 1e-6)
+    XCTAssertEqual(result.gaps[1].start, 2.4, accuracy: 1e-6)
     XCTAssertEqual(result.gaps[1].end, 3, accuracy: 1e-6)
     let duration = try await AVURLAsset(url: result.url).load(.duration).seconds
     XCTAssertEqual(duration, 3, accuracy: 0.05)
