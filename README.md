@@ -51,7 +51,7 @@
   <p>
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="Ask DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="Join Discord Community" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
-    <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE"><img alt="Get help on Alook" src="https://img.shields.io/badge/Alook-Help%20%26%20Q%26A-FE4365?style=flat" /></a>
+    <a href="https://alook.ai/c/invite/yGWDCms0Hg"><img alt="Join Alook Community" src="https://alook.ai/badge/Join%20Community" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Raycast Extension" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
     <a href="#featured-on"><img alt="Featured On" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
@@ -75,7 +75,7 @@ Snapzy is free and open source. Sponsors help fund its development.
     <td>
       <strong><a href="https://alook.ai">Alook</a></strong><br />
       Open-source chat where people and AI agents work together in the same rooms.<br />
-      <a href="https://alook.ai">Visit Alook</a> · <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE">Get Snapzy help on Alook</a>
+      <a href="https://alook.ai">Visit Alook</a> · <a href="https://alook.ai/c/invite/yGWDCms0Hg">Get Snapzy help on Alook</a>
     </td>
   </tr>
 </table>

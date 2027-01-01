@@ -51,7 +51,7 @@
   <p>
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="Hỏi DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="Tham gia cộng đồng Discord" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
-    <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE"><img alt="Nhận hỗ trợ trên Alook" src="https://img.shields.io/badge/Alook-Help%20%26%20Q%26A-FE4365?style=flat" /></a>
+    <a href="https://alook.ai/c/invite/yGWDCms0Hg"><img alt="Tham gia cộng đồng Alook" src="https://alook.ai/badge/Join%20Community" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Extension Raycast" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
     <a href="#featured-on"><img alt="Được giới thiệu trên" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
@@ -77,7 +77,7 @@ Snapzy miễn phí và mã nguồn mở. Các nhà tài trợ giúp duy trì vi�
     <td>
       <strong><a href="https://alook.ai">Alook</a></strong><br />
       Ứng dụng chat mã nguồn mở, nơi con người và AI agent cùng làm việc trong một phòng.<br />
-      <a href="https://alook.ai">Truy cập Alook</a> · <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE">Hỏi đáp về Snapzy trên Alook</a>
+      <a href="https://alook.ai">Truy cập Alook</a> · <a href="https://alook.ai/c/invite/yGWDCms0Hg">Hỏi đáp về Snapzy trên Alook</a>
     </td>
   </tr>
 </table>

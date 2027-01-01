@@ -51,7 +51,7 @@
   <p>
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="DeepWiki に質問" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="Discord コミュニティに参加" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
-    <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE"><img alt="Alook でサポートを受ける" src="https://img.shields.io/badge/Alook-Help%20%26%20Q%26A-FE4365?style=flat" /></a>
+    <a href="https://alook.ai/c/invite/yGWDCms0Hg"><img alt="Alook コミュニティに参加" src="https://alook.ai/badge/Join%20Community" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Raycast 拡張機能" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
     <a href="#featured-on"><img alt="掲載実績" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
@@ -77,7 +77,7 @@ Snapzy は無料のオープンソースソフトウェアです。スポンサ�
     <td>
       <strong><a href="https://alook.ai">Alook</a></strong><br />
       人と AI エージェントが同じルームで一緒に作業できる、オープンソースのチャットアプリです。<br />
-      <a href="https://alook.ai">Alook を見る</a> · <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE">Alook で Snapzy について質問する</a>
+      <a href="https://alook.ai">Alook を見る</a> · <a href="https://alook.ai/c/invite/yGWDCms0Hg">Alook で Snapzy について質問する</a>
     </td>
   </tr>
 </table>

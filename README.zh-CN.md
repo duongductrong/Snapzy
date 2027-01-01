@@ -51,7 +51,7 @@
   <p>
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="询问 DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="加入 Discord 社区" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
-    <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE"><img alt="在 Alook 上获取帮助" src="https://img.shields.io/badge/Alook-Help%20%26%20Q%26A-FE4365?style=flat" /></a>
+    <a href="https://alook.ai/c/invite/yGWDCms0Hg"><img alt="加入 Alook 社区" src="https://alook.ai/badge/Join%20Community" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Raycast 扩展" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
     <a href="#featured-on"><img alt="推荐与收录" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
@@ -77,7 +77,7 @@ Snapzy 免费且开源。赞助商的支持帮助项目持续开发。
     <td>
       <strong><a href="https://alook.ai">Alook</a></strong><br />
       开源聊天应用，让人与 AI 智能体在同一个房间里协作。<br />
-      <a href="https://alook.ai">访问 Alook</a> · <a href="https://alook.ai/c/invite/REPLACE_WITH_SNAPZY_INVITE">在 Alook 上获取 Snapzy 帮助</a>
+      <a href="https://alook.ai">访问 Alook</a> · <a href="https://alook.ai/c/invite/yGWDCms0Hg">在 Alook 上获取 Snapzy 帮助</a>
     </td>
   </tr>
 </table>
