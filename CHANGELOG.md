@@ -4,6 +4,21 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.18] - 2027-01-01
+
+### Bug Fixes
+- prevent stack overflow when accessibility clients read the AI prompt (#1022) (836f1d68)
+- honor Freeze screen for All-in-One area shots (#999) (ae27c469)
+
+### Chore
+- docs: fix the settings view path in CLI.md (#979) (a10af93a)
+- chore: remove PR evidence images from docs (49742d62)
+
+### Contributors
+- @DaddioTime
+- @duongductrong
+- @ZadhidPowell
+
 ## [2.4.0-beta.17] - 2026-12-30
 
 ### Bug Fixes
