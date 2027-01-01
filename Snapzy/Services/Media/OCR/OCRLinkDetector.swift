@@ -47,17 +47,21 @@ nonisolated enum OCRLinkDetector {
     return links
   }
 
-  /// Compact representation for UI display: scheme stripped, no trailing slash.
+  /// Omit the scheme and a trailing path slash in the prompt.
   static func displayString(for url: URL) -> String {
-    var text = url.absoluteString
+    var text = trimmingPathSlash(from: url)
     for prefix in ["https://", "http://"] where text.lowercased().hasPrefix(prefix) {
       text.removeFirst(prefix.count)
       break
     }
-    if text.hasSuffix("/") {
-      text.removeLast()
-    }
     return text
+  }
+
+  private static func trimmingPathSlash(from url: URL) -> String {
+    let text = url.absoluteString
+    // A final slash can be part of a query value or a fragment route.
+    guard text.hasSuffix("/"), url.query == nil, url.fragment == nil else { return text }
+    return String(text.dropLast())
   }
 
   private static func webURL(from url: URL) -> URL? {
@@ -73,15 +77,12 @@ nonisolated enum OCRLinkDetector {
 
   /// Scheme and host are case-insensitive; path, query, and fragment are not.
   private static func dedupeKey(for url: URL) -> String {
-    var key = url.absoluteString
+    var normalized = url
     if var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
       components.scheme = components.scheme?.lowercased()
       components.host = components.host?.lowercased()
-      key = components.url?.absoluteString ?? key
+      normalized = components.url ?? url
     }
-    if key.hasSuffix("/") {
-      key.removeLast()
-    }
-    return key
+    return trimmingPathSlash(from: normalized)
   }
 }
