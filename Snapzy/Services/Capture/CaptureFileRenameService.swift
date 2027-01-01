@@ -48,6 +48,9 @@ enum CaptureFileRenameService {
   /// Where `url` ends up when renamed to `proposedName`, in the same folder and
   /// with the same extension. A typed copy of the current extension is dropped.
   nonisolated static func destinationURL(renaming url: URL, to proposedName: String) throws -> URL {
+    // The prefilled stem can itself end in the extension or a space.
+    if proposedName == editableName(for: url) { return url }
+
     let fileExtension = url.pathExtension
     var name = proposedName.trimmingCharacters(in: .whitespacesAndNewlines)
     if !fileExtension.isEmpty, name.lowercased().hasSuffix("." + fileExtension.lowercased()) {

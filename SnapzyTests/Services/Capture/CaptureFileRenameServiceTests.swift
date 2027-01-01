@@ -168,6 +168,27 @@ final class CaptureFileRenameServiceTests: XCTestCase {
     XCTAssertTrue(quickAccess.replacedURLs.isEmpty)
   }
 
+  func testConfirmingThePrefilledNameKeepsTheExactFilename() throws {
+    for fileName in ["page.png.png", "demo.MP4.mp4", "take .gif"] {
+      let source = try makeFile(fileName, contents: "pixels")
+      let prefilled = CaptureFileRenameService.editableName(for: source)
+      let destination = try CaptureFileRenameService.destinationURL(renaming: source, to: prefilled)
+      XCTAssertEqual(destination, source, fileName)
+    }
+  }
+
+  func testUneditedNameCannotCollideWithAShorterFilename() throws {
+    let source = try makeFile("report.png.png", contents: "original")
+    _ = try makeFile("report.png", contents: "other")
+    let quickAccess = FakeQuickAccessManager()
+    let prefilled = CaptureFileRenameService.editableName(for: source)
+
+    let renamed = try CaptureFileRenameService.rename(source, to: prefilled, quickAccess: quickAccess)
+
+    XCTAssertEqual(renamed, source)
+    XCTAssertTrue(quickAccess.replacedURLs.isEmpty)
+  }
+
   func testFailedRenameLeavesHistoryAlone() throws {
     let source = try makeFile("shot.png", contents: "pixels")
     _ = try makeFile("taken.png", contents: "other")
