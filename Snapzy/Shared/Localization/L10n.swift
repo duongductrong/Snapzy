@@ -630,7 +630,7 @@ nonisolated enum L10n {
     )
     static let restoreDefaultsConfirmationMessage = string(
       "preferences-advanced.restore-defaults-confirmation-message",
-      defaultValue: "If you confirm, Snapzy will replace config.toml with default values, reset app settings, and clear cloud credentials. Saved captures are not deleted.",
+      defaultValue: "Snapzy will replace config.toml, reset app settings and the default actions after screenshots and recordings, and clear cloud credentials. Saved captures and automations you created will be kept.",
       comment: "Restore defaults confirmation alert message"
     )
     static func importFailedWithErrors(_ count: Int) -> String {

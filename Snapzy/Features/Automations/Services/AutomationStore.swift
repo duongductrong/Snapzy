@@ -111,6 +111,13 @@ final class AutomationStore: ObservableObject {
     updateSystemDefault(AutomationSystemDefault.settingAskSaveLocation(enabled, in: current))
   }
 
+  /// Restore Defaults discards custom after-capture steps but keeps user automations.
+  func restoreAfterCaptureDefaults() {
+    for type in CaptureType.allCases {
+      updateSystemDefault(AutomationSystemDefault.make(for: type, matrix: AutomationSystemDefault.defaultMatrix(for: type)))
+    }
+  }
+
   /// Rebuilds a custom default pipeline as the simple form its steps come closest to.
   func resetDefaultAutomation(for type: CaptureType) {
     let current = defaultAutomation(for: type)

@@ -143,6 +143,34 @@ final class AutomationSystemDefaultTests: XCTestCase {
     XCTAssertEqual(environment.notifications.count, 1)
   }
 
+  func testRestoringDefaultsRemovesCustomCaptureStepsAndKeepsUserAutomations() async {
+    let store = AutomationStore(defaults: defaults)
+    let user = Automation(name: "My copy", source: .input, steps: [AutomationStep(.copyFile)])
+    store.replaceAll([user])
+    for type in CaptureType.allCases {
+      var custom = store.defaultAutomation(for: type)
+      custom.steps = [AutomationStep(.webhook(AutomationWebhookConfig(url: "https://example.com/post")))]
+      store.update(custom)
+      store.setAskSaveLocation(true, for: type)
+      XCTAssertTrue(store.defaultAutomation(for: type).isCustomizedSystemDefault)
+    }
+
+    store.restoreAfterCaptureDefaults()
+
+    let reloaded = AutomationStore(defaults: defaults)
+    XCTAssertEqual(reloaded.automations, [user])
+    for type in CaptureType.allCases {
+      let restored = reloaded.defaultAutomation(for: type)
+      XCTAssertEqual(AutomationSystemDefault.project(restored, type: type), AutomationSystemDefault.defaultMatrix(for: type))
+      XCTAssertFalse(reloaded.isAskSaveLocationEnabled(for: type))
+      let environment = FakeAutomationEnvironment()
+      let file: URL = type == .screenshot ? screenshot : recording
+      await AutomationRunner(environment: environment).runDefault(restored, type: type, files: [file])
+      XCTAssertEqual(environment.events, [.copyFile, .showQuickAccess])
+      XCTAssertTrue(environment.sentRequests.isEmpty)
+    }
+  }
+
   func testUnreviewedImportedDefaultRunsItsSimpleForm() async throws {
     let environment = FakeAutomationEnvironment()
     let runner = AutomationRunner(environment: environment)
