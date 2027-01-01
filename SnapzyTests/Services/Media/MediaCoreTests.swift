@@ -70,6 +70,41 @@ final class MediaCoreTests: XCTestCase {
     )
   }
 
+  func testOCRQRPayloadComposer_keepsDistinctLinksAndIdentifiers() {
+    let text = "Open https://example.org/orders/123?view=print for AB1234"
+    let output = OCRQRPayloadComposer.compose(
+      recognizedText: text,
+      qrDetections: [
+        makeDetection("https://example.org/orders/12"),
+        makeDetection("https://example.org/orders/123"),
+        makeDetection("AB123"),
+        makeDetection("1234"),
+        makeDetection("AB123"),
+      ],
+      qrSectionTitle: "QR Codes"
+    )
+
+    XCTAssertEqual(output, """
+      \(text)
+
+      QR Codes:
+      https://example.org/orders/12
+      https://example.org/orders/123
+      AB123
+      1234
+      """)
+  }
+
+  func testOCRQRPayloadComposer_skipsCompleteMatchesWithPunctuation() {
+    let text = "See https://example.org/orders/123 or (https://example.org/orders/12). Code: AB123. 「XYZ」。"
+    let output = OCRQRPayloadComposer.compose(
+      recognizedText: text,
+      qrDetections: [makeDetection("https://example.org/orders/12"), makeDetection("AB123"), makeDetection("XYZ")],
+      qrSectionTitle: "QR Codes"
+    )
+    XCTAssertEqual(output, text)
+  }
+
   func testOCRQRPayloadComposer_returnsSingleQRPayloadWithoutSectionWhenNoOCRText() {
     let output = OCRQRPayloadComposer.compose(
       recognizedText: nil,
