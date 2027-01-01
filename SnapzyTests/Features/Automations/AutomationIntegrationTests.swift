@@ -571,6 +571,48 @@ final class AutomationIntegrationTests: XCTestCase {
     XCTAssertEqual(restored.fields.map(\.name), config.fields.map(\.name))
   }
 
+  func testTimeoutLabelShowsFractionalSeconds() {
+    XCTAssertTrue(L10n.Automations.secondsValue(2.5).contains(2.5.formatted()))
+  }
+
+  func testWebhookBackupPreservesRequestAndReviewStatus() throws {
+    let webhook = AutomationWebhookConfig(
+      url: "https://example.com/post",
+      headers: [.init(name: "X-Project", value: "  docs  ")],
+      bodyKind: .form,
+      jsonTemplate: "{\"title\":\"{text}\"}",
+      fields: [.init(name: "filter[price=usd]", value: "12"), .init(name: "q", value: "a=b")],
+      fileField: "upload",
+      timeout: 2.5,
+      responseLinkPath: " data.url "
+    )
+    var json = webhook
+    json.bodyKind = .json
+    let original = automation([.webhook(webhook), .webhook(json)])
+    var writer = SimpleTOMLWriter()
+    SnapzyConfigurationAutomationsCodec.write([original], to: &writer)
+
+    func reimport(_ text: String) throws -> Automation {
+      let document = try SimpleTOMLParser.parse(text)
+      let result = SnapzyConfigurationAutomationsCodec.parse(document, storedAutomation: { _ in original })
+      return try XCTUnwrap(result.automations?.first)
+    }
+
+    let imported = try reimport(writer.output)
+    guard case .webhook(let restored)? = imported.steps.first?.action else { return XCTFail("Missing webhook") }
+    XCTAssertEqual(restored, webhook)
+    XCTAssertEqual(imported.steps.last?.action, .webhook(json))
+    XCTAssertEqual(
+      AutomationFormEncoding.encode(restored.fields.map { ($0.name, $0.value) }),
+      AutomationFormEncoding.encode(webhook.fields.map { ($0.name, $0.value) })
+    )
+    XCTAssertFalse(imported.needsReview)
+    for (before, after) in [("example.com/post", "example.com/other"), ("\"12\"", "\"34\"")] {
+      let edited = writer.output.replacingOccurrences(of: before, with: after)
+      XCTAssertTrue(try reimport(edited).needsReview)
+    }
+  }
+
   func testTOMLRoundTripsIntegrationSteps() throws {
     var original = automation([
       .upload(AutomationUploadConfig(destination: .customUploader(UUID()))),
@@ -585,8 +627,8 @@ final class AutomationIntegrationTests: XCTestCase {
         responseToText: true,
         responseLinkPath: "files[0].url"
       )),
-      .runScript(AutomationRunScriptConfig(script: "set -e\necho \"$SNAPZY_FILE\"", shell: .bash, useLoginShell: true, timeout: 90, output: .file)),
-      .runShortcut(AutomationRunShortcutConfig(name: "Resize", input: .text, output: .text, timeout: 20)),
+      .runScript(AutomationRunScriptConfig(script: "set -e\necho \"$SNAPZY_FILE\"", shell: .bash, useLoginShell: true, timeout: 90.5, output: .file)),
+      .runShortcut(AutomationRunShortcutConfig(name: "Resize", input: .text, output: .text, timeout: 20.25)),
       .shareSheet(AutomationShareSheetConfig(service: .messages)),
       .openInApp(AutomationOpenInAppConfig(appBundleID: "com.apple.Preview", appName: "Preview")),
     ])
@@ -618,7 +660,7 @@ final class AutomationIntegrationTests: XCTestCase {
     kind = "webhook"
     url = "http://example.com"
     method = "TRACE"
-    headers = ["no separator"]
+    headers = ["no separator", ["missing value"], ["field", 42]]
 
     [automations.\(id).steps.02]
     kind = "upload"

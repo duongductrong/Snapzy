@@ -151,30 +151,32 @@ enum SnapzyConfigurationAutomationStepCodec {
       writer.value("method", config.method.rawValue)
       writer.value("url", config.url)
       if !config.headers.isEmpty {
-        writer.stringArray("headers", config.headers.map { "\($0.name): \($0.value)" })
+        writePairs(config.headers, key: "headers", separator: ":", to: &writer)
       }
       writer.value("body", config.bodyKind.rawValue)
-      switch config.bodyKind {
-      case .json: writer.value("template", config.jsonTemplate)
-      case .form, .multipart:
-        writer.stringArray("fields", config.fields.map { "\($0.name)=\($0.value)" })
-        if config.bodyKind == .multipart { writer.value("file_field", config.fileField) }
-      case .none: break
+      if config.bodyKind == .json || config.jsonTemplate != AutomationWebhookConfig.defaultJSONTemplate {
+        writer.value("template", config.jsonTemplate)
       }
-      writer.value("timeout", Int(config.clampedTimeout))
+      if config.bodyKind == .form || config.bodyKind == .multipart || !config.fields.isEmpty {
+        writePairs(config.fields, key: "fields", separator: "=", to: &writer)
+      }
+      if config.bodyKind == .multipart || config.fileField != "file" {
+        writer.value("file_field", config.fileField)
+      }
+      writer.value("timeout", config.clampedTimeout)
       if config.responseToText { writer.value("response_to_text", true) }
-      if let path = config.trimmedResponseLinkPath { writer.value("response_link", path) }
+      if let path = config.responseLinkPath { writer.value("response_link", path) }
     case .runScript(let config):
       writer.value("script", config.script)
       writer.value("shell", config.shell.rawValue)
       if config.useLoginShell { writer.value("login_shell", true) }
-      writer.value("timeout", Int(config.clampedTimeout))
+      writer.value("timeout", config.clampedTimeout)
       writer.value("output", config.output.rawValue)
     case .runShortcut(let config):
       writer.value("shortcut", config.name)
       writer.value("input", config.input.rawValue)
       writer.value("output", config.output.rawValue)
-      writer.value("timeout", Int(config.clampedTimeout))
+      writer.value("timeout", config.clampedTimeout)
     case .shareSheet(let config):
       writer.value("service", config.service.token)
     case .openInApp(let config):
@@ -555,7 +557,26 @@ enum SnapzyConfigurationAutomationStepCodec {
     return ParseResult(step: step, warnings: warnings)
   }
 
-  /// `["Name: value", …]` (headers) or `["name=value", …]` (form fields).
+  /// Keep the compact syntax unless splitting or trimming would change a pair.
+  private static func writePairs(
+    _ pairs: [AutomationKeyValue],
+    key: String,
+    separator: Unicode.Scalar,
+    to writer: inout SimpleTOMLWriter
+  ) {
+    let needsPairs = pairs.contains {
+      $0.name.unicodeScalars.contains(separator)
+        || $0.name != $0.name.trimmingCharacters(in: .whitespaces)
+        || (separator == ":" && $0.value != $0.value.trimmingCharacters(in: .whitespaces))
+    }
+    if needsPairs {
+      writer.stringPairs(key, pairs.map { ($0.name, $0.value) })
+    } else {
+      let delimiter = separator == ":" ? ": " : "="
+      writer.stringArray(key, pairs.map { $0.name + delimiter + $0.value })
+    }
+  }
+
   private static func pairs(
     _ value: SimpleTOMLValue?,
     separator: Unicode.Scalar,
@@ -563,11 +584,18 @@ enum SnapzyConfigurationAutomationStepCodec {
     warnings: inout [String]
   ) -> [AutomationKeyValue] {
     guard let value else { return [] }
-    guard let items = value.stringArrayValue else {
-      warnings.append("\(path) must be an array of strings; ignored")
+    guard case .array(let items) = value else {
+      warnings.append("\(path) must be an array of strings or name/value pairs; ignored")
       return []
     }
-    return items.compactMap { text in
+    return items.compactMap { item in
+      if let pair = item.stringArrayValue, pair.count == 2 {
+        return AutomationKeyValue(name: pair[0], value: pair[1])
+      }
+      guard let text = item.stringValue else {
+        warnings.append("\(path): expected a string or a pair of strings; one entry was ignored")
+        return nil
+      }
       // By scalar: a value that starts with a combining mark merges with the separator.
       let scalars = text.unicodeScalars
       guard let index = scalars.firstIndex(of: separator) else {

@@ -51,6 +51,11 @@ struct SimpleTOMLWriter {
     lines.append("\(key) = [\(encoded)]")
   }
 
+  mutating func stringPairs(_ key: String, _ pairs: [(String, String)]) {
+    let encoded = pairs.map { "[\(quote($0.0)), \(quote($0.1))]" }.joined(separator: ", ")
+    lines.append("\(key) = [\(encoded)]")
+  }
+
   /// Escapes byte by byte: string search skips a line break that is followed by a
   /// combining mark, which would leave a raw line break inside the string. Every
   /// escaped character is ASCII, so no byte of a longer UTF-8 sequence can match.
