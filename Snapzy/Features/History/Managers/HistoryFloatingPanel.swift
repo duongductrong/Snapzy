@@ -133,7 +133,7 @@ final class HistoryFloatingPanel: NSPanel {
       return super.performKeyEquivalent(with: event)
     }
 
-    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    let flags = event.modifierFlags.intersection(ShortcutConfig.matchableEventModifiers)
 
     if event.keyCode == 8 && flags == .command {
       if isTextInputActive {
@@ -178,7 +178,7 @@ final class HistoryFloatingPanel: NSPanel {
   }
 
   override func keyDown(with event: NSEvent) {
-    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    let flags = navigationModifierFlags(for: event)
 
     if !isTextInputActive, flags.isEmpty, (event.keyCode == 51 || event.keyCode == 117) {
       NotificationCenter.default.post(name: .historyDeleteSelection, object: self)

@@ -194,7 +194,7 @@ struct ShortcutConfig: Equatable, Codable {
   }
 
   /// Modifier flags that participate in shortcut matching (excludes capsLock, numericPad, etc.).
-  private static let matchableEventModifiers: NSEvent.ModifierFlags = [
+  static let matchableEventModifiers: NSEvent.ModifierFlags = [
     .command, .shift, .option, .control, .function,
   ]
 
