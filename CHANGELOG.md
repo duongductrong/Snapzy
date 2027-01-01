@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.20] - 2027-01-01
+
+### Features
+- list Snapzy commands in the Switchblade launcher (#1040) (81bd4088)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.19] - 2027-01-01
 
 ### Bug Fixes
