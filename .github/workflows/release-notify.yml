@@ -159,6 +159,8 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Setup or install errors must not fail the workflow either
+    continue-on-error: true
     permissions: {}
     env:
       ALOOK_CLI_VERSION: "27.1.101"

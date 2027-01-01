@@ -319,7 +319,7 @@ Posts to an [Alook](https://alook.ai) channel through the `@alook/daemon` CLI. I
 
 1. In Alook, go to **Settings → Automation** and create an access code
 2. Enable only **Send messages**, turn off the read permissions, and set a low hourly limit
-3. Choose an expiry (the default is 24 hours) and copy the code; it is shown only once
+3. Choose an expiry and copy the code; it is shown only once. The code must still be valid at the next release, so the 24-hour default is too short. Use 30 days and replace it on time, or no expiry if you accept the higher risk from a leak
 
 > **Warning:** An access code is not limited to one channel. Anyone who has it can send messages as you anywhere you can post, including DMs. If it leaks, delete it in **Settings → Automation**.
 
@@ -336,7 +336,7 @@ In **Settings → Secrets and variables → Actions**, add:
 
 The version, release notes, and links to the DMG and release page, sent from the account that created the code. Notes over Alook's 4,000-character limit are cut at a line break and link to the full release notes.
 
-If either value is missing, the job is skipped. A failed send logs a warning and does not fail the workflow. It is not retried, because the message may already have been delivered.
+If either value is missing, the job is skipped. A failed send logs a warning, and no error in this job fails the workflow. It is not retried, because the message may already have been delivered.
 
 The CLI version is pinned in `ALOOK_CLI_VERSION`. Review the release before updating it.
 
