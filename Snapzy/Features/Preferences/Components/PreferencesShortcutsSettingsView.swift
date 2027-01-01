@@ -224,34 +224,32 @@ struct ShortcutsSettingsView: View {
       PreferencesPageHero(tab: .shortcuts, subtitle: L10n.PreferencesShortcuts.heroSubtitle)
     }
 
-    if shortcutsEnabled {
-      if showsFnAccessibilityHint {
-        Section {
-          if showsFnAccessibilityHint {
-            HStack(spacing: 10) {
-              Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 14))
-                .foregroundColor(.orange)
+    if showsFnAccessibilityHint {
+      Section {
+        HStack(spacing: 10) {
+          Image(systemName: "exclamationmark.triangle.fill")
+            .font(.system(size: 14))
+            .foregroundColor(.orange)
 
-              Text(L10n.PreferencesShortcuts.fnAccessibilityHint)
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+          Text(L10n.PreferencesShortcuts.fnAccessibilityHint)
+            .font(.system(size: 11))
+            .foregroundColor(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
-              Spacer()
+          Spacer()
 
-              Button(L10n.Common.openSettings) {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                  NSWorkspace.shared.open(url)
-                }
-              }
-              .buttonStyle(.bordered)
-              .controlSize(.regular)
+          Button(L10n.Common.openSettings) {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+              NSWorkspace.shared.open(url)
             }
           }
+          .buttonStyle(.bordered)
+          .controlSize(.regular)
         }
       }
-    } else {
+    }
+
+    if !shortcutsEnabled {
       Section {
         HStack(spacing: 10) {
           Image(systemName: "keyboard.badge.ellipsis")
@@ -721,6 +719,7 @@ struct ShortcutsSettingsView: View {
         }
       ),
       onShortcutChanged: { config in
+        openEditorShortcut = config
         QuickAccessManager.shared.setOpenEditorShortcut(config)
         return true
       }
@@ -878,7 +877,8 @@ struct ShortcutsSettingsView: View {
   /// Show the Accessibility hint only when an Fn-based binding exists and the
   /// permission the Fn key monitors rely on is missing.
   private var showsFnAccessibilityHint: Bool {
-    shortcutsEnabled && manager.hasFnBoundShortcuts && !accessibilityGranted
+    let editUsesFn = openEditorShortcutEnabled && (openEditorShortcut?.modifiers ?? 0) & ShortcutConfig.functionCarbonModifier != 0
+    return !accessibilityGranted && (editUsesFn || (shortcutsEnabled && manager.hasFnBoundShortcuts))
   }
 
   private func resetCaptureSection(refresh: Bool = true) {

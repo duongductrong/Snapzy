@@ -143,9 +143,7 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       UserDefaults.standard.set(openEditorShortcutEnabled, forKey: Keys.openEditorShortcutEnabled)
       if openEditorShortcutEnabled {
-        if panelController.isVisible {
-          installEditHotKeyIfNeeded()
-        }
+        installEditHotKeyIfNeeded()
       } else {
         removeEditHotKey()
       }
@@ -1452,7 +1450,7 @@ final class QuickAccessManager: ObservableObject {
 
   @discardableResult
   func openEditorForNewestItem() -> Bool {
-    guard isEnabled, panelController.isVisible,
+    guard isEnabled, panelController.isVisible, !panelController.isDismissing,
           let item = items.first(where: { !$0.isCollapsed }) else { return false }
     if item.isVideo {
       VideoEditorManager.shared.openEditor(for: item)
@@ -1469,8 +1467,15 @@ final class QuickAccessManager: ObservableObject {
   }
 
   private func installEditHotKeyIfNeeded() {
-    guard openEditorShortcutEnabled else { return }
-    guard editHotKeyRef == nil, let shortcut = openEditorShortcut else { return }
+    guard isEnabled, panelController.isVisible, !panelController.isDismissing,
+          openEditorShortcutEnabled, editHotKeyRef == nil, let shortcut = openEditorShortcut else { return }
+
+    if shortcut.modifiers & ShortcutConfig.functionCarbonModifier != 0 {
+      KeyboardShortcutManager.shared.quickAccessFnBinding = (shortcut, { [weak self] in
+        self?.openEditorForNewestItem()
+      })
+      return
+    }
 
     if editHotKeyHandler == nil {
       var spec = EventTypeSpec(
@@ -1519,6 +1524,7 @@ final class QuickAccessManager: ObservableObject {
   }
 
   private func removeEditHotKey() {
+    KeyboardShortcutManager.shared.quickAccessFnBinding = nil
     if let editHotKeyRef {
       UnregisterEventHotKey(editHotKeyRef)
       self.editHotKeyRef = nil

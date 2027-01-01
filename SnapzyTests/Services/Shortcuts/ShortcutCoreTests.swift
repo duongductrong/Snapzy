@@ -107,7 +107,8 @@ final class ShortcutCoreTests: XCTestCase {
 
   private func makeKeyEvent(
     keyCode: UInt16,
-    modifierFlags: NSEvent.ModifierFlags
+    modifierFlags: NSEvent.ModifierFlags,
+    isARepeat: Bool = false
   ) -> NSEvent? {
     NSEvent.keyEvent(
       with: .keyDown,
@@ -118,9 +119,43 @@ final class ShortcutCoreTests: XCTestCase {
       context: nil,
       characters: "",
       charactersIgnoringModifiers: "",
-      isARepeat: false,
+      isARepeat: isARepeat,
       keyCode: keyCode
     )
+  }
+
+  @MainActor
+  func testQuickAccessFnShortcutFollowsPanelAndRecorderLifetime() throws {
+    let manager = KeyboardShortcutManager.shared
+    let original = manager.quickAccessFnBinding
+    let wasEnabled = manager.isEnabled
+    defer {
+      manager.quickAccessFnBinding = original
+      if wasEnabled { manager.enable() }
+    }
+    manager.disable()
+    let key = UInt16(kVK_ANSI_R)
+    let shortcut = ShortcutConfig(keyCode: UInt32(key), modifiers: ShortcutConfig.functionCarbonModifier)
+    let exact = try XCTUnwrap(makeKeyEvent(keyCode: key, modifierFlags: [.function]))
+    let plain = try XCTUnwrap(makeKeyEvent(keyCode: key, modifierFlags: []))
+    let extra = try XCTUnwrap(makeKeyEvent(keyCode: key, modifierFlags: [.function, .shift]))
+    let repeated = try XCTUnwrap(makeKeyEvent(keyCode: key, modifierFlags: [.function], isARepeat: true))
+    var count = 0
+    manager.quickAccessFnBinding = (shortcut, { count += 1 })
+    manager.refreshShortcutRegistration()
+    for event in [plain, extra, repeated, exact] { NSApp.sendEvent(event) }
+    XCTAssertEqual(count, 1)
+
+    manager.beginTemporaryShortcutSuppression()
+    NSApp.sendEvent(exact)
+    XCTAssertEqual(count, 1)
+    manager.endTemporaryShortcutSuppression()
+    NSApp.sendEvent(exact)
+    XCTAssertEqual(count, 2)
+
+    manager.quickAccessFnBinding = nil
+    NSApp.sendEvent(exact)
+    XCTAssertEqual(count, 2)
   }
 
   func testMatches_fnOnlyShortcut_matchesOnlyWithFn() throws {
