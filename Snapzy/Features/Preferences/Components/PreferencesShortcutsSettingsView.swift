@@ -57,6 +57,8 @@ struct ShortcutsSettingsView: View {
   @State private var captureOverlayValidationIssues: [CaptureOverlayShortcutKind: ShortcutValidationIssue] = [:]
   @State private var annotateActionValidationIssues: [AnnotateActionShortcutKind: ShortcutValidationIssue] = [:]
   @State private var annotateToolValidationIssues: [AnnotationToolType: ShortcutValidationIssue] = [:]
+  @Environment(\.usesWorkspaceLayout) private var modern
+  @State private var pane: ShortcutPane = .capture
   @State private var shortcutsEnabled: Bool
   @State private var showDisableConfirmation: Bool = false
   @State private var isConfirmedDisable: Bool = false
@@ -160,24 +162,29 @@ struct ShortcutsSettingsView: View {
       overview
     }
     .formStyle(.grouped)
+    .onReceive(PreferencesNavigationState.shared.$revealRequest) { request in
+      if modern, let target = request?.pane.flatMap(ShortcutPane.init(rawValue:)) { pane = target }
+    }
     .toolbar {
-      if shortcutsEnabled {
-        ToolbarItem(placement: .primaryAction) {
-          SystemShortcutConflictBadge(
-            hasConflict: hasSystemConflict,
-            isRefreshing: isRefreshingConflict,
-            onRefresh: refreshSystemConflict
-          )
+      if !modern {
+        if shortcutsEnabled {
+          ToolbarItem(placement: .primaryAction) {
+            SystemShortcutConflictBadge(
+              hasConflict: hasSystemConflict,
+              isRefreshing: isRefreshingConflict,
+              onRefresh: refreshSystemConflict
+            )
+          }
         }
-      }
-      ToolbarItem(placement: .primaryAction) {
-        Toggle(L10n.PreferencesShortcuts.enableShortcutsTitle, isOn: $shortcutsEnabled)
-          .toggleStyle(.switch)
-          .controlSize(.small)
-          .labelsHidden()
-          // Inset so the switch sits inside the toolbar's capsule like the back/forward pair.
-          .padding(.horizontal, 8)
-          .help(L10n.PreferencesShortcuts.enableShortcutsDescription)
+        ToolbarItem(placement: .primaryAction) {
+          Toggle(L10n.PreferencesShortcuts.enableShortcutsTitle, isOn: $shortcutsEnabled)
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .labelsHidden()
+            // Inset so the switch sits inside the toolbar's capsule like the back/forward pair.
+            .padding(.horizontal, 8)
+            .help(L10n.PreferencesShortcuts.enableShortcutsDescription)
+        }
       }
     }
     .onChange(of: shortcutsEnabled) { newValue in
@@ -219,9 +226,13 @@ struct ShortcutsSettingsView: View {
 
   @ViewBuilder
   private var overview: some View {
-    Section {
-    } header: {
-      PreferencesPageHero(tab: .shortcuts, subtitle: L10n.PreferencesShortcuts.heroSubtitle)
+    if modern {
+      workspaceHeader
+    } else {
+      Section {
+      } header: {
+        PreferencesPageHero(tab: .shortcuts, subtitle: L10n.PreferencesShortcuts.heroSubtitle)
+      }
     }
 
     if shortcutsEnabled {
@@ -251,7 +262,7 @@ struct ShortcutsSettingsView: View {
           }
         }
       }
-    } else {
+    } else if !modern {
       Section {
         HStack(spacing: 10) {
           Image(systemName: "keyboard.badge.ellipsis")
@@ -265,23 +276,93 @@ struct ShortcutsSettingsView: View {
       }
     }
 
-    pageGroup(
-      ShortcutsPage.globalPages,
-      title: L10n.PreferencesShortcuts.globalSection,
-      help: L10n.PreferencesShortcuts.globalSectionDescription
-    )
-    pageGroup(ShortcutsPage.inAppPages, title: L10n.PreferencesShortcuts.inAppSection)
+    if modern {
+      workspacePages
+    } else {
+      pageGroup(
+        ShortcutsPage.globalPages,
+        title: L10n.PreferencesShortcuts.globalSection,
+        help: L10n.PreferencesShortcuts.globalSectionDescription
+      )
+      pageGroup(ShortcutsPage.inAppPages, title: L10n.PreferencesShortcuts.inAppSection)
 
-    // Lives in the scroll content (not a pinned inset) so it never floats over rows.
-    Section {
-    } footer: {
-      HStack {
-        Spacer()
-        Button(L10n.PreferencesShortcuts.resetToDefaults) {
-          resetToDefaults()
+      // Lives in the scroll content (not a pinned inset) so it never floats over rows.
+      Section {
+      } footer: {
+        HStack {
+          Spacer()
+          Button(L10n.PreferencesShortcuts.resetToDefaults) {
+            resetToDefaults()
+          }
+          .controlSize(.regular)
         }
-        .controlSize(.regular)
       }
+    }
+  }
+
+  private var workspaceHeader: some View {
+    Section {
+      SettingRow(
+        title: L10n.PreferencesShortcuts.enableShortcutsTitle,
+        description: shortcutsEnabled ? L10n.SettingsLayout.activeOnly : L10n.SettingsLayout.disabledKeys,
+        descriptionStyle: .subtitle
+      ) {
+        if shortcutsEnabled {
+          SystemShortcutConflictBadge(
+            hasConflict: hasSystemConflict, isRefreshing: isRefreshingConflict, onRefresh: refreshSystemConflict
+          )
+        }
+        Toggle(L10n.PreferencesShortcuts.enableShortcutsTitle, isOn: $shortcutsEnabled).labelsHidden()
+      }
+    } header: {
+      HStack {
+        Text(L10n.SettingsLayout.shortcutSection)
+        Spacer()
+        Button(L10n.PreferencesShortcuts.resetToDefaults) { resetToDefaults() }
+          .buttonStyle(.link)
+      }
+    } footer: {
+      WorkspacePaneBar(selection: $pane, title: \.title) {
+        Button {
+          PreferencesNavigationState.shared.select(.menuBar)
+        } label: {
+          HStack(spacing: 4) {
+            Text(L10n.SettingsLayout.seeMenu)
+            Image(systemName: "arrow.up.right").font(.caption)
+          }
+        }
+      }.padding(.horizontal, -26)
+    }
+  }
+
+  private var visiblePages: [ShortcutsPage] {
+    switch pane {
+    case .capture: [.capture]
+    case .recording: [.recording]
+    case .tools: [.tools, .history, .quickAccess]
+    case .editor: [.annotateActions, .annotateTools, .annotateReference, .videoEditorActions]
+    }
+  }
+
+  private var workspacePages: some View {
+    ForEach(visiblePages) { page in
+      Section {
+        pageRows(page)
+      } header: {
+        HStack {
+          ShortcutSectionHeader(title: page.title, help: page.help)
+          Spacer()
+          if let reset = resetAction(for: page) {
+            Button(action: reset) {
+              Image(systemName: "arrow.counterclockwise")
+            }
+            .buttonStyle(.borderless)
+            .help(L10n.Common.resetToDefault)
+            .accessibilityLabel(L10n.Common.resetToDefault + " · " + page.title)
+          }
+        }
+      }
+      .disabled(!shortcutsEnabled)
     }
   }
 
@@ -1501,6 +1582,7 @@ struct ShortcutsSettingsView: View {
 }
 
 private struct CaptureOverlayShortcutRecorderRow: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   let label: String
   let description: String
   @Binding var shortcut: CaptureOverlayShortcut?
@@ -1515,8 +1597,11 @@ private struct CaptureOverlayShortcutRecorderRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Text(label)
-        .hint(description, variant: .icon(.info))
+      if modern {
+        Text(label).help(description)
+      } else {
+        Text(label).hint(description, variant: .icon(.info))
+      }
 
       Spacer()
 
@@ -1529,6 +1614,7 @@ private struct CaptureOverlayShortcutRecorderRow: View {
         onReset: resetToDefault
       )
     }
+    .workspaceAnchor(label)
     .opacity(rowOpacity)
     .onChange(of: isEnabled.wrappedValue) { newValue in
       if !newValue {

@@ -25,6 +25,7 @@ import SwiftUI
 
 struct AnnotateAIDockView: View {
   @ObservedObject var state: AnnotateState
+  let hideWhenIdle: Bool
   @ObservedObject private var agent: AnnotateAgentController
   /// Widest the dock may grow (the canvas width minus margins).
   let maxWidth: CGFloat
@@ -38,8 +39,9 @@ struct AnnotateAIDockView: View {
   static let inset: CGFloat = 4
   static let itemHeight: CGFloat = height - inset * 2
 
-  init(state: AnnotateState, maxWidth: CGFloat = .infinity) {
+  init(state: AnnotateState, maxWidth: CGFloat = .infinity, hideWhenIdle: Bool = false) {
     self.state = state
+    self.hideWhenIdle = hideWhenIdle
     _agent = ObservedObject(wrappedValue: state.agent)
     self.maxWidth = maxWidth
   }
@@ -74,7 +76,7 @@ struct AnnotateAIDockView: View {
 
   var body: some View {
     Group {
-      if isAvailable {
+      if isAvailable && (!hideWhenIdle || isPrompt || isWorking) {
         dock
           .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
       }
@@ -796,7 +798,7 @@ private struct AnnotateAIDockTranslateSection: View {
       }
       .disabled(!canRun)
 
-      AnnotateAIDockMenuButton(help: L10n.Translate.targetLanguageLabel, makeMenu: languageMenu) { isOpen in
+      AnnotateAIDockMenuButton(help: L10n.Translate.targetLanguageLabel, makeMenu: menus.languageMenu) { isOpen in
         HStack(spacing: 5) {
           Image(systemName: "globe")
             .font(.system(size: 12, weight: .medium))
@@ -810,7 +812,7 @@ private struct AnnotateAIDockTranslateSection: View {
       }
       .disabled(state.isAutoTranslateRunning)
 
-      AnnotateAIDockMenuButton(help: L10n.AnnotateTranslate.options, makeMenu: optionsMenu) { _ in
+      AnnotateAIDockMenuButton(help: L10n.AnnotateTranslate.options, makeMenu: menus.optionsMenu) { _ in
         Image(systemName: "ellipsis")
           .font(.system(size: 13, weight: .semibold))
           .frame(width: AnnotateAIDockView.itemHeight)
@@ -824,7 +826,15 @@ private struct AnnotateAIDockTranslateSection: View {
     return "\(title) (\(config.displayString))"
   }
 
-  private func languageMenu() -> NSMenu {
+  private var menus: AnnotateTranslationMenus {
+    AnnotateTranslationMenus(state: state)
+  }
+}
+
+struct AnnotateTranslationMenus {
+  let state: AnnotateState
+
+  func languageMenu() -> NSMenu {
     let menu = NSMenu()
     let current = state.autoTranslateTarget
     for language in TranslationLanguage.all.sorted(by: { $0.displayName < $1.displayName }) {
@@ -837,7 +847,7 @@ private struct AnnotateAIDockTranslateSection: View {
     return menu
   }
 
-  private func optionsMenu() -> NSMenu {
+  func optionsMenu() -> NSMenu {
     let menu = NSMenu()
     menu.autoenablesItems = false
 

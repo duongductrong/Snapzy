@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct HistorySettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @ObservedObject private var manager = HistoryFloatingManager.shared
   @AppStorage(PreferencesKeys.historyRetentionDays) private var historyRetentionDays = 30
   @AppStorage(PreferencesKeys.historyMaxCount) private var historyMaxCount = 500
@@ -62,9 +63,20 @@ struct HistorySettingsView: View {
         SettingRow(
           title: L10n.PreferencesHistory.backgroundStyleTitle,
           description: L10n.PreferencesHistory.backgroundStyleDescription,
-          alignment: .top
+          alignment: modern ? .center : .top
         ) {
-          HistoryBackgroundStylePicker(selection: $historyBackgroundStyle, position: manager.position)
+          if modern {
+            Picker(L10n.PreferencesHistory.backgroundStyleTitle, selection: $historyBackgroundStyle) {
+              ForEach(HistoryBackgroundStyle.allCases) { style in
+                Text(style.displayName).tag(style)
+              }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .fixedSize()
+          } else {
+            HistoryBackgroundStylePicker(selection: $historyBackgroundStyle, position: manager.position)
+          }
         }
 
         SettingRow(
@@ -161,7 +173,9 @@ struct HistorySettingsView: View {
 
         SettingRow(
           title: L10n.PreferencesHistory.clearHistoryTitle,
-          description: L10n.PreferencesHistory.clearHistoryDescription
+          description: modern ? L10n.SettingsLayout.confirmRequired : L10n.PreferencesHistory.clearHistoryDescription,
+          descriptionStyle: modern ? .subtitle : .hint,
+          tooltip: modern ? L10n.PreferencesHistory.clearHistoryDescription : nil
         ) {
           Button(L10n.PreferencesHistory.clearHistoryButton) {
             clearHistoryWithConfirmation()

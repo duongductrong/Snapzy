@@ -9,7 +9,7 @@ import AVFoundation
 import SwiftUI
 
 /// Raw values are referenced by `PreferencesSearchIndex` to open the right segment.
-private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
+enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
   case general
   case screenshot
   case recording
@@ -47,6 +47,7 @@ private enum CaptureSettingsPane: String, CaseIterable, Hashable, Identifiable {
 }
 
 struct CaptureSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   // Screenshot behavior
   @AppStorage(PreferencesKeys.hideDesktopIcons) private var hideDesktopIcons = false
   @AppStorage(PreferencesKeys.hideDesktopWidgets) private var hideDesktopWidgets = false
@@ -140,28 +141,41 @@ struct CaptureSettingsView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      Form {
-        // Preview and pane picker scroll with the settings so the preview
-        // never pins vertical space.
-        Section {
-          CaptureSettingsPreview(scene: selectedPane.previewScene)
-            .padding(.vertical, 4)
-        } footer: {
-          HStack {
-            Spacer()
-
-            Picker("", selection: $selectedPane) {
-              ForEach(CaptureSettingsPane.allCases) { pane in
-                Text(pane.title).tag(pane)
-              }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 560)
-
-            Spacer()
+      if modern {
+        WorkspacePaneBar(selection: $selectedPane, title: \.title) {
+          WorkspacePreviewButton(label: L10n.SettingsLayout.showExample) {
+            CaptureSettingsPreview(scene: selectedPane.previewScene).frame(width: 520)
           }
-          .padding(.top, 12)
+        }
+      }
+      Form {
+        if !modern {
+          // Preview and pane picker scroll with the settings so the preview
+          // never pins vertical space.
+          Section {
+            CaptureSettingsPreview(scene: selectedPane.previewScene)
+              .padding(.vertical, 4)
+          } footer: {
+            HStack {
+              Spacer()
+
+              Picker("", selection: $selectedPane) {
+                ForEach(CaptureSettingsPane.allCases) { pane in
+                  Text(pane.title).tag(pane)
+                }
+              }
+              .labelsHidden()
+              .pickerStyle(.segmented)
+              .frame(maxWidth: 560)
+
+              Spacer()
+            }
+            .padding(.top, 12)
+          }
+        }
+
+        if modern, selectedPane == .general {
+          AutomationSystemDefaultSection(inCapture: true)
         }
 
         if selectedPane == .general {
@@ -853,13 +867,17 @@ struct CaptureSettingsView: View {
         // MARK: - After Capture
 
         if selectedPane == .general {
-          Section(L10n.PreferencesCapture.afterCaptureSection) {
-            AfterCaptureMatrixView()
-            AfterCaptureCustomizeRow()
+          Section(modern ? L10n.PreferencesCapture.removeBackground : L10n.PreferencesCapture.afterCaptureSection) {
+            if !modern {
+              AfterCaptureMatrixView()
+              AfterCaptureCustomizeRow()
+            }
 
-            Text(L10n.PreferencesCapture.removeBackground)
-              .font(.caption)
-              .foregroundColor(.secondary)
+            if !modern {
+              Text(L10n.PreferencesCapture.removeBackground)
+                .font(.caption)
+                .foregroundColor(.secondary)
+            }
 
             SettingRow(
               title: L10n.PreferencesCapture.autoCropSubjectTitle,

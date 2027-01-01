@@ -10,6 +10,7 @@ import AVFoundation
 import SwiftUI
 
 struct PermissionsSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @ObservedObject private var screenCaptureManager = ScreenCaptureManager.shared
   @ObservedObject private var identityManager = AppIdentityManager.shared
   @State private var microphoneGranted = false
@@ -32,90 +33,23 @@ struct PermissionsSettingsView: View {
 
   var body: some View {
     Form {
-      Section(L10n.Preferences.permissionsTab) {
-        Text(L10n.PreferencesPermissions.intro)
-          .font(.caption)
-          .foregroundColor(.secondary)
-
-        permissionRow(
-          icon: "rectangle.inset.filled.and.person.filled",
-          name: L10n.Onboarding.screenRecording,
-          description: screenRecordingDescription,
-          statusLabel: screenRecordingStatusLabel,
-          statusIcon: screenRecordingStatusIcon,
-          statusColor: screenRecordingStatusColor,
-          isRequired: true,
-          settingsURL: screenRecordingURL
-        )
-
-        permissionRow(
-          icon: "folder.fill",
-          name: L10n.Onboarding.saveFolder,
-          description: L10n.Onboarding.requiredForCaptures,
-          statusLabel: saveFolderGranted ? L10n.PermissionRow.granted : L10n.Common.notGranted,
-          statusIcon: saveFolderGranted ? "checkmark.circle.fill" : "xmark.circle.fill",
-          statusColor: saveFolderGranted ? .green : .orange,
-          isRequired: true,
-          settingsURL: filesAndFoldersURL
-        )
-
-        permissionRow(
-          icon: "mic.fill",
-          name: L10n.Onboarding.microphone,
-          description: L10n.Onboarding.optionalForVoiceRecording,
-          statusLabel: microphoneGranted ? L10n.PermissionRow.granted : L10n.Common.notGranted,
-          statusIcon: microphoneGranted ? "checkmark.circle.fill" : "xmark.circle.fill",
-          statusColor: microphoneGranted ? .green : .orange,
-          isRequired: false,
-          settingsURL: microphoneURL
-        )
-
-        permissionRow(
-          icon: "hand.raised.fill",
-          name: L10n.Onboarding.accessibility,
-          description: L10n.Onboarding.optionalForGlobalShortcuts,
-          statusLabel: accessibilityGranted ? L10n.PermissionRow.granted : L10n.Common.notGranted,
-          statusIcon: accessibilityGranted ? "checkmark.circle.fill" : "xmark.circle.fill",
-          statusColor: accessibilityGranted ? .green : .orange,
-          isRequired: false,
-          settingsURL: accessibilityURL
-        )
-
-        if !identityManager.health.isHealthy {
-          VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.Onboarding.buildIdentityNeedsAttention)
-              .font(.caption)
-              .fontWeight(.semibold)
-              .foregroundColor(.orange)
-
-            ForEach(identityManager.health.issues, id: \.self) { issue in
-              Text("• \(issue.description)")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            }
-          }
-          .padding(.vertical, 4)
+      if modern {
+        Section(L10n.SettingsLayout.requiredRights) { requiredPermissions }
+        Section(L10n.SettingsLayout.optionalRights) { optionalPermissions }
+        Section {
+          status
+        } footer: {
+          Text(L10n.SettingsLayout.permissionsNote).font(.callout).foregroundStyle(.secondary)
         }
-
-        HStack {
-          Spacer()
-          Button {
-            checkAllPermissions()
-          } label: {
-            HStack(spacing: 4) {
-              if isChecking {
-                ProgressView()
-                  .controlSize(.small)
-              } else {
-                Image(systemName: "arrow.clockwise")
-              }
-              Text(L10n.Onboarding.refreshStatus)
-            }
-          }
-          .controlSize(.regular)
-          .disabled(isChecking)
+      } else {
+        Section(L10n.Preferences.permissionsTab) {
+          Text(L10n.PreferencesPermissions.intro)
+            .font(.caption)
+            .foregroundColor(.secondary)
+          requiredPermissions
+          optionalPermissions
+          status
         }
-        .padding(.top, 4)
       }
     }
     .formStyle(.grouped)
@@ -135,6 +69,94 @@ struct PermissionsSettingsView: View {
   // MARK: - Permission Row Component
 
   @ViewBuilder
+  private var requiredPermissions: some View {
+    permissionRow(
+      icon: "rectangle.inset.filled.and.person.filled",
+      name: L10n.Onboarding.screenRecording,
+      description: screenRecordingDescription,
+      statusLabel: screenRecordingStatusLabel,
+      statusIcon: screenRecordingStatusIcon,
+      statusColor: screenRecordingStatusColor,
+      isRequired: true,
+      settingsURL: screenRecordingURL
+    )
+
+    permissionRow(
+      icon: "folder.fill",
+      name: L10n.Onboarding.saveFolder,
+      description: modern ? L10n.SettingsLayout.savePermission : L10n.Onboarding.requiredForCaptures,
+      statusLabel: saveFolderGranted ? L10n.PermissionRow.granted : L10n.Common.notGranted,
+      statusIcon: saveFolderGranted ? "checkmark.circle.fill" : "xmark.circle.fill",
+      statusColor: saveFolderGranted ? .green : .orange,
+      isRequired: true,
+      settingsURL: filesAndFoldersURL
+    )
+  }
+
+  @ViewBuilder
+  private var optionalPermissions: some View {
+    permissionRow(
+      icon: "mic.fill",
+      name: L10n.Onboarding.microphone,
+      description: L10n.Onboarding.optionalForVoiceRecording,
+      statusLabel: microphoneGranted ? L10n.PermissionRow.granted : L10n.Common.notGranted,
+      statusIcon: microphoneGranted ? "checkmark.circle.fill" : "xmark.circle.fill",
+      statusColor: microphoneGranted ? .green : .orange,
+      isRequired: false,
+      settingsURL: microphoneURL
+    )
+
+    permissionRow(
+      icon: "hand.raised.fill",
+      name: L10n.Onboarding.accessibility,
+      description: L10n.Onboarding.optionalForGlobalShortcuts,
+      statusLabel: accessibilityGranted ? L10n.PermissionRow.granted : L10n.Common.notGranted,
+      statusIcon: accessibilityGranted ? "checkmark.circle.fill" : "xmark.circle.fill",
+      statusColor: accessibilityGranted ? .green : .orange,
+      isRequired: false,
+      settingsURL: accessibilityURL
+    )
+  }
+
+  @ViewBuilder
+  private var status: some View {
+    if !identityManager.health.isHealthy {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(L10n.Onboarding.buildIdentityNeedsAttention)
+          .font(.caption)
+          .fontWeight(.semibold)
+          .foregroundColor(.orange)
+
+        ForEach(identityManager.health.issues, id: \.self) { issue in
+          Text("• \(issue.description)")
+            .font(.caption)
+            .foregroundColor(.secondary)
+        }
+      }
+      .padding(.vertical, 4)
+    }
+
+    HStack {
+      Spacer()
+      Button {
+        checkAllPermissions()
+      } label: {
+        HStack(spacing: 4) {
+          if isChecking {
+            ProgressView()
+              .controlSize(.small)
+          } else {
+            Image(systemName: "arrow.clockwise")
+          }
+          Text(L10n.Onboarding.refreshStatus)
+        }
+      }
+      .controlSize(.regular)
+      .disabled(isChecking)
+    }
+    .padding(.top, 4)
+  }
+
   private func permissionRow(
     icon: String,
     name: String,
@@ -155,7 +177,7 @@ struct PermissionsSettingsView: View {
         HStack(spacing: 6) {
           Text(name)
             .fontWeight(.medium)
-          if isRequired {
+          if isRequired && !modern {
             Text(L10n.PermissionRow.required)
               .font(.caption)
               .foregroundStyle(.secondary)
@@ -184,8 +206,9 @@ struct PermissionsSettingsView: View {
       Button(L10n.Common.openSettings) {
         openSystemSettings(settingsURL)
       }
-      .controlSize(.small)
+      .controlSize(modern ? .regular : .small)
     }
+    .workspaceAnchor(name)
   }
 
   // MARK: - Permission Checking
@@ -227,9 +250,9 @@ struct PermissionsSettingsView: View {
   private var screenRecordingDescription: String {
     switch screenCaptureManager.permissionStatus {
     case .granted:
-      return L10n.Onboarding.requiredForCaptures
+      return modern ? L10n.SettingsLayout.screenPermission : L10n.Onboarding.requiredForCaptures
     case .notGranted:
-      return L10n.Onboarding.requiredForCaptures
+      return modern ? L10n.SettingsLayout.screenPermission : L10n.Onboarding.requiredForCaptures
     case .grantedButUnavailableDueToAppIdentity:
       return L10n.Onboarding.screenRecordingIdentityBlocked
     }

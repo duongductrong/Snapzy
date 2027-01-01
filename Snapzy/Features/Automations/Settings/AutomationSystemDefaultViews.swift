@@ -82,6 +82,8 @@ extension Automation {
 
 /// Settings → Automations: "Default after capture" with one row per capture type.
 struct AutomationSystemDefaultSection: View {
+  var inCapture = false
+  @State private var showActions = false
   @ObservedObject private var store = AutomationStore.shared
   @State private var editing: CaptureType?
   @State private var resetting: CaptureType?
@@ -91,23 +93,43 @@ struct AutomationSystemDefaultSection: View {
       ForEach(CaptureType.allCases) { type in
         row(store.defaultAutomation(for: type), type: type)
       }
+      if inCapture && showActions { AfterCaptureMatrixView() }
     } header: {
-      Text(L10n.Automations.systemDefaultSection)
+      HStack {
+        Text(inCapture ? L10n.PreferencesCapture.afterCaptureSection : L10n.Automations.systemDefaultSection)
+        if inCapture {
+          Spacer()
+          Button(L10n.SettingsLayout.simpleActions) { showActions.toggle() }
+            .buttonStyle(.link)
+        }
+      }
     } footer: {
-      Text(L10n.Automations.systemDefaultSectionFooter)
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
+      if !inCapture {
+        Text(L10n.Automations.systemDefaultSectionFooter)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .onReceive(PreferencesNavigationState.shared.$revealRequest) { request in
+      guard inCapture, let title = request?.title else { return }
+      showActions = AfterCaptureAction.allCases.map(\.displayName).contains(title)
+        || title == L10n.AfterCapture.askSaveLocationAction
     }
     .systemDefaultEditor(editing: $editing, resetting: $resetting)
   }
 
   private func row(_ automation: Automation, type: CaptureType) -> some View {
     HStack(spacing: 12) {
-      PreferencesSymbolTile(symbol: automation.symbol ?? "camera.viewfinder", size: 28, duotone: true)
+      if inCapture {
+        Image(systemName: type == .screenshot ? "camera" : "video")
+          .foregroundStyle(.secondary).frame(width: 18)
+      } else {
+        PreferencesSymbolTile(symbol: automation.symbol ?? "camera.viewfinder", size: 28, duotone: true)
+      }
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
-          Text(automation.displayName)
+          Text(inCapture ? type.displayName : automation.displayName)
           if automation.isCustomizedSystemDefault {
             customBadge
           }
@@ -122,10 +144,12 @@ struct AutomationSystemDefaultSection: View {
         Button(L10n.Automations.systemDefaultReset) { resetting = type }
           .buttonStyle(.borderless)
       }
-      Button(L10n.Automations.systemDefaultEdit) { editing = type }
+      Button(inCapture ? L10n.Automations.systemDefaultCustomize : L10n.Automations.systemDefaultEdit) {
+        editing = type
+      }
     }
     .padding(.vertical, 2)
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .contain)
   }
 
   private var customBadge: some View {

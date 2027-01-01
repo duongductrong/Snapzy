@@ -54,6 +54,8 @@ extension PreferencesSearchEntry {
             detail: L10n.PreferencesGeneral.languageDescription, keywords: ["locale", "localization", "translation"]),
       .init(.general, section: appearance, title: L10n.PreferencesGeneral.themeTitle,
             detail: L10n.PreferencesGeneral.themeDescription, keywords: ["dark mode", "light mode", "appearance"]),
+      .init(.general, section: appearance, title: L10n.SettingsLayout.title,
+            detail: L10n.SettingsLayout.overview, keywords: ["annotate", "editor", "classic", "layout", "toolbar"]),
       .init(.general, section: appearance, title: L10n.PreferencesGeneral.liquidGlassTitle,
             detail: L10n.PreferencesGeneral.liquidGlassDescription, keywords: ["blur", "transparency", "translucent"]),
       .init(.general, section: storage, title: L10n.PreferencesGeneral.saveLocationTitle,

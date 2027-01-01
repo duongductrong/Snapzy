@@ -313,6 +313,15 @@ final class AppStatusBarController: ObservableObject {
     }
   }
 
+  /// The settings preview also works when the status item is hidden or obscured by the notch.
+  func tryStatusMenu() {
+    if isStatusItemVisibleToUser {
+      showMenu()
+    } else {
+      makeStatusMenu().popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+  }
+
   private func showMenu() {
     guard let button = statusItem?.button else { return }
     buildMenu()  // Rebuild to update state
@@ -504,12 +513,18 @@ final class AppStatusBarController: ObservableObject {
   // MARK: - Menu Building
 
   private func buildMenu() {
-    menu = NSMenu()
-    menu?.autoenablesItems = false
+    menu = makeStatusMenu()
+  }
+
+  /// A fresh menu for both the status item and the live Settings preview. Building a
+  /// preview must never replace the menu AppKit is currently tracking.
+  func makeStatusMenu() -> NSMenu {
+    let menu = NSMenu()
+    menu.autoenablesItems = false
 
     guard let viewModel = viewModel else {
       DiagnosticLogger.shared.log(.warning, .ui, "Status bar menu requested before view model setup")
-      return
+      return menu
     }
     let shortcutManager = KeyboardShortcutManager.shared
 
@@ -523,7 +538,7 @@ final class AppStatusBarController: ObservableObject {
       stopItem.target = self
       stopItem.image = MenuBarItemImage.symbol("stop.fill")
       stopItem.isEnabled = true
-      menu?.addItem(stopItem)
+      menu.addItem(stopItem)
 
       let pauseResumeItem = NSMenuItem(
         title: recorder.isPaused ? L10n.RecordingToolbar.resumeRecording : L10n.RecordingToolbar.pauseRecording,
@@ -533,21 +548,15 @@ final class AppStatusBarController: ObservableObject {
       pauseResumeItem.target = self
       pauseResumeItem.image = MenuBarItemImage.symbol(recorder.isPaused ? "play.fill" : "pause.fill")
       pauseResumeItem.isEnabled = recorder.state == .recording || recorder.state == .paused
-      menu?.addItem(pauseResumeItem)
+      menu.addItem(pauseResumeItem)
 
-      menu?.addItem(NSMenuItem.separator())
+      menu.addItem(NSMenuItem.separator())
     }
 
-    // Customizable groups (Capture → Recording → Tools): user-ordered, hidden
-    // items filtered out, separators only between non-empty groups.
-    for group in MenuBarItemGroup.allCases {
-      let groupItems = menuBarCustomizationStore.orderedVisibleItems(for: group)
-        .filter { $0 != .automations || !AutomationStore.shared.automations(for: .menuBar).isEmpty }
-        .map { makeMenuItem(for: $0, viewModel: viewModel, shortcutManager: shortcutManager) }
-      guard !groupItems.isEmpty else { continue }
-      groupItems.forEach { menu?.addItem($0) }
-      menu?.addItem(NSMenuItem.separator())
-    }
+    let modern = UserDefaults.standard.bool(forKey: PreferencesKeys.useNewDesign)
+    let moreTools = addCommandGroups(
+      to: menu, modern: modern, viewModel: viewModel, shortcutManager: shortcutManager
+    )
 
     // Permission (if not granted)
     if !viewModel.hasPermission {
@@ -559,8 +568,8 @@ final class AppStatusBarController: ObservableObject {
       permissionItem.target = self
       permissionItem.image = MenuBarItemImage.symbol("lock.shield")
       permissionItem.isEnabled = true
-      menu?.addItem(permissionItem)
-      menu?.addItem(NSMenuItem.separator())
+      menu.addItem(permissionItem)
+      menu.addItem(NSMenuItem.separator())
     }
 
     // What's New
@@ -573,13 +582,24 @@ final class AppStatusBarController: ObservableObject {
       whatsNewItem.target = self
       whatsNewItem.image = MenuBarItemImage.symbol("sparkles")
       whatsNewItem.isEnabled = true
-      menu?.addItem(whatsNewItem)
+      (moreTools ?? menu).addItem(whatsNewItem)
     }
 
     // Check for Updates (hideable, fixed position)
     if !menuBarCustomizationStore.isHidden(.checkForUpdates) {
-      menu?.addItem(makeMenuItem(for: .checkForUpdates, viewModel: viewModel, shortcutManager: shortcutManager))
+      (moreTools ?? menu).addItem(makeMenuItem(for: .checkForUpdates, viewModel: viewModel, shortcutManager: shortcutManager))
     }
+
+    let designItem = NSMenuItem(
+      title: L10n.SettingsLayout.title,
+      action: #selector(toggleDesign),
+      keyEquivalent: ""
+    )
+    designItem.target = self
+    designItem.isEnabled = true
+    designItem.state = modern ? .on : .off
+    designItem.toolTip = L10n.SettingsLayout.overview
+    menu.addItem(designItem)
 
     // Preferences
     let prefsItem = NSMenuItem(
@@ -591,7 +611,7 @@ final class AppStatusBarController: ObservableObject {
     prefsItem.target = self
     prefsItem.image = MenuBarItemImage.symbol("gear")
     prefsItem.isEnabled = true
-    menu?.addItem(prefsItem)
+    menu.addItem(prefsItem)
 
     // Replay onboarding — keep this as the last action before the final separator/Quit item.
     let replayOnboardingItem = NSMenuItem(
@@ -602,9 +622,9 @@ final class AppStatusBarController: ObservableObject {
     replayOnboardingItem.target = self
     replayOnboardingItem.image = MenuBarItemImage.symbol("arrow.counterclockwise.circle")
     replayOnboardingItem.isEnabled = true
-    menu?.addItem(replayOnboardingItem)
+    (moreTools ?? menu).addItem(replayOnboardingItem)
 
-    menu?.addItem(NSMenuItem.separator())
+    menu.addItem(NSMenuItem.separator())
 
     // Quit
     let quitItem = NSMenuItem(
@@ -616,9 +636,78 @@ final class AppStatusBarController: ObservableObject {
     quitItem.target = self
     quitItem.image = MenuBarItemImage.symbol("power")
     quitItem.isEnabled = true
-    menu?.addItem(quitItem)
+    menu.addItem(quitItem)
 
-    MenuBarItemImage.enableIcons(in: menu)
+    if modern && !menuBarCustomizationStore.showItemIcons {
+      removeMenuIcons(from: menu)
+    } else {
+      MenuBarItemImage.enableIcons(in: menu)
+    }
+    return menu
+  }
+
+  private func removeMenuIcons(from menu: NSMenu) {
+    for item in menu.items {
+      item.image = nil
+      if let child = item.submenu { removeMenuIcons(from: child) }
+    }
+  }
+
+  /// Returns the submenu for secondary application commands, or nil for the full list.
+  private func addCommandGroups(
+    to menu: NSMenu,
+    modern: Bool,
+    viewModel: ScreenCaptureViewModel,
+    shortcutManager: KeyboardShortcutManager
+  ) -> NSMenu? {
+    let store = menuBarCustomizationStore
+    func commands(_ kinds: [MenuBarItemKind]) -> [NSMenuItem] {
+      kinds.filter { $0 != .automations || !AutomationStore.shared.automations(for: .menuBar).isEmpty }
+        .map { makeMenuItem(for: $0, viewModel: viewModel, shortcutManager: shortcutManager) }
+    }
+    func append(_ items: [NSMenuItem]) {
+      guard !items.isEmpty else { return }
+      items.forEach { menu.addItem($0) }
+      menu.addItem(.separator())
+    }
+    func more(_ title: String, icon: String, items: [NSMenuItem]) -> NSMenuItem {
+      let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+      parent.image = MenuBarItemImage.symbol(icon)
+      let child = NSMenu(title: title)
+      child.autoenablesItems = false
+      items.forEach { child.addItem($0) }
+      parent.submenu = child
+      return parent
+    }
+    guard modern else {
+      for group in MenuBarItemGroup.allCases {
+        append(commands(store.orderedVisibleItems(for: group)))
+      }
+      return nil
+    }
+
+    let layout = store.layout
+    var captures = commands(layout.primary)
+    if !layout.overflow.isEmpty {
+      captures.append(more(L10n.SettingsLayout.moreCaptures, icon: "ellipsis.circle", items: commands(layout.overflow)))
+    }
+    let extra = store.orderedVisibleItems(for: .capture).filter { !MenuBarLayout.captures.contains($0) }
+    append(captures + commands(extra))
+    let recording = store.orderedVisibleItems(for: .recording)
+    let tools = store.orderedVisibleItems(for: .tools)
+    if layout.mode == .full {
+      append(commands(recording))
+      append(commands(tools))
+      return nil
+    }
+
+    append(commands(recording.filter { $0 == .recordScreen }))
+    let isPrimary: (MenuBarItemKind) -> Bool = { $0 == .openAnnotate || $0 == .openHistory }
+    let secondary = recording.filter { $0 != .recordScreen } + tools.filter { !isPrimary($0) }
+    let moreTools = more(L10n.SettingsLayout.moreTools, icon: "wrench.and.screwdriver", items: commands(secondary))
+    if !secondary.isEmpty { moreTools.submenu?.addItem(.separator()) }
+    append(commands(tools.filter(isPrimary)) + [moreTools])
+    return moreTools.submenu
   }
 
   // MARK: - Menu Item Factory
@@ -956,7 +1045,8 @@ final class AppStatusBarController: ObservableObject {
         action: #selector(runAutomationMenuAction(_:)),
         keyEquivalent: ""
       )
-      if let hotkey = automation.hotkey, let keyEquivalent = hotkey.menuKeyEquivalent {
+      if KeyboardShortcutManager.shared.isEnabled,
+         let hotkey = automation.hotkey, let keyEquivalent = hotkey.menuKeyEquivalent {
         entry.keyEquivalent = keyEquivalent
         entry.keyEquivalentModifierMask = hotkey.menuModifierFlags
       }
@@ -1226,6 +1316,12 @@ final class AppStatusBarController: ObservableObject {
     didDetectCrash = false
   }
 
+  @objc private func toggleDesign() {
+    let defaults = UserDefaults.standard
+    let key = PreferencesKeys.useNewDesign
+    defaults.set(!defaults.bool(forKey: key), forKey: key)
+  }
+
   @objc private func openPreferencesAction() {
     logMenuAction("openPreferences")
     openPreferencesWindow()
@@ -1447,7 +1543,7 @@ final class AppStatusBarController: ObservableObject {
     for kind: GlobalShortcutKind,
     using manager: KeyboardShortcutManager
   ) {
-    guard manager.isShortcutEnabled(for: kind) else {
+    guard manager.isEnabled, manager.isShortcutEnabled(for: kind) else {
       item.keyEquivalent = ""
       item.keyEquivalentModifierMask = []
       return
@@ -1471,7 +1567,7 @@ final class AppStatusBarController: ObservableObject {
     parentKind: GlobalShortcutKind,
     using manager: KeyboardShortcutManager
   ) {
-    guard let shortcut else {
+    guard manager.isEnabled, let shortcut else {
       item.title = base
       item.keyEquivalent = ""
       item.keyEquivalentModifierMask = []

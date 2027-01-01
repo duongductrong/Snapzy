@@ -24,25 +24,22 @@ struct SettingRow<Content: View>: View {
   var alignment: VerticalAlignment = .center
   @ViewBuilder let content: () -> Content
 
-  @Environment(\.preferencesHighlightedSetting) private var highlightedSetting
+  @Environment(\.usesWorkspaceLayout) private var modern
 
   var body: some View {
     row
-      // The title doubles as the anchor Preferences search scrolls to.
-      .id(title)
-      .background {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
-          .fill(Color.accentColor.opacity(highlightedSetting == title ? 0.16 : 0))
-          .padding(.horizontal, -6)
-          .padding(.vertical, -4)
-          .animation(.easeInOut(duration: 0.35), value: highlightedSetting == title)
-      }
+      .frame(minHeight: modern ? 21 : nil)
+      .modifier(SettingAnchor(title: title))
   }
 
   private var row: some View {
     HStack(alignment: alignment, spacing: 12) {
       VStack(alignment: .leading, spacing: 2) {
-        if let hintText {
+        if let hintText, modern {
+          Text(title)
+            .help(hintText)
+            .accessibilityHint(hintText)
+        } else if let hintText {
           Text(title)
             .hint(hintText, variant: .icon(.info))
         } else {
@@ -68,6 +65,37 @@ struct SettingRow<Content: View>: View {
 }
 
 // MARK: - Search Highlight
+
+extension View {
+  /// Add a search target to custom controls that are not SettingRow instances.
+  func workspaceAnchor(_ title: String) -> some View {
+    modifier(SettingAnchor(title: title, workspaceOnly: true))
+  }
+}
+
+private struct SettingAnchor: ViewModifier {
+  let title: String
+  var workspaceOnly = false
+  @Environment(\.usesWorkspaceLayout) private var modern
+  @Environment(\.preferencesHighlightedSetting) private var highlightedSetting
+
+  func body(content: Content) -> some View {
+    if workspaceOnly && !modern {
+      content
+    } else {
+      content
+        // The title doubles as the anchor Preferences search scrolls to.
+        .id(title)
+        .background {
+          Radius.rect(Radius.controlXS)
+            .fill(Color.accentColor.opacity(highlightedSetting == title ? 0.16 : 0))
+            .padding(.horizontal, -6)
+            .padding(.vertical, -4)
+            .animation(.easeInOut(duration: 0.35), value: highlightedSetting == title)
+        }
+    }
+  }
+}
 
 private struct PreferencesHighlightedSettingKey: EnvironmentKey {
   static let defaultValue: String? = nil

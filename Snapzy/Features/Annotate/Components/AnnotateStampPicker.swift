@@ -448,9 +448,13 @@ struct AnnotateStampQuickControls: View {
   @ObservedObject private var store = AnnotateStampStore.shared
   let sliderWidth: CGFloat
   let groupSpacing: CGFloat
+  var vertical = false
 
   var body: some View {
-    HStack(spacing: 12) {
+    let layout = vertical
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+      : AnyLayout(HStackLayout(spacing: 12))
+    layout {
       QuickPropertiesGroup(title: L10n.Annotate.stampTool, spacing: groupSpacing) {
         AnnotateStampPickerButton(state: state, height: QuickPropertiesMetrics.toolRow)
       }

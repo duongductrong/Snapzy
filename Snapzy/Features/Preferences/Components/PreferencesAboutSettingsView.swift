@@ -9,6 +9,8 @@ import AppKit
 import SwiftUI
 
 struct AboutSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
+  @State private var showCredits = false
   @AppStorage(PreferencesKeys.updateChannel) private var updateChannel: String = UpdateChannel.stable.rawValue
 
   private var appVersion: String {
@@ -21,6 +23,91 @@ struct AboutSettingsView: View {
   @State private var isContributorsExpanded: Bool = false
 
   var body: some View {
+    if modern { workspace } else { classic }
+  }
+
+  private var workspace: some View {
+    Form {
+      Section {
+        VStack(spacing: 5) {
+          PreferencesAppIconImage(size: 68)
+          Text(verbatim: "Snapzy").font(.system(size: 22, weight: .bold))
+          Text(L10n.SettingsLayout.aboutText).foregroundStyle(.secondary)
+          Text(appVersion).font(.body.weight(.semibold)).textSelection(.enabled)
+            .padding(.top, 5)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 4)
+      }
+      .listRowBackground(Color.clear)
+
+      Section(L10n.PreferencesGeneral.updatesSection) {
+        SettingRow(
+          title: L10n.PreferencesAbout.updateChannelTitle,
+          description: L10n.PreferencesAbout.updateChannelDescription,
+          descriptionStyle: .subtitle
+        ) {
+          Picker(L10n.PreferencesAbout.updateChannelTitle, selection: Binding(
+            get: { updateChannel },
+            set: { channel in
+              guard updateChannel != channel else { return }
+              updateChannel = channel
+              SnapzyConfigurationSyncCoordinator.shared.scheduleSync(reason: .explicitChange)
+              UpdaterManager.shared.checkForUpdates()
+            }
+          )) {
+            Text(L10n.PreferencesAbout.updateChannelStable).tag(UpdateChannel.stable.rawValue)
+            Text(L10n.PreferencesAbout.updateChannelBeta).tag(UpdateChannel.beta.rawValue)
+          }
+          .labelsHidden()
+          .pickerStyle(.segmented)
+          .fixedSize()
+        }
+        if updateChannel == UpdateChannel.beta.rawValue {
+          Label(L10n.PreferencesAbout.updateChannelBetaWarning, systemImage: "exclamationmark.triangle.fill")
+            .font(.callout)
+            .foregroundStyle(.orange)
+        }
+        PreferencesUpdateToggles(updater: UpdaterManager.shared.updater)
+        SettingRow(
+          title: L10n.PreferencesGeneral.lastCheckedTitle,
+          description: updatesViewModel.lastUpdateCheckDate?.formatted(date: .abbreviated, time: .shortened)
+            ?? L10n.PreferencesGeneral.never,
+          descriptionStyle: .subtitle
+        ) {
+          CheckForUpdatesView(viewModel: updatesViewModel) {
+            Text(L10n.PreferencesAbout.checkForUpdates)
+          }
+        }
+      }
+
+      Section(PreferencesTab.about.title) {
+        SettingRow(title: L10n.PreferencesAbout.madeBy, description: nil) { authorLink }
+        SettingRow(title: L10n.SettingsLayout.contributors, description: nil) {
+          Button(L10n.PreferencesAbout.specialThanks) { showCredits.toggle() }
+            .buttonStyle(.link)
+            .popover(isPresented: $showCredits) {
+              ScrollView {
+                VStack(alignment: .trailing, spacing: 14) {
+                  specialThanksContent
+                  Link(L10n.PreferencesAbout.viewAllContributors,
+                       destination: URL(string: "https://github.com/duongductrong/Snapzy/graphs/contributors")!)
+                }.padding()
+              }
+              .frame(width: 350, height: isContributorsExpanded ? 320 : 190)
+            }
+        }
+        SettingRow(title: L10n.PreferencesAbout.support, description: nil) {
+          PreferencesFlowLayout(horizontalSpacing: 14, verticalSpacing: 6, alignment: .trailing) {
+            supportLinks
+          }
+        }
+      }
+    }
+    .formStyle(.grouped)
+  }
+
+  private var classic: some View {
     GeometryReader { proxy in
       ScrollView {
         VStack(spacing: 20) {
@@ -124,12 +211,7 @@ struct AboutSettingsView: View {
 
         Spacer()
 
-        Link(destination: URL(string: "https://github.com/duongductrong")!) {
-          Text("Trong Duong")
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(Color.primary)
-        }
-        .buttonStyle(.plain)
+        authorLink
       }
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
@@ -211,15 +293,7 @@ struct AboutSettingsView: View {
         Spacer(minLength: 20)
 
         VStack(alignment: .trailing, spacing: 8) {
-          supportLink(title: L10n.PreferencesAbout.website, url: "https://snapzy.app")
-          supportLink(title: L10n.PreferencesAbout.github, url: "https://github.com/duongductrong/Snapzy")
-          supportLink(title: L10n.PreferencesAbout.reportBug, url: "https://github.com/duongductrong/Snapzy/issues")
-          supportLink(title: L10n.PreferencesAbout.discordCommunity, url: "https://discord.gg/xkWDAuJkZu")
-          supportLink(
-            title: "\(L10n.PreferencesAbout.supportTitle) ❤️",
-            url: "https://github.com/sponsors/duongductrong",
-            isHighlighted: true
-          )
+          supportLinks
         }
       }
       .padding(.horizontal, 16)
@@ -230,6 +304,28 @@ struct AboutSettingsView: View {
       SnapzyConfigurationSyncCoordinator.shared.scheduleSync(reason: .explicitChange)
       UpdaterManager.shared.checkForUpdates()
     }
+  }
+
+  private var authorLink: some View {
+    Link(destination: URL(string: "https://github.com/duongductrong")!) {
+      Text("Trong Duong")
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(Color.primary)
+    }
+    .buttonStyle(.plain)
+  }
+
+  @ViewBuilder
+  private var supportLinks: some View {
+    supportLink(title: L10n.PreferencesAbout.website, url: "https://snapzy.app")
+    supportLink(title: L10n.PreferencesAbout.github, url: "https://github.com/duongductrong/Snapzy")
+    supportLink(title: L10n.PreferencesAbout.reportBug, url: "https://github.com/duongductrong/Snapzy/issues")
+    supportLink(title: L10n.PreferencesAbout.discordCommunity, url: "https://discord.gg/xkWDAuJkZu")
+    supportLink(
+      title: "\(L10n.PreferencesAbout.supportTitle) ❤️",
+      url: "https://github.com/sponsors/duongductrong",
+      isHighlighted: true
+    )
   }
 
   // MARK: - Helpers

@@ -104,6 +104,17 @@ struct AnnotateImageTransformToolbarButton: View {
 
   private func presentMenu() {
     guard let view = anchor.view else { return }
+    let menu = AnnotateImageTransformAction.menu(for: state)
+    isMenuOpen = true
+    // Drop just below the button's leading edge, like a native toolbar pull-down.
+    let origin = NSPoint(x: 0, y: view.isFlipped ? view.bounds.height + 4 : -4)
+    menu.popUp(positioning: nil, at: origin, in: view)
+    isMenuOpen = false
+  }
+}
+
+extension AnnotateImageTransformAction {
+  static func menu(for state: AnnotateState) -> NSMenu {
     let menu = NSMenu()
     menu.autoenablesItems = false
     for action in AnnotateImageTransformAction.all {
@@ -120,11 +131,7 @@ struct AnnotateImageTransformToolbarButton: View {
       menu.addItem(item)
     }
 
-    isMenuOpen = true
-    // Drop just below the button's leading edge, like a native toolbar pull-down.
-    let origin = NSPoint(x: 0, y: view.isFlipped ? view.bounds.height + 4 : -4)
-    menu.popUp(positioning: nil, at: origin, in: view)
-    isMenuOpen = false
+    return menu
   }
 }
 

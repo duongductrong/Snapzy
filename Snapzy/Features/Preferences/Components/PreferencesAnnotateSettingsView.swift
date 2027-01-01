@@ -8,6 +8,10 @@
 import SwiftUI
 
 struct AnnotateSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
+  @AppStorage(PreferencesKeys.editorToolbarFavorites) private var favorites = ""
+  @AppStorage(PreferencesKeys.editorShowsAllTools) private var showAll = false
+  @State private var customizing = false
   @AppStorage(PreferencesKeys.annotateClipboardImageOpenBehavior)
   private var annotateClipboardImageOpenBehavior = AnnotateClipboardImageBehavior.ask.rawValue
   @AppStorage(PreferencesKeys.annotateDefaultTool)
@@ -32,12 +36,14 @@ struct AnnotateSettingsView: View {
 
   var body: some View {
     Form {
-      Section {
-        AnnotateSettingsPreview()
-          .padding(.vertical, 4)
+      if !modern {
+        Section {
+          AnnotateSettingsPreview()
+            .padding(.vertical, 4)
+        }
       }
 
-      Section(L10n.PreferencesAnnotate.toolsSection) {
+      Section {
         SettingRow(
           title: L10n.PreferencesAnnotate.defaultToolTitle,
           description: L10n.PreferencesAnnotate.defaultToolDescription
@@ -69,6 +75,30 @@ struct AnnotateSettingsView: View {
         ) {
           Toggle("", isOn: $annotateQuickPropertiesSyncEnabled)
             .labelsHidden()
+        }
+        if modern {
+          let count = EditorToolOrder(stored: favorites).favorites.count
+          let detail = showAll ? L10n.EditorLayout.showAll :
+            "\(L10n.SettingsLayout.favorites) (\(count)) · \(L10n.SettingsLayout.toolbarHint)"
+          SettingRow(title: L10n.SettingsLayout.toolbar, description: detail, descriptionStyle: .subtitle) {
+            Button(L10n.EditorLayout.customize) { customizing.toggle() }
+              .popover(isPresented: $customizing) {
+                EditorToolbarPicker(stored: $favorites, showAll: $showAll)
+              }
+          }
+        }
+      } header: {
+        HStack {
+          Text(L10n.PreferencesAnnotate.toolsSection)
+          if modern {
+            Spacer()
+            Button {
+              AnnotateManager.shared.openEmptyAnnotation()
+            } label: {
+              Label(L10n.SettingsLayout.openEditor, systemImage: "macwindow")
+            }
+            .buttonStyle(.link)
+          }
         }
       }
 

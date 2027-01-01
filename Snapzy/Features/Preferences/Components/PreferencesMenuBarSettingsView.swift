@@ -13,6 +13,7 @@ extension UTType {
 }
 
 struct MenuBarSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @ObservedObject private var store = MenuBarCustomizationStore.shared
   @State private var draggedItem: MenuBarItemKind?
   @State private var activeDragID: UUID?
@@ -23,7 +24,7 @@ struct MenuBarSettingsView: View {
 
   private let iconRenderer = MenuBarIconRenderer.shared
 
-  var body: some View {
+  private var classicForm: some View {
     Form {
       Section {
         MenuBarSettingsPreview(store: store)
@@ -31,7 +32,7 @@ struct MenuBarSettingsView: View {
           .padding(.vertical, 4)
       }
 
-      iconSection
+      Section(L10n.PreferencesMenuBar.iconSection) { iconContent }
 
       ForEach(MenuBarItemGroup.allCases, id: \.self) { group in
         itemGroupSection(group)
@@ -65,6 +66,22 @@ struct MenuBarSettingsView: View {
       }
     }
     .formStyle(.grouped)
+  }
+
+  var body: some View {
+    Group {
+      if modern {
+        WorkspaceMenuSettings {
+          iconContent
+        } otherItems: {
+          ForEach([MenuBarItemGroup.recording, .tools], id: \.self) { group in
+            WorkspaceSection(itemGroupTitle(group)) { itemGroupContent(group) }
+          }
+        }
+      } else {
+        classicForm
+      }
+    }
     .onAppear {
       // Authoritative drag-end signal: leftMouseUp always fires on the main thread at the
       // end of every drag, even when SwiftUI replaces a row's drop delegate mid-reorder.
@@ -86,72 +103,73 @@ struct MenuBarSettingsView: View {
 
   // MARK: - Icon Section
 
-  private var iconSection: some View {
-    Section(L10n.PreferencesMenuBar.iconSection) {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 12) {
-          ForEach(MenuBarIconStyle.allCases) { style in
-            MenuBarIconTile(
-              style: style,
-              isSelected: store.iconStyle == style,
-              hasCustomIcon: iconRenderer.hasCustomIcon,
-              isDropTargeted: style == .custom && isCustomDropTargeted,
-              previewImage: previewImage(for: style),
-              title: iconTitle(style),
-              action: { selectIconStyle(style) }
-            )
-            .onDrop(
-              of: style == .custom ? [.fileURL] : [],
-              isTargeted: $isCustomDropTargeted,
-              perform: { providers in
-                guard style == .custom else { return false }
-                return handleCustomIconDrop(providers)
-              }
-            )
-          }
+  private var iconContent: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: modern ? 8 : 12) {
+        ForEach(MenuBarIconStyle.allCases) { style in
+          if modern && style != MenuBarIconStyle.allCases.first { Spacer(minLength: 0) }
+          MenuBarIconTile(
+            style: style,
+            isSelected: store.iconStyle == style,
+            hasCustomIcon: iconRenderer.hasCustomIcon,
+            isDropTargeted: style == .custom && isCustomDropTargeted,
+            previewImage: previewImage(for: style),
+            title: iconTitle(style),
+            action: { selectIconStyle(style) }
+          )
+          .onDrop(
+            of: style == .custom ? [.fileURL] : [],
+            isTargeted: $isCustomDropTargeted,
+            perform: { providers in
+              guard style == .custom else { return false }
+              return handleCustomIconDrop(providers)
+            }
+          )
         }
-        .id(iconRefreshID)
+      }
+      .id(iconRefreshID)
 
+      if !modern {
         Text(L10n.PreferencesMenuBar.iconSectionDescription)
           .font(.caption)
           .foregroundColor(.secondary)
           .fixedSize(horizontal: false, vertical: true)
+      }
 
-        if #available(macOS 27.0, *) {
-          SettingRow(
-            title: L10n.PreferencesMenuBar.showItemIconsTitle,
-            description: L10n.PreferencesMenuBar.showItemIconsDescription
-          ) {
-            Toggle("", isOn: Binding(
-              get: { store.showItemIcons },
-              set: { store.setShowItemIcons($0) }
-            ))
-            .labelsHidden()
-          }
-        }
-
-        if store.iconStyle == .custom {
-          HStack(spacing: 8) {
-            Button(L10n.PreferencesMenuBar.importButton) {
-              presentImportPanel()
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
-
-            Button(L10n.PreferencesMenuBar.removeCustomButton) {
-              iconRenderer.removeCustomIcon()
-              store.setIconStyle(.default)
-              iconRefreshID = UUID()
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
-          }
-          .transition(.opacity.combined(with: .move(edge: .top)))
+      if #available(macOS 27.0, *), !modern {
+        SettingRow(
+          title: L10n.PreferencesMenuBar.showItemIconsTitle,
+          description: L10n.PreferencesMenuBar.showItemIconsDescription
+        ) {
+          Toggle("", isOn: Binding(
+            get: { store.showItemIcons },
+            set: { store.setShowItemIcons($0) }
+          ))
+          .labelsHidden()
         }
       }
-      .padding(.vertical, 4)
-      .animation(.easeInOut(duration: 0.15), value: store.iconStyle)
+
+      if store.iconStyle == .custom {
+        HStack(spacing: 8) {
+          Button(L10n.PreferencesMenuBar.importButton) {
+            presentImportPanel()
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.regular)
+
+          Button(L10n.PreferencesMenuBar.removeCustomButton) {
+            iconRenderer.removeCustomIcon()
+            store.setIconStyle(.default)
+            iconRefreshID = UUID()
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.regular)
+        }
+        .transition(.opacity.combined(with: .move(edge: .top)))
+      }
     }
+    .padding(.vertical, modern ? 10 : 4)
+    .animation(.easeInOut(duration: 0.15), value: store.iconStyle)
   }
 
   private func previewImage(for style: MenuBarIconStyle) -> NSImage? {
@@ -220,29 +238,31 @@ struct MenuBarSettingsView: View {
   // MARK: - Item Group Sections
 
   private func itemGroupSection(_ group: MenuBarItemGroup) -> some View {
-    Section(itemGroupTitle(group)) {
-      VStack(spacing: 0) {
-        ForEach(Array(store.orderedItems(for: group).enumerated()), id: \.element.rawValue) { index, item in
-          MenuBarItemRow(
-            item: item,
-            index: index,
-            group: group,
-            store: store,
-            isVisible: Binding(
-              get: { !store.isHidden(item) },
-              set: { store.setHidden(item, hidden: !$0) }
-            ),
-            draggedItem: $draggedItem,
-            activeDragID: $activeDragID
-          )
+    Section(itemGroupTitle(group)) { itemGroupContent(group) }
+  }
 
-          if index < store.orderedItems(for: group).count - 1 {
-            Divider()
-          }
+  private func itemGroupContent(_ group: MenuBarItemGroup) -> some View {
+    VStack(spacing: 0) {
+      ForEach(Array(store.orderedItems(for: group).enumerated()), id: \.element.rawValue) { index, item in
+        MenuBarItemRow(
+          item: item,
+          index: index,
+          group: group,
+          store: store,
+          isVisible: Binding(
+            get: { !store.isHidden(item) },
+            set: { store.setHidden(item, hidden: !$0) }
+          ),
+          draggedItem: $draggedItem,
+          activeDragID: $activeDragID
+        )
+
+        if index < store.orderedItems(for: group).count - 1 {
+          Divider()
         }
       }
-      .padding(.vertical, 4)
     }
+    .padding(.vertical, 4)
   }
 
   private func itemGroupTitle(_ group: MenuBarItemGroup) -> String {
@@ -259,6 +279,7 @@ struct MenuBarSettingsView: View {
 /// Menu bar icon choice tile. Label-less for a consistent grid rhythm; the
 /// custom slot renders as a dashed "add" action until an icon is imported.
 private struct MenuBarIconTile: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   let style: MenuBarIconStyle
   let isSelected: Bool
   let hasCustomIcon: Bool
@@ -280,7 +301,7 @@ private struct MenuBarIconTile: View {
 
         tileContent
       }
-      .frame(width: 44, height: 44)
+      .frame(width: modern ? 34 : 44, height: modern ? 34 : 44)
       .overlay(
         Radius.rect(Radius.tile)
           .strokeBorder(
@@ -290,7 +311,7 @@ private struct MenuBarIconTile: View {
       )
       .overlay(alignment: .bottomTrailing) {
         if isSelected {
-          selectionBadge
+          if !modern { selectionBadge }
         }
       }
       .contentShape(Radius.rect(Radius.tile))
@@ -431,6 +452,7 @@ private struct MenuBarItemRow: View {
     .padding(.horizontal, 10)
     .padding(.vertical, 8)
     .opacity(isVisible ? 1.0 : 0.6)
+    .workspaceAnchor(item.settingsTitle)
     .background(draggedItem == item ? Color(NSColor.selectedControlColor).opacity(0.15) : Color.clear)
     .onDrop(of: [UTType.menuBarItemReorder], delegate: MenuBarReorderDropDelegate(
       targetItem: item,

@@ -11,6 +11,7 @@ import Combine
 import SwiftUI
 
 struct TranslateSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @AppStorage(PreferencesKeys.translateTargetLanguage) private var targetLanguage = ""
   @AppStorage(PreferencesKeys.translateSelectedEngine)
   private var selectedEngine = TranslationEngineSelection.builtIn.persistedValue
@@ -21,9 +22,11 @@ struct TranslateSettingsView: View {
 
   var body: some View {
     Form {
-      Section {
-      } header: {
-        PreferencesPageHero(tab: .translate, subtitle: L10n.Translate.settingsHeroSubtitle)
+      if !modern {
+        Section {
+        } header: {
+          PreferencesPageHero(tab: .translate, subtitle: L10n.Translate.settingsHeroSubtitle)
+        }
       }
 
       Section(L10n.Translate.settingsLanguageSection) {

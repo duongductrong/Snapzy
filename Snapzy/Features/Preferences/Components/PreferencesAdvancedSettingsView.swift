@@ -10,6 +10,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct AdvancedSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @AppStorage(PreferencesKeys.diagnosticsEnabled) private var diagnosticsEnabled = true
   @AppStorage(PreferencesKeys.diagnosticsRetentionDays) private var diagnosticsRetentionDays = LogCleanupScheduler.defaultRetentionDays
   @AppStorage(PreferencesKeys.urlSchemeEnabled) private var urlSchemeEnabled = true
@@ -27,6 +28,24 @@ struct AdvancedSettingsView: View {
 
   private var canUseBackupActions: Bool {
     !needsConfigAccess
+  }
+
+  private var restoreDefaults: some View {
+    SettingRow(
+      title: L10n.PreferencesAdvanced.restoreDefaultsTitle,
+      description: modern ? L10n.SettingsLayout.confirmRequired : L10n.PreferencesAdvanced.restoreDefaultsDescription,
+      descriptionStyle: modern ? .subtitle : .hint,
+      tooltip: modern ? L10n.PreferencesAdvanced.restoreDefaultsDescription : nil
+    ) {
+      Button(L10n.PreferencesAdvanced.restoreDefaultsButton, role: .destructive) {
+        requestRestoreDefaults()
+      }
+      .buttonStyle(.bordered)
+      .tint(modern ? Color.red : nil)
+      .controlSize(.regular)
+      .disabled(!canUseBackupActions)
+      .help(disabledBackupActionHelp)
+    }
   }
 
   var body: some View {
@@ -64,18 +83,7 @@ struct AdvancedSettingsView: View {
           .help(disabledBackupActionHelp)
         }
 
-        SettingRow(
-          title: L10n.PreferencesAdvanced.restoreDefaultsTitle,
-          description: L10n.PreferencesAdvanced.restoreDefaultsDescription
-        ) {
-          Button(L10n.PreferencesAdvanced.restoreDefaultsButton, role: .destructive) {
-            requestRestoreDefaults()
-          }
-          .buttonStyle(.bordered)
-          .controlSize(.regular)
-          .disabled(!canUseBackupActions)
-          .help(disabledBackupActionHelp)
-        }
+        if !modern { restoreDefaults }
 
         SettingRow(
           title: L10n.PreferencesAdvanced.configSyncStatusTitle,
@@ -93,6 +101,7 @@ struct AdvancedSettingsView: View {
             .disabled(!canUseBackupActions || isConfigSyncing)
             .help(disabledBackupActionHelp)
           }
+          .fixedSize(horizontal: modern, vertical: false)
         }
 
         HStack {
@@ -156,6 +165,9 @@ struct AdvancedSettingsView: View {
           .buttonStyle(.bordered)
           .controlSize(.regular)
         }
+      }
+      if modern {
+        Section(L10n.Common.reset) { restoreDefaults }
       }
     }
     .formStyle(.grouped)

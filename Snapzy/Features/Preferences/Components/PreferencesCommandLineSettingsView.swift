@@ -10,6 +10,7 @@ import AppKit
 import SwiftUI
 
 struct CommandLineSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @AppStorage(PreferencesKeys.cliEnabled) private var cliEnabled = true
   @ObservedObject private var store = CLIAuthorizationStore.shared
   @State private var toolState = CLIToolInstaller.currentState()
@@ -17,9 +18,20 @@ struct CommandLineSettingsView: View {
 
   var body: some View {
     Form {
-      Section {
-      } header: {
-        PreferencesPageHero(tab: .commandLine, subtitle: L10n.CommandLine.heroSubtitle)
+      if modern {
+        Section(L10n.CommandLine.accessTitle) {
+          SettingRow(
+            title: L10n.CommandLine.toolTitle, description: toolStateDescription, descriptionStyle: .subtitle
+          ) {
+            toolBadge
+            accessToggle
+          }
+        }
+      } else {
+        Section {
+        } header: {
+          PreferencesPageHero(tab: .commandLine, subtitle: L10n.CommandLine.heroSubtitle)
+        }
       }
 
       Section {
@@ -48,31 +60,46 @@ struct CommandLineSettingsView: View {
           }
         }
       }
+      if modern {
+        Section(L10n.SettingsLayout.related) {
+          ForEach([PreferencesTab.ai, .permissions]) { tab in
+            SettingRow(title: tab.title, description: nil) {
+              Button(tab.title + "…") { PreferencesNavigationState.shared.select(tab) }
+            }
+          }
+        }
+      }
     }
     .formStyle(.grouped)
     .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        CommandLineToolBadge(
-          state: toolState,
-          stateDescription: toolStateDescription,
-          isUpdating: isUpdatingTool,
-          onInstall: { updateTool(install: true) },
-          onUninstall: { updateTool(install: false) },
-          onCopyCommand: copyHomebrewCommand
-        )
-      }
-      ToolbarItem(placement: .primaryAction) {
-        Toggle(L10n.CommandLine.accessTitle, isOn: accessBinding)
-          .toggleStyle(.switch)
-          .controlSize(.small)
-          .labelsHidden()
-          // Inset so the switch sits inside the toolbar's capsule like the back/forward pair.
-          .padding(.horizontal, 8)
-          .disabled(isUpdatingTool)
-          .help("\(L10n.CommandLine.accessTitle): \(L10n.CommandLine.accessDescription)")
+      if !modern {
+        ToolbarItem(placement: .primaryAction) { toolBadge }
+        ToolbarItem(placement: .primaryAction) { accessToggle }
       }
     }
     .onAppear { toolState = CLIToolInstaller.currentState() }
+  }
+
+  private var toolBadge: some View {
+    CommandLineToolBadge(
+      state: toolState,
+      stateDescription: toolStateDescription,
+      isUpdating: isUpdatingTool,
+      onInstall: { updateTool(install: true) },
+      onUninstall: { updateTool(install: false) },
+      onCopyCommand: copyHomebrewCommand
+    )
+  }
+
+  private var accessToggle: some View {
+    Toggle(L10n.CommandLine.accessTitle, isOn: accessBinding)
+      .toggleStyle(.switch)
+      .controlSize(.small)
+      .labelsHidden()
+      // Inset so the switch sits inside the toolbar's capsule like the back/forward pair.
+      .padding(.horizontal, 8)
+      .disabled(isUpdatingTool)
+      .help("\(L10n.CommandLine.accessTitle): \(L10n.CommandLine.accessDescription)")
   }
 
   private var isToolInstalled: Bool {

@@ -18,6 +18,7 @@ struct AnnotateImageAdjustmentsSection: View {
 
   /// Filter grid columns: square tiles, rendered at their display size so 3 stay sharp.
   var presetColumnCount: Int = 3
+  var useNewDesign = false
 
   /// Comma-separated `ImageAdjustmentGroup` raw values the user collapsed.
   @AppStorage("annotate.adjust.collapsedGroups") private var collapsedGroupsRaw = ""
@@ -56,18 +57,35 @@ struct AnnotateImageAdjustmentsSection: View {
 
   private var filtersBlock: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      Text(L10n.AnnotateAdjust.filters)
-        .font(Typography.labelMedium)
-        .foregroundColor(SidebarColors.labelSecondary)
+      if useNewDesign {
+        if let image = state.effectiveSourceImage {
+          Image(nsImage: image)
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: .infinity, maxHeight: 124)
+            .clipShape(Radius.rect(Radius.controlS))
+        }
+        Picker(L10n.AnnotateAdjust.filters, selection: Binding(
+          get: { adjustments.preset }, set: { state.selectImageFilterPreset($0) }
+        )) {
+          ForEach(ImageFilterPreset.allCases) { preset in
+            Text(preset.displayName).tag(preset)
+          }
+        }
+      } else {
+        Text(L10n.AnnotateAdjust.filters)
+          .font(Typography.labelMedium)
+          .foregroundColor(SidebarColors.labelSecondary)
 
-      LazyVGrid(columns: presetColumns, alignment: .leading, spacing: Spacing.sm) {
-        ForEach(ImageFilterPreset.allCases) { preset in
-          ImageFilterPresetTile(
-            preset: preset,
-            thumbnail: thumbnails[preset],
-            isSelected: adjustments.preset == preset
-          ) {
-            state.selectImageFilterPreset(preset)
+        LazyVGrid(columns: presetColumns, alignment: .leading, spacing: Spacing.sm) {
+          ForEach(ImageFilterPreset.allCases) { preset in
+            ImageFilterPresetTile(
+              preset: preset,
+              thumbnail: thumbnails[preset],
+              isSelected: adjustments.preset == preset
+            ) {
+              state.selectImageFilterPreset(preset)
+            }
           }
         }
       }

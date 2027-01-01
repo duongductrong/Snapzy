@@ -67,9 +67,10 @@ nonisolated struct AnnotateToolbarSnapshot: Equatable {
 /// Top toolbar containing all annotation tools
 struct AnnotateToolbarView: View {
   @ObservedObject var state: AnnotateState
+  var useNewDesign = false
 
   var body: some View {
-    AnnotateToolbarContent(state: state, snapshot: AnnotateToolbarSnapshot(state))
+    AnnotateToolbarContent(state: state, snapshot: AnnotateToolbarSnapshot(state), useNewDesign: useNewDesign)
       .equatable()
       .alert(
         L10n.AnnotateUI.backgroundCutoutTitle,
@@ -90,10 +91,11 @@ struct AnnotateToolbarView: View {
 private struct AnnotateToolbarContent: View, Equatable {
   let state: AnnotateState
   let snapshot: AnnotateToolbarSnapshot
+  let useNewDesign: Bool
   @AppStorage(PreferencesKeys.backgroundCutoutAutoCropEnabled) private var backgroundCutoutAutoCropEnabled = true
 
   nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.state === rhs.state && lhs.snapshot == rhs.snapshot
+    lhs.state === rhs.state && lhs.snapshot == rhs.snapshot && lhs.useNewDesign == rhs.useNewDesign
   }
 
   var body: some View {
@@ -106,17 +108,21 @@ private struct AnnotateToolbarContent: View, Equatable {
 
       ToolbarDivider()
 
-      // Width tracking lives inside the row: resizing re-renders only the row, and only when
-      // the number of visible tools actually changes.
-      AnnotateToolbarCollapsibleRow(
-        state: state,
-        items: collapsibleItems,
-        selectedTool: snapshot.selectedTool,
-        isInteractiveTextSelectionActive: snapshot.isInteractiveTextSelectionActive,
-        leading: { annotationToolButton(for: .selection) },
-        item: { collapsibleItemButton($0) },
-        trailing: { undoRedoGroup }
-      )
+      if useNewDesign {
+        EditorToolStrip(state: state, snapshot: snapshot, itemButton: collapsibleItemButton)
+        ToolbarDivider()
+        undoRedoGroup.fixedSize()
+      } else {
+        AnnotateToolbarCollapsibleRow(
+          state: state,
+          items: collapsibleItems,
+          selectedTool: snapshot.selectedTool,
+          isInteractiveTextSelectionActive: snapshot.isInteractiveTextSelectionActive,
+          leading: { annotationToolButton(for: .selection) },
+          item: { collapsibleItemButton($0) },
+          trailing: { undoRedoGroup }
+        )
+      }
 
       registeredActionButtons
         .fixedSize()
@@ -167,6 +173,7 @@ private struct AnnotateToolbarContent: View, Equatable {
         state.beginCutOutInteraction()
       }
       .help(L10n.AnnotateUI.cutOut)
+      .accessibilityLabel(L10n.AnnotateUI.cutOut)
       .disabled(!snapshot.canApplyCutOut)
       .opacity(snapshot.canApplyCutOut ? 1 : 0.4)
 
@@ -193,7 +200,7 @@ private struct AnnotateToolbarContent: View, Equatable {
       annotationToolButton(for: tool)
     case .interactiveOCR:
       interactiveOCRButton
-        .padding(.leading, AnnotateToolbarCollapseLayout.utilityGroupLeadingPadding)
+        .padding(.leading, useNewDesign ? 0 : AnnotateToolbarCollapseLayout.utilityGroupLeadingPadding)
     case .backgroundCutout:
       backgroundCutoutButton
     case .addImage:
@@ -282,8 +289,12 @@ private struct AnnotateToolbarContent: View, Equatable {
   private var registeredActionButtons: some View {
     switch activeActionRegistration {
     case .annotateDefault:
-      annotateActionButtons
-        .transition(.move(edge: .trailing))
+      if useNewDesign {
+        EditorSaveButton(state: state, saveAs: saveAs, done: done)
+      } else {
+        annotateActionButtons
+          .transition(.move(edge: .trailing))
+      }
     case .crop:
       cropActionButtons
         .transition(.move(edge: .trailing))
@@ -552,7 +563,7 @@ private struct AnnotateToolbarOverflowButton: View {
       if !menu.items.isEmpty && (item == .interactiveOCR || item == .addImage) {
         menu.addItem(.separator())
       }
-      menu.addItem(menuItem(for: item))
+      menu.addItem(item.menuItem(state: state))
     }
 
     isMenuOpen = true
@@ -560,9 +571,11 @@ private struct AnnotateToolbarOverflowButton: View {
     menu.popUp(positioning: nil, at: origin, in: view)
     isMenuOpen = false
   }
+}
 
-  private func menuItem(for item: AnnotateToolbarCollapsibleItem) -> NSMenuItem {
-    switch item {
+extension AnnotateToolbarCollapsibleItem {
+  func menuItem(state: AnnotateState) -> NSMenuItem {
+    switch self {
     case .tool(let tool):
       let shortcuts = AnnotateShortcutManager.shared
       let key = shortcuts.isShortcutEnabled(for: tool) ? shortcuts.shortcut(for: tool).map(String.init) ?? "" : ""

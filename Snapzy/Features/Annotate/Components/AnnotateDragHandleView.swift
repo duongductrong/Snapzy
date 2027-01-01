@@ -349,6 +349,16 @@ extension DragHandleNSView {
 
     guard !isDragging else { return }
 
+    // SwiftUI calls updateState from makeNSView/updateNSView, including when swapping
+    // editor layouts. Publish readiness after that update, and only for the latest image.
+    fallbackPreparationTask = Task(priority: .utility) { @MainActor [weak self] in
+      guard let self, !Task.isCancelled, !self.isDragging,
+            self.fallbackGenerationSequence == generation else { return }
+      self.prepareFallback(generation: generation)
+    }
+  }
+
+  private func prepareFallback(generation: UInt64) {
     guard state.hasImage else {
       cleanupGeneratedFallbackFileIfNeeded()
       state.setDragToAppPreparationState(.unavailable)

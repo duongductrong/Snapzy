@@ -16,6 +16,7 @@ struct ShortcutRecorderView: View {
   let footnote: String?
   @Binding var shortcut: ShortcutConfig?
   let defaultShortcut: ShortcutConfig?
+  @Environment(\.usesWorkspaceLayout) private var modern
   let isEnabled: Binding<Bool>?
   let validationIssue: ShortcutValidationIssue?
   /// Swaps shortcuts with the action that owns the rejected combination.
@@ -61,7 +62,9 @@ struct ShortcutRecorderView: View {
   var body: some View {
     HStack(spacing: 12) {
       if showsLabel {
-        if rowHelpText.isEmpty {
+        if modern {
+          Text(label).help(rowHelpText).accessibilityHint(rowHelpText)
+        } else if rowHelpText.isEmpty {
           Text(label)
         } else {
           Text(label)
@@ -96,6 +99,7 @@ struct ShortcutRecorderView: View {
         )
       }
     }
+    .workspaceAnchor(label)
     .opacity(rowOpacity)
     .onChange(of: isInteractionEnabled) { newValue in
       if !newValue {
@@ -198,6 +202,7 @@ struct ShortcutRecorderView: View {
 /// Compact gear menu combining per-row shortcut options: enable/disable + reset to default.
 /// Stays interactive while the row's shortcut is disabled so it can be re-enabled.
 struct ShortcutOptionsMenuButton: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   /// nil when the row has no enable/disable concept (menu then only offers reset)
   var isEnabled: Binding<Bool>? = nil
   let isDefault: Bool
@@ -205,6 +210,28 @@ struct ShortcutOptionsMenuButton: View {
   let onReset: () -> Void
 
   var body: some View {
+    if modern, let isEnabled {
+      HStack(spacing: 6) {
+        if !isDefault {
+          Button(action: onReset) {
+            Image(systemName: "arrow.counterclockwise")
+          }
+          .buttonStyle(.borderless)
+          .accessibilityLabel(L10n.Common.resetToDefault)
+          .help(L10n.Common.resetToDefault)
+        }
+        Toggle(L10n.Common.enabled, isOn: isEnabled)
+          .toggleStyle(.switch)
+          .controlSize(.small)
+          .labelsHidden()
+      }
+      .disabled(isBusy)
+    } else {
+      optionsMenu
+    }
+  }
+
+  private var optionsMenu: some View {
     Menu {
       if let isEnabled {
         Toggle(L10n.Common.enabled, isOn: isEnabled)

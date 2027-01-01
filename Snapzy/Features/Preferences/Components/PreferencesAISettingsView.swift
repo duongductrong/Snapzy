@@ -10,6 +10,7 @@ import AppKit
 import SwiftUI
 
 struct AISettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @AppStorage(PreferencesKeys.annotateAgentProvider)
   private var providerValue = AgentProviderSelection.automatic.persistedValue
   @AppStorage(PreferencesKeys.annotateAgentSendImage) private var sendImage = true
@@ -25,9 +26,11 @@ struct AISettingsView: View {
 
   var body: some View {
     Form {
-      Section {
-      } header: {
-        PreferencesPageHero(tab: .ai, subtitle: L10n.AnnotateAI.settingsHeroSubtitle)
+      if !modern {
+        Section {
+        } header: {
+          PreferencesPageHero(tab: .ai, subtitle: L10n.AnnotateAI.settingsHeroSubtitle)
+        }
       }
 
       providerSection

@@ -45,10 +45,18 @@ enum PreferencesKeys {
   static let menuBarHiddenItems = "menuBar.hiddenItems"
   static let menuBarIconStyle = "menuBar.iconStyle"
   static let menuBarShowItemIcons = "menuBar.showItemIcons"
+  static let menuLayoutMode = "menuBar.layout"
+  static let menuCompactCount = "menuBar.compactCount"
+  static let menuCaptureOrder = "menuBar.captureOrder"
+  static let menuPinnedCaptures = "menuBar.pinnedCaptures"
 
   /// Appearance
   static let appearanceMode = "appearanceMode"
   static let useLiquidGlass = "appearance.useLiquidGlass"
+  static let useNewDesign = "appearance.useNewEditorDesign"
+  static let editorToolbarFavorites = "annotate.toolbarFavorites"
+  static let editorShowsAllTools = "annotate.showsAllTools"
+  static let editorCustomGradients = "annotate.customGradients"
 
   /// Updates
   static let updateChannel = "updates.channel"

@@ -35,6 +35,7 @@ private struct ImportArchiveSelection: Identifiable {
 
 /// Cloud settings tab in Preferences
 struct CloudSettingsView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
   @ObservedObject private var cloudManager = CloudManager.shared
   @ObservedObject private var usageService = CloudUsageService.shared
   @AppStorage(PreferencesKeys.cloudUploadsFloatingPosition)
@@ -61,9 +62,11 @@ struct CloudSettingsView: View {
 
   var body: some View {
     Form {
-      Section {
-      } header: {
-        PreferencesPageHero(tab: .cloud, subtitle: L10n.CloudSettings.heroSubtitle)
+      if !modern {
+        Section {
+        } header: {
+          PreferencesPageHero(tab: .cloud, subtitle: L10n.CloudSettings.heroSubtitle)
+        }
       }
 
       if showPasswordInit {
@@ -74,6 +77,14 @@ struct CloudSettingsView: View {
           }
         )
       } else if showsConfiguredView {
+        if modern {
+          Section {
+            ViewThatFits(in: .horizontal) {
+              HStack(spacing: 12) { configuredActions }.fixedSize()
+              VStack(alignment: .leading, spacing: 8) { configuredActions }
+            }
+          }
+        }
         configuredView
       } else {
         CloudCredentialFormView(
@@ -96,7 +107,7 @@ struct CloudSettingsView: View {
     }
     .formStyle(.grouped)
     .toolbar {
-      if showsConfiguredView {
+      if !modern && showsConfiguredView {
         configuredToolbar
       }
     }
@@ -256,33 +267,38 @@ struct CloudSettingsView: View {
   @ToolbarContentBuilder
   private var configuredToolbar: some ToolbarContent {
     ToolbarItemGroup(placement: .primaryAction) {
-      Menu {
-        Button(action: handleImportTapped) {
-          Label(L10n.Common.importAction, systemImage: "square.and.arrow.down")
-        }
-        Button(action: handleExportTapped) {
-          Label(L10n.Common.exportAction, systemImage: "square.and.arrow.up")
-        }
-      } label: {
-        Label(L10n.CloudSettings.transferSection, systemImage: "arrow.up.arrow.down")
-      }
-      .menuIndicator(.hidden)
-      .help(L10n.CloudSettings.transferSection)
-
-      Button(role: .destructive) {
-        showResetConfirmation = true
-      } label: {
-        Label(L10n.CloudSettings.reset, systemImage: "arrow.counterclockwise")
-      }
-      .help(L10n.CloudSettings.resetConfigurationTitle)
-
-      Button(action: handleEditTapped) {
-        Label(L10n.CloudSettings.edit, systemImage: "pencil")
-          .labelStyle(.titleAndIcon)
-          .padding(.horizontal, 4)
-      }
-      .help(L10n.CloudSettings.editCredentialsPasswordPrompt)
+      configuredActions
     }
+  }
+
+  @ViewBuilder
+  private var configuredActions: some View {
+    Menu {
+      Button(action: handleImportTapped) {
+        Label(L10n.Common.importAction, systemImage: "square.and.arrow.down")
+      }
+      Button(action: handleExportTapped) {
+        Label(L10n.Common.exportAction, systemImage: "square.and.arrow.up")
+      }
+    } label: {
+      Label(L10n.CloudSettings.transferSection, systemImage: "arrow.up.arrow.down")
+    }
+    .menuIndicator(.hidden)
+    .help(L10n.CloudSettings.transferSection)
+
+    Button(role: .destructive) {
+      showResetConfirmation = true
+    } label: {
+      Label(L10n.CloudSettings.reset, systemImage: "arrow.counterclockwise")
+    }
+    .help(L10n.CloudSettings.resetConfigurationTitle)
+
+    Button(action: handleEditTapped) {
+      Label(L10n.CloudSettings.edit, systemImage: "pencil")
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, 4)
+    }
+    .help(L10n.CloudSettings.editCredentialsPasswordPrompt)
   }
 
   /// Picking another uploader while a custom uploader is the saved provider re-saves the configuration.
@@ -905,6 +921,23 @@ private struct CloudPasswordInitView: View {
 
 /// Reusable form for creating or editing cloud credentials
 private struct CloudCredentialFormView: View {
+  @Environment(\.usesWorkspaceLayout) private var modern
+
+  @ViewBuilder
+  private var importSection: some View {
+    if !isEditing, let onImport {
+      Section(L10n.CloudSettings.transferSection) {
+        Button(action: onImport) {
+          Label(L10n.CloudSettings.importEncryptedArchive, systemImage: "square.and.arrow.down")
+        }
+        .controlSize(.regular)
+
+        Text(L10n.CloudSettings.importEncryptedArchiveDescription)
+          .font(.system(size: 11))
+          .foregroundColor(.secondary)
+      }
+    }
+  }
   let isEditing: Bool
   let importedPayload: CloudCredentialTransferPayload?
   let importNotice: String?
@@ -969,18 +1002,7 @@ private struct CloudCredentialFormView: View {
         }
       }
 
-      if !isEditing, let onImport {
-        Section(L10n.CloudSettings.transferSection) {
-          Button(action: onImport) {
-            Label(L10n.CloudSettings.importEncryptedArchive, systemImage: "square.and.arrow.down")
-          }
-          .controlSize(.regular)
-
-          Text(L10n.CloudSettings.importEncryptedArchiveDescription)
-            .font(.system(size: 11))
-            .foregroundColor(.secondary)
-        }
-      }
+      if !modern { importSection }
 
       Section(L10n.CloudSettings.providerSection) {
         SettingRow(
@@ -1298,6 +1320,8 @@ private struct CloudCredentialFormView: View {
           .padding(.vertical, 4)
         }
       }
+
+      if modern { importSection }
 
       // Validation feedback
       Section {

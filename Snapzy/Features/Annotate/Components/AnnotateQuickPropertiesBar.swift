@@ -150,17 +150,48 @@ private enum QuickPropertiesDensity {
 
 struct AnnotateQuickPropertiesBar: View {
   @ObservedObject var state: AnnotateState
+  var inspector = false
+  var hasPrimaryButtons = false
 
-  private let strokeColors: [Color] = [.red, .orange, .yellow, .green, .blue, .purple, .white, .black]
   private let fillColors: [Color] = [.clear, .red, .orange, .yellow, .green, .blue, .purple, .white, .black]
   private let textBackgroundColors: [Color] = [.clear, .white, .black, .yellow, .blue]
   private let selectionStyleTools: [AnnotationToolType] = [.selection, .rectangle, .arrow, .text, .watermark, .highlighter]
 
-  private var strokeColorsForActiveTool: [Color] {
-    state.quickPropertiesTool == .spotlight ? [.clear] + strokeColors : strokeColors
+  static func strokeColors(for tool: AnnotationToolType?) -> [Color] {
+    let colors: [Color] = [.red, .orange, .yellow, .green, .blue, .purple, .white, .black]
+    return tool == .spotlight ? [.clear] + colors : colors
   }
 
   var body: some View {
+    if inspector {
+      ViewThatFits(in: .vertical) {
+        inspectorContent.fixedSize()
+        ScrollView { inspectorContent }
+      }
+      // With a compact toolbar the color and width rows move into this popover.
+      // Leave room for both arrowheads before falling back to scrolling.
+      .frame(maxHeight: hasPrimaryButtons ? 426 : 500)
+      .fixedSize(horizontal: true, vertical: true)
+    } else {
+      classicBar
+    }
+  }
+
+  private var inspectorContent: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(state.quickPropertiesContextTitle)
+        .font(.headline)
+        .padding(.horizontal, QuickPropertiesDensity.regular.horizontalPadding)
+      if state.showsQuickPropertiesBar {
+        activePropertiesContent(density: .regular, includesCounterHint: true)
+      } else {
+        idlePropertiesContent(density: .regular)
+      }
+    }
+    .padding(.vertical, 12)
+  }
+
+  private var classicBar: some View {
     ViewThatFits(in: .horizontal) {
       barContent(density: .regular)
       barContent(density: .compact)
@@ -185,14 +216,15 @@ struct AnnotateQuickPropertiesBar: View {
   }
 
   private func activePropertiesContent(density: QuickPropertiesDensity, includesCounterHint: Bool) -> some View {
-    let showStrokeColor = state.quickPropertiesSupportsStrokeColor
+    let arrowInspector = inspector && state.quickPropertiesSupportsArrowStyle
+    let showStrokeColor = state.quickPropertiesSupportsStrokeColor && !(hasPrimaryButtons && arrowInspector)
     let showFill = state.quickPropertiesSupportsFill
     let showTextBackground = state.quickPropertiesSupportsTextBackground
     let showTextPresentation = state.quickPropertiesSupportsTextPresentation
     let showTextFontSize = state.quickPropertiesSupportsTextFontSize
     let showWatermark = state.quickPropertiesSupportsWatermark
     let showBlurType = state.quickPropertiesSupportsBlurType
-    let showStrokeWidth = state.quickPropertiesSupportsStrokeWidth
+    let showStrokeWidth = state.quickPropertiesSupportsStrokeWidth && !(hasPrimaryButtons && arrowInspector)
     let showCornerRadius = state.quickPropertiesSupportsCornerRadius
     let showLineStyle = state.quickPropertiesSupportsLineStyle
     let showArrowStyle = state.quickPropertiesSupportsArrowStyle
@@ -233,9 +265,14 @@ struct AnnotateQuickPropertiesBar: View {
     let hasBeforeAnnotationRotation = hasBeforeArrowStyle || showArrowStyle
     let hasBeforeTextSnap = hasBeforeAnnotationRotation || showAnnotationRotation
 
-    return HStack(spacing: density.rowSpacing) {
-      contextChip(density: density)
-        .frame(width: density.contextChipWidth, alignment: .leading)
+    let layout = inspector
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+      : AnyLayout(HStackLayout(spacing: density.rowSpacing))
+    return layout {
+      if !inspector {
+        contextChip(density: density)
+          .frame(width: density.contextChipWidth, alignment: .leading)
+      }
 
       activePropertySlot(
         isVisible: showTranslation,
@@ -289,7 +326,7 @@ struct AnnotateQuickPropertiesBar: View {
         QuickPropertiesColorPopoverControl(
           title: colorTitle,
           selectedColor: state.quickStrokeColorBinding,
-          colors: strokeColorsForActiveTool,
+          colors: Self.strokeColors(for: state.quickPropertiesTool),
           role: .annotationStroke,
           quickColorLimit: density == .regular ? 4 : 2,
           groupSpacing: density.groupSpacing
@@ -478,7 +515,7 @@ struct AnnotateQuickPropertiesBar: View {
       }
 
       activePropertySlot(
-        isVisible: showLineStyle,
+        isVisible: showLineStyle && !arrowInspector,
         isEnabled: state.quickPropertiesSupportsLineStyle,
         showsLeadingDivider: hasBeforeLineStyle,
         width: nil
@@ -490,8 +527,12 @@ struct AnnotateQuickPropertiesBar: View {
         )
       }
 
+      if arrowInspector {
+        EditorArrowControls(state: state)
+      }
+
       activePropertySlot(
-        isVisible: showArrowStyle,
+        isVisible: showArrowStyle && !arrowInspector,
         isEnabled: state.quickPropertiesSupportsArrowStyle,
         showsLeadingDivider: hasBeforeArrowStyle,
         width: nil
@@ -531,7 +572,8 @@ struct AnnotateQuickPropertiesBar: View {
         AnnotateStampQuickControls(
           state: state,
           sliderWidth: density.sliderWidth,
-          groupSpacing: density.groupSpacing
+          groupSpacing: density.groupSpacing,
+          vertical: inspector
         )
       }
 
@@ -584,41 +626,38 @@ struct AnnotateQuickPropertiesBar: View {
           style: state.quickMagnifierStyle,
           buttonWidth: density.controlButtonWidth,
           groupSpacing: density.groupSpacing,
+          vertical: inspector,
           update: { change in state.updateMagnifierStyle(change) }
         )
       }
 
       if includesCounterHint, state.quickPropertiesMode == .toolDefaults, state.selectedTool == .magnifier {
-        Text(L10n.AnnotateUI.magnifierGestureHint)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .fixedSize()
+        gestureHint(L10n.AnnotateUI.magnifierGestureHint)
       }
 
       if includesCounterHint, state.quickPropertiesMode == .toolDefaults, state.selectedTool == .measure {
-        Text(L10n.AnnotateUI.measureGestureHint)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .fixedSize()
+        gestureHint(L10n.AnnotateUI.measureGestureHint)
       }
 
       if includesCounterHint, state.quickPropertiesMode == .toolDefaults, state.selectedTool == .stamp {
-        Text(L10n.AnnotateStamp.gestureHint)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .fixedSize()
+        gestureHint(L10n.AnnotateStamp.gestureHint)
       }
 
       if includesCounterHint, state.selectedTool == .counter {
-        Text(L10n.AnnotateUI.counterGestureHint)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .fixedSize()
+        gestureHint(L10n.AnnotateUI.counterGestureHint)
       }
     }
     .fixedSize(horizontal: true, vertical: false)
     .padding(.horizontal, density.horizontalPadding)
     .padding(.vertical, Spacing.sm)
+  }
+
+  private func gestureHint(_ text: String) -> some View {
+    Text(text)
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .fixedSize(horizontal: !inspector, vertical: true)
+      .frame(maxWidth: inspector ? 260 : nil, alignment: .leading)
   }
 
   private func idlePropertiesContent(density: QuickPropertiesDensity) -> some View {
@@ -666,10 +705,10 @@ struct AnnotateQuickPropertiesBar: View {
     @ViewBuilder content: () -> Content
   ) -> some View {
     if isVisible {
-      if showsLeadingDivider {
+      if showsLeadingDivider && !inspector {
         QuickPropertiesDivider()
       }
-      stableSlot(isEnabled: isEnabled, width: width) {
+      stableSlot(isEnabled: isEnabled, width: inspector ? nil : width) {
         content()
       }
     }
@@ -854,7 +893,7 @@ private struct QuickPropertiesColorPopoverControl: View {
   }
 }
 
-private struct QuickPropertiesColorPopover: View {
+struct QuickPropertiesColorPopover: View {
   let title: String
   @Binding var selectedColor: Color
   let colors: [Color]
@@ -1524,7 +1563,7 @@ private struct QuickSelectionInfoControl: View {
   }
 }
 
-private struct QuickStrokeWidthControl: View {
+struct QuickStrokeWidthControl: View {
   let title: String
   let iconName: String
   @Binding var value: CGFloat
@@ -1715,10 +1754,14 @@ private struct QuickMagnifierControl: View {
   let style: MagnifierStyle
   let buttonWidth: CGFloat
   let groupSpacing: CGFloat
+  let vertical: Bool
   let update: ((inout MagnifierStyle) -> Void) -> Void
 
   var body: some View {
-    HStack(spacing: groupSpacing * 2) {
+    let layout = vertical
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+      : AnyLayout(HStackLayout(spacing: groupSpacing * 2))
+    layout {
       QuickPropertiesGroup(title: L10n.AnnotateUI.magnifierZoom, spacing: groupSpacing) {
         Menu {
           ForEach(MagnifierGeometry.zoomPresets, id: \.self) { zoom in

@@ -820,7 +820,7 @@ final class AnnotateExporter {
       break
 
     case .gradient(let preset):
-      drawLinearGradient(colors: preset.colors, in: context, size: size)
+      preset.draw(in: context, size: size)
 
     case .solidColor(let color):
       context.setFillColor(NSColor(color).cgColor)
@@ -859,7 +859,7 @@ final class AnnotateExporter {
       break
 
     case .gradient(let preset):
-      drawLinearGradient(colors: preset.colors, in: context, size: size)
+      preset.draw(in: context, size: size)
 
     case .solidColor(let color):
       context.setFillColor(NSColor(color).cgColor)
@@ -1155,11 +1155,7 @@ struct MockupExportViewForAnnotate: View {
     case .none:
       Color.clear
     case .gradient(let preset):
-      LinearGradient(
-        colors: preset.colors,
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-      )
+      preset.background
     case .solidColor(let color):
       color
         .brightness(snapshot.isBlurredBackgroundEffectActive ? snapshot.blurredBackgroundEffect.brightness : 0)

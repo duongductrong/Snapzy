@@ -54,6 +54,22 @@ class SystemWallpaperManager: ObservableObject {
     BundledWallpaperResource(fileName: "default-tahoe-light.jpg", displayName: "Tahoe Light"),
   ]
 
+  // Keep the classic gallery's order unchanged. The new editor interleaves the extra
+  // illustrations with the system-style backgrounds before offering the full library.
+  private lazy var editorIllustrations: [WallpaperItem] = {
+    ["Dunes", "Alps", "Canyon", "North", "Valley", "Summit"].compactMap { name in
+      let resource = BundledWallpaperResource(fileName: "editor-\(name.lowercased()).png", displayName: name)
+      guard let url = resolveBundledWallpaperURL(resource) else { return nil }
+      return WallpaperItem(fullImageURL: url, thumbnailURL: nil, name: name)
+    }
+  }()
+
+  var editorWallpapers: [WallpaperItem] {
+    let first = defaultWallpapers.suffix(2)
+    return Array(first) + editorIllustrations.prefix(2) + defaultWallpapers.dropLast(first.count)
+      + editorIllustrations.dropFirst(2)
+  }
+
   private struct BundledWallpaperResource {
     let fileName: String
     let displayName: String
