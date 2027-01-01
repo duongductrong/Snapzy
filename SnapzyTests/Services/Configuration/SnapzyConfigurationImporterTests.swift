@@ -399,6 +399,32 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     XCTAssertNil(manager.shortcut(for: .rectangle))
   }
 
+  func testClearingAnnotateToolKeyStillAppliesDisabledList() {
+    let manager = AnnotateShortcutManager.shared
+    let originalKey = manager.shortcut(for: .rectangle)
+    let disabled = AnnotateShortcutManager.configurableTools.filter { !manager.isShortcutEnabled(for: $0) }
+    defer {
+      manager.setShortcut(originalKey, for: .rectangle)
+      for tool in AnnotateShortcutManager.configurableTools {
+        manager.setShortcutEnabled(!disabled.contains(tool), for: tool)
+      }
+    }
+
+    for enabled in [true, false] {
+      manager.setShortcut("9", for: .rectangle)
+      manager.setShortcutEnabled(!enabled, for: .rectangle)
+      var writer = SimpleTOMLWriter()
+      writer.section("shortcuts.annotate_tools")
+      writer.stringArray("disabled", enabled ? [] : ["rectangle"])
+      writer.value("rectangle", "")
+      let result = SnapzyConfigurationImporter.importTOML(writer.output, defaults: UserDefaultsFactory.make())
+
+      XCTAssertFalse(result.hasErrors)
+      XCTAssertNil(manager.shortcut(for: .rectangle))
+      XCTAssertEqual(manager.isShortcutEnabled(for: .rectangle), enabled)
+    }
+  }
+
   func testImportAnnotateToolRejectsMultiCharacterShortcut() {
     let defaults = UserDefaultsFactory.make()
     let manager = AnnotateShortcutManager.shared
@@ -819,6 +845,31 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     XCTAssertFalse(result.hasErrors)
     XCTAssertEqual(manager.openEditorShortcut, QuickAccessManager.defaultOpenEditorShortcut)
     XCTAssertFalse(manager.openEditorShortcutEnabled)
+  }
+
+  func testClearingEditLatestCaptureKeyRespectsEnabledSetting() {
+    let manager = QuickAccessManager.shared
+    let original = (manager.openEditorShortcut, manager.openEditorShortcutEnabled)
+    defer {
+      manager.setOpenEditorShortcut(original.0)
+      manager.openEditorShortcutEnabled = original.1
+    }
+
+    for (setting, expected) in [("enabled = true", true), ("enabled = false", false), ("", true)] {
+      manager.openEditorShortcutEnabled = setting.isEmpty || !expected
+      manager.setOpenEditorShortcut(QuickAccessManager.defaultOpenEditorShortcut)
+      let source = """
+      [shortcuts.quick_access.edit_latest_capture]
+      \(setting)
+      key = ""
+      modifiers = []
+      """
+      let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+      XCTAssertFalse(result.hasErrors)
+      XCTAssertNil(manager.openEditorShortcut)
+      XCTAssertEqual(manager.openEditorShortcutEnabled, expected)
+    }
   }
 
   func testImportRejectsFnInQuickAccessCardActionShortcut() {

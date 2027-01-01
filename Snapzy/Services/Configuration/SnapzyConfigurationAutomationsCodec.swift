@@ -327,10 +327,9 @@ enum SnapzyConfigurationAutomationsCodec {
       if automation.symbol == nil {
         automation.symbol = automation.presetID.flatMap(AutomationPreset.init(rawValue:))?.symbol
       }
-      if base != nil, fields["shortcut_key"] == nil {
-        automation.hotkey = nil
-      }
 
+      // The editable key takes precedence over any shortcut in the JSON backup.
+      automation.hotkey = nil
       if let keyName = fields["shortcut_key"]?.stringValue, !keyName.isEmpty {
         let modifiers = fields["shortcut_modifiers"]?.stringArrayValue ?? []
         if let shortcut = SnapzyConfigurationShortcutCodec.shortcut(key: keyName, modifiers: modifiers, requireModifier: true) {

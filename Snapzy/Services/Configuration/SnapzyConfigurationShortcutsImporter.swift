@@ -97,21 +97,14 @@ extension SnapzyConfigurationImporter {
     let modifiers = reader.stringArray(path + ["modifiers"])
     guard enabled != nil || key != nil || modifiers != nil else { return }
 
-    if key == "" {
-      mutations.append {
-        QuickAccessManager.shared.openEditorShortcutEnabled = false
-        QuickAccessManager.shared.setOpenEditorShortcut(nil)
-      }
+    guard key != nil || modifiers == nil else {
+      reader.error("shortcuts.quick_access.edit_latest_capture.modifiers requires key")
       return
     }
 
-    if let enabled {
-      mutations.append {
-        QuickAccessManager.shared.openEditorShortcutEnabled = enabled
-      }
-    }
-
-    if let key {
+    if key == "" {
+      mutations.append { QuickAccessManager.shared.setOpenEditorShortcut(nil) }
+    } else if let key {
       guard let shortcut = SnapzyConfigurationShortcutCodec.shortcut(
         key: key,
         modifiers: modifiers ?? [],
@@ -123,6 +116,9 @@ extension SnapzyConfigurationImporter {
       mutations.append {
         QuickAccessManager.shared.setOpenEditorShortcut(shortcut)
       }
+    }
+    if let enabled {
+      mutations.append { QuickAccessManager.shared.openEditorShortcutEnabled = enabled }
     }
   }
 
@@ -275,6 +271,11 @@ extension SnapzyConfigurationImporter {
     let disabled = disabledAnnotateTools(from: &reader)
 
     for tool in AnnotateShortcutManager.configurableTools {
+      if let disabled {
+        mutations.append {
+          AnnotateShortcutManager.shared.setShortcutEnabled(!disabled.contains(tool), for: tool)
+        }
+      }
       if let key = reader.string("shortcuts", "annotate_tools", tool.rawValue) {
         if key.isEmpty {
           mutations.append {
@@ -293,11 +294,6 @@ extension SnapzyConfigurationImporter {
 
         mutations.append {
           AnnotateShortcutManager.shared.setShortcut(shortcut, for: tool)
-        }
-      }
-      if let disabled {
-        mutations.append {
-          AnnotateShortcutManager.shared.setShortcutEnabled(!disabled.contains(tool), for: tool)
         }
       }
     }
