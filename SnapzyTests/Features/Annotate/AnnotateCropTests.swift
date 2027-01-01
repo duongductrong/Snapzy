@@ -424,6 +424,46 @@ final class AnnotateCropTests: XCTestCase {
   }
 
   @MainActor
+  func testAutoCropDiscardsResultsAfterCancelAdjustmentOrReopening() async throws {
+    let image = try XCTUnwrap(TestImageFactory.solidWithRects(
+      width: 800, height: 600, backgroundGray: 242,
+      rects: [(CGRect(x: 300, y: 200, width: 200, height: 150), 40)]
+    ))
+    let rough = CGRect(x: 260, y: 210, width: 280, height: 230)
+    let adjusted = CGRect(x: 210, y: 100, width: 480, height: 420)
+
+    enum Edit: CaseIterable { case cancel, adjust, reopen }
+    for action in Edit.allCases {
+      let state = makeLoadedState(cgImage: image, pointWidth: 800, pointHeight: 600)
+      state.beginCropInteraction()
+      state.updateCropRect(rough)
+
+      // Run the edit when auto-crop yields the main actor for edge detection.
+      let edit = Task { @MainActor in
+        switch action {
+        case .cancel:
+          state.cancelCrop()
+        case .adjust:
+          state.updateCropRect(adjusted)
+        case .reopen:
+          state.cancelCrop()
+          state.beginCropInteraction()
+          state.updateCropRect(rough)
+        }
+      }
+      await state.autoCropToContent()
+      await edit.value
+
+      switch action {
+      case .cancel: XCTAssertNil(state.cropRect)
+      case .adjust: XCTAssertEqual(state.cropRect, adjusted)
+      case .reopen: XCTAssertEqual(state.cropRect, rough)
+      }
+      XCTAssertEqual(state.isCropActive, action != .cancel)
+    }
+  }
+
+  @MainActor
   func testAutoCropToContentWithUniformImageLeavesRectUnchanged() async throws {
     let state = try makeLoadedState()  // 400x300 uniform solid, no content borders
     state.beginCropInteraction()
