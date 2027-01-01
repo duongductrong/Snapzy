@@ -196,6 +196,8 @@ snapzy measure window --app Safari --at 24,180 --box 0,0,800,60
 
 Snapzy 注册了 `snapzy://` URL Scheme，启动器和自动化工具（例如 [Raycast 扩展](https://www.raycast.com/chkzz/snapzy)、Alfred 或自定义脚本）可以借此触发截图操作。你可以在 **偏好设置 → 高级 → URL Scheme 集成** 中开启或关闭此功能。
 
+如果你使用 [Switchblade](https://anoma.ly/switchblade)，Snapzy 命令会自动出现在其搜索结果中，无需额外安装。这些命令使用相同的 URL Scheme，因此需要开启上述集成。
+
 | 操作                 | URL                                |
 | -------------------- | ---------------------------------- |
 | 全屏截图             | `snapzy://capture/fullscreen`      |

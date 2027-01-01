@@ -196,6 +196,8 @@ Xem [tài liệu CLI](docs/CLI.md).
 
 Snapzy đăng ký URL scheme `snapzy://` để launcher và công cụ tự động hóa (như [Raycast Extension](https://www.raycast.com/chkzz/snapzy), Alfred hoặc script tự viết) có thể kích hoạt các thao tác chụp. Bạn có thể bật hoặc tắt tích hợp này tại **Cài đặt → Nâng cao → Tích hợp URL Scheme**.
 
+Nếu bạn dùng [Switchblade](https://anoma.ly/switchblade), các lệnh của Snapzy tự xuất hiện trong ô tìm kiếm, không cần cài thêm gì. Các lệnh này dùng cùng URL scheme nên cần bật tích hợp ở trên.
+
 | Thao tác                    | URL                                |
 | --------------------------- | ---------------------------------- |
 | Chụp toàn màn hình          | `snapzy://capture/fullscreen`      |

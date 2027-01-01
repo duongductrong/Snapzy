@@ -231,6 +231,14 @@ Dispatch: AppleEvent `kAEGetURL` → `AppDelegate` (queued pre-launch) → `AppC
 - Settings tabs: `general`, `capture`, `annotate`, `ai` (`ask`), `quick-access`, `history`, `shortcuts`, `permissions`, `command-line` (`cli`), `cloud`, `advanced`, `about`. Also accepted as path form (`snapzy://settings/capture`).
 - Aliases exist for most routes — e.g. `capture/focused-window`, `capture/window`, `record/window`, `screenshot/area`, `ocr`, `annotate`, `combine`, `uploads`, `history`, `shortcuts`, `preferences`, plus tab aliases (`screenshots`, `privacy`, `config`, `toml`, …). Full alias list: `SnapzyDeepLinkAction.init?(url:)` in `Snapzy/App/SnapzyDeepLinkHandler.swift`.
 
+### Switchblade launcher
+
+`Snapzy/Resources/switchblade.toml` ships in `Snapzy.app/Contents/Resources/`, where the [Switchblade](https://anoma.ly/switchblade) launcher finds it and lists the commands in its search. Snapzy never reads the file. Each command only opens a route from the table above, so the URL scheme gate applies: with it off, a command does nothing and shows no message.
+
+- Keep `slug` and each command `name` stable: users' hotkeys and aliases point to `ext:snapzy/<name>`.
+- When a route changes, update the manifest too. `SwitchbladeManifestTests` fails if a command no longer opens its expected action.
+- After editing, run `switchblade ext validate Snapzy/Resources/switchblade.toml`.
+
 ## Related docs
 
 - [APP_LIFECYCLE.md](APP_LIFECYCLE.md) — deep-link dispatch, entitlements, menu bar

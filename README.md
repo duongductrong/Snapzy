@@ -182,6 +182,8 @@ See the [CLI reference](docs/CLI.md).
 
 Snapzy registers the `snapzy://` URL scheme so launchers and automation tools (such as the [Raycast Extension](https://www.raycast.com/chkzz/snapzy), Alfred, or custom scripts) can trigger capture actions. This integration can be toggled on or off under **Settings → Advanced → URL Scheme integration**.
 
+If you use [Switchblade](https://anoma.ly/switchblade), Snapzy commands appear in its search automatically, with nothing to install. They use the same URL scheme, so they need the integration above turned on.
+
 | Action                 | URL                                |
 | ---------------------- | ---------------------------------- |
 | All-in-One capture     | `snapzy://capture/all-in-one`      |
