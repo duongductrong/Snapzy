@@ -6,6 +6,23 @@
     <description>Snapzy application updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.0-beta.18</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>20400018</sparkle:version>
+      <sparkle:shortVersionString>2.4.0-beta.18</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Fri, 01 Jan 2027 04:57:14 +0000</pubDate>
+      <description><![CDATA[
+        <style>:root { color-scheme: light dark; } body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; padding: 8px 16px; } h3 { font-size: 14px; margin: 12px 0 6px; } ul { padding-left: 20px; margin: 4px 0; } li { margin: 3px 0; }</style>
+        <h3>🐛 Bug Fixes</h3><ul><li>prevent stack overflow when accessibility clients read the AI prompt (836f1d68)</li><li>honor Freeze screen for All-in-One area shots (ae27c469)</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/duongductrong/Snapzy/releases/download/v2.4.0-beta.18/Snapzy-v2.4.0-beta.18.dmg"
+        sparkle:edSignature="YJt/Kf7E12XTf7lOIFEDMoj0YWGkqX9rT3892LS1U7IL5v7MayrhbaHAntlfTr/QHsFT24cKAcOes8gwdkZ9CQ=="
+        length="68751648"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.4.0-beta.17</title>
       <sparkle:channel>beta</sparkle:channel>
       <sparkle:version>20400017</sparkle:version>
