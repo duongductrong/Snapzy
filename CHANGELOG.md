@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.19] - 2027-01-01
+
+### Bug Fixes
+- handle TOML edge cases and restore default Smart Element shortcut (#812) (23e12e14)
+
+### Contributors
+- @williamcachamwri
+
 ## [2.4.0-beta.18] - 2027-01-01
 
 ### Bug Fixes
