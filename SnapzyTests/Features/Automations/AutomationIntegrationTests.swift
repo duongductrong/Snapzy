@@ -551,6 +551,26 @@ final class AutomationIntegrationTests: XCTestCase {
     XCTAssertEqual(AutomationConvertConfig(maxFileSizeKB: .min).optimizeSettings.maxFileSize, 0)
   }
 
+  func testTOMLKeepsWebhookPairsWhoseValueStartsWithACombiningMark() throws {
+    // A mark or joiner right after "=" or ":" forms one Character with it.
+    var config = AutomationWebhookConfig()
+    config.url = "https://example.com"
+    config.bodyKind = .form
+    config.fields = ["\u{0301}x", "\u{200D}x", "a=\u{0301}b"].map { AutomationKeyValue(name: "field", value: $0) }
+    var writer = SimpleTOMLWriter()
+    writer.section("step")
+    SnapzyConfigurationAutomationStepCodec.write(AutomationStep(.webhook(config)), to: &writer)
+    let document = try SimpleTOMLParser.parse(writer.output)
+    guard case .table(let fields)? = document.value(at: ["step"]) else { return XCTFail("missing step table") }
+
+    let result = SnapzyConfigurationAutomationStepCodec.parse(fields, path: "step", folderStore: .shared)
+
+    XCTAssertEqual(result.warnings, [])
+    guard case .webhook(let restored)? = result.step?.action else { return XCTFail("missing webhook step") }
+    XCTAssertEqual(restored.fields.map { Array($0.value.unicodeScalars) }, config.fields.map { Array($0.value.unicodeScalars) })
+    XCTAssertEqual(restored.fields.map(\.name), config.fields.map(\.name))
+  }
+
   func testTOMLRoundTripsIntegrationSteps() throws {
     var original = automation([
       .upload(AutomationUploadConfig(destination: .customUploader(UUID()))),

@@ -556,7 +556,7 @@ enum SnapzyConfigurationAutomationStepCodec {
   /// `["Name: value", …]` (headers) or `["name=value", …]` (form fields).
   private static func pairs(
     _ value: SimpleTOMLValue?,
-    separator: Character,
+    separator: Unicode.Scalar,
     path: String,
     warnings: inout [String]
   ) -> [AutomationKeyValue] {
@@ -566,13 +566,15 @@ enum SnapzyConfigurationAutomationStepCodec {
       return []
     }
     return items.compactMap { text in
-      guard let index = text.firstIndex(of: separator) else {
+      // By scalar: a value that starts with a combining mark merges with the separator.
+      let scalars = text.unicodeScalars
+      guard let index = scalars.firstIndex(of: separator) else {
         warnings.append("\(path): entries look like \"name\(separator)value\"; one was ignored")
         return nil
       }
-      let name = text[..<index].trimmingCharacters(in: .whitespaces)
-      let rest = text[text.index(after: index)...]
-      let value = separator == ":" ? rest.trimmingCharacters(in: .whitespaces) : String(rest)
+      let name = String(scalars[..<index]).trimmingCharacters(in: .whitespaces)
+      let rest = String(scalars[scalars.index(after: index)...])
+      let value = separator == ":" ? rest.trimmingCharacters(in: .whitespaces) : rest
       return AutomationKeyValue(name: name, value: value)
     }
   }
