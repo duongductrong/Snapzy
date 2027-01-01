@@ -166,7 +166,6 @@ enum SnapzyConfigurationAutomationsCodec {
   ) -> ParseResult {
     // The review baseline is what this Mac already has, never the file's own `data`.
     let storedAutomation = storedAutomation ?? { AutomationStore.shared.automation(id: $0) }
-    let folderStore = folderStore ?? .shared
     guard let section = document.value(at: [sectionName]) else {
       return ParseResult(automations: nil, warnings: [])
     }
@@ -311,7 +310,8 @@ enum SnapzyConfigurationAutomationsCodec {
           let expanded = (trimmed as NSString).expandingTildeInPath
           var isDirectory: ObjCBool = false
           if FileManager.default.fileExists(atPath: expanded, isDirectory: &isDirectory), isDirectory.boolValue {
-            let ref = AutomationFolderRef.bookmark(folderStore.register(URL(fileURLWithPath: expanded, isDirectory: true)))
+            let url = URL(fileURLWithPath: expanded, isDirectory: true)
+            let ref = folderStore.map { AutomationFolderRef.bookmark($0.register(url)) }
             automation.folderWatch = AutomationFolderWatchConfig(folder: ref, folderPath: expanded)
           } else {
             // Kept as a hint; the trigger stays inactive until the folder is chosen again.
@@ -327,10 +327,9 @@ enum SnapzyConfigurationAutomationsCodec {
       if automation.symbol == nil {
         automation.symbol = automation.presetID.flatMap(AutomationPreset.init(rawValue:))?.symbol
       }
-      if base != nil, fields["shortcut_key"] == nil {
-        automation.hotkey = nil
-      }
 
+      // The editable key takes precedence over any shortcut in the JSON backup.
+      automation.hotkey = nil
       if let keyName = fields["shortcut_key"]?.stringValue, !keyName.isEmpty {
         let modifiers = fields["shortcut_modifiers"]?.stringArrayValue ?? []
         if let shortcut = SnapzyConfigurationShortcutCodec.shortcut(key: keyName, modifiers: modifiers, requireModifier: true) {

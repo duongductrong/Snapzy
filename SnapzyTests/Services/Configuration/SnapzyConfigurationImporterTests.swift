@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class SnapzyConfigurationImporterTests: XCTestCase {
   func testImportingDefaultDocumentResetsDelayedCaptureCountdown() {
+    restoreMenuBarCustomizationAfterTest()
     let defaults = UserDefaultsFactory.make()
     defaults.set(10, forKey: PreferencesKeys.screenshotDelayedCaptureSeconds)
 
@@ -196,6 +197,7 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
   }
 
   func testImportingDefaultDocumentResetsMagnifierSettings() {
+    restoreMenuBarCustomizationAfterTest()
     let defaults = UserDefaultsFactory.make()
     defaults.set(true, forKey: PreferencesKeys.screenshotShowMagnifierByDefault)
     defaults.set(false, forKey: PreferencesKeys.screenshotShowMagnifierColorPanel)
@@ -395,6 +397,32 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
 
     XCTAssertFalse(result.hasErrors)
     XCTAssertNil(manager.shortcut(for: .rectangle))
+  }
+
+  func testClearingAnnotateToolKeyStillAppliesDisabledList() {
+    let manager = AnnotateShortcutManager.shared
+    let originalKey = manager.shortcut(for: .rectangle)
+    let disabled = AnnotateShortcutManager.configurableTools.filter { !manager.isShortcutEnabled(for: $0) }
+    defer {
+      manager.setShortcut(originalKey, for: .rectangle)
+      for tool in AnnotateShortcutManager.configurableTools {
+        manager.setShortcutEnabled(!disabled.contains(tool), for: tool)
+      }
+    }
+
+    for enabled in [true, false] {
+      manager.setShortcut("9", for: .rectangle)
+      manager.setShortcutEnabled(!enabled, for: .rectangle)
+      var writer = SimpleTOMLWriter()
+      writer.section("shortcuts.annotate_tools")
+      writer.stringArray("disabled", enabled ? [] : ["rectangle"])
+      writer.value("rectangle", "")
+      let result = SnapzyConfigurationImporter.importTOML(writer.output, defaults: UserDefaultsFactory.make())
+
+      XCTAssertFalse(result.hasErrors)
+      XCTAssertNil(manager.shortcut(for: .rectangle))
+      XCTAssertEqual(manager.isShortcutEnabled(for: .rectangle), enabled)
+    }
   }
 
   func testImportAnnotateToolRejectsMultiCharacterShortcut() {
@@ -771,6 +799,119 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
       )
 
       XCTAssertEqual(document.value(at: "menu_bar", "show_item_icons")?.boolValue, expected)
+    }
+  }
+
+  // MARK: - Video editor
+
+  func testImportAcceptsEveryZoomTransitionDurationTheEditorCanStore() {
+    let range = ZoomCalculator.transitionDurationRange
+    for duration in [range.lowerBound, 0.8, range.upperBound] {
+      let defaults = UserDefaultsFactory.make()
+      var writer = SimpleTOMLWriter()
+      writer.root("schema_version", 1)
+      writer.section("recording")
+      writer.value("video_editor_zoom_transition_duration", duration)
+
+      let result = SnapzyConfigurationImporter.importTOML(writer.output, defaults: defaults)
+
+      XCTAssertFalse(result.hasErrors, "\(duration)")
+      XCTAssertEqual(defaults.double(forKey: PreferencesKeys.videoEditorZoomTransitionDuration), duration)
+    }
+  }
+
+  // MARK: - Shortcuts
+
+  func testImportKeepsDisabledEditLatestCaptureShortcut() {
+    let manager = QuickAccessManager.shared
+    let original = (manager.openEditorShortcut, manager.openEditorShortcutEnabled)
+    defer {
+      manager.setOpenEditorShortcut(original.0)
+      manager.openEditorShortcutEnabled = original.1
+    }
+    let source = """
+    schema_version = 1
+
+    [shortcuts.quick_access.edit_latest_capture]
+    enabled = false
+    key = "return"
+    modifiers = ["command"]
+    """
+    manager.setOpenEditorShortcut(nil)
+    manager.openEditorShortcutEnabled = true
+
+    let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+    XCTAssertFalse(result.hasErrors)
+    XCTAssertEqual(manager.openEditorShortcut, QuickAccessManager.defaultOpenEditorShortcut)
+    XCTAssertFalse(manager.openEditorShortcutEnabled)
+  }
+
+  func testClearingEditLatestCaptureKeyRespectsEnabledSetting() {
+    let manager = QuickAccessManager.shared
+    let original = (manager.openEditorShortcut, manager.openEditorShortcutEnabled)
+    defer {
+      manager.setOpenEditorShortcut(original.0)
+      manager.openEditorShortcutEnabled = original.1
+    }
+
+    for (setting, expected) in [("enabled = true", true), ("enabled = false", false), ("", true)] {
+      manager.openEditorShortcutEnabled = setting.isEmpty || !expected
+      manager.setOpenEditorShortcut(QuickAccessManager.defaultOpenEditorShortcut)
+      let source = """
+      [shortcuts.quick_access.edit_latest_capture]
+      \(setting)
+      key = ""
+      modifiers = []
+      """
+      let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+      XCTAssertFalse(result.hasErrors)
+      XCTAssertNil(manager.openEditorShortcut)
+      XCTAssertEqual(manager.openEditorShortcutEnabled, expected)
+    }
+  }
+
+  func testImportRejectsFnInQuickAccessCardActionShortcut() {
+    let source = """
+    schema_version = 1
+
+    [shortcuts.quick_access.card_actions.copy]
+    enabled = true
+    key = "C"
+    modifiers = ["command", "fn"]
+    """
+
+    let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+    XCTAssertTrue(result.hasErrors)
+  }
+
+  func testImportClearsGlobalShortcutWithoutOverridingEnabled() {
+    let manager = KeyboardShortcutManager.shared
+    let original = (manager.shortcut(for: .pickColor), manager.isShortcutEnabled(for: .pickColor))
+    defer {
+      manager.setPickColorShortcut(original.0)
+      manager.setShortcutEnabled(original.1, for: .pickColor)
+    }
+
+    for enabled in [true, false] {
+      manager.setPickColorShortcut(.defaultSmartElement)
+      manager.setShortcutEnabled(!enabled, for: .pickColor)
+      let source = """
+      schema_version = 1
+
+      [shortcuts.global.pick_color]
+      enabled = \(enabled)
+      key = ""
+      modifiers = []
+      """
+
+      let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+      XCTAssertFalse(result.hasErrors)
+      XCTAssertNil(manager.shortcut(for: .pickColor))
+      XCTAssertEqual(manager.isShortcutEnabled(for: .pickColor), enabled)
     }
   }
 

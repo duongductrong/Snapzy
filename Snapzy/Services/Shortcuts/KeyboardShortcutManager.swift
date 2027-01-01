@@ -753,6 +753,11 @@ final class KeyboardShortcutManager {
   /// Fn-containing bindings can't be expressed via Carbon `RegisterEventHotKey`;
   /// they are dispatched through key event monitors instead.
   private(set) var fnBindings: [(id: UInt32, config: ShortcutConfig)] = []
+  /// Quick Access owns this binding while its panel is visible. It survives
+  /// refreshes of the global shortcut list.
+  var quickAccessFnBinding: (config: ShortcutConfig, action: () -> Void)? {
+    didSet { updateFnMonitors() }
+  }
   private var fnGlobalMonitor: Any?
   private var fnLocalMonitor: Any?
 
@@ -2160,7 +2165,7 @@ final class KeyboardShortcutManager {
   /// Installs/removes the key event monitors used to dispatch Fn-containing
   /// shortcuts, based on the current registration state.
   private func updateFnMonitors() {
-    guard shouldRegisterShortcuts, !fnBindings.isEmpty else {
+    guard !isTemporarilySuspended, quickAccessFnBinding != nil || !fnBindings.isEmpty else {
       removeFnMonitors()
       return
     }
@@ -2199,7 +2204,11 @@ final class KeyboardShortcutManager {
   }
 
   private func handleFnKeyDown(_ event: NSEvent) {
-    guard !event.isARepeat else { return }
+    guard !isTemporarilySuspended, !event.isARepeat else { return }
+    if let binding = quickAccessFnBinding, binding.config.matches(event: event) {
+      binding.action()
+      return
+    }
     guard let binding = fnBindings.first(where: { $0.config.matches(event: event) }) else {
       return
     }

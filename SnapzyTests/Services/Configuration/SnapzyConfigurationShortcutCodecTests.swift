@@ -75,6 +75,38 @@ final class SnapzyConfigurationShortcutCodecTests: XCTestCase {
     }
   }
 
+  func testRoundTrip_everyRecordableKeyThroughTOML() throws {
+    // The recorder accepts any key with at least one modifier, including Fn alone.
+    let fn = ShortcutConfig.functionCarbonModifier
+    for keyCode in UInt32(0)...127 {
+      for modifiers in [UInt32(cmdKey), fn, fn | UInt32(cmdKey), UInt32(cmdKey | shiftKey | optionKey | controlKey) | fn] {
+        let original = ShortcutConfig(keyCode: keyCode, modifiers: modifiers)
+        var writer = SimpleTOMLWriter()
+        writer.value("key", SnapzyConfigurationShortcutCodec.exportKey(original))
+        writer.stringArray("modifiers", SnapzyConfigurationShortcutCodec.exportModifiers(original))
+        let document = try SimpleTOMLParser.parse(writer.output)
+
+        let restored = try SnapzyConfigurationShortcutCodec.shortcut(
+          key: XCTUnwrap(document.value(at: "key")?.stringValue),
+          modifiers: XCTUnwrap(document.value(at: "modifiers")?.stringArrayValue),
+          requireModifier: true
+        )
+        XCTAssertEqual(restored, original, "Key code \(keyCode) did not round-trip")
+      }
+    }
+  }
+
+  func testExportKey_usesLabelsForPunctuationAndKeyCodesForKeypad() {
+    XCTAssertEqual(SnapzyConfigurationShortcutCodec.exportKey(f(kVK_ANSI_Comma)), ",")
+    XCTAssertEqual(SnapzyConfigurationShortcutCodec.exportKey(f(kVK_ANSI_Keypad5)), "keycode:\(kVK_ANSI_Keypad5)")
+  }
+
+  func testShortcut_rejectsMalformedKeyCodes() {
+    for key in ["keycode:", "keycode:x", "keycode:-1", "keycode:70000"] {
+      XCTAssertNil(SnapzyConfigurationShortcutCodec.shortcut(key: key, modifiers: ["command"], requireModifier: true), key)
+    }
+  }
+
   func testShortcut_parsesReadableAliasesForNamedKeys() {
     XCTAssertEqual(
       SnapzyConfigurationShortcutCodec.shortcut(key: "delete", modifiers: ["command"], requireModifier: true),

@@ -393,6 +393,10 @@ modifiers = ["command"]
 as is `fn`. `key = ""` clears a binding. Named keys accept either the exported symbol
 or a readable word (`"delete"`/`"⌫"`, `"return"`/`"↩"`, `"esc"`/`"⎋"`, `"tab"`, arrows).
 
+Every shortcut accepts `command`, `shift`, `option`, `control`, and `fn` in `modifiers`,
+except where noted above. Keys without a unique label, such as the numeric keypad, are
+exported by macOS virtual key code: `key = "keycode:87"` is keypad 5.
+
 `shortcuts.video_editor.ai_prompt` is the Video Editor's Ask AI shortcut. It needs a
 modifier, and the editor's built-in combos (`⌘Z`, `⇧⌘Z`, `⌘S`, `⌘U`, `⌘B`, `⌘=`, `⌘-`,
 `⌘0`, `⌘C`/`⌘V`/`⌘X`/`⌘A`, `⌘W`/`⌘Q`/`⌘M`/`⌘H`/`⌘,`) are rejected on import. `key = ""`
@@ -512,7 +516,10 @@ log section.
   `configuration.lastAppliedSignature`, which prevents an older background sync
   from marking stale contents after a newer Import/Restore/manual sync.
 - Restore defaults replaces the managed `config.toml` with a generated default
-  TOML document and applies it after confirmation.
+  TOML document and applies it after confirmation. It also resets both built-in
+  after-capture pipelines and clears cloud credentials. Saved captures and
+  user-created automations are kept. Importing individual after-capture settings
+  still preserves unrelated pipeline steps.
 - `SnapzyConfigurationAutoImporter` runs during app launch, hashes the current
   file contents, and imports only when `config.toml` changed since the last
   successful launch-time apply.

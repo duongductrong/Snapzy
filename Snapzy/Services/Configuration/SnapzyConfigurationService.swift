@@ -161,6 +161,7 @@ final class SnapzyConfigurationService {
 
     let result = importTOML(source)
     if !result.hasErrors {
+      AutomationStore.shared.restoreAfterCaptureDefaults()
       CloudManager.shared.clearConfiguration()
       markCurrentFileAppliedIfLatest(source, operationID: operationID)
     }
