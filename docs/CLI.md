@@ -209,6 +209,7 @@ link=$(snapzy automation run "Cloud Share" --file ./build/screenshot.png --json 
 All frames and `--rect` use **global points with the origin at the top-left of the main display** (CoreGraphics/Accessibility convention). Displays left of or above the main one have negative x/y; `--rect -1440,0,800,600` works without `=`. A frame from `list windows` can be passed straight to `capture area`.
 
 `measure`'s `--at` and `--box` are different: **points from the top-left of the measured image** (window-local for `measure window`, rectangle-local for `measure area`, display-local for `measure screen`), or image pixels with `--pixels`.
+For `measure image`, coordinates and dimensions follow the file’s displayed orientation, including rotations and reflections stored in its metadata.
 
 ### Exit codes
 

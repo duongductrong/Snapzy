@@ -41,6 +41,42 @@ final class MeasureImageLoaderTests: XCTestCase {
     XCTAssertEqual(loaded.scale, 2)
   }
 
+  func testLoadUsesDisplayedPixelsForRotatedAndMirroredImages() throws {
+    let image = MeasureTestImages.splitImage(width: 40, height: 20)
+    for orientation in [CGImagePropertyOrientation.right, .upMirrored] {
+      let url = directory.appendingPathComponent("\(orientation.rawValue).tiff")
+      let destination = try XCTUnwrap(
+        CGImageDestinationCreateWithURL(url as CFURL, UTType.tiff.identifier as CFString, 1, nil)
+      )
+      let properties: [CFString: Any] = [
+        kCGImagePropertyOrientation: orientation.rawValue,
+        kCGImagePropertyDPIWidth: 144,
+        kCGImagePropertyDPIHeight: 144,
+      ]
+      CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+      XCTAssertTrue(CGImageDestinationFinalize(destination))
+
+      let loaded = try MeasureImageLoader.load(url: url)
+      let raster = try XCTUnwrap(MeasureRaster(image: loaded.image))
+      XCTAssertEqual(loaded.scale, 2)
+      if orientation == .right {
+        XCTAssertEqual(raster.width, 20)
+        XCTAssertEqual(raster.height, 40)
+        // A clockwise rotation moves the red half to the top.
+        XCTAssertGreaterThan(raster.channel(2, 2, 0), raster.channel(2, 2, 2))
+        let bottom = raster.height - 3
+        XCTAssertGreaterThan(raster.channel(2, bottom, 2), raster.channel(2, bottom, 0))
+      } else {
+        XCTAssertEqual(raster.width, 40)
+        XCTAssertEqual(raster.height, 20)
+        // A horizontal reflection puts blue on the left and red on the right.
+        XCTAssertGreaterThan(raster.channel(2, 2, 2), raster.channel(2, 2, 0))
+        let right = raster.width - 3
+        XCTAssertGreaterThan(raster.channel(right, 2, 0), raster.channel(right, 2, 2))
+      }
+    }
+  }
+
   func testLoad_withoutDPIUsesScaleOne() throws {
     XCTAssertEqual(try MeasureImageLoader.load(url: try writePNG(dpi: nil)).scale, 1)
   }
