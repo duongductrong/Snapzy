@@ -166,7 +166,8 @@ extension SnapzyConfigurationImporter {
         key: key,
         modifiers: modifiers ?? [],
         requireModifier: true
-      ), QuickAccessActionShortcutStore.hasRequiredModifier(shortcut) else {
+      ), QuickAccessActionShortcutStore.hasRequiredModifier(shortcut),
+        !QuickAccessActionShortcutStore.containsFunctionModifier(shortcut) else {
         reader.error(
           "shortcuts.quick_access.card_actions.\(action.configKey) has an invalid shortcut"
         )

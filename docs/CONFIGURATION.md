@@ -393,6 +393,10 @@ modifiers = ["command"]
 as is `fn`. `key = ""` clears a binding. Named keys accept either the exported symbol
 or a readable word (`"delete"`/`"⌫"`, `"return"`/`"↩"`, `"esc"`/`"⎋"`, `"tab"`, arrows).
 
+Every shortcut accepts `command`, `shift`, `option`, `control`, and `fn` in `modifiers`,
+except where noted above. Keys without a unique label, such as the numeric keypad, are
+exported by macOS virtual key code: `key = "keycode:87"` is keypad 5.
+
 `shortcuts.video_editor.ai_prompt` is the Video Editor's Ask AI shortcut. It needs a
 modifier, and the editor's built-in combos (`⌘Z`, `⇧⌘Z`, `⌘S`, `⌘U`, `⌘B`, `⌘=`, `⌘-`,
 `⌘0`, `⌘C`/`⌘V`/`⌘X`/`⌘A`, `⌘W`/`⌘Q`/`⌘M`/`⌘H`/`⌘,`) are rejected on import. `key = ""`

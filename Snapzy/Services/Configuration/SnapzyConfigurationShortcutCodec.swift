@@ -9,8 +9,13 @@ import Carbon.HIToolbox
 import Foundation
 
 enum SnapzyConfigurationShortcutCodec {
+  private static let keyCodePrefix = "KEYCODE:"
+
+  /// The key's label, or `keycode:<n>` when the label would not import as the same key
+  /// (keypad keys share labels with the main keyboard; some keys have no label).
   static func exportKey(_ config: ShortcutConfig) -> String {
-    ShortcutConfig.keyCodeToString(config.keyCode)
+    let label = ShortcutConfig.keyCodeToString(config.keyCode)
+    return keyCode(for: label) == config.keyCode ? label : "\(keyCodePrefix.lowercased())\(config.keyCode)"
   }
 
   static func exportModifiers(_ config: ShortcutConfig) -> [String] {
@@ -19,6 +24,7 @@ enum SnapzyConfigurationShortcutCodec {
     if config.modifiers & UInt32(shiftKey) != 0 { values.append("shift") }
     if config.modifiers & UInt32(optionKey) != 0 { values.append("option") }
     if config.modifiers & UInt32(controlKey) != 0 { values.append("control") }
+    if config.modifiers & ShortcutConfig.functionCarbonModifier != 0 { values.append("fn") }
     return values
   }
 
@@ -47,6 +53,8 @@ enum SnapzyConfigurationShortcutCodec {
         carbonModifiers |= UInt32(optionKey)
       case "control", "ctrl":
         carbonModifiers |= UInt32(controlKey)
+      case "fn", "function":
+        carbonModifiers |= ShortcutConfig.functionCarbonModifier
       default:
         return nil
       }
@@ -55,7 +63,11 @@ enum SnapzyConfigurationShortcutCodec {
   }
 
   private static func keyCode(for key: String) -> UInt32? {
-    switch key.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+    let name = key.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+    if name.hasPrefix(keyCodePrefix) {
+      return UInt16(name.dropFirst(keyCodePrefix.count)).map(UInt32.init)
+    }
+    switch name {
     case "0": return UInt32(kVK_ANSI_0)
     case "1": return UInt32(kVK_ANSI_1)
     case "2": return UInt32(kVK_ANSI_2)
@@ -123,6 +135,22 @@ enum SnapzyConfigurationShortcutCodec {
     case "→", "RIGHT": return UInt32(kVK_RightArrow)
     case "↑", "UP": return UInt32(kVK_UpArrow)
     case "↓", "DOWN": return UInt32(kVK_DownArrow)
+    case "⌦": return UInt32(kVK_ForwardDelete)
+    case "↖", "HOME": return UInt32(kVK_Home)
+    case "↘", "END": return UInt32(kVK_End)
+    case "⇞", "PAGEUP": return UInt32(kVK_PageUp)
+    case "⇟", "PAGEDOWN": return UInt32(kVK_PageDown)
+    case ";": return UInt32(kVK_ANSI_Semicolon)
+    case "'": return UInt32(kVK_ANSI_Quote)
+    case ",": return UInt32(kVK_ANSI_Comma)
+    case ".": return UInt32(kVK_ANSI_Period)
+    case "/": return UInt32(kVK_ANSI_Slash)
+    case "\\": return UInt32(kVK_ANSI_Backslash)
+    case "[": return UInt32(kVK_ANSI_LeftBracket)
+    case "]": return UInt32(kVK_ANSI_RightBracket)
+    case "-": return UInt32(kVK_ANSI_Minus)
+    case "=": return UInt32(kVK_ANSI_Equal)
+    case "`": return UInt32(kVK_ANSI_Grave)
     default: return nil
     }
   }

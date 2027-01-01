@@ -803,6 +803,21 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     XCTAssertFalse(manager.openEditorShortcutEnabled)
   }
 
+  func testImportRejectsFnInQuickAccessCardActionShortcut() {
+    let source = """
+    schema_version = 1
+
+    [shortcuts.quick_access.card_actions.copy]
+    enabled = true
+    key = "C"
+    modifiers = ["command", "fn"]
+    """
+
+    let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+    XCTAssertTrue(result.hasErrors)
+  }
+
   func testImportClearsGlobalShortcutWithoutOverridingEnabled() {
     let manager = KeyboardShortcutManager.shared
     let original = (manager.shortcut(for: .pickColor), manager.isShortcutEnabled(for: .pickColor))
