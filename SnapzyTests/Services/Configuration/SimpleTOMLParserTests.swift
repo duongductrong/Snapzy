@@ -176,6 +176,33 @@ final class SimpleTOMLParserTests: XCTestCase {
     }
   }
 
+  func testRoundTripPreservesScalarsThatMergeWithQuotes() throws {
+    // U+301, U+200D, U+FE0F and U+1F3FD join the quote before them; U+600 joins the scalar after it.
+    let values = [
+      "\u{301}a", "\u{200D}a", "\u{FE0F}a", "\u{1F3FD}a",
+      "a\u{600}", "\u{600}\"x", "\u{600}\\", "\u{600}\nx",
+    ]
+    for original in values {
+      var writer = SimpleTOMLWriter()
+      writer.value("prompt", original)
+      writer.stringArray("items", ["z", original, original])
+      writer.value("after", true)
+
+      let document = try SimpleTOMLParser.parse(writer.output)
+      let items = document.value(at: "items")?.stringArrayValue
+      XCTAssertEqual(items?.count, 3)
+      for value in [document.value(at: "prompt")?.stringValue, items?[1], items?.last] {
+        XCTAssertEqual(value.map { Array($0.unicodeScalars) }, Array(original.unicodeScalars))
+      }
+      XCTAssertEqual(document.value(at: "after")?.boolValue, true)
+    }
+  }
+
+  func testCommentMayStartWithKeycapEmoji() throws {
+    let document = try SimpleTOMLParser.parse("#\u{FE0F}\u{20E3} notes\na = 1")
+    XCTAssertEqual(document.value(at: "a")?.intValue, 1)
+  }
+
   func testRejectsEmptyArrayItemsButAllowsTrailingComma() throws {
     for value in [#"["x",,"y"]"#, "[,]", #"[,"x"]"#, #"["x",,]"#] {
       XCTAssertThrowsError(try SimpleTOMLParser.parse("items = \(value)"), value) { error in
