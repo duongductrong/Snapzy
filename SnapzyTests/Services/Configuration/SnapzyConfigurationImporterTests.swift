@@ -776,6 +776,61 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     }
   }
 
+  // MARK: - Shortcuts
+
+  func testImportKeepsDisabledEditLatestCaptureShortcut() {
+    let manager = QuickAccessManager.shared
+    let original = (manager.openEditorShortcut, manager.openEditorShortcutEnabled)
+    defer {
+      manager.setOpenEditorShortcut(original.0)
+      manager.openEditorShortcutEnabled = original.1
+    }
+    let source = """
+    schema_version = 1
+
+    [shortcuts.quick_access.edit_latest_capture]
+    enabled = false
+    key = "return"
+    modifiers = ["command"]
+    """
+    manager.setOpenEditorShortcut(nil)
+    manager.openEditorShortcutEnabled = true
+
+    let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+    XCTAssertFalse(result.hasErrors)
+    XCTAssertEqual(manager.openEditorShortcut, QuickAccessManager.defaultOpenEditorShortcut)
+    XCTAssertFalse(manager.openEditorShortcutEnabled)
+  }
+
+  func testImportClearsGlobalShortcutWithoutOverridingEnabled() {
+    let manager = KeyboardShortcutManager.shared
+    let original = (manager.shortcut(for: .pickColor), manager.isShortcutEnabled(for: .pickColor))
+    defer {
+      manager.setPickColorShortcut(original.0)
+      manager.setShortcutEnabled(original.1, for: .pickColor)
+    }
+
+    for enabled in [true, false] {
+      manager.setPickColorShortcut(.defaultSmartElement)
+      manager.setShortcutEnabled(!enabled, for: .pickColor)
+      let source = """
+      schema_version = 1
+
+      [shortcuts.global.pick_color]
+      enabled = \(enabled)
+      key = ""
+      modifiers = []
+      """
+
+      let result = SnapzyConfigurationImporter.importTOML(source, defaults: UserDefaultsFactory.make())
+
+      XCTAssertFalse(result.hasErrors)
+      XCTAssertNil(manager.shortcut(for: .pickColor))
+      XCTAssertEqual(manager.isShortcutEnabled(for: .pickColor), enabled)
+    }
+  }
+
   // MARK: - Custom OCR models
 
   func testImportAppliesCustomOCRModelsAndClearsAPIKeyFlag() throws {

@@ -97,7 +97,7 @@ extension SnapzyConfigurationImporter {
     let modifiers = reader.stringArray(path + ["modifiers"])
     guard enabled != nil || key != nil || modifiers != nil else { return }
 
-    if enabled == false || key == "" {
+    if key == "" {
       mutations.append {
         QuickAccessManager.shared.openEditorShortcutEnabled = false
         QuickAccessManager.shared.setOpenEditorShortcut(nil)
@@ -216,14 +216,8 @@ extension SnapzyConfigurationImporter {
     }
 
     if let key, key.isEmpty {
-      mutations.append {
-        KeyboardShortcutManager.shared.setShortcut(nil, for: kind)
-        KeyboardShortcutManager.shared.setShortcutEnabled(false, for: kind)
-      }
-      return
-    }
-
-    if let key {
+      mutations.append { KeyboardShortcutManager.shared.setShortcut(nil, for: kind) }
+    } else if let key {
       guard let shortcut = SnapzyConfigurationShortcutCodec.shortcut(
         key: key,
         modifiers: modifiers ?? [],
