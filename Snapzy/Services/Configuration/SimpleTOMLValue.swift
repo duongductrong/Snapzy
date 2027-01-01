@@ -77,23 +77,26 @@ struct SimpleTOMLDocument {
     return current[path[path.count - 1]]
   }
 
-  mutating func set(_ value: SimpleTOMLValue, at path: [String]) throws {
+  mutating func set(_ value: SimpleTOMLValue, at path: [String], line: Int) throws {
     guard !path.isEmpty else { throw SimpleTOMLError.invalidKey("Empty TOML key") }
-    try Self.set(value, at: path[...], in: &root)
+    try Self.insert(value, at: path[...], in: &root, line: line)
   }
 
-  mutating func ensureTable(at path: [String]) throws {
-    guard !path.isEmpty else { return }
-    try Self.ensureTable(at: path[...], in: &root)
+  mutating func ensureTable(at path: [String], line: Int) throws {
+    try Self.insert(nil, at: path[...], in: &root, line: line)
   }
 
-  private static func set(
-    _ value: SimpleTOMLValue,
+  /// A header can extend a table created by a dotted key. An assignment
+  /// must always create a new leaf and cannot replace an existing table.
+  private static func insert(
+    _ value: SimpleTOMLValue?,
     at path: ArraySlice<String>,
-    in table: inout [String: SimpleTOMLValue]
+    in table: inout [String: SimpleTOMLValue],
+    line: Int
   ) throws {
     guard let head = path.first else { return }
-    if path.count == 1 {
+    if path.count == 1, let value {
+      guard table[head] == nil else { throw SimpleTOMLError.conflictingKey(line, head) }
       table[head] = value
       return
     }
@@ -101,31 +104,14 @@ struct SimpleTOMLDocument {
     var child: [String: SimpleTOMLValue]
     if case .table(let existing)? = table[head] {
       child = existing
-    } else {
-      child = [:]
-    }
-
-    try Self.set(value, at: path.dropFirst(), in: &child)
-    table[head] = .table(child)
-  }
-
-  private static func ensureTable(
-    at path: ArraySlice<String>,
-    in table: inout [String: SimpleTOMLValue]
-  ) throws {
-    guard let head = path.first else { return }
-
-    var child: [String: SimpleTOMLValue]
-    if case .table(let existing)? = table[head] {
-      child = existing
     } else if table[head] == nil {
       child = [:]
     } else {
-      throw SimpleTOMLError.invalidKey(path.joined(separator: "."))
+      throw SimpleTOMLError.conflictingKey(line, head)
     }
 
     if path.count > 1 {
-      try Self.ensureTable(at: path.dropFirst(), in: &child)
+      try Self.insert(value, at: path.dropFirst(), in: &child, line: line)
     }
     table[head] = .table(child)
   }
@@ -134,6 +120,7 @@ struct SimpleTOMLDocument {
 enum SimpleTOMLError: LocalizedError, Equatable {
   case invalidLine(Int, String)
   case invalidKey(String)
+  case conflictingKey(Int, String)
   case invalidValue(Int, String)
 
   var errorDescription: String? {
@@ -142,6 +129,8 @@ enum SimpleTOMLError: LocalizedError, Equatable {
       return "Invalid TOML at line \(line): \(text)"
     case .invalidKey(let text):
       return "Invalid TOML key: \(text)"
+    case .conflictingKey(let line, let key):
+      return "Conflicting TOML key '\(key)' at line \(line)"
     case .invalidValue(let line, let text):
       return "Invalid TOML value at line \(line): \(text)"
     }

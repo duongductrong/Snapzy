@@ -49,6 +49,25 @@ final class SimpleTOMLParserTests: XCTestCase {
     XCTAssertEqual(document.value(at: "general", "play_sounds")?.boolValue, false)
   }
 
+  func testAssignmentsRejectDuplicateKeysAndScalarTableConflicts() throws {
+    for (source, line, key) in [
+      ("[general]\nplay_sounds = true\nplay_sounds = false", 3, "play_sounds"),
+      ("general.\"play_sounds\" = false\r\ngeneral.play_sounds = true", 2, "play_sounds"),
+      ("a = 4\na.b = 2", 2, "a"),
+      ("a = 4\n[a]", 2, "a"),
+      ("shortcuts.global.area.enabled = false\nshortcuts.global.area = true", 2, "area"),
+    ] {
+      XCTAssertThrowsError(try SimpleTOMLParser.parse(source)) { error in
+        XCTAssertEqual(error as? SimpleTOMLError, .conflictingKey(line, key))
+      }
+    }
+
+    let document = try SimpleTOMLParser.parse("\"a.b\" = 1\na.b = 2\na.c = 3")
+    XCTAssertEqual(document.value(at: "a.b")?.intValue, 1)
+    XCTAssertEqual(document.value(at: "a", "b")?.intValue, 2)
+    XCTAssertEqual(document.value(at: "a", "c")?.intValue, 3)
+  }
+
   func testInvalidValueReportsLine() {
     XCTAssertThrowsError(try SimpleTOMLParser.parse("schema_version = nope")) { error in
       XCTAssertEqual(error as? SimpleTOMLError, .invalidValue(1, "nope"))

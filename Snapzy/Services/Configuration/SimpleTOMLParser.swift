@@ -32,7 +32,7 @@ enum SimpleTOMLParser {
         }
         let inner = content.trimmingCharacters(in: .whitespacesAndNewlines)
         currentPath = try parseKeyPath(inner)
-        try document.ensureTable(at: currentPath)
+        try document.ensureTable(at: currentPath, line: lineNumber)
         continue
       }
 
@@ -43,7 +43,7 @@ enum SimpleTOMLParser {
 
       let keyPath = try currentPath + parseKeyPath(keyText)
       let value = try parseValue(valueText.trimmingCharacters(in: .whitespacesAndNewlines), line: lineNumber)
-      try document.set(value, at: keyPath)
+      try document.set(value, at: keyPath, line: lineNumber)
     }
 
     return document
