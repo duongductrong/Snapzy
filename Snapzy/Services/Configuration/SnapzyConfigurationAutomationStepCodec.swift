@@ -317,7 +317,7 @@ enum SnapzyConfigurationAutomationStepCodec {
   static func parse(
     _ fields: [String: SimpleTOMLValue],
     path: String,
-    folderStore: AutomationFolderAccessStore,
+    folderStore: AutomationFolderAccessStore?,
     fileNames: [String: [UUID]] = [:]
   ) -> ParseResult {
     var warnings: [String] = []
@@ -402,7 +402,9 @@ enum SnapzyConfigurationAutomationStepCodec {
           var isDirectory: ObjCBool = false
           config.folderPath = expanded
           if FileManager.default.fileExists(atPath: expanded, isDirectory: &isDirectory), isDirectory.boolValue {
-            config.folder = .bookmark(folderStore.register(URL(fileURLWithPath: expanded, isDirectory: true)))
+            if let folderStore {
+              config.folder = .bookmark(folderStore.register(URL(fileURLWithPath: expanded, isDirectory: true)))
+            }
           } else {
             warnings.append("\(path).folder \"\(folder)\" not found; choose it again in Settings → Automations")
           }

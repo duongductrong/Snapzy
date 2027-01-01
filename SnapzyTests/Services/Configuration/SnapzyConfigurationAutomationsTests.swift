@@ -288,6 +288,39 @@ final class SnapzyConfigurationAutomationsTests: XCTestCase {
     XCTAssertEqual(imported.steps.last?.content, future.content, "Newer step kinds survive")
   }
 
+  func testFolderBookmarksAreOnlyRegisteredWhenApplyingAValidImport() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let source = """
+    [automations.a]
+    capture = "area"
+    watch_folder = "\(folder.path)"
+
+    [automations.a.steps.01]
+    kind = "save_to_folder"
+    folder = "\(folder.path)"
+    """
+    let key = PreferencesKeys.automationFolders
+    let before = UserDefaults.standard.data(forKey: key)
+    XCTAssertTrue(SnapzyConfigurationImporter.validateTOML(source).isEmpty)
+    XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+    let invalid = "schema_version = 2\n" + source
+    XCTAssertTrue(SnapzyConfigurationImporter.importTOML(invalid).hasErrors)
+    XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+    let defaults = UserDefaultsFactory.make()
+    XCTAssertFalse(SnapzyConfigurationImporter.importTOML(source, defaults: defaults).hasErrors)
+    XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+
+    let folders = AutomationFolderAccessStore(defaults: defaults)
+    let result = SnapzyConfigurationAutomationsCodec.parse(try SimpleTOMLParser.parse(source), folderStore: folders)
+    let imported = try XCTUnwrap(result.automations?.first)
+    let watch = try XCTUnwrap(imported.folderWatch?.folder)
+    guard case .saveToFolder(let save)? = imported.steps.first?.action else { return XCTFail("Missing save step") }
+    XCTAssertEqual(save.folder, watch)
+    XCTAssertEqual(AutomationFolderAccessStore(defaults: defaults).path(for: watch), folder.standardizedFileURL.path)
+  }
+
   func testMissingFolderWarnsAndNeedsSetup() throws {
     let source = """
     [automations.a]

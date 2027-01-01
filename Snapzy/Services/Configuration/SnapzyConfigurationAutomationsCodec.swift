@@ -166,7 +166,6 @@ enum SnapzyConfigurationAutomationsCodec {
   ) -> ParseResult {
     // The review baseline is what this Mac already has, never the file's own `data`.
     let storedAutomation = storedAutomation ?? { AutomationStore.shared.automation(id: $0) }
-    let folderStore = folderStore ?? .shared
     guard let section = document.value(at: [sectionName]) else {
       return ParseResult(automations: nil, warnings: [])
     }
@@ -311,7 +310,8 @@ enum SnapzyConfigurationAutomationsCodec {
           let expanded = (trimmed as NSString).expandingTildeInPath
           var isDirectory: ObjCBool = false
           if FileManager.default.fileExists(atPath: expanded, isDirectory: &isDirectory), isDirectory.boolValue {
-            let ref = AutomationFolderRef.bookmark(folderStore.register(URL(fileURLWithPath: expanded, isDirectory: true)))
+            let url = URL(fileURLWithPath: expanded, isDirectory: true)
+            let ref = folderStore.map { AutomationFolderRef.bookmark($0.register(url)) }
             automation.folderWatch = AutomationFolderWatchConfig(folder: ref, folderPath: expanded)
           } else {
             // Kept as a hint; the trigger stays inactive until the folder is chosen again.

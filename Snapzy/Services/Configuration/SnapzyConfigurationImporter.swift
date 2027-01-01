@@ -22,7 +22,7 @@ enum SnapzyConfigurationImporter {
     defaults: UserDefaults = .standard,
     keychainStore: OCRKeychainStoring = OCRKeychainStore()
   ) -> [SnapzyConfigurationIssue] {
-    prepareImport(source, defaults: defaults, keychainStore: keychainStore).issues
+    prepareImport(source, defaults: defaults, keychainStore: keychainStore, applying: false).issues
   }
 
   static func importTOML(
@@ -30,7 +30,7 @@ enum SnapzyConfigurationImporter {
     defaults: UserDefaults = .standard,
     keychainStore: OCRKeychainStoring = OCRKeychainStore()
   ) -> SnapzyConfigurationImportResult {
-    let preparedImport = prepareImport(source, defaults: defaults, keychainStore: keychainStore)
+    let preparedImport = prepareImport(source, defaults: defaults, keychainStore: keychainStore, applying: true)
 
     guard !preparedImport.issues.contains(where: { $0.severity == .error }) else {
       return SnapzyConfigurationImportResult(appliedChangeCount: 0, issues: preparedImport.issues)
@@ -56,7 +56,8 @@ enum SnapzyConfigurationImporter {
   private static func prepareImport(
     _ source: String,
     defaults: UserDefaults,
-    keychainStore: OCRKeychainStoring
+    keychainStore: OCRKeychainStoring,
+    applying: Bool
   ) -> PreparedImport {
     let document: SimpleTOMLDocument
     do {
@@ -81,24 +82,17 @@ enum SnapzyConfigurationImporter {
     collectCloud(&reader, defaults: defaults, mutations: &mutations)
     collectAnnotate(&reader, defaults: defaults, mutations: &mutations)
     collectShortcuts(&reader, mutations: &mutations)
-    collectAutomations(&reader, defaults: defaults, mutations: &mutations)
+
+    // Automations only add warnings. Register device-local bookmarks only
+    // after all settings have passed validation and this import will apply.
+    let canApply = applying && defaults == .standard && !reader.issues.contains { $0.severity == .error }
+    let result = SnapzyConfigurationAutomationsCodec.parse(reader.document, folderStore: canApply ? .shared : nil)
+    result.warnings.forEach { reader.warning($0) }
+    if canApply, let automations = result.automations {
+      mutations.append { AutomationStore.shared.replaceAll(automations) }
+    }
 
     return PreparedImport(issues: reader.issues, mutations: mutations)
-  }
-
-  private static func collectAutomations(
-    _ reader: inout SnapzyConfigurationReader,
-    defaults: UserDefaults,
-    mutations: inout [() -> Void]
-  ) {
-    let result = SnapzyConfigurationAutomationsCodec.parse(reader.document)
-    result.warnings.forEach { reader.warning($0) }
-    // AutomationStore tracks the standard defaults only; tests importing into
-    // isolated defaults must not rewrite the user's automations.
-    guard let automations = result.automations, defaults == UserDefaults.standard else { return }
-    mutations.append {
-      AutomationStore.shared.replaceAll(automations)
-    }
   }
 
   private static func validateSchema(_ reader: inout SnapzyConfigurationReader) {
