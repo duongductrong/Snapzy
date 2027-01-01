@@ -123,6 +123,9 @@ struct SaveToFolderStepHandler: AutomationStepHandler {
     guard !files.isEmpty else { throw AutomationStepError.noFile }
     let folder = try environment.resolveFolder(ref)
 
+    // Retry needs the original inputs. Different paths can refer to the same file.
+    let inputs = Set((state.payload.files.map(\.original) + state.inputFiles).map(\.standardizedFileURL))
+    lazy var inputIDs = inputs.compactMap { Self.fileIdentifier(at: $0) }
     var lastSaved: URL?
     for (index, file) in files.enumerated() {
       var variables = state.variables()
@@ -133,12 +136,14 @@ struct SaveToFolderStepHandler: AutomationStepHandler {
       var baseName = rendered.isEmpty ? file.deletingPathExtension().lastPathComponent : rendered
       if files.count > 1 { baseName += "_\(index + 1)" }
 
-      // Never overwrite the capture (or any input) itself: retry needs it.
-      let protected = Set(state.payload.files.map(\.original.standardizedFileURL.path) + state.inputFiles.map(\.standardizedFileURL.path))
       var conflict = config.conflict
       if conflict == .overwrite {
         let target = folder.appendingPathComponent(baseName).appendingPathExtension(file.pathExtension)
-        if protected.contains(target.standardizedFileURL.path) { conflict = .uniquify }
+        if inputs.contains(target.standardizedFileURL) {
+          conflict = .uniquify
+        } else if let id = Self.fileIdentifier(at: target), inputIDs.contains(where: { $0.isEqual(id) }) {
+          conflict = .uniquify
+        }
       }
       let destination = try Self.destination(
         in: folder,
@@ -157,6 +162,10 @@ struct SaveToFolderStepHandler: AutomationStepHandler {
       state.payload.savedFolder = folder
       state.lastDelivery = .saved(lastSaved)
     }
+  }
+
+  private static func fileIdentifier(at url: URL) -> NSObjectProtocol? {
+    try? url.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier
   }
 
   static func destination(

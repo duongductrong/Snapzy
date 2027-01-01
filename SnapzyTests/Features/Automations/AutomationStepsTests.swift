@@ -207,6 +207,48 @@ final class AutomationStepsTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("Snapzy_shot_2.png").path))
   }
 
+  func testOverwriteProtectsTheOriginalThroughASymlinkedFolder() async throws {
+    let folder = directory.appendingPathComponent("screenshots", isDirectory: true)
+    let alias = directory.appendingPathComponent("shortcut", isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: folder)
+    let input = folder.appendingPathComponent(capture.lastPathComponent)
+    try FileManager.default.copyItem(at: capture, to: input)
+    let original = try Data(contentsOf: input)
+    environment.folders[.exportDirectory] = alias
+
+    _ = try XCTUnwrapResult(await runner.run(
+      automation([
+        .resize(AutomationResizeConfig(maxDimension: 100)),
+        .saveToFolder(AutomationSaveToFolderConfig(folder: .exportDirectory, conflict: .overwrite)),
+      ]),
+      files: [input]
+    ))
+
+    XCTAssertEqual(try Data(contentsOf: input), original)
+    let saved = folder.appendingPathComponent("Snapzy_shot_2.png")
+    XCTAssertEqual(AutomationRunState.pixelSize(of: saved)?.width, 100)
+  }
+
+  func testOverwriteStillReplacesAnUnrelatedFile() async throws {
+    let output = directory.appendingPathComponent("small.png")
+    try FileManager.default.copyItem(at: capture, to: output)
+    environment.folders[.exportDirectory] = directory
+
+    _ = try XCTUnwrapResult(await runner.run(
+      automation([
+        .resize(AutomationResizeConfig(maxDimension: 100)),
+        .saveToFolder(AutomationSaveToFolderConfig(
+          folder: .exportDirectory, nameTemplate: "small", conflict: .overwrite
+        )),
+      ]),
+      files: [capture]
+    ))
+
+    XCTAssertEqual(AutomationRunState.pixelSize(of: capture)?.width, 3000)
+    XCTAssertEqual(AutomationRunState.pixelSize(of: output)?.width, 100)
+  }
+
   func testRelativeURLIsPercentEncoded() async throws {
     let ref = AutomationFolderRef.bookmark(UUID())
     environment.folders[ref] = directory
