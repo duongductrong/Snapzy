@@ -196,6 +196,8 @@ snapzy measure window --app Safari --at 24,180 --box 0,0,800,60
 
 Snapzy は `snapzy://` URL スキームを登録しているため、ランチャーや自動化ツール（[Raycast 拡張機能](https://www.raycast.com/chkzz/snapzy)、Alfred、独自スクリプトなど）からキャプチャ操作を実行できます。この連携は **設定 → 詳細 → URLスキーム** でオン／オフを切り替えられます。
 
+[Switchblade](https://anoma.ly/switchblade) を使っている場合、Snapzy のコマンドは追加インストールなしで検索結果に自動的に表示されます。同じ URL スキームを使うため、上記の連携をオンにしておく必要があります。
+
 | 操作                         | URL                                |
 | ---------------------------- | ---------------------------------- |
 | 全画面キャプチャ             | `snapzy://capture/fullscreen`      |

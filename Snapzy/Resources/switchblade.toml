@@ -1,0 +1,146 @@
+# Snapzy commands for the Switchblade launcher (https://anoma.ly/switchblade).
+# Switchblade reads this file from Snapzy.app/Contents/Resources; Snapzy never loads it.
+# Keep `slug` and every `name` stable: users' hotkeys and aliases point to them.
+
+schema = 1
+slug = "snapzy"
+title = "Snapzy"
+subtitle = "Screenshots, recording, and annotation"
+icon = "camera.viewfinder"
+tint = "blue"
+
+[[commands]]
+name = "capture-all-in-one"
+title = "All-in-One Capture"
+subtitle = "Choose a capture mode on screen"
+icon = "square.stack.3d.up"
+keywords = ["snapzy", "screenshot", "hud"]
+url = "snapzy://capture/all-in-one"
+
+[[commands]]
+name = "capture-area"
+title = "Capture Area"
+subtitle = "Screenshot a selected area"
+icon = "viewfinder"
+keywords = ["snapzy", "screenshot", "region", "selection"]
+url = "snapzy://capture/area"
+
+[[commands]]
+name = "capture-fullscreen"
+title = "Capture Fullscreen"
+subtitle = "Screenshot the whole display"
+icon = "display"
+keywords = ["snapzy", "screenshot", "screen"]
+url = "snapzy://capture/fullscreen"
+
+[[commands]]
+name = "capture-application"
+title = "Capture Window"
+subtitle = "Pick an app window to screenshot"
+icon = "macwindow"
+keywords = ["snapzy", "screenshot", "application"]
+url = "snapzy://capture/application"
+
+[[commands]]
+name = "capture-active-window"
+title = "Capture Active Window"
+subtitle = "Screenshot the focused window"
+icon = "macwindow.on.rectangle"
+keywords = ["snapzy", "screenshot", "focused"]
+url = "snapzy://capture/active-window"
+
+[[commands]]
+name = "capture-area-annotate"
+title = "Capture Area and Annotate"
+subtitle = "Screenshot an area and mark it up"
+icon = "square.and.pencil"
+keywords = ["snapzy", "screenshot", "markup"]
+url = "snapzy://capture/area-annotate"
+
+[[commands]]
+name = "capture-scrolling"
+title = "Scrolling Capture"
+subtitle = "Screenshot a long page"
+icon = "arrow.up.and.down.text.horizontal"
+keywords = ["snapzy", "screenshot", "long", "page"]
+url = "snapzy://capture/scrolling"
+
+[[commands]]
+name = "capture-ocr"
+title = "Capture Text (OCR)"
+subtitle = "Copy text from the screen"
+icon = "text.viewfinder"
+keywords = ["snapzy", "ocr", "extract", "recognize"]
+url = "snapzy://capture/ocr"
+
+[[commands]]
+name = "capture-object-cutout"
+title = "Object Cutout"
+subtitle = "Capture an object without its background"
+icon = "scissors"
+keywords = ["snapzy", "screenshot", "background", "remove"]
+url = "snapzy://capture/object-cutout"
+
+[[commands]]
+name = "record-screen"
+title = "Record Screen"
+subtitle = "Record a video or GIF"
+icon = "record.circle"
+keywords = ["snapzy", "video", "gif", "recording"]
+url = "snapzy://record/screen"
+
+[[commands]]
+name = "record-application"
+title = "Record Window"
+subtitle = "Record an app window"
+icon = "rectangle.dashed.badge.record"
+keywords = ["snapzy", "video", "gif", "application", "recording"]
+url = "snapzy://record/application"
+
+[[commands]]
+name = "open-annotate"
+title = "Open Annotate"
+subtitle = "Open the image editor"
+icon = "pencil"
+keywords = ["snapzy", "markup", "edit", "image"]
+url = "snapzy://open/annotate"
+
+[[commands]]
+name = "open-video-editor"
+title = "Open Video Editor"
+subtitle = "Trim and edit a recording"
+icon = "video.fill"
+keywords = ["snapzy", "trim", "edit"]
+url = "snapzy://open/video-editor"
+
+[[commands]]
+name = "open-cloud-uploads"
+title = "Open Cloud Uploads"
+subtitle = "Browse uploaded captures"
+icon = "cloud.fill"
+keywords = ["snapzy", "share", "link"]
+url = "snapzy://open/cloud-uploads"
+
+[[commands]]
+name = "open-capture-history"
+title = "Open Capture History"
+subtitle = "Browse recent captures"
+icon = "clock.arrow.circlepath"
+keywords = ["snapzy", "recent", "screenshots"]
+url = "snapzy://open/history"
+
+[[commands]]
+name = "show-shortcuts"
+title = "Show Snapzy Shortcuts"
+subtitle = "See all keyboard shortcuts"
+icon = "keyboard"
+keywords = ["snapzy", "hotkeys"]
+url = "snapzy://show/shortcuts"
+
+[[commands]]
+name = "open-settings"
+title = "Open Snapzy Settings"
+subtitle = "Change Snapzy preferences"
+icon = "gearshape"
+keywords = ["snapzy", "preferences"]
+url = "snapzy://settings"
