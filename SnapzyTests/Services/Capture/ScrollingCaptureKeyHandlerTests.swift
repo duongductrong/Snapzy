@@ -56,6 +56,30 @@ final class ScrollingCaptureKeyHandlerTests: XCTestCase {
     XCTAssertEqual(resolve(.saving, frames: 5), .ignore)
   }
 
+  func testEscape_staysAwayFromThePageUntilTheImageIsSaved() {
+    XCTAssertEqual(ScrollingCaptureKeyOwnership.escape(during: .ready), .observe)
+    for phase in [ScrollingCapturePhase.capturing, .finalizing, .saving] {
+      XCTAssertEqual(ScrollingCaptureKeyOwnership.escape(during: phase), .consume, "\(phase)")
+    }
+  }
+
+  func testSavingEscape_savesStitchedContentInsteadOfAsking() {
+    XCTAssertEqual(resolve(.capturing, frames: 2, autoScrolling: true, saves: true), .finish)
+    XCTAssertEqual(resolve(.capturing, frames: 2, saves: true), .finish, "after the user took over by hand")
+  }
+
+  func testSavingEscape_cancelsBeforeAnythingHasScrolled() {
+    XCTAssertEqual(resolve(.ready, saves: true), .cancel)
+    XCTAssertEqual(resolve(.capturing, frames: 0, autoScrolling: true, saves: true), .cancel)
+    XCTAssertEqual(resolve(.capturing, frames: 1, autoScrolling: true, saves: true), .cancel)
+  }
+
+  func testSavingEscape_dismissesTheDiscardQuestionAndIsIgnoredWhileFinishing() {
+    XCTAssertEqual(resolve(.capturing, frames: 5, confirming: true, saves: true), .keepCapturing)
+    XCTAssertEqual(resolve(.finalizing, frames: 5, saves: true), .ignore)
+    XCTAssertEqual(resolve(.saving, frames: 5, saves: true), .ignore)
+  }
+
   // MARK: - Key Ownership
 
   func testEscape_isConsumedAndDeferredOncePerPress() throws {
@@ -224,13 +248,15 @@ final class ScrollingCaptureKeyHandlerTests: XCTestCase {
     _ phase: ScrollingCapturePhase,
     frames: Int = 0,
     autoScrolling: Bool = false,
-    confirming: Bool = false
+    confirming: Bool = false,
+    saves: Bool = false
   ) -> ScrollingCaptureCancelAction {
     .resolve(
       phase: phase,
       acceptedFrameCount: frames,
       isAutoScrolling: autoScrolling,
-      isConfirmingDiscard: confirming
+      isConfirmingDiscard: confirming,
+      savesInsteadOfAsking: saves
     )
   }
 

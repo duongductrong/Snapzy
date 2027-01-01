@@ -3824,6 +3824,16 @@ nonisolated enum L10n {
       comment: "Capture preferences setting description"
     )
 
+    static let autoScrollAfterSelectionTitle = string(
+      "preferences-capture.auto-scroll-after-selection-title",
+      defaultValue: "Auto Scroll After Selection",
+      comment: "Capture preferences setting title"
+    )
+    static let autoScrollAfterSelectionDescription = string(
+      "preferences-capture.auto-scroll-after-selection-description",
+      defaultValue: "Start capturing and scrolling as soon as you select an area. Press Esc to stop and save.",
+      comment: "Capture preferences setting description"
+    )
     static let showSessionHintsTitle = string(
       "preferences-capture.show-session-hints-title",
       defaultValue: "Show Session Hints",
@@ -8675,6 +8685,16 @@ nonisolated enum L10n {
       "scrolling-capture.guidance-scroll-down-steadily",
       defaultValue: "Scroll down steadily",
       comment: "Selection guidance title shown during active scrolling capture"
+    )
+    static let guidanceScrollingAutomatically = string(
+      "scrolling-capture.guidance-scrolling-automatically",
+      defaultValue: "Scrolling automatically",
+      comment: "Selection guidance title shown while Auto Scroll runs in a session it started"
+    )
+    static let guidancePressEscToSave = string(
+      "scrolling-capture.guidance-press-esc-to-save",
+      defaultValue: "Press Esc to save",
+      comment: "Selection guidance detail shown while Auto Scroll runs in a session it started"
     )
     static let guidanceKeepOneDirectionForCleanStitch = string(
       "scrolling-capture.guidance-keep-one-direction-for-clean-stitch",

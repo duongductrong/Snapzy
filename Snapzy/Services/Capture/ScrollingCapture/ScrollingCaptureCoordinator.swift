@@ -125,6 +125,8 @@ final class ScrollingCaptureCoordinator {
   /// `.automation` when an automation started this session; its run gets the stitched image.
   private var routing: PostCaptureRouting = .standard
   private var isFinishRequested = false
+  /// Where the pointer was when this session started scrolling by itself, until it moves away.
+  private var restingPointerLocation: CGPoint?
 
   var isActive: Bool {
     sessionModel != nil
@@ -161,7 +163,11 @@ final class ScrollingCaptureCoordinator {
     self.onSessionEnded = onSessionEnded
     self.onImageReady = onImageReady
     self.routing = routing
-    let model = ScrollingCaptureSessionModel(selectedRect: rect, sessionID: sessionGeneration)
+    let model = ScrollingCaptureSessionModel(
+      selectedRect: rect,
+      sessionID: sessionGeneration,
+      autoScrollsAfterSelection: ScrollingCaptureConfiguration.autoScrollsAfterSelection()
+    )
     self.sessionModel = model
     self.selectedRect = rect
     self.saveDirectory = saveDirectory
@@ -192,13 +198,14 @@ final class ScrollingCaptureCoordinator {
     self.sessionMetrics = ScrollingCaptureSessionMetrics()
     self.didFlushSessionMetrics = false
     self.isFinishRequested = false
+    self.restingPointerLocation = nil
 
     showRegionOverlay(for: rect)
     bindRegionOverlayGuidance(to: model)
     hudWindow = ScrollingCaptureHUDWindow(
       anchorRect: rect,
       model: model,
-      onStart: { [weak self] in self?.startCapture() },
+      onStart: { [weak self] in self?.handleStartRequest() },
       onDone: { [weak self] in self?.finish() },
       onCancel: { [weak self] in self?.requestCancel() },
       onToggleAutoScroll: { [weak self] in self?.toggleAutoScrolling() },
@@ -209,10 +216,7 @@ final class ScrollingCaptureCoordinator {
 
     hudWindow?.orderFrontRegardless()
     previewWindow?.orderFrontRegardless()
-    keyHandler.start(
-      ownership: { [weak self] key in self?.ownership(of: key) ?? .none },
-      onKey: { [weak self] key in self?.handleSessionKey(key) }
-    )
+    startKeyHandler()
     prewarmCaptureContext(for: rect)
     updatePreviewTruthState()
 
@@ -222,6 +226,10 @@ final class ScrollingCaptureCoordinator {
       "Scrolling capture session ready",
       context: ["rect": "\(Int(rect.width))x\(Int(rect.height))"]
     )
+
+    if model.autoScrollsAfterSelection {
+      startCaptureAndAutoScroll()
+    }
   }
 
   func cancel() {
@@ -325,6 +333,36 @@ final class ScrollingCaptureCoordinator {
     sessionEndHandler?()
   }
 
+  private func startKeyHandler() {
+    keyHandler.start(
+      ownership: { [weak self] key in self?.ownership(of: key) ?? .none },
+      onKey: { [weak self] key in self?.handleSessionKey(key) }
+    )
+  }
+
+  /// A session that should have started by itself reaches Start only when Accessibility was missing.
+  /// Once the user grants it, Start does both steps, and the keys need a new tap to work at all.
+  private func handleStartRequest() {
+    guard let sessionModel, sessionModel.canStartCapture else { return }
+    guard sessionModel.autoScrollsAfterSelection, AXIsProcessTrusted() else {
+      startCapture()
+      return
+    }
+    startKeyHandler()
+    startCaptureAndAutoScroll()
+  }
+
+  private func startCaptureAndAutoScroll() {
+    guard requestAccessibilityPermissionForAutoScrollIfNeeded() else {
+      // The system prompt can cover the area, so leave Start to the user.
+      sessionModel?.setStatus(L10n.ScrollingCaptureStatus.adjustRegion, guidance: .frameOnlyScrollingContent)
+      return
+    }
+    restingPointerLocation = NSEvent.mouseLocation
+    startCapture()
+    startAutoScrolling(waitsForFirstFrame: true)
+  }
+
   private func startCapture() {
     guard let sessionModel, sessionModel.canStartCapture else { return }
 
@@ -420,10 +458,10 @@ final class ScrollingCaptureCoordinator {
     }
   }
 
-  private func startAutoScrolling() {
+  private func startAutoScrolling(waitsForFirstFrame: Bool = false) {
     guard requestAccessibilityPermissionForAutoScrollIfNeeded() else { return }
     guard let sessionModel, sessionModel.phase == .capturing else { return }
-    guard sessionModel.canToggleAutoScroll else { return }
+    guard waitsForFirstFrame || sessionModel.canToggleAutoScroll else { return }
     guard autoScrollTask == nil else { return }
 
     sessionModel.setAutoScrolling(true)
@@ -466,6 +504,8 @@ final class ScrollingCaptureCoordinator {
 
       await self.anchorLockTask?.value
       guard self.autoScrollTaskID == taskID, !Task.isCancelled else { return }
+      // Without a first frame there is nothing to align the scrolled page with.
+      guard let sessionModel = self.sessionModel, sessionModel.acceptedFrameCount > 0 else { return }
 
       if self.useTimelineFrameSelection {
         let momentumDeadline = ProcessInfo.processInfo.systemUptime + Self.autoScrollResumeMomentumWaitSeconds
@@ -556,11 +596,7 @@ final class ScrollingCaptureCoordinator {
           continue
         }
 
-        let mouseLocation = NSEvent.mouseLocation
-        guard let scrollTargetPoint = ScrollingCaptureAutoScrollPolicy.scrollTargetPoint(
-          mouseLocation: mouseLocation,
-          selectedRect: rect
-        ) else {
+        guard let scrollTargetPoint = self.autoScrollTargetPoint(in: rect) else {
           _ = self.autoScrollController.abortActiveStepWithoutCommit(generation: self.sessionGeneration)
           sessionModel.setStatus(
             L10n.ScrollingCaptureStatus.autoScrollPausedMoveMouseInside,
@@ -788,11 +824,7 @@ final class ScrollingCaptureCoordinator {
   ) async -> Bool {
     let generation = sessionGeneration
     let now = ProcessInfo.processInfo.systemUptime
-    let mouseLocation = NSEvent.mouseLocation
-    let targetPoint = ScrollingCaptureAutoScrollPolicy.scrollTargetPoint(
-      mouseLocation: mouseLocation,
-      selectedRect: rect
-    )
+    let targetPoint = autoScrollTargetPoint(in: rect)
     let pointerInside = targetPoint != nil
 
     if !pointerInside {
@@ -838,10 +870,7 @@ final class ScrollingCaptureCoordinator {
         autoScrollController.stopReason == .none,
         sessionModel.phase == .capturing,
         sessionModel.stitchedPixelHeight < maxOutputHeight,
-        let target = ScrollingCaptureAutoScrollPolicy.scrollTargetPoint(
-          mouseLocation: NSEvent.mouseLocation,
-          selectedRect: rect
-        )
+        let target = autoScrollTargetPoint(in: rect)
       else {
         return true
       }
@@ -1116,6 +1145,21 @@ final class ScrollingCaptureCoordinator {
     await waitForPendingPreviewRefresh()
   }
 
+  /// Where Auto Scroll sends its wheel events, or `nil` while the pointer is outside the area.
+  ///
+  /// A drag ends on a corner that can overshoot the window, and All-in-One leaves the pointer on
+  /// its toolbar. So a session that starts by itself scrolls the center until the pointer moves.
+  private func autoScrollTargetPoint(in rect: CGRect) -> CGPoint? {
+    let mouseLocation = NSEvent.mouseLocation
+    if let restingPointerLocation {
+      if ScrollingCaptureAutoScrollPolicy.isPointerResting(at: restingPointerLocation, mouseLocation: mouseLocation) {
+        return CGPoint(x: rect.midX, y: rect.midY)
+      }
+      self.restingPointerLocation = nil
+    }
+    return ScrollingCaptureAutoScrollPolicy.scrollTargetPoint(mouseLocation: mouseLocation, selectedRect: rect)
+  }
+
   private func postAutoScrollBurst(
     step: ScrollingCaptureAutoScrollStep,
     at point: CGPoint,
@@ -1135,13 +1179,7 @@ final class ScrollingCaptureCoordinator {
       }
       guard let selectedRect else { break }
 
-      let mouseLocation = NSEvent.mouseLocation
-      guard let currentTarget = ScrollingCaptureAutoScrollPolicy.scrollTargetPoint(
-        mouseLocation: mouseLocation,
-        selectedRect: selectedRect
-      ) else {
-        break
-      }
+      guard let currentTarget = autoScrollTargetPoint(in: selectedRect) else { break }
 
       scrollTargetPoint = currentTarget
       guard postScrollEvent(
@@ -1306,7 +1344,8 @@ final class ScrollingCaptureCoordinator {
     )
     AppToastManager.shared.show(
       message: L10n.ScrollingCaptureStatus.autoScrollNeedsAccessibility,
-      style: .warning
+      style: .warning,
+      duration: 6
     )
     DiagnosticLogger.shared.log(
       .warning,
@@ -1611,7 +1650,7 @@ final class ScrollingCaptureCoordinator {
     // Physical user scrolling always has priority over Auto Scroll: stop emitting
     // synthetic ticks, reconcile any posted distance without double-counting, and
     // continue manual stitching on the exact same verified anchor.
-    if sessionModel.isAutoScrolling || autoScrollController.suppressesManualCommitLoop {
+    if ScrollingCaptureAutoScrollPolicy.isUserScroll(deltaY: deltaY), sessionModel.isAutoScrolling || autoScrollController.suppressesManualCommitLoop {
       handOffAutoScrollToManual(at: eventTimestamp)
     }
 
@@ -2193,6 +2232,10 @@ final class ScrollingCaptureCoordinator {
     sessionModelObservation?.cancel()
     sessionModelObservation = model.$guidanceKind
       .removeDuplicates()
+      .combineLatest(
+        model.$isAutoScrolling.removeDuplicates(),
+        model.$acceptedFrameCount.map { $0 > 1 }.removeDuplicates()
+      )
       .sink { [weak self] _ in
         DispatchQueue.main.async {
           self?.syncRegionOverlayGuidance()
@@ -3101,14 +3144,12 @@ final class ScrollingCaptureCoordinator {
     return !(keyWindow is AreaSelectionWindow)
   }
 
-  /// Escape is taken from the frontmost app only while capturing, where it could leave full
-  /// screen or close a dialog in the page being stitched. Otherwise the app keeps its key.
   /// Return is taken only while Start is enabled, so it never also submits a form underneath.
   private func ownership(of key: ScrollingCaptureSessionKey) -> ScrollingCaptureKeyOwnership {
     guard let sessionModel, !Self.areKeysClaimedByOverlay else { return .none }
     switch key {
     case .escape:
-      return sessionModel.phase == .capturing ? .consume : .observe
+      return .escape(during: sessionModel.phase)
     case .start:
       return sessionModel.canStartCapture ? .consume : .none
     }
@@ -3122,7 +3163,7 @@ final class ScrollingCaptureCoordinator {
       // Unlike a click on Start, Return can arrive while the region is being dragged, before the
       // capture context has been prepared for where it ends up.
       guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
-      startCapture()
+      handleStartRequest()
     }
   }
 
@@ -3136,22 +3177,25 @@ final class ScrollingCaptureCoordinator {
     case .capturing:
       break
     }
-    requestCancel()
+    requestCancel(savesInsteadOfAsking: sessionModel.autoScrollsAfterSelection)
   }
 
   // MARK: - Cancel Requests
 
   /// Entry point for Escape and the HUD's Cancel button. `cancel()` itself never asks.
-  private func requestCancel() {
+  private func requestCancel(savesInsteadOfAsking: Bool = false) {
     guard let sessionModel else { return }
     switch ScrollingCaptureCancelAction.resolve(
       phase: sessionModel.phase,
       acceptedFrameCount: sessionModel.acceptedFrameCount,
       isAutoScrolling: sessionModel.isAutoScrolling,
-      isConfirmingDiscard: sessionModel.isConfirmingDiscard
+      isConfirmingDiscard: sessionModel.isConfirmingDiscard,
+      savesInsteadOfAsking: savesInsteadOfAsking
     ) {
     case .cancel:
       cancel()
+    case .finish:
+      finish()
     case .confirm:
       // Otherwise Auto Scroll could reach the end and save while the question is still open.
       if sessionModel.isAutoScrolling, !sessionModel.isAutoScrollStopping {

@@ -60,7 +60,7 @@ Segmented into four panes (`CaptureSettingsPane`): General / Screenshot / Record
 - **Screenshot pane**:
   - Format: Show Cursor (`screenshot.showCursor`), Freeze Area (`screenshot.freezeArea`), Hover Passthrough (`screenshot.livePassthrough`, requires Accessibility), Image Format (`screenshot.format`, `ImageFormatOption`: PNG / JPEG / WebP / HEIC / AVIF; WebP shows a warning, JPEG a cutout note; a format this Mac cannot encode, usually AVIF on older macOS, is listed as "not supported on this Mac" and disabled, and a stored unsupported value shows a note that captures save as PNG), Clipboard Content (`clipboard.imageContent`, `ClipboardImageContentOption`: Image and file (default) / Image only).
   - Preset: default annotate canvas preset (`PreferencesScreenshotDefaultPresetPicker`).
-  - Scrolling Capture: Show Session Hints (`scrollingCapture.showHints`) + info note.
+  - Scrolling Capture: Auto Scroll After Selection (`scrollingCapture.autoScrollAfterSelection`, default off), Show Session Hints (`scrollingCapture.showHints`) + info note.
 - **Recording pane**:
   - Format: MOV / MP4 (`recording.format`).
   - Quality: Frame Rate 30/60 (`recording.fps`), Quality (`recording.quality`, `VideoQuality`), Max Resolution (`recording.maxResolution`, `RecordingMaxResolution`, default `auto`).
