@@ -173,6 +173,7 @@ final class AnnotateAgentAISettingsTests: XCTestCase {
   }
 
   func testDefaultDocumentResetsAISettings() {
+    restoreMenuBarCustomizationAfterTest()
     let defaults = UserDefaultsFactory.make()
     defaults.set("apple", forKey: PreferencesKeys.annotateAgentProvider)
     defaults.set(false, forKey: PreferencesKeys.annotateAgentSendImage)

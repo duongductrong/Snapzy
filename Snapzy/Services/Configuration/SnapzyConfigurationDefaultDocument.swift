@@ -17,6 +17,7 @@ enum SnapzyConfigurationDefaultDocument {
     writer.root("snapzy_min_version", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.20.0")
 
     writeGeneral(&writer)
+    writeMenuBar(&writer)
     writeCapture(&writer)
     writeRecording(&writer)
     writeQuickAccess(&writer)
@@ -32,6 +33,7 @@ enum SnapzyConfigurationDefaultDocument {
     writer.section("general")
     writer.value("language", "system")
     writer.value("appearance", "system")
+    writer.value("use_liquid_glass", true)
     writer.value("play_sounds", true)
     writer.value("url_scheme_enabled", true)
     writer.value("cli_enabled", true)
@@ -42,10 +44,19 @@ enum SnapzyConfigurationDefaultDocument {
     writer.section("updates")
     writer.value("check_automatically", true)
     writer.value("download_automatically", false)
+    writer.value("channel", UpdateChannel.stable.rawValue)
 
     writer.section("diagnostics")
     writer.value("enabled", true)
     writer.value("retention_days", LogCleanupScheduler.defaultRetentionDays)
+  }
+
+  private static func writeMenuBar(_ writer: inout SimpleTOMLWriter) {
+    writer.section("menu_bar")
+    writer.value("icon_style", MenuBarIconStyle.default.rawValue)
+    writer.value("show_item_icons", false)
+    writer.stringArray("item_order", MenuBarItemKind.allCases.filter(\.isCustomizable).map(\.rawValue))
+    writer.stringArray("hidden_items", [])
   }
 
   private static func writeCapture(_ writer: inout SimpleTOMLWriter) {
@@ -103,6 +114,7 @@ enum SnapzyConfigurationDefaultDocument {
     writer.value("remember_last_area", true)
     writer.value("include_snapzy", false)
     writer.value("show_cursor", true)
+    writer.value("dim_non_selected_area", true)
     writer.value("studio_mode", false)
     writer.value("highlight_clicks", false)
     writer.value("show_keystrokes", false)

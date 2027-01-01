@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class SnapzyConfigurationImporterTests: XCTestCase {
   func testImportingDefaultDocumentResetsDelayedCaptureCountdown() {
+    restoreMenuBarCustomizationAfterTest()
     let defaults = UserDefaultsFactory.make()
     defaults.set(10, forKey: PreferencesKeys.screenshotDelayedCaptureSeconds)
 
@@ -196,6 +197,7 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
   }
 
   func testImportingDefaultDocumentResetsMagnifierSettings() {
+    restoreMenuBarCustomizationAfterTest()
     let defaults = UserDefaultsFactory.make()
     defaults.set(true, forKey: PreferencesKeys.screenshotShowMagnifierByDefault)
     defaults.set(false, forKey: PreferencesKeys.screenshotShowMagnifierColorPanel)
