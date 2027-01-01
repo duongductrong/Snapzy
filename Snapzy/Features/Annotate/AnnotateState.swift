@@ -4374,11 +4374,10 @@ final class AnnotateState: ObservableObject {
 
   /// Builds the Measure raster for the current effective image unless it is built or building.
   func prepareMeasureMapperIfNeeded() {
-    guard hasImage,
-          let image = effectiveSourceImage,
-          let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+    guard hasImage, let image = effectiveSourceImage else { return }
     let imageID = ObjectIdentifier(image)
-    guard measureMapperImageID != imageID else { return }
+    guard measureMapperImageID != imageID,
+          let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
     measureMapperTask?.cancel()
     measureMapper = nil
     measureMapperImageID = imageID
@@ -4515,21 +4514,23 @@ final class AnnotateState: ObservableObject {
   /// is already computed (or in flight) for it. The result lands in
   /// `cropEdgeProfile` and backs border snapping and auto-crop.
   func prepareCropEdgeProfileIfNeeded() {
-    guard hasImage,
-          let image = effectiveSourceImage,
-          let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+    guard hasImage, let image = effectiveSourceImage else { return }
     let imageID = ObjectIdentifier(image)
-    guard cropEdgeProfileImageID != imageID else { return }
+    guard cropEdgeProfileImageID != imageID,
+          let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
     cropEdgeProfile = nil
+    cropEdgeProfileImageID = imageID
     let imagePointSize = image.size
     Task { [weak self] in
       let profile = await Self.detectCropEdgeProfile(cgImage: cgImage, imagePointSize: imagePointSize)
-      // Bail when the effective image changed mid-compute. The ID is set only
-      // on a non-nil profile — on failure a later prepare retries this image.
-      guard let self, let profile,
+      guard let self, self.cropEdgeProfileImageID == imageID,
             self.effectiveSourceImage.map({ ObjectIdentifier($0) }) == imageID else { return }
+      guard let profile else {
+        // Allow a retry unless auto-crop has already supplied the profile.
+        if self.cropEdgeProfile == nil { self.cropEdgeProfileImageID = nil }
+        return
+      }
       self.cropEdgeProfile = profile
-      self.cropEdgeProfileImageID = imageID
       DiagnosticLogger.shared.log(.info, .annotate, "Crop edge profile computed", context: [
         "verticalEdges": "\(profile.verticalEdges.count)",
         "horizontalEdges": "\(profile.horizontalEdges.count)"
@@ -4545,12 +4546,10 @@ final class AnnotateState: ObservableObject {
   /// highlighter becomes the active tool, so images the user never highlights
   /// on never pay for a Vision pass.
   func prepareTextLineProfileIfNeeded() {
-    guard isHighlighterTextSnappingEnabled,
-          hasImage,
-          let image = effectiveSourceImage,
-          let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+    guard isHighlighterTextSnappingEnabled, hasImage, let image = effectiveSourceImage else { return }
     let imageID = ObjectIdentifier(image)
-    guard textLineProfileImageID != imageID else { return }
+    guard textLineProfileImageID != imageID,
+          let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
     textLineProfile = nil
     textLineProfileImageID = imageID
     let imagePointSize = image.size
