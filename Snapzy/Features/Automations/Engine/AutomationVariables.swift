@@ -75,8 +75,10 @@ struct AutomationVariables: Equatable {
       values["{saved.path}"] = saved.path
       let relative = Self.relativePath(of: saved, in: payload.savedFolder)
       values["{saved.relativePath}"] = relative
-      // Percent-encoded for Markdown / HTML links (spaces in app names).
-      values["{saved.relativeURL}"] = relative.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? relative
+      // Parentheses are valid in URL paths but delimit Markdown link destinations.
+      var allowed = CharacterSet.urlPathAllowed
+      allowed.remove(charactersIn: "()")
+      values["{saved.relativeURL}"] = relative.addingPercentEncoding(withAllowedCharacters: allowed) ?? relative
     }
     self.values = values
   }

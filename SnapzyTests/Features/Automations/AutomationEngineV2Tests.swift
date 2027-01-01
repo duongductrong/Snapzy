@@ -134,6 +134,34 @@ final class AutomationEngineV2Tests: XCTestCase {
     XCTAssertEqual(variables.render("{window.title}"), "Docs-Guide", "A slash in a title never creates folders")
   }
 
+  func testDocsShotPreservesParenthesesInMarkdownImagePaths() throws {
+    let context = AutomationRunContext(
+      runID: UUID(),
+      automationID: UUID(),
+      automationName: "Docs Shot",
+      invocation: .hotkey,
+      startedAt: Date(timeIntervalSince1970: 0),
+      appName: "Safari",
+      windowTitle: nil,
+      workingDirectory: directory
+    )
+    let file = AutomationFile(url: directory.appendingPathComponent("shot.webp"), kind: .image)
+    var payload = AutomationPayload(files: [file])
+    payload.savedFolder = directory
+
+    for (name, encoded) in [
+      ("img/Release ) notes.webp", "img/Release%20%29%20notes.webp"),
+      ("img/(Draft.webp", "img/%28Draft.webp"),
+    ] {
+      payload.savedFile = directory.appendingPathComponent(name)
+      let variables = AutomationVariables(context: context, payload: payload)
+      XCTAssertEqual(variables.render("{saved.relativePath}"), name)
+      let markdown = variables.render(AutomationPreset.docsShotMarkdown)
+      let parsed = try AttributedString(markdown: markdown)
+      XCTAssertEqual(parsed.runs.compactMap { $0.imageURL?.absoluteString }, [encoded])
+    }
+  }
+
   // MARK: - Image transforms
 
   private func write(_ data: Data, _ name: String) throws -> URL {
