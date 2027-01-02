@@ -44,10 +44,15 @@ enum QuickAccessEdgePeekLayout {
   static let sidebarEarRadius: CGFloat = 16
   static let sidebarInnerCornerRadius: CGFloat = 22
   static let sidebarVerticalMargin: CGFloat = 10
-  static let sidebarHeaderHeight: CGFloat = 44
-  static let sidebarCardEstimatedHeight: CGFloat = 188
   static let sidebarCardSpacing: CGFloat = 10
-  static let sidebarContentPadding: CGFloat = 12
+  /// Same gap on all four sides of the content. On the inner side it also holds the
+  /// grip, so the grip adds no width of its own.
+  static let sidebarContentPadding: CGFloat = 14
+  static let sidebarHeaderControlHeight: CGFloat = 28
+  static let sidebarHeaderHeight: CGFloat =
+    sidebarContentPadding + sidebarHeaderControlHeight + sidebarCardSpacing
+  static let sidebarContentWidth: CGFloat = sidebarWidth - sidebarContentPadding * 2
+  static let sidebarCardHeightRange: ClosedRange<CGFloat> = 122 ... 196
 
   static func cardSize(scale: CGFloat) -> CGSize {
     let scale = max(0.1, scale)
@@ -208,6 +213,13 @@ enum QuickAccessEdgePeekLayout {
     return CGRect(x: x, y: y, width: pillWidth, height: pillHeight)
   }
 
+  /// Height of a full-width drawer card showing media of `size`.
+  static func sidebarCardHeight(forMediaSize size: CGSize) -> CGFloat {
+    guard size.width > 1, size.height > 1 else { return 156 }
+    let natural = (sidebarContentWidth * size.height / size.width).rounded()
+    return min(sidebarCardHeightRange.upperBound, max(sidebarCardHeightRange.lowerBound, natural))
+  }
+
   /// On-screen frame for the expanded Edge Blade drawer. Docks flush (`0pt`)
   /// against the screen bezel so its concave Bezier ears merge directly into
   /// the display edge; expands all the way up toward the menu bar as captures
@@ -216,25 +228,26 @@ enum QuickAccessEdgePeekLayout {
     itemCount: Int,
     position: QuickAccessPosition,
     visibleFrame: CGRect,
+    cardHeights: [CGFloat] = [],
     preferFullStreamHeight _: Bool = false
   ) -> CGRect {
     let count = max(1, itemCount)
     let maxHeight = max(260, visibleFrame.height - sidebarVerticalMargin * 2)
-    let minHeight = min(260, maxHeight)
 
     let height: CGFloat
     if count >= 4 {
       height = maxHeight
     } else {
-      let estimatedBodyHeight =
-        CGFloat(count) * sidebarCardEstimatedHeight
-          + CGFloat(max(0, count - 1)) * sidebarCardSpacing
-      let estimatedContentHeight =
+      let cards = cardHeights.count == count
+        ? cardHeights.reduce(0, +)
+        : CGFloat(count) * sidebarCardHeightRange.upperBound
+      let contentHeight =
         sidebarEarRadius * 2
           + sidebarHeaderHeight
-          + sidebarContentPadding * 2
-          + estimatedBodyHeight
-      height = min(maxHeight, max(minHeight, estimatedContentHeight))
+          + cards
+          + CGFloat(count - 1) * sidebarCardSpacing
+          + sidebarContentPadding
+      height = min(maxHeight, contentHeight)
     }
 
     let x = position.isLeftSide

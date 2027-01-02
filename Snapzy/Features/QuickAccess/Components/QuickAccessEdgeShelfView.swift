@@ -464,9 +464,7 @@ struct QuickAccessEdgeShelfView: View {
   let onRestoreAll: () -> Void
   let onDismissAll: () -> Void
 
-  @Environment(\.colorScheme) private var colorScheme
-
-  private let gripWidth: CGFloat = 14
+  private let gripWidth = QuickAccessEdgePeekLayout.sidebarContentPadding
   private let earRadius: CGFloat = QuickAccessEdgePeekLayout.sidebarEarRadius
 
   /// Smooth, critically-damped 120Hz Render-Server springs (zero body re-evaluation).
@@ -494,11 +492,7 @@ struct QuickAccessEdgeShelfView: View {
     damping: 40
   )
 
-  private var contentCardWidth: CGFloat {
-    QuickAccessEdgePeekLayout.sidebarWidth
-      - gripWidth
-      - QuickAccessEdgePeekLayout.sidebarContentPadding * 2
-  }
+  private let contentCardWidth = QuickAccessEdgePeekLayout.sidebarContentWidth
 
   var body: some View {
     let shape = QuickAccessEdgeBladeShape(
@@ -611,15 +605,15 @@ struct QuickAccessEdgeShelfView: View {
 
       ScrollViewReader { proxy in
         ScrollView(.vertical, showsIndicators: false) {
-          VStack(spacing: 10) {
+          VStack(spacing: QuickAccessEdgePeekLayout.sidebarCardSpacing) {
             if model.layoutMode == .spotlightGrid, model.filteredItems.count >= 2 {
               spotlightAndContactGridContent
             } else {
               streamContent
             }
           }
-          .padding(.horizontal, QuickAccessEdgePeekLayout.sidebarContentPadding)
-          .padding(.top, 4)
+          // The grip already fills the inner side.
+          .padding(model.isLeftSide ? .leading : .trailing, QuickAccessEdgePeekLayout.sidebarContentPadding)
           .padding(.bottom, QuickAccessEdgePeekLayout.sidebarContentPadding)
         }
         .onChange(of: model.selectedItemID) { targetID in
@@ -704,8 +698,10 @@ struct QuickAccessEdgeShelfView: View {
       }
       .quickAccessEdgePod(on: .drawer)
     }
-    .padding(.horizontal, QuickAccessEdgePeekLayout.sidebarContentPadding)
-    .frame(height: QuickAccessEdgePeekLayout.sidebarHeaderHeight)
+    .frame(height: QuickAccessEdgePeekLayout.sidebarHeaderControlHeight)
+    .padding(.top, QuickAccessEdgePeekLayout.sidebarContentPadding)
+    .padding(.bottom, QuickAccessEdgePeekLayout.sidebarCardSpacing)
+    .padding(model.isLeftSide ? .leading : .trailing, QuickAccessEdgePeekLayout.sidebarContentPadding)
   }
 
   private var layoutToggle: some View {
@@ -830,13 +826,14 @@ struct QuickAccessEdgeShelfView: View {
       .transition(.opacity.combined(with: .scale(scale: 0.98)))
     }
 
+    let spacing = QuickAccessEdgePeekLayout.sidebarCardSpacing
     let columns = [
-      GridItem(.flexible(), spacing: 8),
-      GridItem(.flexible(), spacing: 8),
+      GridItem(.flexible(), spacing: spacing),
+      GridItem(.flexible(), spacing: spacing),
     ]
-    let tileWidth = max(96, floor((contentCardWidth - 8) / 2))
+    let tileWidth = max(96, floor((contentCardWidth - spacing) / 2))
 
-    LazyVGrid(columns: columns, spacing: 8) {
+    LazyVGrid(columns: columns, spacing: spacing) {
       ForEach(Array(list.enumerated()), id: \.element.id) { index, item in
         QuickAccessEdgeShelfContactTileView(
           item: item,
@@ -938,14 +935,7 @@ private struct QuickAccessEdgeShelfCardView: View {
   }
 
   private var cardHeight: CGFloat {
-    let size = displayImage.size
-    guard size.width > 1, size.height > 1 else {
-      return 156
-    }
-    let aspect = size.width / size.height
-    let naturalHeight = cardWidth / aspect
-    let maxAllowed: CGFloat = alwaysShowActionDock ? 196 : 186
-    return min(maxAllowed, max(122, round(naturalHeight)))
+    QuickAccessEdgePeekLayout.sidebarCardHeight(forMediaSize: displayImage.size)
   }
 
   var body: some View {
@@ -1044,7 +1034,7 @@ private struct QuickAccessEdgeShelfCardView: View {
 
     return ZStack {
       // Top metadata badge (#rank + capture time) & Mute / Dismiss controls
-      HStack(spacing: 5) {
+      HStack(alignment: .top, spacing: 5) {
         if isActiveVideoSession {
           QuickAccessEdgeGlassCircleButton(
             symbol: videoController.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
@@ -1079,7 +1069,7 @@ private struct QuickAccessEdgeShelfCardView: View {
             .quickAccessEdgeGlassReveal(anchor: .topTrailing)
         }
       }
-      .padding(7)
+      .padding(8)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
       // Center play button for videos when not playing
@@ -1101,7 +1091,7 @@ private struct QuickAccessEdgeShelfCardView: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 2.5)
         .background(Capsule().fill(Color.black.opacity(0.66)))
-        .padding(7)
+        .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .allowsHitTesting(false)
       }
@@ -1172,7 +1162,7 @@ private struct QuickAccessEdgeShelfCardView: View {
             }
             .quickAccessEdgeGlassReveal(anchor: .bottom)
             .padding(.horizontal, 8)
-            .padding(.bottom, 7)
+            .padding(.bottom, 8)
             .padding(.top, isActiveVideoSession ? 1 : 6)
           }
         }

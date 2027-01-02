@@ -680,6 +680,7 @@ final class QuickAccessEdgePeekController {
       itemCount: max(1, model.items.count),
       position: position,
       visibleFrame: visibleFrame,
+      cardHeights: model.items.map { QuickAccessEdgePeekLayout.sidebarCardHeight(forMediaSize: $0.thumbnail.size) },
       preferFullStreamHeight: model.layoutMode == .stream
     )
     let pillCanvas = QuickAccessNotchMorphGeometry.canvasRect(
@@ -944,6 +945,9 @@ final class QuickAccessEdgePeekController {
       itemCount: max(1, latestCollapsedItems.count),
       position: position,
       visibleFrame: visibleFrame,
+      cardHeights: latestCollapsedItems.map {
+        QuickAccessEdgePeekLayout.sidebarCardHeight(forMediaSize: $0.thumbnail.size)
+      },
       preferFullStreamHeight: shelfModel?.layoutMode == .stream
     )
   }

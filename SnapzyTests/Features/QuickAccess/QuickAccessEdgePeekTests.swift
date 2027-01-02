@@ -958,6 +958,25 @@ final class QuickAccessEdgePeekTests: XCTestCase {
     )
   }
 
+  func testEdgeBladeDrawer_shortDeckFitsItsCardsWithoutSlack() {
+    typealias Layout = QuickAccessEdgePeekLayout
+    let sizes = [CGSize(width: 1600, height: 1000), CGSize(width: 2400, height: 1000), CGSize(width: 600, height: 1200)]
+    let heights = sizes.map(Layout.sidebarCardHeight(forMediaSize:))
+    XCTAssertEqual(heights, [190, 127, 196], "Natural height, clamped for tall media")
+
+    let frame = Layout.sidebarPanelFrame(
+      itemCount: 3,
+      position: .bottomRight,
+      visibleFrame: visibleFrame,
+      cardHeights: heights
+    )
+    let content = heights.reduce(0, +) + Layout.sidebarCardSpacing * 2
+    XCTAssertEqual(
+      frame.height,
+      Layout.sidebarEarRadius * 2 + Layout.sidebarHeaderHeight + content + Layout.sidebarContentPadding
+    )
+  }
+
   func testEdgeBladeDrawer_hugsPhysicalBezelAndAdaptsLayoutAndSelection() {
     XCTAssertEqual(QuickAccessEdgePeekLayout.sidebarEdgeInset, 0, "Edge Blade sits 0pt flush with bezel")
 
