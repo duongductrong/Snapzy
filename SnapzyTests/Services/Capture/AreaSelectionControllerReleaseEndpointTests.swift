@@ -208,6 +208,38 @@ final class AreaSelectionControllerReleaseEndpointTests: XCTestCase {
     XCTAssertEqual(committedRect(results), rect(from: start, to: release))
   }
 
+  func testOptionDragReturningToItsStartCommitsTheOutlineOnce() throws {
+    try skipIfRunningInCI("Presents real selection windows")
+    let controller = AreaSelectionController.shared
+    let backdrop = try XCTUnwrap(Self.makeBackdrop(displayID: CGDirectDisplayID.max - 1))
+    var results: [AreaSelectionResult?] = []
+    controller.startSelection(
+      mode: .screenshot,
+      backdrops: [backdrop.displayID: backdrop],
+      applicationConfiguration: nil,
+      allowsFreeformSelection: true
+    ) { results.append($0) }
+    let window = try presentedWindow()
+    controller.enableLiveFallbackSelection(for: try XCTUnwrap(window.displayID))
+
+    let start = CGPoint(x: window.frame.minX + 80, y: window.frame.minY + 80)
+    let right = CGPoint(x: start.x + 120, y: start.y)
+    let top = CGPoint(x: start.x, y: start.y + 80)
+    let time = ProcessInfo.processInfo.systemUptime - 0.5
+    window.overlayView.mouseDown(with: overlayEvent(
+      .leftMouseDown, at: start, in: window, timestamp: time, modifiers: .option
+    ))
+    // Option is already up. The release comes from a monitor, back at the first point.
+    for point in [right, top] {
+      controller.testHandleManualSelectionMonitorEvent(monitorEvent(.leftMouseDragged, at: point, timestamp: time + 0.01))
+    }
+    controller.testHandleManualSelectionMonitorEvent(monitorEvent(.leftMouseUp, at: start, timestamp: time + 0.02))
+
+    XCTAssertEqual(committedRect(results), CGRect(origin: start, size: CGSize(width: 120, height: 80)))
+    let shape = try XCTUnwrap(results.first.flatMap { $0 }?.freeform)
+    XCTAssertFalse(shape.path(relativeTo: start).contains(CGPoint(x: 100, y: 60)))
+  }
+
   // MARK: - Helpers
 
   private func presentedWindow() throws -> AreaSelectionWindow {
@@ -233,12 +265,13 @@ final class AreaSelectionControllerReleaseEndpointTests: XCTestCase {
     _ type: NSEvent.EventType,
     at screenPoint: CGPoint,
     in window: NSWindow,
-    timestamp: TimeInterval
+    timestamp: TimeInterval,
+    modifiers: NSEvent.ModifierFlags = []
   ) -> NSEvent {
     NSEvent.mouseEvent(
       with: type,
       location: window.convertPoint(fromScreen: screenPoint),
-      modifierFlags: [],
+      modifierFlags: modifiers,
       timestamp: timestamp,
       windowNumber: window.windowNumber,
       context: nil,

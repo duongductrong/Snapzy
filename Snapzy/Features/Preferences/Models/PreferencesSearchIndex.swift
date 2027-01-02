@@ -466,7 +466,7 @@ extension PreferencesSearchEntry {
       shortcutEntry(capture, L10n.Actions.captureFullscreen, L10n.PreferencesShortcuts.captureFullscreenDescription,
                     ["full screen", "entire screen"]),
       shortcutEntry(capture, L10n.Actions.captureArea, L10n.PreferencesShortcuts.captureAreaDescription,
-                    ["region", "selection", "crop"]),
+                    ["region", "selection", "crop", "freeform", "lasso", L10n.PreferencesShortcuts.freeformHint]),
       shortcutEntry(capture, L10n.PreferencesShortcuts.applicationCaptureTitle,
                     L10n.PreferencesShortcuts.applicationCaptureDescription, ["app", "window"]),
       shortcutEntry(capture, L10n.Actions.captureRepeatArea, L10n.PreferencesShortcuts.captureRepeatAreaDescription,
