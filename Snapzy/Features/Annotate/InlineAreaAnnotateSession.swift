@@ -722,7 +722,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
 
   func copyCurrentImage() {
     guard let image = AnnotateExporter.renderFinalImage(state: state) else { return }
-    ClipboardHelper.copyImage(image)
+    ClipboardHelper.copyImage(image, context: context)
     SoundManager.play("Pop")
   }
 

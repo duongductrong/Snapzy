@@ -275,7 +275,8 @@ enum ClipboardHelper {
   static func copyImage(
     _ image: NSImage,
     format: ImageFormatOption? = nil,
-    content: ClipboardImageContentOption? = nil
+    content: ClipboardImageContentOption? = nil,
+    context: CaptureContext = .empty
   ) {
     DiagnosticLogger.shared.log(
       .info,
@@ -318,14 +319,14 @@ enum ClipboardHelper {
       }
     }
 
-    // Write to a temp file so the pasteboard can reference it
-    let tempDir = TempCaptureManager.shared.tempCaptureDirectory
-    let fileName = "Snapzy_clipboard_\(UUID().uuidString).\(ext)"
-    let tempURL = tempDir.appendingPathComponent(fileName)
-
+    let tempURL: URL
     do {
-      try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-      try data.write(to: tempURL, options: .atomic)
+      tempURL = try writeRenderedImage(
+        data,
+        in: TempCaptureManager.shared.tempCaptureDirectory,
+        fileExtension: ext,
+        context: context
+      )
     } catch {
       logger.error("ClipboardHelper: failed to write temp file: \(error.localizedDescription)")
       DiagnosticLogger.shared.logError(.clipboard, error, "Temp file write failed")
@@ -349,6 +350,35 @@ enum ClipboardHelper {
     )
 
     logger.info("Clipboard: copied rendered image as \(ext) via temp file")
+  }
+
+  static func writeRenderedImage(
+    _ data: Data,
+    in directory: URL,
+    fileExtension: String,
+    context: CaptureContext = .empty,
+    defaults: UserDefaults = .standard
+  ) throws -> URL {
+    let baseName = CaptureOutputNaming.resolveBaseName(
+      customName: nil, kind: .screenshot, context: context, defaults: defaults
+    )
+
+    // A paste carries only the filename. Keep the UUID in the parent directory so
+    // repeated copies with the same template never replace a previous paste's file.
+    let copyDirectory = directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let fallback = copyDirectory.appendingPathComponent("Snapzy.\(fileExtension)", isDirectory: false)
+    let url = (try? CaptureFileRenameService.destinationURL(
+      renaming: fallback, to: (baseName as NSString).lastPathComponent
+    )) ?? fallback
+
+    try FileManager.default.createDirectory(at: copyDirectory, withIntermediateDirectories: true)
+    do {
+      try data.write(to: url, options: .atomic)
+      return url
+    } catch {
+      try? FileManager.default.removeItem(at: copyDirectory)
+      throw error
+    }
   }
 
   // MARK: - Helpers

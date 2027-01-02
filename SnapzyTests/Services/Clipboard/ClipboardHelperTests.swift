@@ -71,6 +71,58 @@ final class ClipboardHelperTests: XCTestCase {
     XCTAssertEqual((pasteboard.readObjects(forClasses: [NSImage.self], options: nil) as? [NSImage])?.count, 1)
   }
 
+  func testRenderedImageUsesScreenshotTemplateAndEncodedExtension() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let defaults = UserDefaultsFactory.make()
+    defaults.set(
+      "Archive/{type}-{appName}-{windowTitle}.png", forKey: PreferencesKeys.screenshotFileNameTemplate
+    )
+    let context = CaptureContext(appName: "Notes", windowTitle: "A/B")
+
+    let url = try ClipboardHelper.writeRenderedImage(
+      Data([1]), in: directory, fileExtension: "jpg", context: context, defaults: defaults
+    )
+
+    XCTAssertEqual(url.lastPathComponent, "screenshot-Notes-A-B.jpg")
+    XCTAssertFalse(url.pathComponents.contains("Archive"))
+  }
+
+  func testRepeatedRenderedCopiesKeepBothFilesWithTheRequestedName() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let defaults = UserDefaultsFactory.make()
+    defaults.set("Demo", forKey: PreferencesKeys.screenshotFileNameTemplate)
+
+    let first = try ClipboardHelper.writeRenderedImage(
+      Data([1]), in: directory, fileExtension: "png", defaults: defaults
+    )
+    let second = try ClipboardHelper.writeRenderedImage(
+      Data([2]), in: directory, fileExtension: "png", defaults: defaults
+    )
+
+    XCTAssertEqual(first.lastPathComponent, "Demo.png")
+    XCTAssertEqual(second.lastPathComponent, "Demo.png")
+    XCTAssertNotEqual(first, second)
+    XCTAssertEqual(try Data(contentsOf: first), Data([1]))
+    XCTAssertEqual(try Data(contentsOf: second), Data([2]))
+  }
+
+  func testOversizedTemplateStillProducesAUsableClipboardFile() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let defaults = UserDefaultsFactory.make()
+    defaults.set(String(repeating: "é", count: 130), forKey: PreferencesKeys.screenshotFileNameTemplate)
+
+    let url = try ClipboardHelper.writeRenderedImage(
+      Data([1]), in: directory, fileExtension: "png", defaults: defaults
+    )
+
+    XCTAssertEqual(url.pathExtension, "png")
+    XCTAssertLessThanOrEqual(url.lastPathComponent.utf8.count, CaptureFileRenameService.maxFileNameBytes)
+    XCTAssertEqual(try Data(contentsOf: url), Data([1]))
+  }
+
   func testCopyRenderedImage_withPNGFormat() throws {
     UserDefaults.standard.set(ImageFormatOption.png.rawValue, forKey: PreferencesKeys.screenshotFormat)
     guard let cgImage = TestImageFactory.solidColor(width: 10, height: 10) else {
