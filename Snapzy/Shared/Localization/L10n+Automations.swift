@@ -3062,6 +3062,11 @@ extension L10n {
       defaultValue: "Folder not found. Choose it again.",
       comment: "Watched folder no longer exists"
     )
+    static let annotationEventsFooter = string(
+      "automations.events.annotation-footer",
+      defaultValue: "To run only on edited images, turn off the capture trigger. Frequent runs pause the automation until you edit it. Clipboard and folder events never start scripts or Shortcuts.",
+      comment: "How to avoid running twice when a user wants only the final image"
+    )
     static let eventsFooter = string(
       "automations.events.footer",
       defaultValue: "Runs in the background on the new file. Files Snapzy saves itself are skipped, and an automation that fires too often is paused until you edit it. Script and Shortcut steps never run from clipboard or folder events.",
@@ -3071,6 +3076,21 @@ extension L10n {
       "automations.events.paused-globally",
       defaultValue: "Event triggers are paused in Settings → Automations → Advanced.",
       comment: "Editor note: all event triggers are paused in Advanced"
+    )
+    static let eventAnnotationSaved = string(
+      "automations.events.annotation-saved",
+      defaultValue: "After saving in Annotate",
+      comment: "Opt-in automation trigger for explicit saves of edited images"
+    )
+    static let eventAnnotationSavedDescription = string(
+      "automations.events.annotation-saved-description",
+      defaultValue: "Runs on the edited image after Save or Save As, including images opened from disk.",
+      comment: "Clarifies which images can be sent to an automation after editing"
+    )
+    static let invocationAnnotationSaved = string(
+      "automations.invocation.annotation-saved",
+      defaultValue: "Annotation saved",
+      comment: "Name of a way an automation was started"
     )
     static let invocationCaptureSaved = string(
       "automations.invocation.capture-saved",

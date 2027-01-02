@@ -276,6 +276,21 @@ final class AnnotateExporterTests: XCTestCase {
     XCTAssertLessThan(border[2], 100)
   }
 
+  func testOnlyUnsavedEditsToASingleImageCanStartAnAnnotationEvent() throws {
+    let state = AnnotateState()
+    Self.retainedAnnotateStates.append(state)
+    state.loadImage(try makeSolidImage(width: 100, height: 100))
+    state.markAsSaved()
+    XCTAssertFalse(state.hasAnnotationEdits)
+    state.hasUnsavedChanges = true
+    XCTAssertTrue(state.hasAnnotationEdits)
+    state.editorMode = .mockup
+    XCTAssertTrue(state.hasAnnotationEdits)
+    state.editorMode = .annotate
+    state.activateCombineMode()
+    XCTAssertFalse(state.hasAnnotationEdits)
+  }
+
   func testRenderFinalImage_rendersRotatedFilledRectangle() throws {
     let state = AnnotateState()
     Self.retainedAnnotateStates.append(state)

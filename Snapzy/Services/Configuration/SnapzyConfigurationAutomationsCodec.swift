@@ -110,6 +110,7 @@ enum SnapzyConfigurationAutomationsCodec {
       writer.value("finder", automation.showsInFinder)
       // Event triggers (milestone 7)
       writer.value("capture_event", captureEventToken(automation.captureEvent))
+      writer.value("annotation_event", automation.runsOnAnnotationSave)
       writer.value("clipboard_event", automation.runsOnClipboardChange)
       let watchPath = automation.folderWatch.flatMap { config in
         config.folder.flatMap { AutomationFolderAccessStore.shared.path(for: $0) } ?? config.folderPath
@@ -298,6 +299,9 @@ enum SnapzyConfigurationAutomationsCodec {
         } else {
           warnings.append("\(path).capture_event must be one of off, screenshot, recording, both; left unchanged")
         }
+      }
+      if let annotation = fields["annotation_event"]?.boolValue {
+        automation.runsOnAnnotationSave = annotation
       }
       if let clipboard = fields["clipboard_event"]?.boolValue {
         automation.runsOnClipboardChange = clipboard

@@ -1400,6 +1400,11 @@ final class AnnotateState: ObservableObject {
     canvasPresets.count >= Self.canvasPresetLimit
   }
 
+  /// Snapshot before closing the editor. A default preset alone is not a user edit.
+  var hasAnnotationEdits: Bool {
+    editorMode != .preview && !isCombineMode && hasUnsavedChanges
+  }
+
   var requiresRenderedOutputForSharing: Bool {
     hasUnsavedChanges || isDefaultCanvasPresetAutoApplied
   }

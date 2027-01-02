@@ -11,6 +11,20 @@ import XCTest
 
 @MainActor
 final class SnapzyConfigurationAutomationsTests: XCTestCase {
+  func testAnnotationEventCanBeEnabledAndDisabledInTOML() throws {
+    var automation = Automation(name: "Edited images", source: .input, steps: [AutomationStep(.copyImage)])
+    automation.runsOnAnnotationSave = true
+    var writer = SimpleTOMLWriter()
+    SnapzyConfigurationAutomationsCodec.write([automation], to: &writer)
+    XCTAssertTrue(writer.output.contains("annotation_event = true"))
+    let document = try SimpleTOMLParser.parse(writer.output)
+    let imported = SnapzyConfigurationAutomationsCodec.parse(document)
+    XCTAssertTrue(try XCTUnwrap(imported.automations?.first).runsOnAnnotationSave)
+    let off = writer.output.replacingOccurrences(of: "annotation_event = true", with: "annotation_event = false")
+    let disabled = SnapzyConfigurationAutomationsCodec.parse(try SimpleTOMLParser.parse(off))
+    XCTAssertFalse(try XCTUnwrap(disabled.automations?.first).runsOnAnnotationSave)
+  }
+
   func testRoundTripPreservesOrderFieldsAndShortcut() throws {
     var cloud = AutomationPreset.cloudShare.makeAutomation()
     cloud.hotkey = ShortcutConfig(keyCode: UInt32(kVK_ANSI_4), modifiers: UInt32(controlKey | shiftKey))

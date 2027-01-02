@@ -179,6 +179,20 @@ final class AutomationEventMonitor {
     }
   }
 
+  /// Called only for an explicit save. A capture event still refers to the original file.
+  func annotationSaved(url: URL) {
+    guard !isPaused else { return }
+    let listeners = eventAutomations().filter(\.runsOnAnnotationSave)
+    guard !listeners.isEmpty, url.isFileURL, AutomationFileKind.of(url) == .image,
+          (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return }
+
+    // A Save As in a watched folder should not also look like an external addition.
+    AutomationFileOriginTracker.shared.markWritten([url])
+    for automation in listeners {
+      dispatch(automation, invocation: .annotationSaved, files: [url], isAlreadyInHistory: true)
+    }
+  }
+
   func handleFolderFiles(_ files: [URL], path: String) {
     guard !isPaused, let entry = folderWatchers[path] else { return }
     // Snapzy may have marked a file between the scan and now.

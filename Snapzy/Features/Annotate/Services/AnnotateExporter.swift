@@ -42,7 +42,11 @@ final class AnnotateExporter {
   }
 
   @discardableResult
-  static func save(state: AnnotateState, to url: URL) -> Bool {
+  static func save(
+    state: AnnotateState,
+    to url: URL,
+    onEditedImageSaved: @MainActor (URL) -> Void = { AutomationEventMonitor.shared.annotationSaved(url: $0) }
+  ) -> Bool {
     DiagnosticLogger.shared.log(.info, .annotate, "Save started", context: [
       "file": url.lastPathComponent,
       "format": url.pathExtension,
@@ -60,6 +64,10 @@ final class AnnotateExporter {
         try ScreenshotMarker.writeImage(data, to: url, preservingMarkerFrom: state.sourceURL)
       }
       CaptureHistoryStore.shared.markFileChanged(at: url)
+      // Save As writes the chosen destination directly and does not re-copy the image.
+      if state.hasAnnotationEdits {
+        onEditedImageSaved(url)
+      }
       SoundManager.play("Pop")
       return true
     } catch {

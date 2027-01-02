@@ -14977,6 +14977,219 @@
         }
       }
     },
+    "automations.events.annotation-footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um nur bearbeitete Bilder zu verarbeiten, den Auslöser für neue Aufnahmen ausschalten. Zu häufige Starts pausieren die Automation bis zur nächsten Bearbeitung. Ordner und Zwischenablage starten weder Skripte noch Kurzbefehle."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To run only on edited images, turn off the capture trigger. Frequent runs pause the automation until you edit it. Clipboard and folder events never start scripts or Shortcuts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para procesar solo las imágenes editadas, desactiva el activador de captura. Si se ejecuta con demasiada frecuencia, la automatización se pausa hasta que la edites. El portapapeles y las carpetas no inician scripts ni atajos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour traiter uniquement les images modifiées, désactivez le déclencheur de capture. Des exécutions trop fréquentes suspendent l’automatisation jusqu’à sa modification. Le presse-papiers et les dossiers ne lancent ni scripts ni raccourcis."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי לעבד רק תמונות שנערכו, יש לכבות את ההפעלה בעת צילום. הפעלות תכופות מדי ישהו את האוטומציה עד לעריכתה. אירועים בלוח ובתיקיות אינם מפעילים סקריפטים או קיצורים."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集した画像だけを処理するには、キャプチャ時のトリガーをオフにします。実行頻度が高すぎると、オートメーションを編集するまで一時停止します。クリップボードやフォルダのイベントではスクリプトやショートカットは実行されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집한 이미지만 처리하려면 캡처 트리거를 끄세요. 너무 자주 실행하면 자동화를 편집할 때까지 일시 정지됩니다. 클립보드 및 폴더 이벤트는 스크립트나 단축어를 실행하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы обрабатывать только изменённые изображения, отключите триггер захвата. При частых запусках автоматизация приостанавливается до её изменения. Буфер обмена и папки не запускают скрипты и быстрые команды."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để chỉ xử lý ảnh đã chỉnh sửa, hãy tắt trình kích hoạt khi chụp. Nếu chạy quá thường xuyên, tác vụ sẽ tạm dừng cho đến khi bạn sửa. Các sự kiện bảng nhớ tạm và thư mục không chạy tập lệnh hay phím tắt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "若只想处理编辑后的图像，请关闭截屏触发器。运行过于频繁时，自动化会暂停，直到你编辑它。剪贴板和文件夹事件不会运行脚本或快捷指令。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "若只想處理編輯過的影像，請關閉截圖觸發器。執行過於頻繁時，自動化會暫停，直到你編輯它。剪貼板和檔案夾事件不會執行指令碼或捷徑。"
+          }
+        }
+      }
+    },
+    "automations.events.annotation-saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Speichern im Bildeditor"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After saving in Annotate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de guardar en Anotar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après l’enregistrement dans Annoter"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחרי שמירה בעורך הסימונים"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注釈を保存したとき"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주석 편집기에서 저장한 후"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После сохранения в редакторе"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau khi lưu trong trình chú thích"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在标注编辑器中保存后"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在標註編輯器中儲存後"
+          }
+        }
+      }
+    },
+    "automations.events.annotation-saved-description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwendet das bearbeitete Bild nach „Speichern“ oder „Speichern unter“. Das gilt auch für geöffnete Dateien."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs on the edited image after Save or Save As, including images opened from disk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la imagen editada tras elegir Guardar o Guardar como. También se aplica a imágenes del disco."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise l’image modifiée après « Enregistrer » ou « Enregistrer sous », y compris les images ouvertes depuis le disque."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מופעל על התמונה הערוכה לאחר שמירה או שמירה בשם, גם אם התמונה נפתחה מהדיסק."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「保存」または「名前を付けて保存」で編集した画像を保存すると実行します。ディスクから開いた画像も対象です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장 또는 다른 이름으로 저장한 편집 이미지에 실행합니다. 디스크에서 연 이미지도 포함됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускается для изменённого изображения после выбора «Сохранить» или «Сохранить как», в том числе для файлов с диска."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy trên ảnh đã chỉnh sửa khi chọn Lưu hoặc Lưu thành, kể cả ảnh mở từ ổ đĩa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择“保存”或“另存为”后，对编辑过的图像运行，也包括从磁盘打开的图像。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇「儲存」或「另存為」後，對編輯過的影像執行，也包含從磁碟開啟的影像。"
+          }
+        }
+      }
+    },
     "automations.events.burst-paused": {
       "comment": "Toast: an automation's event triggers were paused; %@ is its name",
       "extractionState": "manual",
@@ -24477,6 +24690,77 @@
           "stringUnit": {
             "state": "translated",
             "value": "擷取後"
+          }
+        }
+      }
+    },
+    "automations.invocation.annotation-saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeitung gespeichert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annotation saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotación guardada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annotation enregistrée"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסימון נשמר"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注釈を保存"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주석 저장됨"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правки сохранены"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã lưu chú thích"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标注已保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存標註"
           }
         }
       }

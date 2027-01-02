@@ -114,6 +114,7 @@ extension AutomationInvocation {
     case .menuBarDrop: L10n.Automations.invocationMenuBarDrop
     case .afterCapture: L10n.Automations.invocationAfterCapture
     case .captureSaved: L10n.Automations.invocationCaptureSaved
+    case .annotationSaved: L10n.Automations.invocationAnnotationSaved
     case .clipboardChange: L10n.Automations.invocationClipboardChange
     case .folderWatch: L10n.Automations.invocationFolderWatch
     }
@@ -122,7 +123,7 @@ extension AutomationInvocation {
   /// Invocations a condition can match, in menu order.
   static let conditionChoices: [AutomationInvocation] = [
     .hotkey, .menuBar, .quickAccess, .history, .finder, .menuBarDrop, .afterCapture,
-    .captureSaved, .clipboardChange, .folderWatch,
+    .captureSaved, .annotationSaved, .clipboardChange, .folderWatch,
     .urlScheme, .cli, .appIntent,
   ]
 }
