@@ -2431,18 +2431,10 @@ final class AreaSelectionController: NSObject {
   }
 
   private func window(containing screenPoint: CGPoint) -> AreaSelectionWindow? {
-    let screens = NSScreen.screens
-    return LivePassthroughInputLogic.window(at: screenPoint) { point in
-      for screen in screens {
-        guard screen.frame.contains(point),
-              let displayID = screen.displayID,
-              let window = windowPool[displayID] else {
-          continue
-        }
-        return window
-      }
-      return nil
-    }
+    // Pointer locations run over (minY, maxY]: the top row of a display is exactly `maxY`, which
+    // `CGRect.contains` excludes or hands to the display stacked above.
+    RecordingDisplaySelectionLogic.display(containing: screenPoint, screens: screenList())
+      .flatMap { windowPool[$0.id] }
   }
 
   deinit {
@@ -4133,7 +4125,7 @@ final class AreaSelectionOverlayView: NSView {
     if isLivePassthroughInput, hasLivePassthroughPointerPosition {
       guard let window, window.isVisible else { return false }
       let pointerOnScreen = window.convertPoint(toScreen: convert(currentMousePosition, to: nil))
-      return window.frame.contains(pointerOnScreen)
+      return NSMouseInRect(pointerOnScreen, window.frame, false)
     }
     #if DEBUG
       let mouseLocation = testMouseLocationOverride ?? NSEvent.mouseLocation
@@ -4142,7 +4134,7 @@ final class AreaSelectionOverlayView: NSView {
     #endif
     guard let window,
           window.isVisible,
-          window.frame.contains(mouseLocation) else {
+          NSMouseInRect(mouseLocation, window.frame, false) else {
       return false
     }
     return true
@@ -4424,7 +4416,7 @@ final class AreaSelectionOverlayView: NSView {
     }
 
     let localRect = convertToLocalRect(screenRect).intersection(bounds)
-    let showsCurrentPointer = localCurrentPoint.map { bounds.contains($0) } == true
+    let showsCurrentPointer = localCurrentPoint.map { NSMouseInRect($0, bounds, isFlipped) } == true
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)

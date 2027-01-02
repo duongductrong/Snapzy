@@ -118,6 +118,33 @@ final class AreaSelectionOverlayPassthroughStaleLocationTests: AreaSelectionOver
     )
   }
 
+  /// A pointer pushed against the top of a display sits at exactly `maxY`. The system cursor is
+  /// hidden during passthrough, so losing the drawn one here leaves no cursor at all.
+  func testHoverAtTopEdge_keepsCursorProxyAndCoordinateIndicatorVisible() throws {
+    try skipIfRunningInCI("Requires a visible host window which can fail on headless CI runners")
+    configurePassthroughSession()
+
+    overlayView.handleLivePassthroughMouseMoved(atScreenPoint: CGPoint(x: 150, y: hostWindowFrame.maxY))
+
+    XCTAssertFalse(overlayView.testCursorProxyLayer.isHidden, "drawn crosshair must stay visible at the top edge")
+    XCTAssertFalse(overlayView.testSizeIndicatorTextLayer.isHidden, "coordinate indicator must stay visible")
+    XCTAssertEqual(overlayView.testSizeIndicatorTextLayer.string as? String, "50\n0")
+  }
+
+  /// Dragging up to the top edge must keep the size label, as it does one point lower.
+  func testDragEndingAtTopEdge_keepsSizeIndicatorVisible() throws {
+    try skipIfRunningInCI("Requires a visible host window which can fail on headless CI runners")
+    configurePassthroughSession()
+
+    for pointerY in [hostWindowFrame.maxY - 1, hostWindowFrame.maxY] {
+      overlayView.renderManualSelection(
+        screenRect: CGRect(x: 150, y: 300, width: 100, height: pointerY - 300),
+        currentScreenPoint: CGPoint(x: 250, y: pointerY)
+      )
+      XCTAssertFalse(overlayView.testSizeIndicatorTextLayer.isHidden, "size label hidden at y=\(pointerY)")
+    }
+  }
+
   /// Session start (no tap-delivered position yet) still initializes from the
   /// real system mouse location — the flag must not break first paint.
   func testSessionStartReset_withoutTrackedPosition_readsSystemMouseLocation() throws {

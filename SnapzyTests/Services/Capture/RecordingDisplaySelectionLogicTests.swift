@@ -121,6 +121,19 @@ final class RecordingDisplaySelectionLogicTests: XCTestCase {
     XCTAssertNil(displayID(at: CGPoint(x: 1280, y: 0)))
   }
 
+  /// Quartz assigns a shared horizontal edge to the lower display (it is that display's top row).
+  func testDisplay_stackedDisplays_sharedEdgeBelongsToLowerDisplayInEitherOrder() {
+    let lower = (id: CGDirectDisplayID(1), frame: CGRect(x: 0, y: 0, width: 1800, height: 1169))
+    let upper = (id: CGDirectDisplayID(2), frame: CGRect(x: 0, y: 1169, width: 1800, height: 1000))
+    let point = LivePassthroughInputLogic.appKitScreenPoint(
+      fromQuartzGlobalPoint: CGPoint(x: 900, y: 0),
+      mainScreenHeight: lower.frame.height
+    )
+    for screens in [[lower, upper], [upper, lower]] {
+      XCTAssertEqual(Logic.display(containing: point, screens: screens)?.id, lower.id)
+    }
+  }
+
   func testDisplay_pointInGapBetweenMisalignedDisplays_returnsNil() {
     // Right of the main display's top edge, below the raised right display.
     XCTAssertNil(displayID(at: CGPoint(x: 2600, y: 100)))
