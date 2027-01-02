@@ -136,6 +136,56 @@ final class AreaSelectionAutoWindowDetectionTests: AreaSelectionOverlayTestCase 
     )!
   }
 
+  // MARK: - Explicit application capture
+
+  func testApplicationCapture_showsWindowDimensionsUntilPointerLeaves() {
+    setAutoDetect(false)
+    overlayView.setInteractionMode(.applicationWindow)
+    overlayView.testMouseLocationOverride = insideScreenPoint
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: insideLocalPoint))
+
+    XCTAssertFalse(overlayView.testSizeIndicatorTextLayer.isHidden)
+    XCTAssertEqual(overlayView.testSizeIndicatorTextLayer.string as? String, "200\n150")
+    overlayView.layout()
+    XCTAssertFalse(overlayView.testSizeIndicatorTextLayer.isHidden)
+
+    overlayView.testMouseLocationOverride = outsideScreenPoint
+    overlayView.mouseMoved(with: mouseEvent(.mouseMoved, at: outsideLocalPoint))
+    XCTAssertTrue(overlayView.testSizeIndicatorTextLayer.isHidden)
+    XCTAssertTrue(overlayView.testSizeIndicatorBackgroundLayer.isHidden)
+  }
+
+  func testApplicationCapture_lateSnapshotUsesTrackedPointerAndFullWindowSize() {
+    // Only the first 100 points of the 200-point window are on this display.
+    hostWindow.setContentSize(CGSize(width: 300, height: hostWindowFrame.height))
+    setAutoDetect(false)
+    overlayView.setWindowSelectionSnapshot(nil)
+    overlayView.setLivePassthroughInputEnabled(true)
+    overlayView.setInteractionMode(.applicationWindow)
+    overlayView.handleLivePassthroughMouseMoved(atScreenPoint: insideScreenPoint)
+    XCTAssertTrue(overlayView.testSizeIndicatorTextLayer.isHidden)
+
+    let candidate = WindowSelectionCandidate(target: candidateTarget, ownerName: "Test", windowLayer: 0)
+    overlayView.setWindowSelectionSnapshot(WindowSelectionSnapshot(orderedCandidates: [candidate]))
+
+    XCTAssertEqual(overlayView.testCurrentMousePosition, insideLocalPoint)
+    XCTAssertEqual(overlayView.testHoveredWindowCandidate?.target, candidateTarget)
+    XCTAssertEqual(overlayView.testSelectionBorderLayer.path?.boundingBox.width, 100)
+    XCTAssertFalse(overlayView.testSizeIndicatorTextLayer.isHidden)
+    XCTAssertEqual(overlayView.testSizeIndicatorTextLayer.string as? String, "200\n150")
+
+    // Moving to the other display must keep the label off this one, even though
+    // the pointer is still over the same window.
+    overlayView.clearLivePassthroughHover(atScreenPoint: CGPoint(x: 450, y: 350))
+    overlayView.setWindowSelectionSnapshot(WindowSelectionSnapshot(orderedCandidates: [candidate]))
+    XCTAssertTrue(overlayView.testSizeIndicatorTextLayer.isHidden)
+
+    overlayView.handleLivePassthroughMouseMoved(atScreenPoint: insideScreenPoint)
+    XCTAssertFalse(overlayView.testSizeIndicatorTextLayer.isHidden)
+    overlayView.setSelectionEnabled(false)
+    XCTAssertTrue(overlayView.testSizeIndicatorTextLayer.isHidden)
+  }
+
   // MARK: - Hover preview
 
   func testHover_showsNoHighlight_whenPreferenceOff() {

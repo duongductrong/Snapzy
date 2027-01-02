@@ -1868,9 +1868,7 @@ final class AreaSelectionController: NSObject {
       if pooledWindow == pointerWindow {
         pooledWindow.overlayView.handleLivePassthroughMouseMoved(atScreenPoint: screenPoint)
       } else {
-        pooledWindow.overlayView.hideSizeIndicator()
-        pooledWindow.overlayView.hideMagnifier()
-        pooledWindow.overlayView.hideCursorProxy()
+        pooledWindow.overlayView.clearLivePassthroughHover(atScreenPoint: displayChanged ? screenPoint : nil)
       }
     }
   }
@@ -3331,6 +3329,7 @@ final class AreaSelectionOverlayView: NSView {
       isSelecting = false
       CATransaction.begin()
       CATransaction.setDisableActions(true)
+      hideSizeIndicator()
       crosshairIndicatorLayer.isHidden = true
       selectionBorderLayer.isHidden = true
       insideSelectionOverlayLayer.isHidden = true
@@ -4188,7 +4187,16 @@ final class AreaSelectionOverlayView: NSView {
     sizeIndicatorTextLayer.isHidden = false
   }
 
+  private var highlightedWindowFrame: CGRect? {
+    guard selectionMode == .screenshot, interactionMode == .applicationWindow else { return nil }
+    return hoveredWindowCandidate?.target.frame
+  }
+
   private func updateCoordinateIndicator(at point: CGPoint) {
+    // While a window is highlighted, its dimensions own the shared label across
+    // layout passes and backdrop refreshes, even when the pointer is stationary.
+    guard highlightedWindowFrame == nil else { return }
+
     // While the magnifier is active, its own panel shows coordinates (see
     // `AreaSelectionMagnifier.showsCoordinatesInPanel`) — matching screenshot-and-annotate,
     // which has no indicator of its own and relies on that panel exclusively. Showing this
@@ -4552,14 +4560,8 @@ final class AreaSelectionOverlayView: NSView {
       updateApplicationSelectionLayers()
       return
     }
-    let localPoint: CGPoint
-    if let window {
-      let mouseLocationInWindow = window.convertPoint(fromScreen: NSEvent.mouseLocation)
-      localPoint = convert(mouseLocationInWindow, from: nil)
-    } else {
-      localPoint = currentMousePosition
-    }
-    updateWindowHover(at: localPoint)
+    // A late window snapshot must use the position tracked by the passthrough tap.
+    updateWindowHover(at: currentLocalMousePoint())
   }
 
   /// AppKit global screen coordinates (bottom-left origin) to Quartz global coordinates
@@ -4628,7 +4630,12 @@ final class AreaSelectionOverlayView: NSView {
     crosshairIndicatorLayer.isHidden = true
     horizontalCrosshairLayer.isHidden = true
     verticalCrosshairLayer.isHidden = true
-    hideSizeIndicator()
+    if let frame = highlightedWindowFrame, bounds.contains(currentMousePosition) {
+      // Measure the entire window, even when only part is visible on this display.
+      updateSizeIndicator(for: frame)
+    } else {
+      hideSizeIndicator()
+    }
 
     if let localRect {
       if localRect.isEmpty {
@@ -4722,6 +4729,18 @@ final class AreaSelectionOverlayView: NSView {
     guard isLivePassthroughInput, let localPoint = localPoint(fromScreenPoint: screenPoint) else { return }
     hasLivePassthroughPointerPosition = true
     handlePrimaryMouseMoved(at: localPoint)
+  }
+
+  func clearLivePassthroughHover(atScreenPoint screenPoint: CGPoint?) {
+    // Record the display transition once so a late snapshot cannot restore the
+    // label at the last position on the display the pointer just left.
+    if let screenPoint, let point = localPoint(fromScreenPoint: screenPoint) {
+      currentMousePosition = point
+      hasLivePassthroughPointerPosition = true
+    }
+    hideSizeIndicator()
+    hideMagnifier()
+    hideCursorProxy()
   }
 
   /// True while a press is parked, not yet resolved as a click or a drag.
