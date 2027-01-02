@@ -208,6 +208,7 @@ If you use [Switchblade](https://anoma.ly/switchblade), Snapzy commands appear i
 | Pick color             | `snapzy://tools/pick-color`         |
 | Measure screen         | `snapzy://tools/measure`            |
 | Show shortcuts list    | `snapzy://show/shortcuts`           |
+| Show menu at pointer   | `snapzy://menu`                     |
 | Open Settings          | `snapzy://settings`                 |
 | Open Settings tab      | `snapzy://settings?tab=annotate`    |
 

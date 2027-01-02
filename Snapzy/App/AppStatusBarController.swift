@@ -87,6 +87,11 @@ final class AppStatusBarController: ObservableObject {
     RecordingCoordinator.shared.stopFromStatusItem()
   }
 
+  func showMenuAtPointer() {
+    buildMenu()
+    menu?.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+  }
+
   /// Show or hide a processing spinner on the menu bar icon (e.g. during OCR).
   /// The spinner runs on Core Animation so it stays animated even when the main thread is briefly busy.
   func setProcessing(_ active: Bool) {

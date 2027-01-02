@@ -211,6 +211,7 @@ Dispatch: AppleEvent `kAEGetURL` → `AppDelegate` (queued pre-launch) → `AppC
 | `snapzy://tools/pick-color` | Pick Color (aliases `pick-color`, `color-picker`) |
 | `snapzy://tools/measure` | Measure Screen / Screen Ruler (aliases `tools/ruler`, `measure`, `ruler`, `screen-ruler`, `measure-screen`) |
 | `snapzy://show/shortcuts` | Toggle shortcut cheat sheet |
+| `snapzy://menu` | Show Snapzy’s menu at the pointer, even when the menu bar icon is hidden. Opening the menu leaves the icon hidden and keeps any recording running. |
 | `snapzy://settings` / `snapzy://settings?tab=<tab>` | Open Settings, optionally to a tab |
 | `snapzy://automation/run?id=<uuid>` or `?name=<name>` | Run an automation (aliases `automations/run`, `workflow/run`); see below |
 | `snapzy://automation/import?url=https://…` | Import a `.snapzyautomation` recipe into the import sheet (https only, ≤ 256 KB; asks before downloading, never auto-enables; aliases `automations/import`) |

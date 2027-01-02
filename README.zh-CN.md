@@ -221,6 +221,7 @@ Snapzy 注册了 `snapzy://` URL Scheme，启动器和自动化工具（例如 [
 | 取色                 | `snapzy://tools/pick-color`        |
 | 测量屏幕             | `snapzy://tools/measure`           |
 | 显示快捷键列表       | `snapzy://show/shortcuts`          |
+| 在指针处显示菜单     | `snapzy://menu`                    |
 | 打开偏好设置         | `snapzy://settings`                |
 | 打开偏好设置的指定标签页 | `snapzy://settings?tab=annotate` |
 

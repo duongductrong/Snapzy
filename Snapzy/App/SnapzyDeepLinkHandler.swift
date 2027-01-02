@@ -106,6 +106,8 @@ struct SnapzyDeepLinkHandler {
       screenCaptureViewModel.measureScreen()
     case .showShortcuts:
       ShortcutOverlayManager.shared.toggle()
+    case .showMenu:
+      AppStatusBarController.shared.showMenuAtPointer()
     case .openSettings(let tab):
       AppStatusBarController.shared.openPreferencesWindow(tab: tab)
     case .runAutomation(let ref):
@@ -156,6 +158,7 @@ enum SnapzyDeepLinkAction: Equatable {
   case pickColor
   case measureScreen
   case showShortcuts
+  case showMenu
   case openSettings(PreferencesTab?)
   case runAutomation(AutomationRef)
   /// `snapzy://automation/import?url=https://…` (milestone 6).
@@ -221,6 +224,8 @@ enum SnapzyDeepLinkAction: Equatable {
       self = .measureScreen
     case "show/shortcuts", "shortcuts", "keyboard-shortcuts", "show-shortcuts":
       self = .showShortcuts
+    case "menu":
+      self = .showMenu
     case "automation/run", "automations/run", "workflow/run":
       guard let ref = Self.automationRef(from: components) else { return nil }
       self = .runAutomation(ref)
@@ -268,6 +273,7 @@ enum SnapzyDeepLinkAction: Equatable {
     case .pickColor: return "pickColor"
     case .measureScreen: return "measureScreen"
     case .showShortcuts: return "showShortcuts"
+    case .showMenu: return "showMenu"
     case .openSettings(let tab): return "openSettings(\(String(describing: tab)))"
     case .runAutomation: return "runAutomation"
     case .importAutomation: return "importAutomation"
