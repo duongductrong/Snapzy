@@ -150,7 +150,7 @@ final class HistoryFloatingPanelController {
     }
 
     panel.alphaValue = 0
-    panel.setFrame(transitionFrame(for: targetFrame, isShowing: true), display: false)
+    panel.setFrame(position.transitionFrame(for: targetFrame), display: false)
     panel.installLocalArrowEventMonitor()
     panel.makeKeyAndOrderFront(nil)
 
@@ -191,7 +191,7 @@ final class HistoryFloatingPanelController {
 
     panel.removeLocalArrowEventMonitor()
     state = .hiding
-    let targetFrame = reduceMotion ? panel.frame : transitionFrame(for: panel.frame, isShowing: false)
+    let targetFrame = reduceMotion ? panel.frame : position.transitionFrame(for: panel.frame)
 
     NSAnimationContext.runAnimationGroup({ context in
       context.duration = reduceMotion ? 0.14 : 0.18
@@ -281,22 +281,6 @@ final class HistoryFloatingPanelController {
     let screen = ScreenUtility.activeScreen()
     let origin = position.calculateOrigin(for: size, on: screen, padding: padding)
     return NSRect(origin: origin, size: size)
-  }
-
-  private func transitionFrame(for targetFrame: NSRect, isShowing: Bool) -> NSRect {
-    let deltaY: CGFloat
-    switch position {
-    case .topCenter:
-      deltaY = 18
-    case .bottomCenter:
-      deltaY = -18
-    case .center:
-      deltaY = -10
-    }
-    let direction = isShowing ? deltaY : -deltaY
-    var frame = targetFrame
-    frame.origin.y += direction
-    return frame
   }
 
   private func handlePanelDidResignKey() {

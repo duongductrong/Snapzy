@@ -67,6 +67,14 @@ final class HistoryPanelPositionTests: XCTestCase {
     XCTAssertEqual(withPadding, withoutPadding)
   }
 
+  func testTransitionFrameMovesTowardThePresentationEdge() {
+    let frame = NSRect(x: -900, y: 160, width: 600, height: 200)
+
+    XCTAssertEqual(HistoryPanelPosition.topCenter.transitionFrame(for: frame), frame.offsetBy(dx: 0, dy: 18))
+    XCTAssertEqual(HistoryPanelPosition.bottomCenter.transitionFrame(for: frame), frame.offsetBy(dx: 0, dy: -18))
+    XCTAssertEqual(HistoryPanelPosition.center.transitionFrame(for: frame), frame.offsetBy(dx: 0, dy: -10))
+  }
+
   // MARK: - allCases
 
   func testAllCasesExcludesCenter() {
