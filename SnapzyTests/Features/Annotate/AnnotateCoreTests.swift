@@ -1275,6 +1275,68 @@ final class AnnotateCoreTests: XCTestCase {
   }
 
   @MainActor
+  func testCanvasEmptyDoubleClickOnlyFiresForAnUnmodifiedSelectionClick() {
+    let state = makeAnnotateState()
+    state.selectedTool = .selection
+    let canvas = makeClickSelectCanvas(state: state)
+    let point = CGPoint(x: 20, y: 20)
+    var copies = 0
+    canvas.onEmptyDoubleClick = { copies += 1 }
+
+    func click(_ count: Int, flags: NSEvent.ModifierFlags = [], end: CGPoint? = nil) {
+      canvas.mouseDown(with: makeMouseEvent(
+        type: .leftMouseDown, location: point, modifierFlags: flags, clickCount: count))
+      if let end {
+        canvas.mouseDragged(with: makeMouseEvent(type: .leftMouseDragged, location: end))
+      }
+      canvas.mouseUp(with: makeMouseEvent(
+        type: .leftMouseUp, location: end ?? point, modifierFlags: flags, clickCount: count))
+    }
+
+    click(1)
+    XCTAssertEqual(copies, 0)
+    click(2)
+    XCTAssertEqual(copies, 1)
+    click(3)
+    for flag: NSEvent.ModifierFlags in [.shift, .control, .option, .command] {
+      click(2, flags: flag)
+    }
+    click(2, end: CGPoint(x: 140, y: 110))
+
+    let shape = AnnotationItem(
+      type: .oval, bounds: CGRect(x: 10, y: 10, width: 20, height: 20),
+      properties: AnnotationProperties()
+    )
+    state.annotations = [shape]
+    click(2)
+    XCTAssertEqual(state.selectedAnnotationIds, [shape.id])
+    state.deselectAnnotation()
+    state.annotations = []
+    state.selectedTool = .rectangle
+    click(2)
+    XCTAssertEqual(copies, 1)
+  }
+
+  @MainActor
+  func testCanvasDoubleClickOnRecognizedTextStillSelectsAWord() throws {
+    let state = makeAnnotateState(defaults: UserDefaultsFactory.make())
+    state.loadImage(try makeRetinaPixelPatternImage(pixelWidth: 400, pixelHeight: 300, scale: 1), url: nil)
+    state.activateTool(.selection)
+    let line = AnnotateSelectableTextLine(
+      text: "Copy me",
+      bounds: CGRect(x: 20, y: 100, width: 70, height: 20),
+      characterRects: (0..<7).map { CGRect(x: 20 + $0 * 10, y: 100, width: 10, height: 20) }
+    )
+    state.setInteractiveTextLayoutForTesting(AnnotateInteractiveTextLayout(lines: [line]))
+    let canvas = makeClickSelectCanvas(state: state)
+    canvas.onEmptyDoubleClick = { XCTFail("Word selection must not copy the image") }
+    let point = CGPoint(x: 35, y: 110)
+    canvas.mouseDown(with: makeMouseEvent(type: .leftMouseDown, location: point, clickCount: 2))
+    canvas.mouseUp(with: makeMouseEvent(type: .leftMouseUp, location: point, clickCount: 2))
+    XCTAssertEqual(state.selectedInteractiveText(), "Copy")
+  }
+
+  @MainActor
   func testCanvasMarqueeSelectionKeepsSelectionToolActiveForFollowUpMove() {
     let state = makeAnnotateState()
     let existing = AnnotationItem(

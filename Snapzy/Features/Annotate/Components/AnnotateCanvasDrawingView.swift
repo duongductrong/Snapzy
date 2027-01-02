@@ -16,12 +16,14 @@ struct CanvasDrawingView: NSViewRepresentable {
   var displayScale: CGFloat = 1.0
   var canvasBounds: CGRect
   var acceptsFirstMouse = false
+  var onEmptyDoubleClick: (() -> Void)?
   var interactionBridge: CanvasInteractionBridge?
 
   func makeNSView(context _: Context) -> DrawingCanvasNSView {
     let view = DrawingCanvasNSView(state: state, acceptsFirstMouse: acceptsFirstMouse)
     view.displayScale = displayScale
     view.canvasBounds = canvasBounds
+    view.onEmptyDoubleClick = onEmptyDoubleClick
     view.interactionBridge = interactionBridge
     interactionBridge?.drawingCanvas = view
     return view
@@ -39,6 +41,7 @@ struct CanvasDrawingView: NSViewRepresentable {
       nsView.updateCanvasBounds(canvasBounds)
     }
     nsView.acceptsInactiveWindowMouse = acceptsFirstMouse
+    nsView.onEmptyDoubleClick = onEmptyDoubleClick
     nsView.interactionBridge = interactionBridge
     interactionBridge?.drawingCanvas = nsView
   }
@@ -48,6 +51,7 @@ struct CanvasDrawingView: NSViewRepresentable {
       nsView.interactionBridge?.drawingCanvas = nil
     }
     nsView.interactionBridge = nil
+    nsView.onEmptyDoubleClick = nil
   }
 }
 
@@ -414,6 +418,7 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   var displayScale: CGFloat = 1.0
   var canvasBounds: CGRect = .zero
   var acceptsInactiveWindowMouse: Bool
+  var onEmptyDoubleClick: (() -> Void)?
   weak var interactionBridge: CanvasInteractionBridge?
   private let shortcutManager = AnnotateShortcutManager.shared
   private var currentPath: [CGPoint] = []
@@ -476,6 +481,7 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   private var originalBounds: CGRect = .zero
   private var originalBoundsByAnnotationId: [UUID: CGRect] = [:]
   private var isSelectingArea = false
+  private var pendingEmptyDoubleClick = false
   private var selectionAreaStart: CGPoint?
   private var selectionAreaCurrent: CGPoint?
 
@@ -1758,6 +1764,11 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
         }
       }
       state.clearInteractiveTextSelection()
+      // Only an empty Selection press reaches here. Text, OCR, handles and
+      // existing annotations keep their own double-click behavior.
+      pendingEmptyDoubleClick = onEmptyDoubleClick != nil && event.clickCount == 2
+        && event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+        && bounds.contains(displayPoint)
       beginAreaSelection(at: imagePoint)
       invalidateDrawing()
       return
@@ -2040,6 +2051,7 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
     }
 
     if isSelectingArea {
+      pendingEmptyDoubleClick = false
       selectionAreaCurrent = imagePoint
       invalidateLiveLayers()
       return
@@ -2449,10 +2461,13 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
     }
 
     if isSelectingArea {
+      let doubleClick = pendingEmptyDoubleClick && bounds.contains(displayPoint)
+      pendingEmptyDoubleClick = false
       finishAreaSelection()
       clearGestureState()
       updateCursor(for: event)
       invalidateDrawing()
+      if doubleClick { onEmptyDoubleClick?() }
       return
     }
 
