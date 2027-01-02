@@ -40,6 +40,7 @@ nonisolated struct ScrollingCapturePreviewSnapshot: Sendable {
   let committedSlices: [ScrollingCapturePreviewSlice]
   let tailSlice: ScrollingCapturePreviewSlice?
   let footerSlice: ScrollingCapturePreviewSlice?
+  var axis: ScrollingCaptureAxis = .vertical
 }
 
 nonisolated final class ScrollingCapturePreviewTileCache {
@@ -181,8 +182,9 @@ nonisolated final class ScrollingCapturePreviewTileCache {
   ) -> CGImage? {
     guard snapshot.width > 0, snapshot.outputHeight > 0 else { return nil }
 
-    let safeMaxWidth = max(1, maxPixelWidth)
-    let safeMaxHeight = max(1, maxPixelHeight)
+    let horizontal = snapshot.axis == .horizontal
+    let safeMaxWidth = max(1, horizontal ? maxPixelHeight : maxPixelWidth)
+    let safeMaxHeight = max(1, horizontal ? maxPixelWidth : maxPixelHeight)
     let targetScale = min(
       1.0,
       Double(safeMaxWidth) / Double(snapshot.width),
@@ -565,15 +567,18 @@ nonisolated final class ScrollingCapturePreviewTileCache {
     targetWidth: Int,
     targetHeight: Int
   ) -> CGImage? {
-    let bytesPerRow = targetWidth * 4
+    let horizontal = snapshot.axis == .horizontal
+    let width = horizontal ? targetHeight : targetWidth
+    let height = horizontal ? targetWidth : targetHeight
+    let bytesPerRow = width * 4
     let colorSpace = CGColorSpaceCreateDeviceRGB()
     let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
 
     guard
       let context = CGContext(
         data: nil,
-        width: targetWidth,
-        height: targetHeight,
+        width: width,
+        height: height,
         bitsPerComponent: 8,
         bytesPerRow: bytesPerRow,
         space: colorSpace,
@@ -583,6 +588,10 @@ nonisolated final class ScrollingCapturePreviewTileCache {
       return nil
     }
 
+    if horizontal {
+      // Undo the clockwise turn while compositing the tiles, not on the main thread.
+      context.concatenate(CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: CGFloat(width), ty: 0))
+    }
     context.interpolationQuality = .medium
     let totalHeight = Double(max(1, snapshot.outputHeight))
     let targetHeightDouble = Double(targetHeight)

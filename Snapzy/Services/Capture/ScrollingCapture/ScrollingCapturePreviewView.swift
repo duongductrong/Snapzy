@@ -9,11 +9,7 @@
 import SwiftUI
 
 enum ScrollingCapturePreviewLayout {
-  static let panelWidth: CGFloat = 244
   static let panelPadding: CGFloat = 12
-  static let previewWidth: CGFloat = 220
-  static let minPreviewHeight: CGFloat = 160
-  static let maxPreviewHeight: CGFloat = 420
   static let headerRowHeight: CGFloat = 18
   static let captionRowHeight: CGFloat = 30
   static let verticalSpacing: CGFloat = 8
@@ -21,22 +17,30 @@ enum ScrollingCapturePreviewLayout {
   /// Concentric with the panel: outer radius minus the padding between the two edges.
   static let wellCornerRadius = panelCornerRadius - panelPadding
 
-  static func previewHeight(for image: CGImage?) -> CGFloat {
+  static func maximumSize(for axis: ScrollingCaptureAxis) -> CGSize {
+    axis == .horizontal ? CGSize(width: 384, height: 160) : CGSize(width: 220, height: 420)
+  }
+
+  static func previewHeight(for image: CGImage?, axis: ScrollingCaptureAxis = .vertical) -> CGFloat {
+    let minimum: CGFloat = axis == .horizontal ? 84 : 160
     guard let image, image.width > 0, image.height > 0 else {
-      return minPreviewHeight
+      return minimum
     }
 
-    let scaledHeight = (previewWidth * CGFloat(image.height) / CGFloat(image.width)).rounded()
-    return min(maxPreviewHeight, max(minPreviewHeight, scaledHeight))
+    let maximum = maximumSize(for: axis)
+    let scaledHeight = (maximum.width * CGFloat(image.height) / CGFloat(image.width)).rounded()
+    return min(maximum.height, max(minimum, scaledHeight))
   }
 
-  static func panelSize(for image: CGImage?) -> CGSize {
-    panelSize(forPreviewHeight: previewHeight(for: image), showsCaption: image != nil)
+  static func panelSize(for image: CGImage?, axis: ScrollingCaptureAxis = .vertical) -> CGSize {
+    panelSize(forPreviewHeight: previewHeight(for: image, axis: axis), showsCaption: image != nil, axis: axis)
   }
 
-  static func panelSize(forPreviewHeight previewHeight: CGFloat, showsCaption: Bool) -> CGSize {
+  static func panelSize(
+    forPreviewHeight previewHeight: CGFloat, showsCaption: Bool, axis: ScrollingCaptureAxis = .vertical
+  ) -> CGSize {
     CGSize(
-      width: panelWidth,
+      width: maximumSize(for: axis).width + panelPadding * 2,
       height: panelPadding * 2
         + headerRowHeight
         + verticalSpacing
@@ -67,8 +71,9 @@ struct ScrollingCapturePreviewView: View {
   }
 
   var body: some View {
-    let previewHeight = ScrollingCapturePreviewLayout.previewHeight(for: model.activePreviewImage)
-    let panelSize = ScrollingCapturePreviewLayout.panelSize(for: model.activePreviewImage)
+    let previewWidth = ScrollingCapturePreviewLayout.maximumSize(for: model.axis).width
+    let previewHeight = ScrollingCapturePreviewLayout.previewHeight(for: model.activePreviewImage, axis: model.axis)
+    let panelSize = ScrollingCapturePreviewLayout.panelSize(for: model.activePreviewImage, axis: model.axis)
 
     VStack(alignment: .leading, spacing: ScrollingCapturePreviewLayout.verticalSpacing) {
       HStack(spacing: 6) {
@@ -106,7 +111,7 @@ struct ScrollingCapturePreviewView: View {
             traceRevision: model.previewRevision > 0 ? model.previewRevision : model.acceptedFrameCount
           )
           .frame(
-            width: ScrollingCapturePreviewLayout.previewWidth,
+            width: previewWidth,
             height: previewHeight,
             alignment: .center
           )
@@ -124,7 +129,7 @@ struct ScrollingCapturePreviewView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
-      .frame(width: ScrollingCapturePreviewLayout.previewWidth, height: previewHeight)
+      .frame(width: previewWidth, height: previewHeight)
       .background(
         Radius.rect(ScrollingCapturePreviewLayout.wellCornerRadius)
           .fill(.quaternary.opacity(0.5))

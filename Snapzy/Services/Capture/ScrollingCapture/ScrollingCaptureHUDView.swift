@@ -10,6 +10,7 @@
 import SwiftUI
 
 struct ScrollingCaptureHUDView: View {
+  @Environment(\.colorScheme) private var colorScheme
   @ObservedObject var model: ScrollingCaptureSessionModel
   let onStart: () -> Void
   let onDone: () -> Void
@@ -66,6 +67,41 @@ struct ScrollingCaptureHUDView: View {
         Button(L10n.Common.cancel, action: onCancel)
           .buttonStyle(ScrollingCaptureHUDButtonStyle())
 
+        Divider().frame(height: 16)
+        Button {
+          model.selectAxis(nil)
+        } label: {
+          HStack(spacing: 5) {
+            Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+              .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+            Text(L10n.ScrollDirection.automatic)
+          }
+          .fixedSize()
+        }
+        .buttonStyle(ScrollingCaptureHUDButtonStyle(isActive: model.isDetectingAxis))
+        .accessibilityAddTraits(model.isDetectingAxis ? .isSelected : [])
+        .help(L10n.ScrollDirection.hint)
+        ForEach(ScrollingCaptureAxis.allCases, id: \.self) { axis in
+          let horizontal = axis == .horizontal
+          let selected = !model.isDetectingAxis && model.axis == axis
+          let title = horizontal ? L10n.ScrollingCapture.horizontal : L10n.ScrollingCapture.vertical
+          Button {
+            model.selectAxis(axis)
+          } label: {
+            HStack(spacing: 5) {
+              Image(systemName: horizontal ? "arrow.right" : "arrow.down")
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+              Text(title)
+            }
+            .fixedSize()
+          }
+          .buttonStyle(ScrollingCaptureHUDButtonStyle(isActive: selected))
+          .accessibilityLabel(title)
+          .accessibilityAddTraits(selected ? .isSelected : [])
+          .help(horizontal ? L10n.ScrollingCapture.scrollRight : L10n.ScrollingCapture.guidanceScrollDownSteadily)
+        }
+        Divider().frame(height: 16)
+
         Button(L10n.ScrollingCapture.startCapture, action: onStart)
           .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .accentColor))
           .disabled(!model.canStartCapture)
@@ -80,7 +116,7 @@ struct ScrollingCaptureHUDView: View {
         Button(action: onToggleAutoScroll) {
           ZStack {
             // Reserve stable width across toggle states so Cancel and Done never shift.
-            Label(L10n.ScrollingCapture.autoScroll, systemImage: "play.fill")
+            Label(L10n.ScrollingCapture.autoScroll, systemImage: autoScrollSymbol)
               .lineLimit(1)
               .fixedSize(horizontal: true, vertical: false)
               .hidden()
@@ -90,7 +126,7 @@ struct ScrollingCaptureHUDView: View {
               .hidden()
             Label(
               model.isAutoScrolling ? L10n.ScrollingCapture.stopAutoScroll : L10n.ScrollingCapture.autoScroll,
-              systemImage: model.isAutoScrolling ? "stop.fill" : "play.fill"
+              systemImage: model.isAutoScrolling ? "stop.fill" : autoScrollSymbol
             )
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
@@ -104,5 +140,9 @@ struct ScrollingCaptureHUDView: View {
           .disabled(!model.canFinishCapture)
       }
     }
+  }
+
+  private var autoScrollSymbol: String {
+    model.axis == .horizontal ? "arrow.right.circle.fill" : "arrow.down.circle.fill"
   }
 }

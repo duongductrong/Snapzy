@@ -132,6 +132,7 @@ final class ScrollingCapturePreviewWindow: NSPanel {
   private weak var model: ScrollingCaptureSessionModel?
   private var sizeObservation: AnyCancellable?
   private var targetSize: CGSize
+  private var targetAxis: ScrollingCaptureAxis
   private var lastAppliedSize: CGSize = .zero
   private var lastAppliedAnchorRect: CGRect = .zero
   private var pinnedTopY: CGFloat?
@@ -142,7 +143,8 @@ final class ScrollingCapturePreviewWindow: NSPanel {
   init(anchorRect: CGRect, model: ScrollingCaptureSessionModel) {
     self.anchorRect = anchorRect
     self.model = model
-    self.targetSize = ScrollingCapturePreviewLayout.panelSize(for: model.activePreviewImage)
+    self.targetAxis = model.axis
+    self.targetSize = ScrollingCapturePreviewLayout.panelSize(for: model.activePreviewImage, axis: model.axis)
 
     super.init(
       contentRect: .zero,
@@ -168,14 +170,16 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     appearance = ThemeManager.shared.nsAppearance
     contentView = NSHostingView(rootView: ScrollingCapturePreviewView(model: model))
 
-    // Observe only image size changes that affect panel height, never full objectWillChange.
-    sizeObservation = Publishers.CombineLatest(model.$previewImage, model.$livePreviewImage)
-      .map { preview, live in
-        ScrollingCapturePreviewLayout.panelSize(for: preview ?? live)
+    // Only the capture direction and image dimensions affect panel geometry.
+    sizeObservation = Publishers.CombineLatest3(model.$previewImage, model.$livePreviewImage, model.$axis)
+      .map { preview, live, axis in
+        (ScrollingCapturePreviewLayout.panelSize(for: preview ?? live, axis: axis), axis)
       }
-      .removeDuplicates()
-      .sink { [weak self] newSize in
+      .removeDuplicates { $0 == $1 }
+      .sink { [weak self] newSize, axis in
         guard let self else { return }
+        if self.targetAxis != axis { self.pinnedTopY = nil }
+        self.targetAxis = axis
         self.targetSize = newSize
         self.layoutCoalescer.schedule(from: self.contentView)
       }
@@ -233,6 +237,10 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     }
 
     let visible = screen.visibleFrame
+    if targetAxis == .horizontal,
+       let placement = Self.horizontalFrame(near: rect, size: size, visible: visible) {
+      return placement
+    }
     let preferredX = rect.maxX + 20
     let fallbackX = rect.minX - size.width - 20
     let x = preferredX + size.width <= visible.maxX - 12
@@ -254,6 +262,26 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     }
 
     let y = min(max(visible.minY + 12, topY - size.height), visible.maxY - size.height - 12)
+    return CGRect(x: x.rounded(), y: y.rounded(), width: size.width, height: size.height)
+  }
+
+  /// Reserve the whole possible rail height so the preview never jumps across
+  /// the selection as new columns arrive. Leave room for the scrollbar and HUD.
+  static func horizontalFrame(near rect: CGRect, size: CGSize, visible: CGRect) -> CGRect? {
+    let bounds = visible.insetBy(dx: 12, dy: 12)
+    let maxHeight = ScrollingCapturePreviewLayout.panelSize(
+      forPreviewHeight: ScrollingCapturePreviewLayout.maximumSize(for: .horizontal).height,
+      showsCaption: true, axis: .horizontal
+    ).height
+    let x = min(max(bounds.minX, rect.midX - size.width / 2), bounds.maxX - size.width)
+    let y: CGFloat
+    if rect.minY - 36 - maxHeight >= bounds.minY {
+      y = rect.minY - 36 - size.height
+    } else if rect.maxY + 80 + maxHeight <= bounds.maxY {
+      y = rect.maxY + 80
+    } else {
+      return nil
+    }
     return CGRect(x: x.rounded(), y: y.rounded(), width: size.width, height: size.height)
   }
 

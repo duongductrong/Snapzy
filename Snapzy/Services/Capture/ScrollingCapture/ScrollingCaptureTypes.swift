@@ -119,6 +119,11 @@ enum ScrollingCaptureSelectionGuidanceKind {
   case savingLongScreenshot
 
   var guidance: ScrollingCaptureSelectionGuidance {
+    guidance(for: .vertical)
+  }
+
+  func guidance(for axis: ScrollingCaptureAxis) -> ScrollingCaptureSelectionGuidance {
+    let horizontal = axis == .horizontal
     switch self {
     case .frameOnlyScrollingContent:
       return ScrollingCaptureSelectionGuidance(
@@ -164,7 +169,7 @@ enum ScrollingCaptureSelectionGuidanceKind {
       )
     case .heightLimitReached:
       return ScrollingCaptureSelectionGuidance(
-        title: L10n.ScrollingCapture.guidanceHeightLimitReached,
+        title: horizontal ? L10n.ScrollingCapture.widthLimit : L10n.ScrollingCapture.guidanceHeightLimitReached,
         detail: L10n.ScrollingCapture.guidancePressDoneToSave,
         tone: .warning
       )
@@ -212,20 +217,20 @@ enum ScrollingCaptureSelectionGuidanceKind {
       )
     case .keepScrollingDown:
       return ScrollingCaptureSelectionGuidance(
-        title: L10n.ScrollingCapture.guidanceKeepScrollingDown,
+        title: horizontal ? L10n.ScrollingCapture.scrollRight : L10n.ScrollingCapture.guidanceKeepScrollingDown,
         detail: L10n.ScrollingCapture.guidanceOneDirectionSteadyPace,
         tone: .progress
       )
     case .scrollDownSteadily:
       return ScrollingCaptureSelectionGuidance(
-        title: L10n.ScrollingCapture.guidanceScrollDownSteadily,
-        detail: L10n.ScrollingCapture.guidanceKeepOneDirectionForCleanStitch,
+        title: horizontal ? L10n.ScrollingCapture.scrollRight : L10n.ScrollingCapture.guidanceScrollDownSteadily,
+        detail: L10n.ScrollingCapture.dragScrollbar,
         tone: .progress
       )
     case .savingCurrentResult:
       return ScrollingCaptureSelectionGuidance(
         title: L10n.ScrollingCapture.guidanceSavingCurrentResult,
-        detail: L10n.ScrollingCapture.guidanceHeightLimitReached,
+        detail: horizontal ? L10n.ScrollingCapture.widthLimit : L10n.ScrollingCapture.guidanceHeightLimitReached,
         tone: .active
       )
     case .lockingCurrentCapture:
@@ -473,6 +478,8 @@ final class ScrollingCaptureSessionModel: ObservableObject {
 
   let sessionID: Int
   var selectedRect: CGRect
+  @Published private(set) var axis: ScrollingCaptureAxis = .vertical
+  @Published private(set) var isDetectingAxis = true
   @Published var phase: ScrollingCapturePhase = .ready
   var runtimeState: ScrollingCaptureRuntimeState = .ready
   var statusText = L10n.ScrollingCaptureStatus.adjustRegion
@@ -497,6 +504,25 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   init(selectedRect: CGRect, sessionID: Int = 0) {
     self.sessionID = sessionID
     self.selectedRect = selectedRect
+  }
+
+  func selectAxis(_ value: ScrollingCaptureAxis?) {
+    guard phase == .ready else { return }
+    isDetectingAxis = value == nil
+    axis = value ?? .vertical
+  }
+
+  func suggestAxis(_ value: ScrollingCaptureAxis) {
+    guard isDetectingAxis, phase == .capturing, axis != value else { return }
+    axis = value
+  }
+
+  /// A wheel gesture or a stationary scrollbar alone cannot lock the axis.
+  /// Only a verified extension of the anchor can.
+  func acceptAxis(of snapshot: ScrollingCapturePreviewSnapshot) {
+    guard isDetectingAxis, snapshot.outputRevision > 1 else { return }
+    axis = snapshot.axis
+    isDetectingAxis = false
   }
 
   func setPhase(_ newValue: ScrollingCapturePhase) {
@@ -628,6 +654,14 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   }
 
   var selectionGuidance: ScrollingCaptureSelectionGuidance {
-    guidanceKind.guidance
+    if isDetectingAxis, !isAutoScrolling,
+       guidanceKind == .scrollDownSteadily || guidanceKind == .keepScrollingDown {
+      return ScrollingCaptureSelectionGuidance(
+        title: L10n.ScrollDirection.instruction,
+        detail: L10n.ScrollingCapture.dragScrollbar,
+        tone: .progress
+      )
+    }
+    return guidanceKind.guidance(for: axis)
   }
 }

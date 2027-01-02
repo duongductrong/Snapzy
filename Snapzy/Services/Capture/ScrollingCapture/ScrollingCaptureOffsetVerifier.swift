@@ -277,6 +277,40 @@ nonisolated enum ScrollingCaptureOffsetVerifier {
       )
     }
 
+    /// A scrollbar does not tell us how many pixels moved. Before applying
+    /// motion priors, check for a unique translation of the moving samples,
+    /// including small steps below the normal search floor. Reject a candidate
+    /// on its first mismatch. Repeated or changing content uses the usual search.
+    func uniqueTranslation() -> Int? {
+      let length = contentBottom - contentTop
+      let maxOffset = length - max(96, length / 4)
+      guard maxOffset > 0, totalInformativeRows >= minimumInformativeRows else { return nil }
+      let moving = rows.filter(\.isInformative)
+      guard let first = moving.first else { return nil }
+      return previous.withUnsafePixels { pixels in
+        var candidate: Int?
+        offsets: for offset in 1...maxOffset {
+          var count = 0
+          var last = first.y
+          for row in moving {
+            guard row.y + offset < contentBottom else { break }
+            let base = (row.y + offset) * previous.width
+            for i in row.columns.indices {
+              let difference = abs(Int(pixels[base + row.columns[i]]) - row.values[i])
+              if difference > unchangedSampleDifference { continue offsets }
+            }
+            count += 1
+            last = row.y
+          }
+          // A blinking caret or a small selection alone is not a scroll.
+          guard count >= minimumInformativeRows, last - first.y >= (length - offset) / 4 else { continue }
+          guard candidate == nil else { return nil }
+          candidate = offset
+        }
+        return candidate
+      }
+    }
+
     /// Judges `offset` against the two frames it was built from.
     func verdict(offset: Int) -> Verdict {
       guard let evidence = evidence(offset: offset) else {

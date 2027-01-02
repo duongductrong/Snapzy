@@ -24,7 +24,7 @@ nonisolated struct ScrollingCaptureAutoScrollFrameSignature: Sendable {
   /// `regionCount * (gridSize / verticalBands)` horizontal row averages.
   let regionRowMeans: [Double]
 
-  init?(cgImage: CGImage, sequenceNumber: Int? = nil) {
+  init?(cgImage: CGImage, sequenceNumber: Int? = nil, axis: ScrollingCaptureAxis = .vertical) {
     let size = Self.gridSize
     var buffer = [UInt8](repeating: 0, count: size * size)
     let drew = buffer.withUnsafeMutableBytes { rawBuffer -> Bool in
@@ -41,7 +41,7 @@ nonisolated struct ScrollingCaptureAutoScrollFrameSignature: Sendable {
         return false
       }
       context.interpolationQuality = .low
-      context.draw(cgImage, in: CGRect(x: 0, y: 0, width: size, height: size))
+      axis.drawFrame(cgImage, in: context)
       return true
     }
     guard drew else { return nil }
@@ -302,7 +302,8 @@ nonisolated final class ScrollingCaptureAutoScrollSettleRunner: @unchecked Senda
   func signature(
     for image: CGImage,
     sequenceNumber: Int?,
-    generation: Int
+    generation: Int,
+    axis: ScrollingCaptureAxis = .vertical
   ) async -> ScrollingCaptureAutoScrollFrameSignature? {
     await withCheckedContinuation { continuation in
       queue.async { [weak self] in
@@ -325,7 +326,8 @@ nonisolated final class ScrollingCaptureAutoScrollSettleRunner: @unchecked Senda
           self.totalComputations += 1
           let computed = ScrollingCaptureAutoScrollFrameSignature(
             cgImage: image,
-            sequenceNumber: sequenceNumber
+            sequenceNumber: sequenceNumber,
+            axis: axis
           )
           if let sequenceNumber, let computed {
             self.cachedSignatures[sequenceNumber] = computed
