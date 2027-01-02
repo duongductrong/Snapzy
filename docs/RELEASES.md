@@ -15,12 +15,12 @@ Maintainers can jump to the [release branches and workflows](#branch-model). Con
 
 ## CI Build & Signing Architecture
 
-`Release Publish` runs as a three-stage pipeline on standard GitHub-hosted runners (`ubuntu-latest` and `macos-15`):
+`Release Publish` runs in three stages on standard GitHub-hosted runners. Both archive jobs use macOS 26 to compile the [layered app icon](BUILD.md#app-icon).
 
 ```
 resolve (ubuntu-latest)
-   ├── build [arm64]  (macos-15) ─┐
-   └── build [x86_64] (macos-15) ─┴─▶ package-and-publish (macos-15)
+   ├── build [arm64]  (macos-26) ─┐
+   └── build [x86_64] (macos-26) ─┴─▶ package-and-publish (macos-15)
 ```
 
 1. **`resolve`**: validates the merged `release/v*` PR, channel/branch pairing, and build number against `origin/master:appcast.xml` via [`validate-build-number.sh`](../scripts/validate-build-number.sh) before allocating macOS runners.

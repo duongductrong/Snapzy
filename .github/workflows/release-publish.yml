@@ -162,13 +162,13 @@ jobs:
           chmod +x scripts/validate-build-number.sh
           ./scripts/validate-build-number.sh "$VERSION" "$BUILD" "$LIVE_APPCAST"
 
-  # Build arm64 and x86_64 slices in parallel on separate macos-15 runners.
+  # Compile SnapzyIcon.icon on the same macOS version as the CI app builds.
   # Compiling both architectures simultaneously on a single 7 GB RAM runner
   # triggers severe swap thrashing (68-95 min); splitting them cuts build
   # wall-clock time to ~15-24 min while keeping identical Universal output.
   build:
     needs: resolve
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     permissions:
       contents: read
@@ -191,7 +191,7 @@ jobs:
           xcode-version: "26.2"
 
       - name: Reset SwiftPM artifact cache
-        # Fresh macos-15 images can ship a stale entry for the Sparkle binary
+        # Fresh runner images can ship a stale entry for the Sparkle binary
         # artifact, which makes package resolution fail with
         # "... already exists in file system".
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
