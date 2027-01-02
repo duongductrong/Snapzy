@@ -4,6 +4,18 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.22] - 2027-01-02
+
+### Features
+- expand Quick Access edge peek capacity and add bezel-anchored drawer (#877) (acfb423a)
+
+### Chore
+- docs: remove Unikorn badge from README (789db947)
+
+### Contributors
+- @duongductrong
+- @williamcachamwri
+
 ## [2.4.0-beta.21] - 2027-01-02
 
 ### Bug Fixes
