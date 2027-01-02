@@ -93,6 +93,7 @@ final class AnnotateState: ObservableObject {
   }
 
   private struct CropInteractionContext {
+    let id = UUID()
     let selectedTool: AnnotationToolType
     let selectedAnnotationIds: Set<UUID>
     let cropRect: CGRect?
@@ -4617,14 +4618,19 @@ final class AnnotateState: ObservableObject {
     }
     guard let selection = cropRect else { return }
 
+    // A second crop can start on the same image with the same rectangle.
+    let interactionID = cropInteractionContext?.id
+    func selectionIsCurrent() -> Bool {
+      !Task.isCancelled && isCropActive && !isCropResizing
+        && cropInteractionContext?.id == interactionID
+        && effectiveSourceImage === image && cropRect == selection
+    }
+
     // Direct invocations (A key, tests) can race the prepare task kicked off in
     // beginCropInteraction; compute inline when no profile is ready yet.
     if cropEdgeProfile == nil {
       let profile = await Self.detectCropEdgeProfile(cgImage: cgImage, imagePointSize: image.size)
-      // Bail when the effective image changed mid-compute — the stale profile
-      // must not be applied. Set the ID only on a non-nil profile so a failure
-      // does not block prepare from retrying this image.
-      guard effectiveSourceImage.map({ ObjectIdentifier($0) }) == ObjectIdentifier(image) else { return }
+      guard selectionIsCurrent() else { return }
       if let profile {
         cropEdgeProfile = profile
         cropEdgeProfileImageID = ObjectIdentifier(image)
@@ -4642,20 +4648,18 @@ final class AnnotateState: ObservableObject {
       return
     }
 
-    if canUseBackgroundCutout,
-       let tightened = await visionSuggestedAutoCropRect(in: selection, image: image, cgImage: cgImage) {
-      // The Vision pass can take ~1s; bail when the image changed or the user
-      // kept dragging meanwhile — don't clobber their current rect.
-      guard effectiveSourceImage.map({ ObjectIdentifier($0) }) == ObjectIdentifier(image),
-            let currentCropRect = cropRect,
-            Self.rectApproximatelyEqual(currentCropRect, selection) else { return }
-      DiagnosticLogger.shared.log(.info, .annotate, "Auto-crop to content (Vision fallback)", context: [
-        "from": "\(selection)", "to": "\(tightened)"
-      ])
-      withAnimation(.easeInOut(duration: 0.15)) {
-        updateCropRect(tightened)
+    if canUseBackgroundCutout {
+      let suggestion = await visionSuggestedAutoCropRect(in: selection, image: image, cgImage: cgImage)
+      guard selectionIsCurrent() else { return }
+      if let tightened = suggestion {
+        DiagnosticLogger.shared.log(.info, .annotate, "Auto-crop to content (Vision fallback)", context: [
+          "from": "\(selection)", "to": "\(tightened)"
+        ])
+        withAnimation(.easeInOut(duration: 0.15)) {
+          updateCropRect(tightened)
+        }
+        return
       }
-      return
     }
 
     AppToastManager.shared.show(message: L10n.AnnotateUI.autoCropNoContent, style: .info)
