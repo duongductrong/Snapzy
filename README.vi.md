@@ -59,7 +59,7 @@
   </p>
 </div>
 
-Snapzy là ứng dụng thanh menu native trên macOS để chụp màn hình, quay màn hình, chú thích và chỉnh sửa. Yêu cầu macOS 13.0 trở lên.
+Snapzy là ứng dụng thanh menu native trên macOS để chụp màn hình, quay màn hình, chú thích và chỉnh sửa. Yêu cầu macOS 13.0 trở lên. Bản ổn định và bản beta hiện đều có một tệp DMG Universal dùng chung cho máy Mac chạy Apple silicon (`arm64`) và Intel (`x86_64`).
 
 <a id="install"></a>
 

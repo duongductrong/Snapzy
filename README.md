@@ -59,7 +59,7 @@
   </p>
 </div>
 
-Snapzy is a native macOS menu-bar app for screenshots, screen recording, annotation, and editing. Requires macOS 13.0 or later.
+Snapzy is a native macOS menu-bar app for screenshots, screen recording, annotation, and editing. Requires macOS 13.0 or later. Current stable and beta releases each ship one universal DMG for Apple silicon (`arm64`) and Intel (`x86_64`) Macs.
 
 ## Install
 
