@@ -966,7 +966,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       // Task.detached ensures CGDisplayCreateImage runs on the cooperative thread
       // pool, freeing the main thread.
       return Task.detached {
-        captureManager.captureFastDisplaySnapshotOffMain(
+        await captureManager.captureFastDisplaySnapshotOffMain(
           displayID: targetDisplayID,
           screenFrame: screenFrame,
           backingScaleFactor: backingScaleFactor,
@@ -1254,7 +1254,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       let snapshots = await withTaskGroup(of: FrozenDisplaySnapshot?.self) { group in
         for input in screenInputs {
           group.addTask {
-            captureManager.captureFastDisplaySnapshotOffMain(
+            await captureManager.captureFastDisplaySnapshotOffMain(
               displayID: input.displayID,
               screenFrame: input.screenFrame,
               backingScaleFactor: input.backingScaleFactor,
@@ -2073,26 +2073,15 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           // Display not found — fall through to SCK async path below
           break cgFastPath
         }
-        let screenFrame = screen.frame
-        let backingScale = screen.backingScaleFactor
-        let colorSpaceName = captureManager.preferredCaptureColorSpaceName(for: screen)
-        let captureManager = captureManager
-        // The overlay stays on screen; the snapshot leaves out capture chrome by window ID.
-        let excludedWindowIDs = CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs()
-
-        // Task.detached ensures CGDisplayCreateImage runs on cooperative thread pool,
-        // not on MainActor, freeing main thread for mouse event processing.
-        let fastSnapshot = await Task.detached {
-          captureManager.captureFastDisplaySnapshotOffMain(
-            displayID: displayID,
-            screenFrame: screenFrame,
-            backingScaleFactor: backingScale,
-            colorSpaceName: colorSpaceName,
-            excludedWindowIDs: excludedWindowIDs,
-            hiding: filter,
-            buildsPixelCache: true
-          )
-        }.value
+        let fastSnapshot = await captureManager.captureFastDisplaySnapshotOffMain(
+          displayID: displayID,
+          screenFrame: screen.frame,
+          backingScaleFactor: screen.backingScaleFactor,
+          colorSpaceName: captureManager.preferredCaptureColorSpaceName(for: screen),
+          excludedWindowIDs: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs(),
+          hiding: filter,
+          buildsPixelCache: true
+        )
 
         // Re-validate session after awaiting — user may have dismissed capture area.
         guard activeAreaSelectionSessionID == sessionID else { return }
@@ -2210,22 +2199,15 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           excludeOwnApplication: excludeOwnApplication
         ),
            let screen = NSScreen.screens.first(where: { $0.displayID == displayID }) {
-          let screenFrame = screen.frame
-          let backingScale = screen.backingScaleFactor
-          let colorSpaceName = self.captureManager.preferredCaptureColorSpaceName(for: screen)
-          let captureManager = self.captureManager
-          let excludedWindowIDs = CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs()
-          let fastSnapshot = await Task.detached {
-            captureManager.captureFastDisplaySnapshotOffMain(
-              displayID: displayID,
-              screenFrame: screenFrame,
-              backingScaleFactor: backingScale,
-              colorSpaceName: colorSpaceName,
-              excludedWindowIDs: excludedWindowIDs,
-              hiding: filter,
-              buildsPixelCache: true
-            )
-          }.value
+          let fastSnapshot = await self.captureManager.captureFastDisplaySnapshotOffMain(
+            displayID: displayID,
+            screenFrame: screen.frame,
+            backingScaleFactor: screen.backingScaleFactor,
+            colorSpaceName: self.captureManager.preferredCaptureColorSpaceName(for: screen),
+            excludedWindowIDs: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs(),
+            hiding: filter,
+            buildsPixelCache: true
+          )
           guard self.activeAreaSelectionSessionID == sessionID else { return }
           if let fastSnapshot {
             self.applyLazyFrozenSnapshot(

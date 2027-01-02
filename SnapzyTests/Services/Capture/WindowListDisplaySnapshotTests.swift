@@ -25,6 +25,77 @@ final class WindowListDisplaySnapshotTests: XCTestCase {
     )
   }
 
+  func testFrozenSelection_keepsExplicitListWhenWindowServerOmitsOverlay() {
+    XCTAssertEqual(
+      WindowListDisplaySnapshot.compositedWindowIDs(
+        onScreenWindowIDs: [1, 2, 3],
+        excluding: [42],
+        forFrozenSelection: true
+      ),
+      [1, 2, 3]
+    )
+  }
+
+  func testFrozenSelection_emptyListDoesNotAllowUnfilteredCapture() {
+    XCTAssertEqual(
+      WindowListDisplaySnapshot.compositedWindowIDs(onScreenWindowIDs: [], excluding: [42], forFrozenSelection: true),
+      []
+    )
+  }
+
+  func testRecreatedOverlay_discardsFirstImageAndExcludesBothWindowIDs() async throws {
+    let dimmed = try XCTUnwrap(TestImageFactory.solidColor(width: 1, height: 1))
+    let clean = try XCTUnwrap(TestImageFactory.solidColor(width: 1, height: 1, red: 255, green: 255, blue: 255))
+    var attempts: [Set<CGWindowID>] = []
+    let result = await WindowListDisplaySnapshot.captureWithStableExclusions(
+      excluding: [42, 7],
+      currentExclusions: { [43, 7] },
+      capture: { ids in
+        attempts.append(ids)
+        return ids.contains(43) ? clean : dimmed
+      }
+    )
+
+    XCTAssertEqual(attempts, [[42, 7], [42, 43, 7]])
+    XCTAssertTrue(result === clean)
+  }
+
+  func testRecreatedOverlay_fallsBackIfTheReplacementChangesAgain() async throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 1, height: 1))
+    var windowID: CGWindowID = 42
+    var attempts = 0
+    let result = await WindowListDisplaySnapshot.captureWithStableExclusions(
+      excluding: [windowID],
+      currentExclusions: {
+        windowID += 1
+        return [windowID]
+      },
+      capture: { _ in
+        attempts += 1
+        return image
+      }
+    )
+
+    XCTAssertEqual(attempts, 2)
+    XCTAssertNil(result)
+  }
+
+  func testDisappearingOverlay_doesNotRepeatCapture() async throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 1, height: 1))
+    var attempts = 0
+    let result = await WindowListDisplaySnapshot.captureWithStableExclusions(
+      excluding: [42, 7],
+      currentExclusions: { [7] },
+      capture: { _ in
+        attempts += 1
+        return image
+      }
+    )
+
+    XCTAssertEqual(attempts, 1)
+    XCTAssertTrue(result === image)
+  }
+
   // MARK: - Hiding desktop elements
 
   private let icons = DesktopElementFilter(hidesIcons: true, hidesWidgets: false, hidesOwnApplication: false)
