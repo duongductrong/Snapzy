@@ -6211,6 +6211,11 @@ nonisolated enum L10n {
       defaultValue: "AWS region (e.g. us-east-1)",
       comment: "Tooltip for the cloud region field"
     )
+    static let virtualHostedStyle = string(
+      "cloud-settings.virtual-hosted-style",
+      defaultValue: "Use bucket in hostname",
+      comment: "Switch for S3 virtual-hosted-style requests"
+    )
     static let endpointTooltipS3 = string(
       "cloud-settings.endpoint-tooltip-s3",
       defaultValue: "Optional custom S3 endpoint for LocalStack or other S3-compatible storage",

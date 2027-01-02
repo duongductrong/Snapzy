@@ -76,6 +76,20 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     XCTAssertNil(defaults.string(forKey: PreferencesKeys.screenshotFormat))
   }
 
+  func testVirtualHostedStyleRoundTripsForS3() {
+    let defaults = UserDefaultsFactory.make()
+    let result = SnapzyConfigurationImporter.importTOML("""
+      schema_version = 1
+      [cloud]
+      provider = "aws_s3"
+      virtual_hosted_style = true
+      """, defaults: defaults)
+
+    XCTAssertFalse(result.hasErrors)
+    XCTAssertTrue(defaults.bool(forKey: PreferencesKeys.cloudVirtualHostedStyle))
+    XCTAssertTrue(SnapzyConfigurationExporter.exportTOML(defaults: defaults).contains("virtual_hosted_style = true"))
+  }
+
   func testImportAppliesCloudShareLinkStyle() {
     let defaults = UserDefaultsFactory.make()
     let source = """

@@ -25,7 +25,33 @@ final class S3MultipartUploaderTests: XCTestCase {
     super.tearDown()
   }
 
+  func testVirtualHostSinglePartUploadKeepsCustomDomain() async throws {
+    let session = MockURLSession { _ in MockURLSession.makeResponse(statusCode: 200) }
+    let config = CloudConfiguration(
+      providerType: .awsS3, bucket: "shots", region: "custom", endpoint: "https://s3.example.test/base/",
+      customDomain: "https://cdn.example.test", expireTime: .day7, virtualHostedStyle: true
+    )
+    let provider = try S3CloudProvider(config: config, accessKey: "test", secretKey: "test", session: session)
+    let result = try await provider.upload(
+      fileURL: tempFileURL, contentType: "application/octet-stream", expireTime: .day7, existingKey: "snapzy/a.bin"
+    ) { _ in }
+    let request = try XCTUnwrap(session.requests.first)
+    XCTAssertEqual(request.httpMethod, "PUT")
+    XCTAssertEqual(request.httpBody, testData)
+    XCTAssertEqual(request.url?.absoluteString, "https://shots.s3.example.test/base/snapzy/a.bin")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "Host"), "shots.s3.example.test")
+    XCTAssertEqual(result.publicURL.absoluteString, "https://cdn.example.test/snapzy/a.bin")
+  }
+
   func testMultipartUpload_success() async throws {
+    try await checkMultipartUpload(virtualHostedStyle: false)
+  }
+
+  func testVirtualHostMultipartUpload() async throws {
+    try await checkMultipartUpload(virtualHostedStyle: true)
+  }
+
+  private func checkMultipartUpload(virtualHostedStyle: Bool) async throws {
     // 25 bytes total, part size is 10. Expected 3 parts.
     let expectedUploadId = "mock-upload-id-123"
     var partCount = 0
@@ -70,15 +96,15 @@ final class S3MultipartUploaderTests: XCTestCase {
       region: "us-east-1",
       endpoint: "https://s3.amazonaws.com",
       customDomain: nil,
-      expireTime: .day7
+      expireTime: .day7,
+      virtualHostedStyle: virtualHostedStyle
     )
 
     let uploader = S3MultipartUploader(
       accessKey: "access",
       secretKey: "secret",
       region: "us-east-1",
-      endpoint: URL(string: "https://s3.amazonaws.com")!,
-      bucket: "test-bucket",
+      bucketURL: try config.s3BucketURL(),
       session: session,
       partSize: 10
     )
@@ -95,7 +121,13 @@ final class S3MultipartUploaderTests: XCTestCase {
 
     XCTAssertEqual(result.key, "test-key.bin")
     XCTAssertEqual(result.fileSize, 25)
-    XCTAssertEqual(result.publicURL.absoluteString, "https://s3.amazonaws.com/test-bucket/test-key.bin")
+    let host = virtualHostedStyle ? "test-bucket.s3.amazonaws.com" : "s3.amazonaws.com"
+    let path = virtualHostedStyle ? "/test-key.bin" : "/test-bucket/test-key.bin"
+    XCTAssertEqual(result.publicURL.absoluteString, "https://\(host)\(path)")
+    for request in session.requests {
+      XCTAssertEqual(request.value(forHTTPHeaderField: "Host"), host)
+      XCTAssertEqual(request.url?.path, path)
+    }
     XCTAssertEqual(partCount, 3)
 
     // Check that we got progress updates
@@ -127,6 +159,10 @@ final class S3MultipartUploaderTests: XCTestCase {
     try skipIfRunningInCI("Retries an async mock upload and is unstable after headless UI tests")
     let expectedUploadId = "mock-upload-id-abort"
     var isAborted = false
+    let config = CloudConfiguration(
+      providerType: .awsS3, bucket: "test-bucket", region: "us-east-1",
+      endpoint: "https://s3.amazonaws.com", customDomain: nil, expireTime: .day7
+    )
 
     let session = MockURLSession { request in
       let urlString = request.url?.absoluteString ?? ""
@@ -155,8 +191,7 @@ final class S3MultipartUploaderTests: XCTestCase {
       accessKey: "access",
       secretKey: "secret",
       region: "us-east-1",
-      endpoint: URL(string: "https://s3.amazonaws.com")!,
-      bucket: "test-bucket",
+      bucketURL: try config.s3BucketURL(),
       session: session,
       partSize: 10
     )
@@ -193,12 +228,15 @@ final class S3MultipartUploaderTests: XCTestCase {
       return MockURLSession.makeResponse(statusCode: 200)
     }
 
+    let config = CloudConfiguration(
+      providerType: .awsS3, bucket: "test-bucket", region: "us-east-1",
+      endpoint: "https://s3.amazonaws.com/", customDomain: nil, expireTime: .day7
+    )
     let uploader = S3MultipartUploader(
       accessKey: "access",
       secretKey: "secret",
       region: "us-east-1",
-      endpoint: URL(string: "https://s3.amazonaws.com/")!,
-      bucket: "test-bucket",
+      bucketURL: try config.s3BucketURL(),
       session: session,
       partSize: 10
     )

@@ -92,7 +92,10 @@ extension CloudConfiguration {
       let normalizedRegion = trimmedRegion.isEmpty ? "us-east-1" : trimmedRegion
       let normalizedEndpoint = Self.normalizedEndpoint(endpoint)
         ?? "https://s3.\(normalizedRegion).amazonaws.com"
+      // Switching the request host can route to a different store behind a custom endpoint.
+      // Preserve the identifier of every existing path-style upload.
       fields = [providerType.rawValue, normalizedBucket, normalizedRegion, normalizedEndpoint]
+        + (usesVirtualHostedStyle ? ["virtual"] : [])
     case .cloudflareR2:
       let normalizedBucket = bucket.trimmingCharacters(in: .whitespacesAndNewlines)
       guard !normalizedBucket.isEmpty,

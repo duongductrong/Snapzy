@@ -108,6 +108,7 @@ final class CloudManager: ObservableObject {
     defaults.set(usesObjectStorage ? config.region : "", forKey: PreferencesKeys.cloudRegion)
     defaults.set(usesObjectStorage ? (config.endpoint ?? "") : "", forKey: PreferencesKeys.cloudEndpoint)
     defaults.set(usesObjectStorage ? (config.customDomain ?? "") : "", forKey: PreferencesKeys.cloudCustomDomain)
+    defaults.set(config.usesVirtualHostedStyle, forKey: PreferencesKeys.cloudVirtualHostedStyle)
     defaults.set(finalExpireTime.rawValue, forKey: PreferencesKeys.cloudExpireTime)
     if isGoogle,
       let normalizedEmail = googleAccountEmail?
@@ -131,7 +132,8 @@ final class CloudManager: ObservableObject {
       region: usesObjectStorage ? config.region : "",
       endpoint: usesObjectStorage ? config.endpoint : nil,
       customDomain: usesObjectStorage ? config.customDomain : nil,
-      expireTime: finalExpireTime
+      expireTime: finalExpireTime,
+      virtualHostedStyle: config.usesVirtualHostedStyle
     )
     cachedConfiguration = finalConfig
     cachedMaskedAccessKey = config.providerType.usesCloudCredentials
@@ -231,7 +233,7 @@ final class CloudManager: ObservableObject {
       }
     }
 
-    let provider = createProvider(config: config, accessKey: accessKey, secretKey: secretKey)
+    let provider = try createProvider(config: config, accessKey: accessKey, secretKey: secretKey)
     do {
       if let days = config.expireTime.days {
         try await provider.setExpiration(days: days)
@@ -295,7 +297,8 @@ final class CloudManager: ObservableObject {
       region: region,
       endpoint: (endpoint?.isEmpty ?? true) ? nil : endpoint,
       customDomain: (customDomain?.isEmpty ?? true) ? nil : customDomain,
-      expireTime: expireTime
+      expireTime: expireTime,
+      virtualHostedStyle: defaults.bool(forKey: PreferencesKeys.cloudVirtualHostedStyle)
     )
   }
 
@@ -469,6 +472,7 @@ final class CloudManager: ObservableObject {
     defaults.removeObject(forKey: PreferencesKeys.cloudRegion)
     defaults.removeObject(forKey: PreferencesKeys.cloudEndpoint)
     defaults.removeObject(forKey: PreferencesKeys.cloudCustomDomain)
+    defaults.removeObject(forKey: PreferencesKeys.cloudVirtualHostedStyle)
     defaults.removeObject(forKey: PreferencesKeys.cloudExpireTime)
     defaults.removeObject(forKey: PreferencesKeys.cloudShareLinkStyle)
     defaults.removeObject(forKey: PreferencesKeys.cloudCustomUploaderID)
@@ -500,7 +504,7 @@ final class CloudManager: ObservableObject {
       return nil
     }
 
-    return createProvider(
+    return try? createProvider(
       config: config,
       accessKey: credentials.accessKey,
       secretKey: credentials.secretKey,
@@ -514,12 +518,12 @@ final class CloudManager: ObservableObject {
     secretKey: String,
     googleRefreshToken: String? = nil,
     googleAccountEmail: String? = nil
-  ) -> CloudProvider {
+  ) throws -> CloudProvider {
     switch config.providerType {
     case .awsS3:
-      return S3CloudProvider(config: config, accessKey: accessKey, secretKey: secretKey)
+      return try S3CloudProvider(config: config, accessKey: accessKey, secretKey: secretKey)
     case .cloudflareR2:
-      return R2CloudProvider(config: config, accessKey: accessKey, secretKey: secretKey)
+      return try R2CloudProvider(config: config, accessKey: accessKey, secretKey: secretKey)
     case .googleDrive:
       let refreshToken = googleRefreshToken ?? loadGoogleRefreshToken() ?? ""
       return GoogleDriveCloudProvider(
@@ -696,7 +700,7 @@ final class CloudManager: ObservableObject {
     googleRefreshToken: String? = nil,
     googleAccountEmail: String? = nil
   ) async throws -> String? {
-    let provider = createProvider(
+    let provider = try createProvider(
       config: config,
       accessKey: accessKey,
       secretKey: secretKey,

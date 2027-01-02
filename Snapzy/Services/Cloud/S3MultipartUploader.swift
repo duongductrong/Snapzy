@@ -15,8 +15,7 @@ final class S3MultipartUploader {
   private let accessKey: String
   private let secretKey: String
   private let region: String
-  private let endpoint: URL
-  private let bucket: String
+  private let bucketURL: URL
   private let session: URLSessionProtocol
   private let partSize: Int
 
@@ -29,16 +28,14 @@ final class S3MultipartUploader {
     accessKey: String,
     secretKey: String,
     region: String,
-    endpoint: URL,
-    bucket: String,
+    bucketURL: URL,
     session: URLSessionProtocol = URLSession.shared,
     partSize: Int = defaultPartSize
   ) {
     self.accessKey = accessKey
     self.secretKey = secretKey
     self.region = region
-    self.endpoint = URL(string: S3CloudProvider.trimmingTrailingSlashes(endpoint.absoluteString)) ?? endpoint
-    self.bucket = bucket
+    self.bucketURL = bucketURL
     self.session = session
     self.partSize = partSize
   }
@@ -149,7 +146,9 @@ final class S3MultipartUploader {
     contentType: String,
     expireTime: CloudExpireTime
   ) async throws -> String {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?uploads")!
+    let url = bucketURL.appendingPathComponent(key).appending(queryItems: [
+      URLQueryItem(name: "uploads", value: nil)
+    ])
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue(contentType, forHTTPHeaderField: "Content-Type")
@@ -185,7 +184,10 @@ final class S3MultipartUploader {
     data: Data,
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws -> String {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?partNumber=\(partNumber)&uploadId=\(uploadId)")!
+    let url = bucketURL.appendingPathComponent(key).appending(queryItems: [
+      URLQueryItem(name: "partNumber", value: String(partNumber)),
+      URLQueryItem(name: "uploadId", value: uploadId)
+    ])
     var request = URLRequest(url: url)
     request.httpMethod = "PUT"
     request.setValue("\(data.count)", forHTTPHeaderField: "Content-Length")
@@ -217,7 +219,9 @@ final class S3MultipartUploader {
     uploadId: String,
     parts: [(partNumber: Int, eTag: String)]
   ) async throws -> URL {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?uploadId=\(uploadId)")!
+    let url = bucketURL.appendingPathComponent(key).appending(queryItems: [
+      URLQueryItem(name: "uploadId", value: uploadId)
+    ])
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/xml", forHTTPHeaderField: "Content-Type")
@@ -248,11 +252,13 @@ final class S3MultipartUploader {
     try validateResponse(response, data: data, operation: "CompleteMultipartUpload")
 
     // Path-style object URL; S3CloudProvider swaps in its custom-domain public URL.
-    return URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)")!
+    return bucketURL.appendingPathComponent(key)
   }
 
   private func abortMultipartUpload(key: String, uploadId: String) async throws {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?uploadId=\(uploadId)")!
+    let url = bucketURL.appendingPathComponent(key).appending(queryItems: [
+      URLQueryItem(name: "uploadId", value: uploadId)
+    ])
     var request = URLRequest(url: url)
     request.httpMethod = "DELETE"
 

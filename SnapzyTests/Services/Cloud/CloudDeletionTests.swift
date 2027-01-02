@@ -187,6 +187,15 @@ final class CloudDeletionTests: XCTestCase {
 
   // MARK: - Destination Fingerprint Normalization
 
+  func testS3DestinationID_doesNotDeleteThroughADifferentRequestHost() {
+    var config = s3Destination("shots", region: "us-east-1", endpoint: "https://s3.example.test")
+    let legacyID = config.uploadDestinationID()
+    config.virtualHostedStyle = false
+    XCTAssertEqual(config.uploadDestinationID(), legacyID)
+    config.virtualHostedStyle = true
+    XCTAssertNotEqual(config.uploadDestinationID(), legacyID)
+  }
+
   func testS3DestinationID_normalizesRegionCaseDefaultAndEndpointSlashes() {
     let defaultConfig = s3Destination("my-bucket", region: "us-east-1", endpoint: nil, customDomain: "cdn-a.example.com", expireTime: .day7)
     let equivalentConfig = s3Destination(" my-bucket ", region: "", endpoint: "HTTPS://S3.US-EAST-1.AMAZONAWS.COM///", customDomain: "cdn-b.example.com", expireTime: .permanent)

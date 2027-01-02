@@ -26,19 +26,18 @@ private actor CloudUsageWorker {
     accessKey: String,
     secretKey: String
   ) async throws -> CloudUsageInfo {
-    let context = makeRequestContext(config: config)
+    let bucketURL = try config.s3BucketURL()
 
     let (totalBytes, objectCount) = try await listAllObjects(
       config: config,
-      endpoint: context.endpoint,
-      region: context.region,
+      bucketURL: bucketURL,
+      region: config.s3Region,
       accessKey: accessKey,
       secretKey: secretKey
     )
     let lifecycleDays = try? await getLifecycleRuleDays(
-      config: config,
-      endpoint: context.endpoint,
-      region: context.region,
+      bucketURL: bucketURL,
+      region: config.s3Region,
       accessKey: accessKey,
       secretKey: secretKey
     )
@@ -54,7 +53,7 @@ private actor CloudUsageWorker {
 
   private func listAllObjects(
     config: CloudConfiguration,
-    endpoint: String,
+    bucketURL: URL,
     region: String,
     accessKey: String,
     secretKey: String
@@ -70,7 +69,7 @@ private actor CloudUsageWorker {
         queryString += "&continuation-token=\(encodedToken)"
       }
 
-      let url = URL(string: "\(endpoint)/\(config.bucket)?\(queryString)")!
+      let url = URL(string: "\(bucketURL.absoluteString)?\(queryString)")!
       var request = URLRequest(url: url)
       request.httpMethod = "GET"
 
@@ -94,7 +93,7 @@ private actor CloudUsageWorker {
           return (0, 0)
         }
         logger.error(
-          "ListObjectsV2 failed: status=\(statusCode), provider=\(config.providerType.rawValue), region=\(region), endpoint=\(endpoint), body=\(body)"
+          "ListObjectsV2 failed: status=\(statusCode), provider=\(config.providerType.rawValue), region=\(region), body=\(body)"
         )
         DiagnosticLogger.shared.log(
           .error,
@@ -126,13 +125,12 @@ private actor CloudUsageWorker {
   }
 
   private func getLifecycleRuleDays(
-    config: CloudConfiguration,
-    endpoint: String,
+    bucketURL: URL,
     region: String,
     accessKey: String,
     secretKey: String
   ) async throws -> Int? {
-    let url = URL(string: "\(endpoint)/\(config.bucket)?lifecycle")!
+    let url = bucketURL.appending(queryItems: [URLQueryItem(name: "lifecycle", value: nil)])
     var request = URLRequest(url: url)
     request.httpMethod = "GET"
 
@@ -151,47 +149,6 @@ private actor CloudUsageWorker {
     guard (200...299).contains(httpResponse.statusCode) else { return nil }
 
     return LifecycleRuleParser.parseSnapzyExpireDays(from: data)
-  }
-
-  private struct RequestContext {
-    let endpoint: String
-    let region: String
-  }
-
-  private func makeRequestContext(config: CloudConfiguration) -> RequestContext {
-    let region: String
-    switch config.providerType {
-    case .cloudflareR2:
-      // R2 requires region=auto for Signature V4.
-      region = "auto"
-    case .awsS3:
-      let configuredRegion = config.region.trimmingCharacters(in: .whitespacesAndNewlines)
-      region = configuredRegion.isEmpty ? "us-east-1" : configuredRegion
-    case .googleDrive, .imgbb, .customHTTP:
-      region = ""
-    }
-
-    let endpoint: String
-    if let configuredEndpoint = config.endpoint?.trimmingCharacters(in: .whitespacesAndNewlines),
-      !configuredEndpoint.isEmpty
-    {
-      endpoint = normalizeEndpoint(configuredEndpoint)
-    } else {
-      endpoint = "https://s3.\(region).amazonaws.com"
-    }
-
-    return RequestContext(endpoint: endpoint, region: region)
-  }
-
-  private func normalizeEndpoint(_ endpoint: String) -> String {
-    var value = endpoint
-    if !value.lowercased().hasPrefix("http://") && !value.lowercased().hasPrefix("https://") {
-      value = "https://\(value)"
-    }
-    while value.hasSuffix("/") {
-      value.removeLast()
-    }
-    return value
   }
 
   private func usageErrorMessage(
@@ -549,7 +506,8 @@ final class CloudUsageService: ObservableObject {
     }
     let endpoint = (config.endpoint ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       .lowercased()
-    return "\(config.providerType.rawValue)|\(bucket)|\(region)|\(endpoint)"
+    let style = config.usesVirtualHostedStyle ? "|virtual" : ""
+    return "\(config.providerType.rawValue)|\(bucket)|\(region)|\(endpoint)\(style)"
   }
 
   private static func userFacingErrorMessage(from error: Error) -> String {

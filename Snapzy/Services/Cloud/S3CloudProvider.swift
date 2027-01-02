@@ -16,34 +16,25 @@ final class S3CloudProvider: CloudProvider {
 
   private let accessKey: String
   private let secretKey: String
-  private let bucket: String
   private let region: String
-  private let endpoint: URL
+  private let bucketURL: URL
   private let customDomain: String?
   private let session: URLSessionProtocol
   private let multipartUploader: S3MultipartUploader
 
-  init(config: CloudConfiguration, accessKey: String, secretKey: String, session: URLSessionProtocol = URLSession.shared) {
+  init(config: CloudConfiguration, accessKey: String, secretKey: String, session: URLSessionProtocol = URLSession.shared) throws {
     self.session = session
     self.accessKey = accessKey
     self.secretKey = secretKey
-    self.bucket = config.bucket
-    self.region = config.region.isEmpty ? "us-east-1" : config.region
+    self.region = config.s3Region
     self.customDomain = config.customDomain
-
-    if let endpointStr = config.endpoint?.trimmingCharacters(in: .whitespacesAndNewlines), !endpointStr.isEmpty {
-      self.endpoint = URL(string: Self.trimmingTrailingSlashes(endpointStr))!
-    } else {
-      // Default S3 endpoint (path-style)
-      self.endpoint = URL(string: "https://s3.\(self.region).amazonaws.com")!
-    }
+    self.bucketURL = try config.s3BucketURL()
 
     self.multipartUploader = S3MultipartUploader(
       accessKey: accessKey,
       secretKey: secretKey,
       region: self.region,
-      endpoint: self.endpoint,
-      bucket: self.bucket,
+      bucketURL: self.bucketURL,
       session: session
     )
   }
@@ -146,7 +137,6 @@ final class S3CloudProvider: CloudProvider {
       let trimmedKey = key.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
       return URL(string: "\(scheme)\(trimmedDomain)/\(trimmedKey)")!
     }
-    // Default: presigned URL or path-style
     return buildObjectURL(key: key)
   }
 
@@ -154,8 +144,7 @@ final class S3CloudProvider: CloudProvider {
 
   func validate() async throws {
     // HEAD bucket to verify credentials
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)")!
-    var request = URLRequest(url: url)
+    var request = URLRequest(url: bucketURL)
     request.httpMethod = "HEAD"
 
     let signedRequest = try AWSV4Signer.sign(
@@ -265,7 +254,7 @@ final class S3CloudProvider: CloudProvider {
 
   /// Fetch existing lifecycle rules as raw XML strings (one per <Rule>)
   private func getLifecycleRulesXML() async throws -> [String] {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)?lifecycle")!
+    let url = bucketURL.appending(queryItems: [URLQueryItem(name: "lifecycle", value: nil)])
     var request = URLRequest(url: url)
     request.httpMethod = "GET"
 
@@ -312,7 +301,7 @@ final class S3CloudProvider: CloudProvider {
 
     logger.debug("Lifecycle XML body: \(xmlBody)")
     let bodyData = xmlBody.data(using: .utf8)!
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)?lifecycle")!
+    let url = bucketURL.appending(queryItems: [URLQueryItem(name: "lifecycle", value: nil)])
     var request = URLRequest(url: url)
     request.httpMethod = "PUT"
     request.setValue("application/xml", forHTTPHeaderField: "Content-Type")
@@ -354,7 +343,7 @@ final class S3CloudProvider: CloudProvider {
 
   /// DELETE entire lifecycle configuration from the bucket
   private func deleteLifecycleConfiguration() async throws {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)?lifecycle")!
+    let url = bucketURL.appending(queryItems: [URLQueryItem(name: "lifecycle", value: nil)])
     var request = URLRequest(url: url)
     request.httpMethod = "DELETE"
 
@@ -389,14 +378,12 @@ final class S3CloudProvider: CloudProvider {
   // MARK: - Helpers
 
   private func buildObjectURL(key: String) -> URL {
-    // Path-style: https://s3.region.amazonaws.com/bucket/key
-    let baseEndpoint = Self.trimmingTrailingSlashes(endpoint.absoluteString)
     let trimmedKey = key.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-    return URL(string: "\(baseEndpoint)/\(bucket)/\(trimmedKey)")!
+    return bucketURL.appendingPathComponent(trimmedKey)
   }
 
   /// Drops trailing `/` so `"\(endpoint)/\(bucket)"` never produces `//` (e.g. `https://minio:9000/`).
-  static func trimmingTrailingSlashes(_ value: String) -> String {
+  nonisolated static func trimmingTrailingSlashes(_ value: String) -> String {
     var result = value
     while result.hasSuffix("/") {
       result.removeLast()
@@ -444,7 +431,14 @@ final class S3CloudProvider: CloudProvider {
     data: Data,
     progress: @escaping @Sendable (Double) -> Void
   ) async throws -> (data: Data, response: URLResponse) {
-    try await withCheckedThrowingContinuation { continuation in
+    if !(session is URLSession) {
+      var upload = request
+      upload.httpBody = data
+      let response = try await session.data(for: upload)
+      progress(1)
+      return response
+    }
+    return try await withCheckedThrowingContinuation { continuation in
       let delegate = UploadProgressDelegate(progress: progress) { result in
         continuation.resume(with: result)
       }
