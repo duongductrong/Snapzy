@@ -317,7 +317,8 @@ flowchart LR
 
 `Steps/AutomationAISteps.swift`, configs in `Models/AutomationAIConfigs.swift`, inspectors in `Settings/StepInspectors/AutomationAIInspectors.swift`.
 
-- **`redact`** (trust local): categories `emails`, `phoneNumbers`, `urls`, `paymentCards`, `credentials`, `faces`, `people` (defaults: emails, phone numbers, payment cards, credentials); style `pixelate` (default), `blur`, `solid`. `AutomationSensitiveDataScanner` runs Vision text recognition and the Annotate sensitive-data detector (`AnnotateSensitiveRedactionService.detectRegions`) for text categories, and face / body detection (`detectVisualRegions`) for `faces` / `people`; `AutomationImageTransforms.redact` draws the regions (pixelate block size scales with the region, blur uses `BlurEffectRenderer`) into a working copy in the source's format. Zero regions, or no categories, is a successful no-op. The run log row keeps only "N areas covered", never the text. Nothing leaves the Mac.
+- The `ipAddresses` category covers IPv4 and IPv6 addresses, including literal hosts in links. New steps can opt in. Existing URL scans retain IP coverage until you turn it off. Editor preferences do not change an automation. Review the output before adding an upload step.
+- **`redact`** (trust local): categories `emails`, `phoneNumbers`, `urls`, `ipAddresses`, `paymentCards`, `credentials`, `faces`, `people` (defaults: emails, phone numbers, payment cards, credentials); style `pixelate` (default), `blur`, `solid`. `AutomationSensitiveDataScanner` runs Vision text recognition and the Annotate sensitive-data detector (`AnnotateSensitiveRedactionService.detectRegions`) for text categories, and face / body detection (`detectVisualRegions`) for `faces` / `people`; `AutomationImageTransforms.redact` draws the regions (pixelate block size scales with the region, blur uses `BlurEffectRenderer`) into a working copy in the source's format. Zero regions, or no categories, is a successful no-op. The run log row keeps only "N areas covered", never the text. Nothing leaves the Mac.
 - **`aiAnnotate`** (shown as **AI Describe**, trust network, review-sensitive on import): the image and a prompt (default "Write concise alt text for this screenshot.", max 2000 chars) go to the user's AI provider; the answer becomes `{text}` (output is text only; drawing on the image is a follow-up). Provider: `settings` (Settings → AI selection), `endpoint:<uuid>` or `cli:<kind>`. It runs through `AgentSession` with a one-tool toolbox (`write_result`); a plain-prose reply also works. Timeout 120 s. **Apple Intelligence cannot look at images**, so a Settings choice of Automatic / Apple Intelligence reports "No AI provider can look at images". A remote provider needs the one-time consent with scope `automation` (`AgentRemoteConsent`, separate from the Annotate and Video Editor consents); a run nobody watches (CLI, Shortcuts, URL scheme) cannot ask and fails until the user agrees once from Snapzy. See [AI.md](AI.md#privacy).
 - Presets: **Safe Share** (area → redact → upload → copy link → notify). TOML tokens `redact` (`categories`, `style`) and `ai_annotate` (`prompt`, `provider`).
 
@@ -499,7 +500,7 @@ kind = "stop"
 # Milestone 6 AI steps
 [automations.8f0c2a6e-….steps.01]
 kind = "redact"
-categories = ["emails", "phoneNumbers", "paymentCards", "credentials"]   # + urls | faces | people
+categories = ["emails", "phoneNumbers", "paymentCards", "credentials"]   # + urls | ipAddresses | faces | people
 style = "pixelate"                      # pixelate | blur | solid
 
 [automations.8f0c2a6e-….steps.04]

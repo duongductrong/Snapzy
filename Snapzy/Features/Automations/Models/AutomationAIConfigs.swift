@@ -10,40 +10,7 @@
 import Foundation
 
 struct AutomationRedactConfig: Codable, Equatable, Sendable {
-  enum Category: String, Codable, CaseIterable, Identifiable, Sendable {
-    case emails
-    case phoneNumbers
-    case urls
-    /// Card numbers, expiry dates, cardholder names.
-    case paymentCards
-    /// Passwords, API keys, bearer and access tokens.
-    case credentials
-    case faces
-    case people
-
-    var id: String { rawValue }
-
-    /// Read from the image's text; the others come from face / body detection.
-    var isText: Bool {
-      switch self {
-      case .emails, .phoneNumbers, .urls, .paymentCards, .credentials: true
-      case .faces, .people: false
-      }
-    }
-
-    /// The category a detected region belongs to.
-    init(_ kind: AnnotateSensitiveDataKind) {
-      switch kind {
-      case .email: self = .emails
-      case .phoneNumber: self = .phoneNumbers
-      case .url: self = .urls
-      case .creditCard, .paymentCardExpiration, .paymentCardholderName: self = .paymentCards
-      case .credential, .accessToken: self = .credentials
-      case .face: self = .faces
-      case .person: self = .people
-      }
-    }
-  }
+  typealias Category = SensitiveDataCategory
 
   enum Style: String, Codable, CaseIterable, Identifiable, Sendable {
     case pixelate
@@ -66,7 +33,30 @@ struct AutomationRedactConfig: Codable, Equatable, Sendable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case categories, style
+    case categories, style, keepIPAddresses
+  }
+
+  /// Before there was a separate switch, URL scans also covered literal IP
+  /// hosts. Never reveal a host silently when loading an existing workflow.
+  init(savedCategories: [Category], style: Style, keepIPAddresses: Bool) {
+    var restored = savedCategories
+    if restored.contains(.urls), !keepIPAddresses {
+      restored.append(.ipAddresses)
+    }
+    self.init(categories: restored, style: style)
+  }
+
+  var keepsIPAddresses: Bool {
+    categories.contains(.urls) && !categories.contains(.ipAddresses)
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(categories, forKey: .categories)
+    try container.encode(style, forKey: .style)
+    if keepsIPAddresses {
+      try container.encode(true, forKey: .keepIPAddresses)
+    }
   }
 
   init(from decoder: Decoder) throws {
@@ -74,14 +64,11 @@ struct AutomationRedactConfig: Codable, Equatable, Sendable {
     // Unknown category names (a newer Snapzy) are dropped, not fatal.
     let raw = (try? container.decode([String].self, forKey: .categories)) ?? Self.defaultCategories.map(\.rawValue)
     self.init(
-      categories: raw.compactMap(Category.init(rawValue:)),
-      style: container.value(.style, default: .pixelate)
+      savedCategories: raw.compactMap(Category.init(rawValue:)),
+      style: container.value(.style, default: .pixelate),
+      keepIPAddresses: container.value(.keepIPAddresses, default: false)
     )
   }
-
-  var textCategories: [Category] { categories.filter(\.isText) }
-  var detectsFaces: Bool { categories.contains(.faces) }
-  var detectsPeople: Bool { categories.contains(.people) }
 }
 
 struct AutomationAIAnnotateConfig: Codable, Equatable, Sendable {

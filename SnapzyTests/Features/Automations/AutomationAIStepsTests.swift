@@ -92,6 +92,45 @@ final class AutomationAIStepsTests: XCTestCase {
 
   // MARK: - Scanner (Vision, on device)
 
+  func testScannerKeepsDisabledAddressOnTheSameLineAsAnEmail() async throws {
+    let source = try writeTextImage("192.0.2.10   alex@example.org")
+    let emails = try await AutomationSensitiveDataScanner.scan(source, config: .init(categories: [.emails]))
+    let ips = try await AutomationSensitiveDataScanner.scan(source, config: .init(categories: [.ipAddresses]))
+    XCTAssertEqual(emails.map(\.category), [.emails])
+    XCTAssertEqual(ips.map(\.category), [.ipAddresses])
+    let left = try XCTUnwrap(ips.first?.rect)
+    let right = try XCTUnwrap(emails.first?.rect)
+    // Compare with the drawn glyphs. The padding of two independently
+    // generated masks may overlap in the whitespace.
+    let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 44)]
+    XCTAssertLessThan(left.maxX, 30 + ("192.0.2.10   " as NSString).size(withAttributes: attrs).width)
+    XCTAssertGreaterThan(right.minX, 30 + ("192.0.2.10" as NSString).size(withAttributes: attrs).width)
+    XCTAssertLessThan(left.minX, 45)
+    XCTAssertGreaterThan(right.maxX, 480)
+  }
+
+  func testScannerSeparatesAnIPHostFromASensitiveURLPath() async throws {
+    let source = try writeTextImage("https://192.0.2.13:443/path?token=private", size: CGSize(width: 1300, height: 200))
+    let regions = try await AutomationSensitiveDataScanner.scan(source, config: .init(categories: [.urls]))
+    let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 44)]
+    func x(_ prefix: String) -> CGFloat {
+      30 + (prefix as NSString).size(withAttributes: attrs).width
+    }
+    let start = x("https://")
+    let end = x("https://192.0.2.13")
+    XCTAssertTrue(regions.allSatisfy { $0.rect.maxX <= start + 4 || $0.rect.minX >= end - 4 })
+    XCTAssertTrue(regions.contains { $0.rect.minX <= end + 4 && $0.rect.maxX >= x("https://192.0.2.13:443/path?token=private") })
+  }
+
+  func testLongEmailDoesNotCoverTheIPThatFollowsIt() async throws {
+    let source = try writeTextImage("long-address@example.org 192.0.2.10")
+    let emails = try await AutomationSensitiveDataScanner.scan(source, config: .init(categories: [.emails]))
+    let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 44)]
+    let edge = 30 + ("long-address@example.org " as NSString).size(withAttributes: attrs).width
+    XCTAssertEqual(emails.count, 1)
+    XCTAssertLessThan(try XCTUnwrap(emails.first?.rect.maxX), edge)
+  }
+
   func testScannerFindsAnEmailOffline() async throws {
     let source = try writeTextImage("Contact jane.doe@example.com today")
 
@@ -230,6 +269,8 @@ final class AutomationAIStepsTests: XCTestCase {
     let endpointID = UUID()
     let steps = [
       AutomationStep(.redact(AutomationRedactConfig(categories: [.faces, .emails], style: .blur))),
+      AutomationStep(.redact(AutomationRedactConfig(categories: [.urls]))),
+      AutomationStep(.redact(AutomationRedactConfig(categories: [.urls, .ipAddresses]))),
       AutomationStep(.aiAnnotate(AutomationAIAnnotateConfig(prompt: "Summarize", provider: .endpoint(endpointID)))),
     ]
     let automation = Automation(name: "AI", source: .input, steps: steps)
@@ -245,6 +286,21 @@ final class AutomationAIStepsTests: XCTestCase {
     SnapzyConfigurationAutomationsCodec.write([automation], to: &writer)
     let parsed = SnapzyConfigurationAutomationsCodec.parse(try SimpleTOMLParser.parse(writer.output), storedAutomation: { _ in nil })
     XCTAssertEqual(parsed.automations?.first?.steps.compactMap(\.action), steps.compactMap(\.action))
+  }
+
+  func testExistingURLScansDoNotSilentlyExposeIPHosts() throws {
+    let data = Data(#"{"categories":["urls"],"style":"solid"}"#.utf8)
+    let old = try JSONDecoder().decode(AutomationRedactConfig.self, from: data)
+    XCTAssertEqual(old.categories, [.urls, .ipAddresses])
+
+    let urls = AutomationRedactConfig(categories: [.urls], style: .solid)
+    let automation = Automation(name: "URL test", source: .input, steps: [AutomationStep(.redact(urls))])
+    var writer = SimpleTOMLWriter()
+    SnapzyConfigurationAutomationsCodec.write([automation], to: &writer)
+    XCTAssertTrue(writer.output.contains("keep_ip_addresses"))
+    let legacy = writer.output.split(separator: "\n").filter { !$0.contains("keep_ip_addresses") }.joined(separator: "\n")
+    let parsed = SnapzyConfigurationAutomationsCodec.parse(try SimpleTOMLParser.parse(legacy), storedAutomation: { _ in nil })
+    XCTAssertEqual(parsed.automations?.first?.steps.first?.action, .redact(old))
   }
 
   func testUnknownRedactCategoryIsDropped() throws {

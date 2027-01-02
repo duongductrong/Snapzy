@@ -8,12 +8,14 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import Network
 import Vision
 
 enum AnnotateSensitiveDataKind: String, CaseIterable, Sendable {
   case email
   case phoneNumber
   case url
+  case ipAddress
   case creditCard
   case paymentCardExpiration
   case paymentCardholderName
@@ -108,7 +110,16 @@ struct AnnotateSensitiveDataDetector {
     makeRegex(#"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"#)
   ]
 
-  func detect(in text: String) -> [AnnotateSensitiveTextMatch] {
+  // Find candidates only. Network.framework validates the octets, compressed
+  // IPv6 notation and IPv4-mapped addresses. A port or prefix is not part of an IP.
+  private static let ipCandidate = makeRegex(
+    #"(?<![\w.:])(?:[0-9a-fA-F]{0,4}:){2,8}(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|[0-9a-fA-F]{0,4})(?![\w:]|\.\d)|(?<![\w.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?!\w|\.\d)"#
+  )
+
+  func detect(
+    in text: String,
+    categories: Set<SensitiveDataCategory> = Set(SensitiveDataCategory.allCases)
+  ) -> [AnnotateSensitiveTextMatch] {
     guard !text.isEmpty else { return [] }
     let fullRange = NSRange(text.startIndex..<text.endIndex, in: text)
     var matches: [AnnotateSensitiveTextMatch] = []
@@ -137,11 +148,62 @@ struct AnnotateSensitiveDataDetector {
       appendRegexMatches(regex, kind: .accessToken, confidence: 0.98, in: text, fullRange: fullRange, to: &matches)
     }
 
-    return matches.sorted {
+    let addresses = Self.addressRanges(in: text)
+
+    // Classify before filtering. NSDataDetector reports some payment cards
+    // and dotted addresses as phone numbers, even with those types unchecked.
+    let stronger = matches.filter { $0.kind != .phoneNumber }.map(\.range) + addresses
+    var selected: [AnnotateSensitiveTextMatch] = []
+    for match in matches where categories.contains(SensitiveDataCategory(match.kind)) {
+      if match.kind == .phoneNumber, stronger.contains(where: match.range.intersects) { continue }
+      if match.kind == .url, !categories.contains(.ipAddresses), !addresses.isEmpty,
+         let host = Self.literalHost(in: text, link: match.range), addresses.contains(host) {
+        // Only the host may remain visible. A password, path or query can
+        // itself look like an address and still belong to a selected link.
+        let prefix = NSRange(location: match.range.location, length: host.location - match.range.location)
+        let suffix = NSRange(location: NSMaxRange(host), length: NSMaxRange(match.range) - NSMaxRange(host))
+        for range in [prefix, suffix] where range.length > 0 {
+          selected.append(.init(kind: .url, range: range, confidence: match.confidence))
+        }
+      } else {
+        selected.append(match)
+      }
+    }
+    if categories.contains(.ipAddresses) {
+      for range in addresses where !selected.contains(where: {
+        $0.kind == .url && NSIntersectionRange($0.range, range) == range
+      }) {
+        selected.append(.init(kind: .ipAddress, range: range, confidence: 0.99))
+      }
+    }
+    return selected.sorted {
       if $0.range.location == $1.range.location {
         return $0.range.length < $1.range.length
       }
       return $0.range.location < $1.range.location
+    }
+  }
+
+  private static func literalHost(in text: String, link: NSRange) -> NSRange? {
+    let raw = text.nsSubstring(with: link)
+    let prefix = raw.contains("://") ? "" : "//"
+    let source = prefix + raw
+    guard let parts = URLComponents(string: source), parts.string == source,
+          let range = parts.rangeOfHost else { return nil }
+    var host = NSRange(range, in: source)
+    if source[range].hasPrefix("["), source[range].hasSuffix("]") {
+      host.location += 1
+      host.length -= 2
+    }
+    host.location += link.location - prefix.utf16.count
+    return host
+  }
+
+  static func addressRanges(in text: String) -> [NSRange] {
+    let fullRange = NSRange(text.startIndex..<text.endIndex, in: text)
+    return ipCandidate.matches(in: text, range: fullRange).compactMap { match in
+      let value = text.nsSubstring(with: match.range)
+      return IPv4Address(value) != nil || IPv6Address(value) != nil ? match.range : nil
     }
   }
 
@@ -156,7 +218,7 @@ struct AnnotateSensitiveDataDetector {
       guard let result else { return }
       switch result.resultType {
       case .link:
-        if result.url?.scheme?.lowercased() == "mailto" || text.nsSubstring(with: result.range).contains("@") {
+        if result.url?.scheme?.lowercased() == "mailto" {
           appendUnique(.init(kind: .email, range: result.range, confidence: 0.93), to: &matches)
         } else {
           appendUnique(.init(kind: .url, range: result.range, confidence: 0.88), to: &matches)
@@ -219,7 +281,9 @@ struct AnnotateSensitiveDataDetector {
     _ candidate: AnnotateSensitiveTextMatch,
     to matches: inout [AnnotateSensitiveTextMatch]
   ) {
-    if let overlappingIndex = matches.firstIndex(where: { $0.range.intersects(candidate.range) }) {
+    if let overlappingIndex = matches.firstIndex(where: {
+      SensitiveDataCategory($0.kind) == SensitiveDataCategory(candidate.kind) && $0.range.intersects(candidate.range)
+    }) {
       let existing = matches[overlappingIndex]
       if candidate.confidence > existing.confidence || candidate.range.length > existing.range.length {
         matches[overlappingIndex] = candidate
@@ -292,8 +356,6 @@ struct AnnotateSensitiveDataDetector {
 final class AnnotateSensitiveRedactionService {
   static let shared = AnnotateSensitiveRedactionService()
 
-  private static let fullLineMatchCoverageThreshold: CGFloat = 0.6
-
   private let detector: AnnotateSensitiveDataDetector
 
   init(detector: AnnotateSensitiveDataDetector = AnnotateSensitiveDataDetector()) {
@@ -306,7 +368,27 @@ final class AnnotateSensitiveRedactionService {
   ///   reads e.g. Vietnamese diacritics or CJK the same way Capture Text does.
   func detectRegions(
     in image: NSImage,
-    preferredLanguageIdentifier: String? = nil
+    preferredLanguageIdentifier: String? = nil,
+    categories: Set<SensitiveDataCategory> = Set(SensitiveDataCategory.allCases.filter(\.isText))
+  ) async throws -> AnnotateSensitiveRedactionResult {
+    var regions: [AnnotateSensitiveRedactionRegion] = []
+    if categories.contains(where: \.isText) {
+      regions = try await detectTextRegions(
+        in: image, preferredLanguageIdentifier: preferredLanguageIdentifier, categories: categories
+      ).regions
+    }
+    for target in AnnotateVisualRedactionTarget.allCases
+    where categories.contains(SensitiveDataCategory(target.regionKind)) {
+      try Task.checkCancellation()
+      regions += try await detectVisualRegions(in: image, target: target).regions
+    }
+    return AnnotateSensitiveRedactionResult(regions: regions)
+  }
+
+  private func detectTextRegions(
+    in image: NSImage,
+    preferredLanguageIdentifier: String?,
+    categories: Set<SensitiveDataCategory>
   ) async throws -> AnnotateSensitiveRedactionResult {
     guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
       throw AnnotateSensitiveRedactionError.imageUnavailable
@@ -340,8 +422,10 @@ final class AnnotateSensitiveRedactionService {
           let regions = Self.annotateRegions(
             fromTopLeftRegions: Self.extractRegions(
               from: observations,
+              image: cgImage,
               imageSize: imageSize,
-              detector: detector
+              detector: detector,
+              categories: categories
             ),
             imageSize: imageSize
           )
@@ -498,8 +582,10 @@ final class AnnotateSensitiveRedactionService {
 
   private static func extractRegions(
     from observations: [VNRecognizedTextObservation],
+    image: CGImage,
     imageSize: CGSize,
-    detector: AnnotateSensitiveDataDetector
+    detector: AnnotateSensitiveDataDetector,
+    categories: Set<SensitiveDataCategory>
   ) -> [AnnotateSensitiveRedactionRegion] {
     let lines = observations.compactMap { observation -> AnnotateSensitiveOCRLine? in
       guard let candidate = observation.topCandidates(1).first else { return nil }
@@ -510,26 +596,56 @@ final class AnnotateSensitiveRedactionService {
       )
     }
 
-    var regions = contextualRegions(from: lines, imageSize: imageSize)
+    var regions = categories.contains(.paymentCards) ? contextualRegions(from: lines, imageSize: imageSize) : []
+    // Accurate Vision reports a whole word for substrings of URLs. Only
+    // request character boxes if an address actually shares a word.
+    var characterObservations: [VNRecognizedTextObservation]?
 
     for observation in observations {
       guard let candidate = observation.topCandidates(1).first else { continue }
       let text = candidate.string
-      let matches = detector.detect(in: text)
+      let matches = detector.detect(in: text, categories: categories)
       guard !matches.isEmpty else { continue }
 
       let lineRect = imageRect(fromVisionBoundingBox: observation.boundingBox, imageSize: imageSize)
+      let needsBoundaries = !categories.contains(.ipAddresses) || matches.contains { $0.kind == .ipAddress }
+      let ranges = needsBoundaries ? AnnotateSensitiveDataDetector.addressRanges(in: text) : []
+      let addresses = ranges.compactMap {
+        address -> (range: NSRange, rect: CGRect)? in
+        guard let range = Range(address, in: text),
+              let box = try? candidate.boundingBox(for: range) else { return nil }
+        let coarse = imageRect(fromVisionBoundingBox: box.boundingBox, imageSize: imageSize)
+        if text[..<range.lowerBound].last?.isWhitespace == false
+          || text[range.upperBound...].first?.isWhitespace == false {
+          if characterObservations == nil {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .fast
+            request.usesLanguageCorrection = false
+            try? VNImageRequestHandler(cgImage: image).perform([request])
+            characterObservations = request.results ?? []
+          }
+          if let precise = characterBounds(
+            of: String(text[range]), in: characterObservations ?? [], near: coarse, imageSize: imageSize
+          ) { return (address, precise) }
+          // If we cannot separate a URL and its host, keep the full mask
+          // rather than exposing a path or credential.
+          return nil
+        }
+        return (address, coarse)
+      }
       for match in matches {
         let matchRect: CGRect
-        if let range = Range(match.range, in: text),
+        if match.kind == .ipAddress, let address = addresses.first(where: { $0.range == match.range }) {
+          matchRect = address.rect
+        } else if let range = Range(match.range, in: text),
            let box = try? candidate.boundingBox(for: range) {
           matchRect = imageRect(fromVisionBoundingBox: box.boundingBox, imageSize: imageSize)
         } else {
-          guard matchCoversMostLine(match.range, in: text) else { continue }
+          guard matchCoversLine(match.range, in: text) else { continue }
           matchRect = lineRect
         }
 
-        let paddedRect = redactionRect(
+        var paddedRect = redactionRect(
           forMatchRect: matchRect,
           lineRect: lineRect,
           matchRange: match.range,
@@ -537,6 +653,18 @@ final class AnnotateSensitiveRedactionService {
           kind: match.kind,
           imageSize: imageSize
         )
+        if !categories.contains(.ipAddresses) {
+          for address in addresses where !match.range.intersects(address.range) && paddedRect.intersects(address.rect) {
+            // Use the visual order for separate words in bidirectional text.
+            // Vision gives the entire word for both parts of a split link.
+            let before = matchRect.contains(CGPoint(x: address.rect.midX, y: address.rect.midY))
+              ? NSMaxRange(match.range) <= address.range.location
+              : matchRect.midX < address.rect.midX
+            let left = before ? paddedRect.minX : address.rect.maxX
+            let right = before ? address.rect.minX : paddedRect.maxX
+            paddedRect = CGRect(x: left, y: paddedRect.minY, width: max(0, right - left), height: paddedRect.height)
+          }
+        }
         guard paddedRect.width > 0, paddedRect.height > 0 else { continue }
 
         regions.append(
@@ -550,6 +678,26 @@ final class AnnotateSensitiveRedactionService {
     }
 
     return mergeOverlappingRegions(regions)
+  }
+
+  private static func characterBounds(
+    of address: String, in observations: [VNRecognizedTextObservation], near word: CGRect, imageSize: CGSize
+  ) -> CGRect? {
+    // Fast recognition sometimes inserts spaces between digits and dots.
+    let pattern = address.map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: #"\s*"#)
+    guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+    for observation in observations {
+      guard imageRect(fromVisionBoundingBox: observation.boundingBox, imageSize: imageSize).intersects(word),
+            let candidate = observation.topCandidates(1).first else { continue }
+      let text = candidate.string
+      for match in regex.matches(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)) {
+        guard let range = Range(match.range, in: text),
+              let box = try? candidate.boundingBox(for: range) else { continue }
+        let rect = imageRect(fromVisionBoundingBox: box.boundingBox, imageSize: imageSize)
+        if word.contains(CGPoint(x: rect.midX, y: rect.midY)) { return rect }
+      }
+    }
+    return nil
   }
 
   private static func groupedRows(from lines: [AnnotateSensitiveOCRLine]) -> [[AnnotateSensitiveOCRLine]] {
@@ -736,19 +884,27 @@ final class AnnotateSensitiveRedactionService {
   ) -> CGRect {
     let normalizedMatchRect = clampedRect(matchRect, imageSize: imageSize)
     let normalizedLineRect = clampedRect(lineRect, imageSize: imageSize)
-    let baseRect = matchCoversMostLine(matchRange, in: text)
+    let baseRect = matchCoversLine(matchRange, in: text)
       ? normalizedMatchRect.union(normalizedLineRect).standardized
       : normalizedMatchRect
 
-    return paddedClampedRect(baseRect, kind: kind, imageSize: imageSize)
+    let padded = paddedClampedRect(baseRect, kind: kind, imageSize: imageSize)
+    guard !matchCoversLine(matchRange, in: text) else { return padded }
+    // A full safety margin can cover digits in the next word. Keep the
+    // vertical margin and pad only by a fraction of a character on each side.
+    let horizontal = min(4, max(1, baseRect.height * 0.10))
+    return padded.intersection(CGRect(
+      x: baseRect.minX - horizontal, y: padded.minY,
+      width: baseRect.width + 2 * horizontal, height: padded.height
+    ))
   }
 
-  private static func matchCoversMostLine(_ range: NSRange, in text: String) -> Bool {
-    let fullLength = max((text as NSString).length, 1)
-    let start = min(max(range.location, 0), fullLength)
-    let end = min(start + max(range.length, 0), fullLength)
-    let coveredLength = max(end - start, 0)
-    return CGFloat(coveredLength) / CGFloat(fullLength) >= fullLineMatchCoverageThreshold
+  private static func matchCoversLine(_ range: NSRange, in text: String) -> Bool {
+    // Expanding a long match to the entire line can cover a shorter,
+    // explicitly excluded neighbour such as an IP address.
+    guard let range = Range(range, in: text) else { return false }
+    return text[..<range.lowerBound].allSatisfy(\.isWhitespace)
+      && text[range.upperBound...].allSatisfy(\.isWhitespace)
   }
 
   private static func paddedClampedRect(_ rect: CGRect, imageSize: CGSize) -> CGRect {
@@ -777,7 +933,10 @@ final class AnnotateSensitiveRedactionService {
     _ regions: [AnnotateSensitiveRedactionRegion]
   ) -> [AnnotateSensitiveRedactionRegion] {
     regions.reduce(into: []) { merged, region in
-      if let index = merged.firstIndex(where: { $0.bounds.insetBy(dx: -2, dy: -4).intersects(region.bounds) }) {
+      if let index = merged.firstIndex(where: {
+        $0.kind == region.kind && $0.bounds.intersects(region.bounds)
+          && $0.bounds.intersection(region.bounds).height >= 0.6 * min($0.bounds.height, region.bounds.height)
+      }) {
         let existing = merged[index]
         merged[index] = AnnotateSensitiveRedactionRegion(
           kind: existing.kind,

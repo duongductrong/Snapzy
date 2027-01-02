@@ -2067,7 +2067,7 @@ private struct InlineAreaPropertiesBar: View {
               tooltip: \.displayName
             )
 
-            InlineAreaAutoRedactControl(state: state)
+            InlineAreaAutoRedactControl(state: state, popoverEdge: popoverEdge)
           }
 
           if state.quickPropertiesSupportsArrowStyle {
@@ -2982,6 +2982,7 @@ private struct InlineAreaSegmentedPicker<Item: Identifiable & Equatable>: View {
 
 private struct InlineAreaAutoRedactControl: View {
   @ObservedObject var state: AnnotateState
+  let popoverEdge: Edge
 
   var body: some View {
     InlineAreaPropertyGroup(title: L10n.AnnotateUI.autoRedact) {
@@ -2994,6 +2995,8 @@ private struct InlineAreaAutoRedactControl: View {
         ) {
           state.autoRedactSensitiveData()
         }
+
+        RedactionCategoryButton(arrowEdge: popoverEdge)
 
         ForEach(AnnotateVisualRedactionTarget.allCases, id: \.self) { target in
           button(icon: target.quickPropertiesIcon, help: L10n.AnnotateUI.autoRedact(target)) {

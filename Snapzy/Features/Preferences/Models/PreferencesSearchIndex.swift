@@ -332,6 +332,8 @@ extension PreferencesSearchEntry {
             detail: L10n.PreferencesAnnotate.defaultToolDescription, keywords: ["editor", "initial"]),
       .init(.annotate, section: tools, title: L10n.PreferencesAnnotate.rememberLastToolTitle,
             detail: L10n.PreferencesAnnotate.rememberLastToolDescription, keywords: ["editor", "restore"]),
+      .init(.annotate, section: tools, title: L10n.SelectiveRedaction.categories,
+            detail: L10n.SelectiveRedaction.review, keywords: ["privacy", "redact", "IP"]),
       .init(.annotate, section: tools, title: L10n.PreferencesAnnotate.quickPropertiesSyncTitle,
             detail: L10n.PreferencesAnnotate.quickPropertiesSyncDescription,
             keywords: ["properties", "color", "stroke"]),

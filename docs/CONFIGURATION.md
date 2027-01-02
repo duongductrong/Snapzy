@@ -193,7 +193,8 @@ kind = "notify"
   stay off until "Allow script & Shortcut steps" is turned on in Settings; no
   file key can turn it on, and the per-automation "let other apps run its
   script steps" opt-in is never imported.
-- M6 step kinds: `redact` (`categories` = `emails`, `phoneNumbers`, `urls`, `paymentCards`, `credentials`, `faces`, `people`; `style` = `pixelate` | `blur` | `solid`) and `ai_annotate` ("AI Describe": `prompt`, `provider` = `settings` | `endpoint:<uuid>` | `cli:<kind>`). An imported `ai_annotate` step is flagged for review like webhook steps.
+- M6 step kinds: `redact` (`categories` = `emails`, `phoneNumbers`, `urls`, `ipAddresses`, `paymentCards`, `credentials`, `faces`, `people`; `style` = `pixelate` | `blur` | `solid`) and `ai_annotate` ("AI Describe": `prompt`, `provider` = `settings` | `endpoint:<uuid>` | `cli:<kind>`). An imported `ai_annotate` step is flagged for review like webhook steps.
+- For a `redact` step with `urls`, older files also cover IP addresses. To leave IP addresses visible, omit `ipAddresses` and set `keep_ip_addresses = true`. Snapzy writes this field automatically for that choice.
 - Default after-capture pipelines: `[capture.after.*]` keys stay the format for the simple matrix (including `ask_save_as`, which wins over `save` with a warning when both are `true`). A **custom** default pipeline is additionally exported as `[automations.<id>]` with `preset = "system-default-screenshot"` or `"system-default-recording"`, its steps, and `ask_save_location = true` when Ask Where to Save is on (omitted when off; deleting that line while `save_to_export` is present turns Ask off despite `data`); import writes it back into the default automation (not counted in the 20-automation cap). An imported custom default that needs review runs only its simple form until reviewed.
 - Files from Snapzy before milestone 3 used `steps = ["copy_image",
   "upload_copy_link:markdown", …]`; that form is still imported

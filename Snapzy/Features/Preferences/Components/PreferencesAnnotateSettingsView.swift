@@ -64,6 +64,13 @@ struct AnnotateSettingsView: View {
         }
 
         SettingRow(
+          title: L10n.SelectiveRedaction.categories,
+          description: L10n.SelectiveRedaction.review
+        ) {
+          RedactionCategoryButton(showsLabel: true)
+        }
+
+        SettingRow(
           title: L10n.PreferencesAnnotate.quickPropertiesSyncTitle,
           description: L10n.PreferencesAnnotate.quickPropertiesSyncDescription
         ) {

@@ -2052,6 +2052,9 @@ private struct QuickAutoRedactControl: View {
         state.autoRedactSensitiveData()
       }
 
+      RedactionCategoryButton()
+        .disabled(isDisabled)
+
       ForEach(AnnotateVisualRedactionTarget.allCases, id: \.self) { target in
         redactButton(icon: target.quickPropertiesIcon, tint: .secondary, help: L10n.AnnotateUI.autoRedact(target)) {
           state.autoRedactVisual(target)

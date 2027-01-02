@@ -7,20 +7,6 @@
 
 import SwiftUI
 
-extension AutomationRedactConfig.Category {
-  var displayName: String {
-    switch self {
-    case .emails: L10n.Automations.redactEmails
-    case .phoneNumbers: L10n.Automations.redactPhoneNumbers
-    case .urls: L10n.Automations.redactURLs
-    case .paymentCards: L10n.Automations.redactPaymentCards
-    case .credentials: L10n.Automations.redactCredentials
-    case .faces: L10n.Automations.redactFaces
-    case .people: L10n.Automations.redactPeople
-    }
-  }
-}
-
 extension AutomationRedactConfig.Style {
   var displayName: String {
     switch self {
