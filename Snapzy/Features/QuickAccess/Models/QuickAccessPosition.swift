@@ -15,19 +15,39 @@ enum QuickAccessPosition: String, CaseIterable, Codable {
   case bottomLeft
   case bottomRight
 
-  /// Calculate origin point for panel placement
-  func calculateOrigin(for size: CGSize, on screen: NSScreen, padding: CGFloat = 20) -> CGPoint {
+  /// Calculate origin point for panel placement.
+  /// - Parameter horizontalRunway: Extra transparent swipe runway added on each
+  ///   side of the resting card column. Offsets the window frame so the visible
+  ///   card stack remains anchored at the exact same screen coordinates.
+  func calculateOrigin(
+    for size: CGSize,
+    on screen: NSScreen,
+    padding: CGFloat = 20,
+    horizontalRunway: CGFloat = 0
+  ) -> CGPoint {
     let frame = screen.visibleFrame
 
     switch self {
     case .topLeft:
-      return CGPoint(x: frame.minX + padding, y: frame.maxY - size.height - padding)
+      return CGPoint(
+        x: frame.minX + padding - horizontalRunway,
+        y: frame.maxY - size.height - padding
+      )
     case .topRight:
-      return CGPoint(x: frame.maxX - size.width - padding, y: frame.maxY - size.height - padding)
+      return CGPoint(
+        x: frame.maxX - size.width - padding + horizontalRunway,
+        y: frame.maxY - size.height - padding
+      )
     case .bottomLeft:
-      return CGPoint(x: frame.minX + padding, y: frame.minY + padding)
+      return CGPoint(
+        x: frame.minX + padding - horizontalRunway,
+        y: frame.minY + padding
+      )
     case .bottomRight:
-      return CGPoint(x: frame.maxX - size.width - padding, y: frame.minY + padding)
+      return CGPoint(
+        x: frame.maxX - size.width - padding + horizontalRunway,
+        y: frame.minY + padding
+      )
     }
   }
 
@@ -59,29 +79,34 @@ enum QuickAccessPosition: String, CaseIterable, Codable {
 
   /// Calculate off-screen origin for slide-in animation
   /// Panel starts off-screen and slides into view from the edge
-  func offscreenOrigin(for size: CGSize, on screen: NSScreen, padding: CGFloat = 20) -> CGPoint {
+  func offscreenOrigin(
+    for size: CGSize,
+    on screen: NSScreen,
+    padding: CGFloat = 20,
+    horizontalRunway: CGFloat = 0
+  ) -> CGPoint {
     let frame = screen.visibleFrame
     let offscreenMargin: CGFloat = 50  // Extra margin to ensure fully off-screen
 
     switch self {
     case .topLeft:
       return CGPoint(
-        x: frame.minX - size.width - offscreenMargin,
+        x: frame.minX - size.width - offscreenMargin + horizontalRunway,
         y: frame.maxY - size.height - padding
       )
     case .topRight:
       return CGPoint(
-        x: frame.maxX + offscreenMargin,
+        x: frame.maxX + offscreenMargin - horizontalRunway,
         y: frame.maxY - size.height - padding
       )
     case .bottomLeft:
       return CGPoint(
-        x: frame.minX - size.width - offscreenMargin,
+        x: frame.minX - size.width - offscreenMargin + horizontalRunway,
         y: frame.minY + padding
       )
     case .bottomRight:
       return CGPoint(
-        x: frame.maxX + offscreenMargin,
+        x: frame.maxX + offscreenMargin - horizontalRunway,
         y: frame.minY + padding
       )
     }

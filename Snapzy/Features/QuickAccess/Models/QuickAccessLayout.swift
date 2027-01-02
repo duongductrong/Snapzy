@@ -28,6 +28,21 @@ enum QuickAccessLayout {
   /// Padding around the card stack (12pt for shadow clearance: radius 8 + y-offset 4)
   static let containerPadding: CGFloat = 12
 
+  /// Extra horizontal runway on each side of the card column so swiped cards
+  /// and their shadows never clip against the NSPanel bounds before completing
+  /// their throw.
+  static func swipeRunway(_ scale: CGFloat) -> CGFloat {
+    let normalizedScale = max(0.5, scale)
+    return scaledCardWidth(normalizedScale) + 56
+  }
+
+  /// Total panel width including the centered card column, container shadow
+  /// padding, and optional symmetric left/right swipe runways.
+  static func panelWidth(scale: CGFloat, includeSwipeRunway: Bool = true) -> CGFloat {
+    let runway = includeSwipeRunway ? swipeRunway(scale) : 0
+    return scaledCardWidth(scale) + (containerPadding + runway) * 2
+  }
+
   // MARK: - Depth Stacking (CleanShot X style)
 
   /// Scale reduction per card in stack (each card 5% smaller than previous)

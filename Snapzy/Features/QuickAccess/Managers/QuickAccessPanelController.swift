@@ -46,6 +46,7 @@ final class QuickAccessPanelController {
   private var transitionToken: UInt64 = 0
   private var visibleItemCount = 0
   private var overlayScale: CGFloat = 1
+  private var horizontalRunway: CGFloat = 0
   /// Display the visible panel is pinned to; see `QuickAccessScreenAnchor`.
   private var screenAnchor = QuickAccessScreenAnchor()
   /// Screen the panel is currently positioned against.
@@ -59,7 +60,13 @@ final class QuickAccessPanelController {
   }
 
   /// Show SwiftUI content in floating panel with slide-in animation
-  func show<Content: View>(_ content: Content, size: CGSize, itemCount: Int, scale: CGFloat) {
+  func show<Content: View>(
+    _ content: Content,
+    size: CGSize,
+    itemCount: Int,
+    scale: CGFloat,
+    horizontalRunway: CGFloat = 0
+  ) {
     // Never drop a show request. A stale panel or an in-flight/wedged transition
     // must not swallow it — force-close and start clean instead.
     if panel != nil || activeTransition != nil {
@@ -68,17 +75,27 @@ final class QuickAccessPanelController {
 
     visibleItemCount = itemCount
     overlayScale = scale
+    self.horizontalRunway = max(0, horizontalRunway)
 
     let screen = ScreenUtility.activeScreen()
     screenAnchor.anchor(to: screen)
-    let targetOrigin = position.calculateOrigin(for: size, on: screen, padding: padding)
+    let targetOrigin = position.calculateOrigin(
+      for: size,
+      on: screen,
+      padding: padding,
+      horizontalRunway: self.horizontalRunway
+    )
     let targetFrame = NSRect(origin: targetOrigin, size: size)
 
     let panel = QuickAccessPanel(contentRect: targetFrame)
     let hostingView = NSHostingView(rootView: content)
     hostingView.frame = NSRect(origin: .zero, size: size)
     panel.contentView = hostingView
-    panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+    panel.updatePassthroughRegion(
+      itemCount: visibleItemCount,
+      scale: overlayScale,
+      horizontalRunway: self.horizontalRunway
+    )
 
     self.panel = panel
 
@@ -115,9 +132,18 @@ final class QuickAccessPanelController {
     activeTransition = nil
 
     guard !reduceMotion else {
-      let origin = position.calculateOrigin(for: size, on: screen, padding: padding)
+      let origin = position.calculateOrigin(
+        for: size,
+        on: screen,
+        padding: padding,
+        horizontalRunway: horizontalRunway
+      )
       panel.setFrame(NSRect(origin: origin, size: size), display: true)
-      panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+      panel.updatePassthroughRegion(
+        itemCount: visibleItemCount,
+        scale: overlayScale,
+        horizontalRunway: horizontalRunway
+      )
       return
     }
 
@@ -128,8 +154,18 @@ final class QuickAccessPanelController {
 
   /// Park the panel off the edge of `screen` and slide it into its corner.
   private func slideIn(_ panel: QuickAccessPanel, onto screen: NSScreen, size: CGSize) {
-    let targetOrigin = position.calculateOrigin(for: size, on: screen, padding: padding)
-    let offscreenOrigin = position.offscreenOrigin(for: size, on: screen, padding: padding)
+    let targetOrigin = position.calculateOrigin(
+      for: size,
+      on: screen,
+      padding: padding,
+      horizontalRunway: horizontalRunway
+    )
+    let offscreenOrigin = position.offscreenOrigin(
+      for: size,
+      on: screen,
+      padding: padding,
+      horizontalRunway: horizontalRunway
+    )
 
     panel.setFrame(NSRect(origin: offscreenOrigin, size: size), display: false)
     panel.alphaValue = 1
@@ -147,7 +183,8 @@ final class QuickAccessPanelController {
       completion: { [weak self] in
         panel.updatePassthroughRegion(
           itemCount: self?.visibleItemCount ?? 0,
-          scale: self?.overlayScale ?? 1
+          scale: self?.overlayScale ?? 1,
+          horizontalRunway: self?.horizontalRunway ?? 0
         )
       }
     )
@@ -159,13 +196,24 @@ final class QuickAccessPanelController {
     let hostingView = NSHostingView(rootView: content)
     hostingView.frame = panel.contentView?.bounds ?? .zero
     panel.contentView = hostingView
-    panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+    panel.updatePassthroughRegion(
+      itemCount: visibleItemCount,
+      scale: overlayScale,
+      horizontalRunway: horizontalRunway
+    )
   }
 
-  func updateInteractionMetrics(itemCount: Int, scale: CGFloat) {
+  func updateInteractionMetrics(itemCount: Int, scale: CGFloat, horizontalRunway: CGFloat? = nil) {
     visibleItemCount = itemCount
     overlayScale = scale
-    panel?.updatePassthroughRegion(itemCount: itemCount, scale: scale)
+    if let horizontalRunway {
+      self.horizontalRunway = max(0, horizontalRunway)
+    }
+    panel?.updatePassthroughRegion(
+      itemCount: itemCount,
+      scale: scale,
+      horizontalRunway: self.horizontalRunway
+    )
   }
 
   /// Update panel position on screen
@@ -175,12 +223,24 @@ final class QuickAccessPanelController {
   }
 
   /// Resize panel and reposition instantly to avoid fighting SwiftUI card animations
-  func updateSize(_ size: CGSize) {
+  func updateSize(_ size: CGSize, horizontalRunway: CGFloat? = nil) {
+    if let horizontalRunway {
+      self.horizontalRunway = max(0, horizontalRunway)
+    }
     guard let panel = panel, !isAnimating else { return }
-    let origin = position.calculateOrigin(for: size, on: screenAnchor.screen, padding: padding)
+    let origin = position.calculateOrigin(
+      for: size,
+      on: screenAnchor.screen,
+      padding: padding,
+      horizontalRunway: self.horizontalRunway
+    )
     let targetFrame = NSRect(origin: origin, size: size)
     panel.setFrame(targetFrame, display: true, animate: false)
-    panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+    panel.updatePassthroughRegion(
+      itemCount: visibleItemCount,
+      scale: overlayScale,
+      horizontalRunway: self.horizontalRunway
+    )
   }
 
   /// Hide panel with slide-out animation
@@ -225,7 +285,8 @@ final class QuickAccessPanelController {
       let offscreenOrigin = position.offscreenOrigin(
         for: size,
         on: screenAnchor.screen,
-        padding: padding
+        padding: padding,
+        horizontalRunway: horizontalRunway
       )
       let offscreenFrame = NSRect(origin: offscreenOrigin, size: size)
 
@@ -267,11 +328,20 @@ final class QuickAccessPanelController {
   private func repositionPanel() {
     guard let panel = panel, !isAnimating else { return }
     let size = panel.frame.size
-    let origin = position.calculateOrigin(for: size, on: screenAnchor.screen, padding: padding)
+    let origin = position.calculateOrigin(
+      for: size,
+      on: screenAnchor.screen,
+      padding: padding,
+      horizontalRunway: horizontalRunway
+    )
 
     if reduceMotion {
       panel.setFrameOrigin(origin)
-      panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+      panel.updatePassthroughRegion(
+        itemCount: visibleItemCount,
+        scale: overlayScale,
+        horizontalRunway: horizontalRunway
+      )
     } else {
       NSAnimationContext.runAnimationGroup({ context in
         context.duration = 0.3
@@ -280,7 +350,11 @@ final class QuickAccessPanelController {
       }, completionHandler: { [weak self] in
         MainActor.assumeIsolated {
           guard let self else { return }
-          panel.updatePassthroughRegion(itemCount: self.visibleItemCount, scale: self.overlayScale)
+          panel.updatePassthroughRegion(
+            itemCount: self.visibleItemCount,
+            scale: self.overlayScale,
+            horizontalRunway: self.horizontalRunway
+          )
         }
       })
     }
