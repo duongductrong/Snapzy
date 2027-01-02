@@ -90,6 +90,7 @@ final class AppCoordinator {
     }
 
     let configurationAutoImportResult = applyUserConfigurationIfNeeded()
+    CaptureOutputNaming.migrateTemplateMode(in: defaults)
     startConfigurationSync(after: configurationAutoImportResult)
 
     LogCleanupScheduler.shared.start()

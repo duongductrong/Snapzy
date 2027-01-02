@@ -48,14 +48,16 @@ Reference for the Settings window: tab structure, every section, and how prefere
 
 ### Capture (`PreferencesCaptureSettingsView.swift`)
 
-Segmented into four panes (`CaptureSettingsPane`): General / Screenshot / Recording / OCR.
+The five panes in `CaptureSettingsPane` are General, Screenshot, Recording, OCR and All-in-One.
 
 - **General pane**:
+  - Under **File Names**, choose **Customize…** to edit the shared format and preview both a screenshot and a recording. Use `{type}` to include the capture type in each name.
+  - Turn on **Use a separate format for recordings** to reveal a second template. Turning it off keeps the recording template and its options for later.
+  - Click a field to insert it at the caret or drag it into place. Drag an existing field to move it. **Text** lets you edit the underlying template, including literal text and `/` subfolders. **OK** saves the template and options together. **Cancel** discards the draft, including edits made with **Reset to Default**. See [configuration](CONFIGURATION.md) for the available fields.
   - App Windows: Include Snapzy windows in screenshots (`screenshot.includeOwnApp`) / in recordings (`recording.includeOwnApp`). Either one also makes Quick Access and toasts visible to third-party screen recorders and meeting shares. Capture chrome (selection overlay, HUDs, recording toolbar) is always visible to recorders and never in Snapzy screenshots, independent of these prefs.
   - Desktop: Hide Desktop Icons (`hideDesktopIcons`), Hide Desktop Widgets (`hideDesktopWidgets`).
   - Overlay: Show Selection Area Overlay (`screenshot.showSelectionAreaOverlay`) — in live passthrough sessions the dim appears from capture start when this is on (already-visible hover UI stays alive but looks dimmed until the drag cutout).
   - Magnifier: Show Magnifier by Default (`screenshot.showMagnifierByDefault`), Reverse Magnifier Zoom Direction (`screenshot.reverseMagnifierZoomDirection`), Show Color Picker Panel (`screenshot.showMagnifierColorPanel`, default on; independent of Show Magnifier by Default, so it also applies to a magnifier opened with ⌘+scroll), Magnifier Size (`screenshot.magnifierSize`: `small` / `medium` / `large`, default `medium`).
-  - Output Naming: screenshot/recording file-name templates (`screenshot.fileNameTemplate`, `recording.fileNameTemplate`) with token list + live preview + reset.
   - After Capture: action matrix + **Ask Where to Save** row (see below) + Auto-Crop Subject (`backgroundCutout.autoCropEnabled`).
 - **Screenshot pane**:
   - Format: Show Cursor (`screenshot.showCursor`), Freeze Area (`screenshot.freezeArea`), Hover Passthrough (`screenshot.livePassthrough`, requires Accessibility), Image Format (`screenshot.format`, `ImageFormatOption`: PNG / JPEG / WebP / HEIC / AVIF; WebP shows a warning, JPEG a cutout note; a format this Mac cannot encode, usually AVIF on older macOS, is listed as "not supported on this Mac" and disabled, and a stored unsupported value shows a note that captures save as PNG), Clipboard Content (`clipboard.imageContent`, `ClipboardImageContentOption`: Image and file (default) / Image only).

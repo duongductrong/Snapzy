@@ -10,7 +10,7 @@ import XCTest
 
 final class CaptureOutputNamingTests: XCTestCase {
 
-  // Fixed date: 2026-01-15 14:30:45.123 UTC
+  // Fixed date: 2026-01-15 21:30:45.123 UTC
   private let fixedDate = Date(timeIntervalSince1970: 1_768_512_645.123)
   private var tempDirectory: URL!
   private var defaults: UserDefaults!
@@ -75,6 +75,81 @@ final class CaptureOutputNamingTests: XCTestCase {
   }
 
   // MARK: - Template Token Expansion
+
+  @MainActor
+  func testEditedTemplateWritesPreviewedFileAndKeepsExistingCapture() async throws {
+    let kind = CaptureOutputKind.screenshot
+    let template = "Shots/{year}-{month}-{day}-{hour}-{minute}-{second}-screenshot"
+    let displayed = CaptureTemplateFields.attributed(template)
+    defaults.set(CaptureTemplateFields.template(from: displayed), forKey: kind.templatePreferenceKey)
+    defaults.set(true, forKey: kind.utcKey)
+    let date = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-25T19:55:40Z"))
+    let name = CaptureOutputNaming.resolveBaseName(customName: nil, kind: kind, date: date, defaults: defaults)
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 2, height: 2))
+    for suffix in ["", "_2"] {
+      let result = await ScreenCaptureManager.shared.saveProcessedImage(
+        image, to: tempDirectory, fileName: name, format: .png, emitCompletion: false
+      )
+      guard case let .success(url) = result else { return XCTFail("Save failed: \(result)") }
+      let expected = tempDirectory.appendingPathComponent("Shots/2026-12-25-19-55-40-screenshot\(suffix).png")
+      XCTAssertEqual(url.standardizedFileURL, expected.standardizedFileURL)
+      XCTAssertTrue(FileManager.default.fileExists(atPath: expected.path))
+    }
+  }
+
+  func testIndividualComponentsAndPreviewMatchSavedName() throws {
+    let date = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-25T19:55:40Z"))
+    let template = "{year}-{month}-{day}-{hour}-{minute}-{second}-screenshot"
+    let kind = CaptureOutputKind.screenshot
+    defaults.set(template, forKey: kind.templatePreferenceKey)
+    defaults.set(true, forKey: kind.utcKey)
+    let result = CaptureOutputNaming.resolveBaseName(customName: nil, kind: kind, date: date, defaults: defaults)
+    XCTAssertEqual(result, "2026-12-25-19-55-40-screenshot")
+    XCTAssertEqual(result, CaptureOutputNaming.resolveTemplateBaseName(
+      "{date}-{time}-{type}", kind: kind, date: date, options: .init(useUTC: true)
+    ))
+    let local = CaptureOutputNaming.tokenValues(
+      kind: kind, date: date, context: .empty, timeZone: try XCTUnwrap(TimeZone(secondsFromGMT: 6 * 3600))
+    )
+    XCTAssertEqual(local["{date}"], "2026-12-26")
+    XCTAssertEqual(local["{hour}"], "01")
+    XCTAssertFalse(try XCTUnwrap(local["{weekday}"]).isEmpty)
+    XCTAssertFalse(try XCTUnwrap(local["{ampm}"]).isEmpty)
+  }
+
+  func testNumberIsReservedOnlyForGeneratedNamesAndOncePerCapture() {
+    let kind = CaptureOutputKind.screenshot
+    for output in CaptureOutputKind.allCases {
+      defaults.set("{counter}-{counter}", forKey: output.templatePreferenceKey)
+    }
+    func generate(_ output: CaptureOutputKind, name: String? = nil) -> String {
+      CaptureOutputNaming.resolveBaseName(customName: name, kind: output, defaults: defaults)
+    }
+    XCTAssertEqual(generate(kind, name: "Custom"), "Custom")
+    XCTAssertEqual(generate(kind), "1-1")
+    XCTAssertEqual(generate(.recording), "1-1")
+    XCTAssertEqual(CaptureOutputNaming.resolveTemplateBaseName(
+      "{counter}", kind: kind, counter: kind.nextNumber(in: defaults)
+    ), "2")
+    XCTAssertEqual(generate(kind), "2-2")
+    defaults.set("{random}-{random}", forKey: kind.templatePreferenceKey)
+    let parts = generate(kind).split(separator: "-")
+    XCTAssertEqual(parts.count, 2)
+    XCTAssertEqual(parts.first?.count, 6)
+    XCTAssertEqual(parts.first, parts.last)
+    XCTAssertEqual(kind.nextNumber(in: defaults), 3)
+  }
+
+  func testOptionalRemovalPreservesSafeFoldersAndLiteralWindowTitles() {
+    let template = "../Shots/../{windowTitle}/a:b?c-{unknown}.png"
+    let context = CaptureContext(appName: "Safari", windowTitle: "a/b{day}")
+    XCTAssertEqual(CaptureOutputNaming.resolveTemplateBaseName(
+      template, kind: .screenshot, context: context
+    ), "Shots/a-b{day}/a_b_c-{unknown}")
+    XCTAssertEqual(CaptureOutputNaming.resolveTemplateBaseName(
+      template, kind: .screenshot, context: context, options: .init(removeInvalidCharacters: true)
+    ), "Shots/a-b{day}/abc-{unknown}")
+  }
 
   func testResolveBaseName_typeToken_screenshot() {
     defaults.set("{type}_capture", forKey: PreferencesKeys.screenshotFileNameTemplate)
@@ -516,11 +591,75 @@ final class CaptureOutputNamingTests: XCTestCase {
     XCTAssertEqual(result, CaptureOutputKind.screenshot.defaultTemplate)
   }
 
-  func testResolvedTemplate_recording_returnsRecordingDefault() {
-    defaults.removeObject(forKey: PreferencesKeys.recordingFileNameTemplate)
+  func testFreshProfileUsesOneTemplateWithTheActualCaptureType() {
+    CaptureOutputNaming.migrateTemplateMode(in: defaults)
+    XCTAssertFalse(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
+    XCTAssertEqual(CaptureOutputNaming.resolvedTemplate(for: .recording, defaults: defaults),
+                   CaptureOutputKind.screenshot.defaultTemplate)
+    defaults.set("{date}-{time}-{type}", forKey: PreferencesKeys.screenshotFileNameTemplate)
+    defaults.set(true, forKey: CaptureOutputKind.screenshot.utcKey)
+    CaptureOutputNaming.migrateTemplateMode(in: defaults)
+    for kind in CaptureOutputKind.allCases {
+      let name = CaptureOutputNaming.resolveBaseName(customName: nil, kind: kind, date: fixedDate, defaults: defaults)
+      XCTAssertEqual(name, "2026-01-15-21-30-45-\(kind.typeTokenValue)")
+    }
+  }
 
-    let result = CaptureOutputNaming.resolvedTemplate(for: .recording, defaults: defaults)
-    XCTAssertEqual(result, CaptureOutputKind.recording.defaultTemplate)
+  func testUpgradePreservesImplicitRecordingDefaultWhenOnlyScreenshotsWereCustomized() {
+    defaults.set("Images/{date}-screenshot", forKey: PreferencesKeys.screenshotFileNameTemplate)
+    CaptureOutputNaming.migrateTemplateMode(in: defaults)
+    XCTAssertTrue(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
+    XCTAssertEqual(
+      CaptureOutputNaming.resolvedTemplate(for: .recording, defaults: defaults),
+      CaptureOutputKind.recording.defaultTemplate
+    )
+
+    defaults.set(false, forKey: PreferencesKeys.separateRecordingFileName)
+    CaptureOutputNaming.migrateTemplateMode(in: defaults)
+    XCTAssertEqual(
+      CaptureOutputNaming.resolvedTemplate(for: .recording, defaults: defaults),
+      "Images/{date}-screenshot"
+    )
+  }
+
+  func testOnlyTemplateSeparatorsCanIntroduceSubfolders() {
+    let context = CaptureContext(appName: "Tools/Images", windowTitle: "Folder/Tab {type}")
+    let result = CaptureOutputNaming.resolveTemplateBaseName(
+      "{type}/{appName}-{windowTitle}", kind: .recording, context: context
+    )
+    XCTAssertEqual(result, "recording/Tools-Images-Folder-Tab {type}")
+    XCTAssertEqual(
+      CaptureOutputNaming.tokenValues(kind: .recording, date: fixedDate, context: context)["{appName}"],
+      "Tools/Images"
+    )
+  }
+
+  func testDisabledOverrideFollowsSharedEditsAndRestoresRecordingOptions() {
+    defaults.set("Shared?:{type}", forKey: PreferencesKeys.screenshotFileNameTemplate)
+    defaults.set("Movie?:{type}", forKey: PreferencesKeys.recordingFileNameTemplate)
+    defaults.set(true, forKey: CaptureOutputKind.screenshot.removeInvalidKey)
+    func recording() -> String {
+      CaptureOutputNaming.resolveBaseName(customName: nil, kind: .recording, defaults: defaults)
+    }
+    XCTAssertTrue(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
+    XCTAssertEqual(recording(), "Movie_recording")
+    defaults.set(false, forKey: PreferencesKeys.separateRecordingFileName)
+    XCTAssertEqual(recording(), "Sharedrecording")
+    defaults.set("New-{type}", forKey: PreferencesKeys.screenshotFileNameTemplate)
+    XCTAssertEqual(recording(), "New-recording")
+    defaults.set(true, forKey: PreferencesKeys.separateRecordingFileName)
+    XCTAssertEqual(recording(), "Movie_recording")
+    XCTAssertEqual(CaptureOutputNaming.resolveBaseName(customName: nil, kind: .screenshot, defaults: defaults),
+                   "New-screenshot")
+  }
+
+  func testLegacyEqualTemplatesShareUnlessOptionsDiffer() {
+    for kind in CaptureOutputKind.allCases {
+      defaults.set("Same", forKey: kind.templatePreferenceKey)
+    }
+    XCTAssertFalse(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
+    defaults.set(true, forKey: CaptureOutputKind.recording.utcKey)
+    XCTAssertTrue(CaptureOutputNaming.usesSeparateRecordingTemplate(defaults: defaults))
   }
 
   // MARK: - CaptureOutputKind Properties

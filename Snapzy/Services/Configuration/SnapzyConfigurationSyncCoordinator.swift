@@ -124,6 +124,8 @@ final class SnapzyConfigurationSyncCoordinator: ObservableObject {
     PreferencesKeys.recordingHoverBarFrameOrigin,
     CaptureSaveAsPrompter.lastDirectoryKey(.screenshot),
     CaptureSaveAsPrompter.lastDirectoryKey(.recording),
+    CaptureOutputKind.screenshot.counterKey,
+    CaptureOutputKind.recording.counterKey,
   ]
 
   /// The app's persistent defaults without the sync's own bookkeeping keys, or

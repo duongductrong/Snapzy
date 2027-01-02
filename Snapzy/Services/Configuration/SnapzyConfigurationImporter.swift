@@ -213,8 +213,27 @@ enum SnapzyConfigurationImporter {
     collectString(&reader, "capture", "naming", "screenshot_template", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.screenshotFileNameTemplate)
     }
-    collectString(&reader, "capture", "naming", "recording_template", mutations: &mutations) {
-      defaults.set($0, forKey: PreferencesKeys.recordingFileNameTemplate)
+    let recordingTemplate = reader.string("capture", "naming", "recording_template")
+    if let recordingTemplate {
+      mutations.append { defaults.set(recordingTemplate, forKey: PreferencesKeys.recordingFileNameTemplate) }
+    }
+    for kind in CaptureOutputKind.allCases {
+      collectBool(&reader, "capture", "naming", "\(kind.typeTokenValue)_use_utc", mutations: &mutations) {
+        defaults.set($0, forKey: kind.utcKey)
+      }
+      let cleanupKey = "\(kind.typeTokenValue)_remove_invalid_characters"
+      collectBool(&reader, "capture", "naming", cleanupKey, mutations: &mutations) {
+        defaults.set($0, forKey: kind.removeInvalidKey)
+      }
+    }
+    if let separate = reader.bool("capture", "naming", "separate_recording_template") {
+      mutations.append { defaults.set(separate, forKey: PreferencesKeys.separateRecordingFileName) }
+    } else if recordingTemplate != nil {
+      // Legacy exports include both templates. Compare after applying their options.
+      mutations.append {
+        let separate = CaptureOutputNaming.hasRecordingOverride(in: defaults)
+        defaults.set(separate, forKey: PreferencesKeys.separateRecordingFileName)
+      }
     }
     if let format = reader.string("capture", "screenshot", "format") {
       guard let option = ImageFormatOption(rawValue: format) else {
