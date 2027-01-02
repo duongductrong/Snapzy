@@ -14,6 +14,7 @@ final class ScrollingCaptureHUDWindow: NSPanel {
   nonisolated deinit {}
 
   private var anchorRect: CGRect
+  private let prefersBelow: Bool
   private weak var model: ScrollingCaptureSessionModel?
   private var phaseObservation: AnyCancellable?
   private var lastMeasuredPhase: ScrollingCapturePhase?
@@ -33,6 +34,8 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     onDiscard: @escaping () -> Void = {}
   ) {
     self.anchorRect = anchorRect
+    // Sample once so moving to a control or changing capture phase cannot flip the HUD.
+    prefersBelow = NSEvent.mouseLocation.y <= anchorRect.midY
     self.model = model
 
     super.init(
@@ -147,9 +150,23 @@ final class ScrollingCaptureHUDWindow: NSPanel {
       return CGRect(x: frame.minX + inset, y: frame.minY + inset, width: size.width, height: size.height)
     }
 
-    let visible = screen.visibleFrame
+    return Self.resolvedContentFrame(near: rect, size: size, visible: screen.visibleFrame, prefersBelow: prefersBelow)
+  }
+
+  nonisolated static func resolvedContentFrame(
+    near rect: CGRect, size: CGSize, visible: CGRect, prefersBelow: Bool
+  ) -> CGRect {
+    let minY = visible.minY + 12
+    let maxY = visible.maxY - size.height - 12
+    let below = rect.minY - 16 - size.height
+    let above = rect.maxY + 16
+    let fitsBelow = below >= minY
+    let fitsAbove = above <= maxY
+    // Prefer the finishing edge when both sides fit. With a full-height selection,
+    // keep the controls on screen at that edge instead of hiding them behind the Dock.
+    let useBelow = fitsBelow == fitsAbove ? prefersBelow : fitsBelow
+    let y = min(max(useBelow ? below : above, minY), maxY)
     let x = min(max(visible.minX + 12, rect.midX - size.width / 2), visible.maxX - size.width - 12)
-    let y = min(visible.maxY - size.height - 12, rect.maxY + 16)
     return CGRect(x: x.rounded(), y: y.rounded(), width: size.width, height: size.height)
   }
 
