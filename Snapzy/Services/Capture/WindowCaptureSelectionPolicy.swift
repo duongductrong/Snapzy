@@ -34,12 +34,23 @@ nonisolated enum WindowCaptureSelectionPolicy {
       !isOwnApplication,
       !isSystemOwned,
       let visibleFrame,
-      abs(frame.maxY - visibleFrame.maxY) <= menuBarAnchorTolerance
+      abs(frame.maxY - visibleFrame.maxY) <= menuBarAnchorTolerance,
+      !coversVisibleFrame(frame, visibleFrame: visibleFrame)
     else {
       return nil
     }
 
     return .menuBarPopover
+  }
+
+  /// Dictation and pointer tools keep a transparent, click-through window over the whole display.
+  /// It touches the menu bar like a popover, but as a candidate it would win every hit test.
+  /// Both dimensions must match: a drop-down terminal can span the full width and stay selectable.
+  /// An opaque window of this size is skipped too, since the window list does not report transparency.
+  private static func coversVisibleFrame(_ frame: CGRect, visibleFrame: CGRect) -> Bool {
+    frame
+      .insetBy(dx: -menuBarAnchorTolerance, dy: -menuBarAnchorTolerance)
+      .contains(visibleFrame)
   }
 
   static func isSystemOwned(bundleIdentifier: String?, ownerName: String) -> Bool {
