@@ -45,10 +45,16 @@ struct ExportProgressOverlay: View {
           .truncationMode(.tail)
       }
 
-      if state.progressOperation.isCaptionWork {
-        Button(L10n.Common.cancel) { state.cancelCaptionGeneration() }
-          .controlSize(.small)
-          .keyboardShortcut(.cancelAction)
+      if state.progressOperation.isCaptionWork || state.progressOperation == .trackObject {
+        Button(L10n.Common.cancel) {
+          if state.progressOperation == .trackObject {
+            state.cancelMaskTracking()
+          } else {
+            state.cancelCaptionGeneration()
+          }
+        }
+        .controlSize(.small)
+        .keyboardShortcut(.cancelAction)
       }
     }
     .padding(28)

@@ -88,11 +88,13 @@ nonisolated struct TimelineSequenceMap: Equatable {
     // active playback axis. A range can be shortened by trimmed-out slots, but it
     // never follows a source clip or gets clamped to a dominant reordered piece.
     var rated: [(range: ClosedRange<TimeInterval>, rate: Double)] = []
+    // An inserted still always lasts its chosen number of output seconds.
+    let movingPlacements = timelinePlacements.filter { $0.clip.freezeFrame == nil }
     for segment in speedSegments where segment.isEnabled && segment.rate != 1.0 {
       let rate = SpeedSegment.clampRate(segment.rate)
       let pieces = TimelineSequence.project(
         timelineRange: segment.startTime ... max(segment.startTime, segment.endTime),
-        from: timelinePlacements,
+        from: movingPlacements,
         to: playablePlacements
       )
       for piece in pieces {

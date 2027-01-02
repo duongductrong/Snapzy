@@ -59,6 +59,7 @@ struct VideoTimelineView: View {
     if showsAudioTrack(state) {
       height += spacing + VideoEditorAudioTimelineTrack.totalHeight(forLaneCount: state.audioLaneCount)
     }
+    if !state.privacyMasks.isEmpty { height += spacing + segmentTrackHeight }
     if state.isZoomTrackVisible { height += spacing + segmentTrackHeight }
     if state.isSpeedTrackVisible, !state.isGIF { height += spacing + segmentTrackHeight }
     if state.showsCameraTrack { height += spacing + segmentTrackHeight }
@@ -219,6 +220,10 @@ struct VideoTimelineView: View {
           visibleRange: renderRange
         )
         .equatable()
+      }
+
+      if !state.privacyMasks.isEmpty {
+        VideoEditorPrivacyTrack(state: state, width: contentWidth)
       }
 
       // Zoom timeline track

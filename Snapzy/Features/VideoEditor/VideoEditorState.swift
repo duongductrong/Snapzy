@@ -21,6 +21,7 @@ enum VideoEditorLeftSidebarPanel: Hashable, CaseIterable {
   case cursor
   case camera
   case captions
+  case effects
 }
 
 /// AVPlayer callbacks and schedule access are serialized on `queue`. Observer
@@ -281,6 +282,7 @@ enum EditorAction: Equatable {
   case updateClip(old: TimelineClip, new: TimelineClip)
   case replaceAudioClips(old: [AudioTimelineClip], new: [AudioTimelineClip])
   case updateMutedAudioLanes(old: Set<Int>, new: Set<Int>)
+  case replacePrivacyMasks(old: [VideoEditorPrivacyMask], new: [VideoEditorPrivacyMask])
   case replaceTextOverlays(old: [VideoEditorTextOverlay], new: [VideoEditorTextOverlay])
   case replaceSpeeds(old: [SpeedSegment], new: [SpeedSegment])
   case replaceTimelineBookmarks(old: [TimeInterval], new: [TimeInterval])
@@ -490,6 +492,7 @@ final class VideoEditorState: ObservableObject {
     didSet {
       guard clips != oldValue else { return }
       invalidateTimelineCaches()
+      syncPrivacyPreview()
       scheduleSpeedPreviewRebuild()
       updateHasUnsavedChanges()
       updateClipActionAvailability()
@@ -534,6 +537,31 @@ final class VideoEditorState: ObservableObject {
       updateHasUnsavedChanges()
     }
   }
+
+  @Published var privacyMasks: [VideoEditorPrivacyMask] = [] {
+    didSet {
+      guard oldValue != privacyMasks else { return }
+      if let selectedPrivacyMaskID, !privacyMasks.contains(where: { $0.id == selectedPrivacyMaskID }) {
+        self.selectedPrivacyMaskID = nil
+      }
+      syncPrivacyPreview()
+      updateHasUnsavedChanges()
+    }
+  }
+
+  @Published var selectedPrivacyMaskID: UUID? {
+    didSet {
+      if oldValue != selectedPrivacyMaskID {
+        cancelMaskTracking()
+        maskTrackingFailed = false
+      }
+    }
+  }
+  @Published var maskTrackingFailed = false
+  var maskTrackingTask: Task<Void, Never>?
+  @Published var drawingPrivacyMask: VideoEditorPrivacyMask.Style?
+  private weak var privacyPreviewItem: AVPlayerItem?
+  private var previewMasks: [VideoEditorPrivacyMask] = []
 
   @Published var selectedTextOverlayId: UUID? = nil
   /// Multi-select set for Text overlays (populated by `⌘A` on Text track).
@@ -673,6 +701,7 @@ final class VideoEditorState: ObservableObject {
   @Published private(set) var autoFocusPathRevision: UInt64 = 0
   /// Assets backing `.file` clips, keyed by URL so duplicated clips share one asset.
   private var clipAssets: [URL: AVAsset] = [:]
+  let freezeFrames = VideoEditorFreezeFrameStore()
 
   private func invalidateTimelineCaches() {
     cachedPlacements = nil
@@ -770,6 +799,7 @@ final class VideoEditorState: ObservableObject {
     }
     if remappedClips != clips {
       clips = remappedClips
+      if activePlacement?.clip.freezeFrame != nil { seek(to: currentTime) }
     }
 
     let audioById = Dictionary(
@@ -1447,6 +1477,7 @@ final class VideoEditorState: ObservableObject {
   private var initialAudioClips: [AudioTimelineClip] = []
   private var initialMutedAudioLanes: Set<Int> = []
   private var initialTimelineBookmarks: [TimeInterval] = []
+  private var initialPrivacyMasks: [VideoEditorPrivacyMask] = []
   private var initialTextOverlays: [VideoEditorTextOverlay] = []
   private var initialBackgroundStyle: BackgroundStyle = .none
   private var initialBackgroundPadding: CGFloat = 0
@@ -1776,7 +1807,7 @@ final class VideoEditorState: ObservableObject {
           height: image.representations.first?.pixelsHigh ?? Int(image.size.height)
         )
       }
-      _ = restoreSessionIfNeeded()
+      _ = await restoreSessionIfNeeded()
       return
     }
 
@@ -1802,7 +1833,7 @@ final class VideoEditorState: ObservableObject {
       let audioTrackCount = audioTracks.count
       audioTrackRoles = Self.audioTrackRoles(for: audioTracks, metadata: recordingMetadata)
       seedPrimaryAudioClipIfNeeded(duration: CMTimeGetSeconds(loadedDuration))
-      if !restoreSessionIfNeeded(primaryDuration: CMTimeGetSeconds(loadedDuration)) {
+      if !(await restoreSessionIfNeeded(primaryDuration: CMTimeGetSeconds(loadedDuration))) {
         // Seed the sequence with one clip spanning the whole recording.
         let primaryDuration = CMTimeGetSeconds(loadedDuration)
         let seed = TimelineClip(source: .primary, sourceDuration: primaryDuration)
@@ -1840,7 +1871,7 @@ final class VideoEditorState: ObservableObject {
   /// duration. The current `sourceURL` remains the visible/replacement target;
   /// `asset` is already backed by the session's private source snapshot.
   @discardableResult
-  private func restoreSessionIfNeeded(primaryDuration: TimeInterval? = nil) -> Bool {
+  private func restoreSessionIfNeeded(primaryDuration: TimeInterval? = nil) async -> Bool {
     guard !didRestoreSession else {
       return restoredSessionData != nil && !sessionRestoreFailed && (!clips.isEmpty || isGIF)
     }
@@ -1861,6 +1892,16 @@ final class VideoEditorState: ObservableObject {
           .editor,
           "Video Editor session ignored; timeline source validation failed"
         )
+        return false
+      }
+
+      do {
+        for clip in sessionData.clips where clip.freezeFrame != nil {
+          try await freezeFrames.restore(clip, from: backingAsset(for: clip.source))
+        }
+      } catch {
+        sessionRestoreFailed = true
+        DiagnosticLogger.shared.logError(.editor, error, "Could not restore a freeze frame")
         return false
       }
 
@@ -1886,7 +1927,7 @@ final class VideoEditorState: ObservableObject {
       }
       selectedClipId = clips.first?.id
       activeClipId = clips.first?.id
-      activeItemSource = clips.first?.source
+      if let first = clips.first { activateItemIfNeeded(for: first) }
       if let savedAudioClips = sessionData.audioClips {
         let existingClips = savedAudioClips.filter { clip in
           switch clip.source {
@@ -1915,6 +1956,7 @@ final class VideoEditorState: ObservableObject {
       if let savedBookmarks = sessionData.timelineBookmarks {
         timelineBookmarks = savedBookmarks.filter { $0.isFinite && $0 >= 0 }.sorted()
       }
+      privacyMasks = (sessionData.privacyMasks ?? []).compactMap { $0.clamped(to: structuralDuration) }
       if let savedTextOverlays = sessionData.textOverlays {
         textOverlays = savedTextOverlays.map { $0.clamped(to: max(structuralDuration, 0.2)) }
       }
@@ -1978,9 +2020,9 @@ final class VideoEditorState: ObservableObject {
 
     switch clip.source {
     case .primary:
-      return abs(clip.sourceDuration - primaryDuration) <= 0.05
+      return abs((clip.freezeFrame?.mediaDuration ?? clip.sourceDuration) - primaryDuration) <= 0.05
     case .file(let url):
-      return FileManager.default.fileExists(atPath: url.path)
+      return url.isFileURL && FileManager.default.fileExists(atPath: url.path)
     }
   }
 
@@ -2371,6 +2413,7 @@ final class VideoEditorState: ObservableObject {
         speedPreviewIsPreparing = false
         activeItemSource = nil
         player.replaceCurrentItem(with: item)
+        syncPrivacyPreview()
         item.audioTimePitchAlgorithm = .spectral
         syncPlayerAudioWithExportSettings()
         seekPlayerInternally(to: CMTimeGetSeconds(currentTime))
@@ -2609,14 +2652,35 @@ final class VideoEditorState: ObservableObject {
     }
   }
 
+  /// Keep the native preview on the same time base as its current player
+  /// item. A clip boundary can reuse the player item but change its masks.
+  private func syncPrivacyPreview() {
+    guard !privacyMasks.isEmpty || privacyPreviewItem != nil, let item = player.currentItem else { return }
+    let masks: [VideoEditorPrivacyMask]
+    if speedPreviewItem === item {
+      masks = privacyMasks.flatMap { $0.onOutput(from: placements, to: playbackPlacements, map: sequenceMap) }
+    } else if let placement = placementForClip(activeClipId) {
+      masks = privacyMasks.compactMap { $0.onSource(placement) }
+    } else {
+      masks = []
+    }
+    guard privacyPreviewItem !== item || previewMasks != masks else { return }
+    if privacyPreviewItem !== item { privacyPreviewItem?.videoComposition = nil }
+    item.videoComposition = VideoEditorPrivacyRenderer.preview(asset: item.asset, masks: masks)
+    previewMasks = masks
+    privacyPreviewItem = masks.isEmpty ? nil : item
+  }
+
   /// Swap the player item when the sequence crosses into a different source asset.
   ///
   /// Keyed on `source`, not clip id: consecutive clips cut from the same asset share
   /// one item, so an ordinary split costs a seek rather than a reload.
   private func activateItemIfNeeded(for clip: TimelineClip) {
-    guard activeItemSource != clip.source else { return }
+    defer { syncPrivacyPreview() }
+    let incoming = clipAsset(for: clip)
+    guard activeItemSource != clip.source || player.currentItem?.asset !== incoming else { return }
 
-    let item = clip.isPrimary ? primaryPlayerItem : AVPlayerItem(asset: clipAsset(for: clip))
+    let item = clip.isPrimary ? primaryPlayerItem : AVPlayerItem(asset: incoming)
     if player.currentItem !== item {
       player.replaceCurrentItem(with: item)
     }
@@ -2881,6 +2945,7 @@ final class VideoEditorState: ObservableObject {
     initialMutedAudioLanes = mutedAudioLanes
     initialTimelineBookmarks = timelineBookmarks
     initialTextOverlays = textOverlays
+    initialPrivacyMasks = privacyMasks
     initialBackgroundStyle = backgroundStyle
     initialBackgroundPadding = backgroundPadding
     initialBackgroundShadowIntensity = backgroundShadowIntensity
@@ -2910,6 +2975,7 @@ final class VideoEditorState: ObservableObject {
     initialMutedAudioLanes = savedSession.mutedAudioLanes ?? []
     initialTimelineBookmarks = savedSession.timelineBookmarks ?? []
     initialTextOverlays = savedSession.textOverlays ?? []
+    initialPrivacyMasks = savedSession.privacyMasks ?? []
     initialBackgroundStyle = savedSession.backgroundStyle
     initialBackgroundPadding = savedSession.backgroundPadding
     initialBackgroundShadowIntensity = savedSession.backgroundShadowIntensity
@@ -3178,6 +3244,10 @@ final class VideoEditorState: ObservableObject {
       syncPlayerAudioWithExportSettings()
       updateHasUnsavedChanges()
       return .updateMutedAudioLanes(old: new, new: old)
+
+    case .replacePrivacyMasks(let old, let new):
+      privacyMasks = old
+      return .replacePrivacyMasks(old: new, new: old)
 
     case .replaceTextOverlays(let old, let new):
       textOverlays = old
@@ -3537,11 +3607,13 @@ final class VideoEditorState: ObservableObject {
 
   /// Select a zoom segment
   func selectZoom(id: UUID?) {
+    if id != nil { selectedPrivacyMaskID = nil }
     selectedZoomId = id
   }
 
   /// Select a zoom segment and open its configuration in the left sidebar rail.
   func openZoomConfiguration(id: UUID) {
+    selectedPrivacyMaskID = nil
     guard zoomSegments.contains(where: { $0.id == id }) else { return }
     selectedZoomId = id
     leftSidebarPanel = .zoom
@@ -3674,6 +3746,7 @@ final class VideoEditorState: ObservableObject {
 
   /// Select a speed segment (nil clears selection).
   func selectSpeed(id: UUID?) {
+    if id != nil { selectedPrivacyMaskID = nil }
     selectedSpeedId = id
   }
 
@@ -3741,6 +3814,7 @@ final class VideoEditorState: ObservableObject {
       selectedClipId = id
     }
     if id != nil {
+      if selectedPrivacyMaskID != nil { selectedPrivacyMaskID = nil }
       if selectedAudioClipId != nil {
         selectedAudioClipId = nil
       }
@@ -3780,6 +3854,15 @@ final class VideoEditorState: ObservableObject {
       VideoEditorTextOverlay.minDuration,
       max(TimelineSequence.duration(clips), maxAudioTimelineEnd)
     )
+
+    if !privacyMasks.isEmpty {
+      let old = privacyMasks
+      let updated = old.compactMap { $0.shifted(removing: spans) }
+      if updated != old {
+        privacyMasks = updated
+        actions.append(.replacePrivacyMasks(old: old, new: updated))
+      }
+    }
 
     if !textOverlays.isEmpty {
       let oldText = textOverlays
@@ -3891,6 +3974,31 @@ final class VideoEditorState: ObservableObject {
     return actions
   }
 
+  /// A hold inserts structural time. Resizing it removes or inserts time at
+  /// its trailing edge, preserving the clip ID and every independent track.
+  func applyFreezeFrameEdit(
+    _ updated: [TimelineClip], id: UUID, at time: TimeInterval, delta: TimeInterval,
+    holding referenceTime: TimeInterval
+  ) {
+    let old = clips
+    clips = updated
+    recordAction(.replaceClips(old: old, new: updated))
+    if delta < 0 {
+      for action in applyTimelineRipple(removing: [(time + delta)...time]) {
+        recordAction(action)
+      }
+    } else {
+      insertFrozenTime(at: time, duration: delta, holding: referenceTime)
+    }
+    drawingPrivacyMask = nil
+    selectClip(id: id)
+    syncPlayerAudioWithExportSettings()
+    if let start = placementForClip(id)?.activeStart {
+      seek(to: CMTime(seconds: start, preferredTimescale: 600))
+    }
+    recalculateEstimatedFileSize()
+  }
+
   /// Replace `clips` from feature extensions (Detach Audio, Close Gap, Transitions) while
   /// keeping `clips` `private(set)` and guaranteeing Undo + audio/preview synchronization.
   func applyClipsReplacing(_ updated: [TimelineClip], recordUndo: Bool = true) {
@@ -3920,7 +4028,14 @@ final class VideoEditorState: ObservableObject {
   /// Backing asset for a clip. `.file` assets are cached per URL so duplicated
   /// clips share one decoder.
   func clipAsset(for clip: TimelineClip) -> AVAsset {
-    switch clip.source {
+    if clip.freezeFrame != nil {
+      return freezeFrames.composition(for: clip, url: clip.url ?? assetURL) ?? AVMutableComposition()
+    }
+    return backingAsset(for: clip.source)
+  }
+
+  private func backingAsset(for source: TimelineClip.Source) -> AVAsset {
+    switch source {
     case .primary:
       return asset
     case .file(let url):
@@ -3975,7 +4090,8 @@ final class VideoEditorState: ObservableObject {
       slotStart: original.sourceStart,
       slotEnd: original.sourceEnd,
       leadingGap: 0,
-      isAudioDetached: original.isAudioDetached
+      isAudioDetached: original.isAudioDetached,
+      freezeFrame: original.freezeFrame
     )
     var updated = clips
     // Compact trailing unused slot on the original so the copy lands flush after its visible edge.
@@ -3990,7 +4106,8 @@ final class VideoEditorState: ObservableObject {
         slotEnd: original.sourceEnd,
         leadingGap: original.leadingGap,
         isAudioDetached: original.isAudioDetached,
-        leadingTransition: original.leadingTransition
+        leadingTransition: original.leadingTransition,
+        freezeFrame: original.freezeFrame
       )
     }
     updated.insert(copy, at: idx + 1)
@@ -4028,7 +4145,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: cutPoint,
       leadingGap: original.leadingGap,
       isAudioDetached: original.isAudioDetached,
-      leadingTransition: original.leadingTransition
+      leadingTransition: original.leadingTransition,
+      freezeFrame: original.freezeFrame
     )
     let second = TimelineClip(
       source: original.source,
@@ -4039,7 +4157,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: original.slotEnd,
       leadingGap: 0,
       isAudioDetached: original.isAudioDetached,
-      leadingTransition: nil
+      leadingTransition: nil,
+      freezeFrame: original.freezeFrame
     )
 
     DiagnosticLogger.shared.log(.debug, .editor, "Split clip", context: [
@@ -4205,7 +4324,8 @@ final class VideoEditorState: ObservableObject {
           slotEnd: prevClip.sourceEnd,
           leadingGap: prevClip.leadingGap,
           isAudioDetached: prevClip.isAudioDetached,
-          leadingTransition: prevClip.leadingTransition
+          leadingTransition: prevClip.leadingTransition,
+          freezeFrame: prevClip.freezeFrame
         )
         prevStructuralEnd = prevActiveEnd
       } else {
@@ -4224,7 +4344,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: clip.sourceEnd,
       leadingGap: newLeadingGap,
       isAudioDetached: clip.isAudioDetached,
-      leadingTransition: newLeadingGap > 0.05 ? nil : clip.leadingTransition
+      leadingTransition: newLeadingGap > 0.05 ? nil : clip.leadingTransition,
+      freezeFrame: clip.freezeFrame
     )
 
     if let nextActiveStart, idx + 1 < updated.count {
@@ -4243,7 +4364,8 @@ final class VideoEditorState: ObservableObject {
           slotEnd: nextClip.slotEnd,
           leadingGap: nextGap,
           isAudioDetached: nextClip.isAudioDetached,
-          leadingTransition: nextGap > 0.05 ? nil : nextClip.leadingTransition
+          leadingTransition: nextGap > 0.05 ? nil : nextClip.leadingTransition,
+          freezeFrame: nextClip.freezeFrame
         )
       } else {
         var adjustedNext = nextClip
@@ -4322,7 +4444,8 @@ final class VideoEditorState: ObservableObject {
       slotEnd: newSlotEnd,
       leadingGap: newLeadingGap,
       isAudioDetached: old.isAudioDetached,
-      leadingTransition: old.leadingTransition
+      leadingTransition: old.leadingTransition,
+      freezeFrame: old.freezeFrame
     )
     updated[index] = new
     guard updated != oldClips else { return }
@@ -4546,6 +4669,8 @@ final class VideoEditorState: ObservableObject {
   /// Activate a left rail entry. Tapping the visible panel's icon collapses the
   /// sidebar; tapping another entry expands it with that panel.
   func selectLeftSidebarPanel(_ panel: VideoEditorLeftSidebarPanel) {
+    drawingPrivacyMask = nil
+    if panel != .effects || leftSidebarPanel == .effects { selectedPrivacyMaskID = nil }
     if isLeftSidebarVisible, leftSidebarPanel == panel {
       isLeftSidebarVisible = false
     } else {
@@ -5627,6 +5752,7 @@ final class VideoEditorState: ObservableObject {
       || mutedAudioLanes != initialMutedAudioLanes
       || timelineBookmarks != initialTimelineBookmarks
       || textOverlays != initialTextOverlays
+      || privacyMasks != initialPrivacyMasks
       || segments != initialZoomSegments
       || speedSegments != initialSpeedSegments
       || captions != initialCaptions
@@ -5806,6 +5932,7 @@ final class VideoEditorState: ObservableObject {
     clickSoundPlayer.shutdown()
     cameraPreview?.stop()
     cancelCaptionGeneration()
+    cancelMaskTracking()
     speedPreviewRevision &+= 1
     estimateRevision &+= 1
     speedTrackDragInProgress = false

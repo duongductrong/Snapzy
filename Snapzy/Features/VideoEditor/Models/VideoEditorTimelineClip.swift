@@ -33,6 +33,9 @@ nonisolated struct TimelineClip: Identifiable, Equatable, Hashable, Codable {
 
   let id: UUID
   let source: Source
+  /// A still references one presentation timestamp in the original media.
+  /// Its slot and in/out points are measured in seconds of the silent hold.
+  let freezeFrame: VideoEditorFreezeFrame?
   /// Full length of the backing asset — the bound for non-destructive re-extension.
   let sourceDuration: TimeInterval
   /// In-point within the backing asset.
@@ -70,7 +73,7 @@ nonisolated struct TimelineClip: Identifiable, Equatable, Hashable, Codable {
   }
 
   var isPrimary: Bool {
-    if case .primary = source {
+    if freezeFrame == nil, case .primary = source {
       return true
     }
     return false
@@ -103,10 +106,12 @@ nonisolated struct TimelineClip: Identifiable, Equatable, Hashable, Codable {
     slotEnd: TimeInterval? = nil,
     leadingGap: TimeInterval = 0,
     isAudioDetached: Bool = false,
-    leadingTransition: TimelineClipTransition? = nil
+    leadingTransition: TimelineClipTransition? = nil,
+    freezeFrame: VideoEditorFreezeFrame? = nil
   ) {
     self.id = id
     self.source = source
+    self.freezeFrame = freezeFrame
     self.sourceDuration = sourceDuration.isFinite ? min(max(0, sourceDuration), Self.maxDurationSeconds) : 0
     self.leadingGap = leadingGap.isFinite ? min(max(0, leadingGap), Self.maxLeadingGapSeconds) : 0
     self.isAudioDetached = isAudioDetached
@@ -159,7 +164,8 @@ nonisolated struct TimelineClip: Identifiable, Equatable, Hashable, Codable {
       slotEnd: slotEnd,
       leadingGap: leadingGap,
       isAudioDetached: isAudioDetached,
-      leadingTransition: leadingTransition
+      leadingTransition: leadingTransition,
+      freezeFrame: freezeFrame
     )
   }
 
@@ -189,7 +195,8 @@ nonisolated struct TimelineClip: Identifiable, Equatable, Hashable, Codable {
       slotEnd: rawSlotEnd,
       leadingGap: rawGap,
       isAudioDetached: decodedDetached,
-      leadingTransition: decodedTransition
+      leadingTransition: decodedTransition,
+      freezeFrame: try c.decodeIfPresent(VideoEditorFreezeFrame.self, forKey: .freezeFrame)
     )
   }
 }

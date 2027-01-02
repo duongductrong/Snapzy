@@ -210,6 +210,26 @@ playhead's claimed position before starting, so replay cannot loop end → rewin
 - A slim icon rail (`Components/VideoEditorLeftRail.swift`, `VideoEditorLeftRail`) sits on the leading edge of the workspace and owns the left sidebar: **Background** (`paintpalette`) opens `VideoEditorVideoBackgroundSidebarView` (240 pt), **Zoom** (`plus.magnifyingglass`) opens `ZoomSettingsContent` (320 pt), **Cursor** (`cursorarrow.rays`) opens `VideoEditorCursorSettingsPanel` (240 pt), **Camera** (`person.crop.square`) opens `VideoEditorCameraSettingsPanel` (240 pt) — the zoom configuration that used to live in the right sidebar. Inactive icons render in secondary gray; the active icon takes the accent color over a soft accent surface. Tapping the visible panel's icon collapses the sidebar; tapping another entry swaps the panel (`state.selectLeftSidebarPanel`).
 - Selecting a zoom block (`state.openZoomConfiguration`) switches the rail to the Zoom panel and expands the sidebar. The toolbar's sidebar toggle (⌘B) collapses/expands whichever panel is active; the former right-sidebar toggle and its ⌘⇧B shortcut were removed with the right sidebar. GIF mode shows neither (GIF editing is dimension-only).
 
+## Timed video effects
+
+Open **Effects** in the left rail, choose **Pixelate** or **Blur**, then drag a rectangle on the paused video. The inspector sets start time, duration and strength. Drag a block in the effects track to move it, or drag either edge to resize it. Overlapping masks are supported. Select a mask in the list to edit a block hidden behind another one. Delete removes the selected mask.
+
+Masks use normalized source coordinates and structural timeline seconds. They follow the image through zoom and canvas transforms. Trimming, cuts, playback rate changes, undo and saved projects retain this mapping. Preview and export share a Core Image renderer. Export requires the video compositor whenever a mask is present.
+
+### Follow a moving object
+
+Masks stay fixed by default. To follow a moving label or object, pause on a clear frame, draw a tight rectangle around it and set the interval. Choose **Track object**. Snapzy uses Apple Vision on this Mac to follow the selection forwards and backwards from the playhead. Cancelling leaves the original mask in place. One undo removes a completed pass. The project stores timed rectangles so reopening it does not require another analysis.
+
+When tracking loses the object, the effect covers the full frame for the unverified part of the interval. This also applies to new footage exposed by extending the mask. Choose **Show first gap** to review the first affected frame. Shorten the interval and draw a new mask where the object reappears. **Remove tracking** keeps a fixed mask at the current tracked position, or at the original selection if the current frame has no match.
+
+Review the entire exported interval before sharing. A tracker can follow the wrong object without detecting a loss. Blur and pixelation can leave some information legible. A saved project still contains the original media.
+
+### Freeze frame
+
+Position the playhead over active footage, choose **Effects → Freeze frame**, set the length in seconds and click **Insert at playhead**. Select the resulting still to change its duration, split it or delete it. If a cut would leave less than 0.1 seconds of active footage at either edge, Snapzy places the still on the adjacent seam.
+
+The project stores the exact presentation timestamp of the selected frame with a reference to the original clip. Preview and export stretch a single sample in memory. The still keeps its chosen playback duration inside a speed segment. Audio pauses across the new interval. Later clips, effects and bookmarks shift together. One undo restores the previous timeline.
+
 ## Cursor Layer (Studio recordings)
 
 - Available when the recording's metadata has `cursorCapture` and `isCursorBaked == false` (`VideoEditorState.hasEditableCursor`, Studio recording — see [`RECORDING.md`](RECORDING.md)). The editor then edits the cursor-less source (`studioSourceFileName` or the audio source). Other recordings show a notice in the Cursor panel and no controls.

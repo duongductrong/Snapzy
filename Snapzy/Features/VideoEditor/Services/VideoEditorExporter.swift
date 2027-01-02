@@ -102,6 +102,7 @@ enum VideoEditorExporter {
     let hasStudioLayers = state.studioRecipe.hasActiveLayers
       || !state.clickSoundTimes.isEmpty
       || state.hasTextOverlays
+      || !state.privacyMasks.isEmpty
       || state.hasActiveTransitions
     return hasCameraEffects || hasBackground || hasCustomAudio || hasSpeed || hasSequenceEdits || hasStudioLayers
   }
@@ -439,6 +440,7 @@ enum VideoEditorExporter {
             try await state.clipAsset(for: clip).loadTracks(withMediaType: .video).first
           }
           guard let track else {
+            if clip.freezeFrame != nil { throw CocoaError(.fileReadCorruptFile) }
             compositionVideoTrack.insertEmptyTimeRange(
               CMTimeRange(start: cursor, duration: clipDuration)
             )
@@ -551,7 +553,10 @@ enum VideoEditorExporter {
           } else {
             try await state.clipAsset(for: clip).loadTracks(withMediaType: .video).first
           }
-          guard let track else { continue }
+          guard let track else {
+            if clip.freezeFrame != nil { throw CocoaError(.fileReadCorruptFile) }
+            continue
+          }
 
           // 1. Freeze-frame lead-in handle BEFORE the main clip when untrimmed incoming clip
           // lacks extra source frames before `sourceStart` (inserted first so main clip stays anchored).
@@ -637,7 +642,7 @@ enum VideoEditorExporter {
     // Add embedded video clip audio tracks (skips primary audio when edited independently,
     // and skips any clip whose audio was detached onto an independent lane).
     let needsEmbeddedAudio = (!state.usesIndependentAudioPlayback && !state.audioTrackRoles.isEmpty)
-      || state.clips.contains(where: { !$0.isPrimary && !$0.isAudioDetached })
+      || state.clips.contains(where: { !$0.isPrimary && !$0.isAudioDetached && $0.freezeFrame == nil })
     let baseAudioMix: AVMutableAudioMix? = if needsEmbeddedAudio {
       try await addAudioTracks(
         to: composition,
@@ -743,6 +748,9 @@ enum VideoEditorExporter {
       studioRecipe: state.studioRecipe,
       motionBlur: state.motionBlurSettings,
       textOverlays: adjustedTextOverlays,
+      privacyMasks: state.privacyMasks.flatMap {
+        $0.onOutput(from: state.placements, to: state.playbackPlacements, map: state.sequenceMap)
+      },
       exportTransitions: exportTransitions,
       blackRanges: blackRanges
     )
@@ -1016,7 +1024,7 @@ enum VideoEditorExporter {
       ? []
       : (asset.loadTracks(withMediaType: .audio))
     let attachedInsertedPlacements = state.placements.filter {
-      !$0.clip.isPrimary && !$0.clip.isAudioDetached
+      !$0.clip.isPrimary && !$0.clip.isAudioDetached && $0.clip.freezeFrame == nil
     }
     guard !sourceAudioTracks.isEmpty || !attachedInsertedPlacements.isEmpty else {
       print("\(logPrefix) No audio tracks in source or attached inserted clips")

@@ -34,7 +34,7 @@ struct VideoEditorLeftSidebar: View {
   private static func width(of panel: VideoEditorLeftSidebarPanel) -> CGFloat {
     switch panel {
     case .zoom: 320
-    case .text: 300
+    case .text, .effects: 300
     case .background, .cursor, .camera, .captions: 240
     }
   }
@@ -48,6 +48,7 @@ struct VideoEditorLeftSidebar: View {
     case .cursor: VideoEditorCursorSettingsPanel(state: state)
     case .camera: VideoEditorCameraSettingsPanel(state: state)
     case .captions: VideoEditorCaptionsPanel(state: state)
+    case .effects: VideoEditorEffectsPanel(state: state)
     }
   }
 }

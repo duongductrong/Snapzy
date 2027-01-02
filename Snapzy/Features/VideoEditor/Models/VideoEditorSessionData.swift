@@ -39,6 +39,7 @@ nonisolated struct VideoEditorSessionData: Equatable {
   var mutedAudioLanes: Set<Int>?
   var timelineBookmarks: [TimeInterval]?
   var textOverlays: [VideoEditorTextOverlay]?
+  var privacyMasks: [VideoEditorPrivacyMask]?
 
   init(
     sourceSnapshotURL: URL,
@@ -61,7 +62,8 @@ nonisolated struct VideoEditorSessionData: Equatable {
     audioClips: [AudioTimelineClip]? = nil,
     mutedAudioLanes: Set<Int>? = nil,
     timelineBookmarks: [TimeInterval]? = nil,
-    textOverlays: [VideoEditorTextOverlay]? = nil
+    textOverlays: [VideoEditorTextOverlay]? = nil,
+    privacyMasks: [VideoEditorPrivacyMask]? = nil
   ) {
     self.sourceSnapshotURL = sourceSnapshotURL
     self.recordingMetadata = recordingMetadata
@@ -84,6 +86,7 @@ nonisolated struct VideoEditorSessionData: Equatable {
     self.mutedAudioLanes = mutedAudioLanes
     self.timelineBookmarks = timelineBookmarks
     self.textOverlays = textOverlays
+    self.privacyMasks = privacyMasks
   }
 }
 
@@ -113,13 +116,14 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
   var mutedAudioLanes: Set<Int>?
   var timelineBookmarks: [TimeInterval]?
   var textOverlays: [VideoEditorTextOverlay]?
+  var privacyMasks: [VideoEditorPrivacyMask]?
 
   private enum CodingKeys: String, CodingKey {
     case clips, zoomSegments, speedSegments, backgroundStyle
     case backgroundPadding, backgroundShadowIntensity, backgroundCornerRadius
     case backgroundAlignment, backgroundAspectRatio, exportSettings, isMuted
     case cursorSettings, cameraSettings, captions, motionBlurSettings
-    case audioClips, mutedAudioLanes, timelineBookmarks, textOverlays
+    case audioClips, mutedAudioLanes, timelineBookmarks, textOverlays, privacyMasks
   }
 
   init(from decoder: Decoder) throws {
@@ -169,6 +173,18 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
     } else {
       textOverlays = nil
     }
+    if let raw = try c.decodeIfPresent([VideoEditorPrivacyMask].self, forKey: .privacyMasks) {
+      var ids: Set<UUID> = []
+      let length = TimelineSequence.duration(clips)
+      privacyMasks = raw.prefix(Self.maxDecodedItems).compactMap { mask in
+        guard let valid = mask.clamped(to: length) else { return nil }
+        if ids.insert(valid.id).inserted { return valid }
+        return VideoEditorPrivacyMask(
+          style: valid.style, rect: valid.rect, startTime: valid.startTime,
+          duration: valid.duration, strength: valid.strength, motion: valid.motion
+        )
+      }
+    }
   }
 
   private static func deduplicateClips(_ items: [TimelineClip]) -> [TimelineClip] {
@@ -187,7 +203,8 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
           slotEnd: item.slotEnd,
           leadingGap: item.leadingGap,
           isAudioDetached: item.isAudioDetached,
-          leadingTransition: item.leadingTransition
+          leadingTransition: item.leadingTransition,
+          freezeFrame: item.freezeFrame
         )
       }
       seen.insert(item.id)
@@ -214,7 +231,8 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
           fadeIn: item.fadeIn,
           fadeOut: item.fadeOut,
           trackIndex: item.trackIndex,
-          sourceTrack: item.sourceTrack
+          sourceTrack: item.sourceTrack,
+          preservingShortFragment: item.shortFragment == true
         )
       }
       seen.insert(item.id)
@@ -282,6 +300,7 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
     mutedAudioLanes = sessionData.mutedAudioLanes
     timelineBookmarks = sessionData.timelineBookmarks
     textOverlays = sessionData.textOverlays
+    privacyMasks = sessionData.privacyMasks
   }
 
   func sessionData(
@@ -309,7 +328,8 @@ nonisolated struct PersistedVideoEditorEditState: Codable, Equatable {
       audioClips: audioClips,
       mutedAudioLanes: mutedAudioLanes,
       timelineBookmarks: timelineBookmarks,
-      textOverlays: textOverlays
+      textOverlays: textOverlays,
+      privacyMasks: privacyMasks
     )
   }
 }
@@ -390,7 +410,8 @@ extension VideoEditorSessionData {
       audioClips: (!state.clips.isEmpty || !state.audioClips.isEmpty) ? state.audioClips : nil,
       mutedAudioLanes: state.mutedAudioLanes.isEmpty ? nil : state.mutedAudioLanes,
       timelineBookmarks: state.timelineBookmarks.isEmpty ? nil : state.timelineBookmarks,
-      textOverlays: state.textOverlays.isEmpty ? nil : state.textOverlays
+      textOverlays: state.textOverlays.isEmpty ? nil : state.textOverlays,
+      privacyMasks: state.privacyMasks.isEmpty ? nil : state.privacyMasks
     )
   }
 }
