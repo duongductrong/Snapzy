@@ -549,18 +549,44 @@ struct AnnotateBottomBarView: View {
 
   // MARK: - Cloud Upload
 
-  /// Write a rendered image to a temporary PNG file inside the sandbox temp directory.
-  /// Used to upload manual combine sessions without overwriting the user's source file.
-  private func writeRenderedImageToTemporaryFile(_ image: NSImage) -> URL? {
+  /// Build the filename for a temporary PNG cloud upload. Combine sessions keep the
+  /// `combined-<UUID>.png` convention; single-image import-only sources (GIF/TIFF/BMP)
+  /// derive a descriptive `<baseName>_annotated.png` name.
+  static func temporaryUploadFileName(
+    for sourceURL: URL,
+    isCombineMode: Bool,
+    uniqueID: String = UUID().uuidString
+  ) -> String {
+    if isCombineMode {
+      return "combined-\(uniqueID).png"
+    }
+    var baseName = sourceURL.deletingPathExtension().lastPathComponent
+    if baseName.isEmpty {
+      return "annotated-\(uniqueID).png"
+    }
+    // File names are limited to 255 UTF-8 bytes; leave room for the suffix.
+    while baseName.utf8.count > 200 {
+      baseName.removeLast()
+    }
+    return "\(baseName)_annotated.png"
+  }
+
+  /// Write a rendered image to a temporary PNG file inside a per-upload temp directory.
+  /// Used when the source file must remain untouched (manual combine or import-only formats).
+  private func writeRenderedImageToTemporaryFile(_ image: NSImage, sourceURL: URL) -> (fileURL: URL, directoryURL: URL)? {
     guard let data = AnnotateExporter.imageData(from: image, for: "png") else { return nil }
-    // UUID-suffixed so concurrent uploads from multiple windows never collide on the path
-    // (the per-Task defer cleanup would otherwise delete another window's in-flight file).
-    let tempURL = FileManager.default.temporaryDirectory
-      .appendingPathComponent("combined-\(UUID().uuidString).png")
+    // Isolate each upload in a UUID directory so concurrent uploads from multiple windows
+    // never collide while preserving a clean `lastPathComponent` for cloud providers and history.
+    let tempDir = FileManager.default.temporaryDirectory
+      .appendingPathComponent("snapzy-upload-\(UUID().uuidString)", isDirectory: true)
+    let fileName = Self.temporaryUploadFileName(for: sourceURL, isCombineMode: state.isCombineMode)
+    let tempURL = tempDir.appendingPathComponent(fileName)
     do {
+      try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
       try data.write(to: tempURL, options: .atomic)
-      return tempURL
+      return (tempURL, tempDir)
     } catch {
+      try? FileManager.default.removeItem(at: tempDir)
       DiagnosticLogger.shared.logError(.cloud, error, "Annotate temp render write failed")
       return nil
     }
@@ -582,20 +608,28 @@ struct AnnotateBottomBarView: View {
     let sessionSnapshot = AnnotateManager.shared.makeSessionData(for: state)
     let renderedImage = AnnotateExporter.renderFinalImage(state: state)
 
-    // Step 2: Decide the upload target. Manual combine sessions must NOT overwrite the
-    // user's picked source file with the stitched render, so upload a temporary rendered
-    // copy instead and leave the source untouched.
-    let isProtectedManualCombine = state.isCombineMode && state.isManualImportSession
+    // Upload the rendered PNG when the source must stay intact. Uploading the
+    // original after a rejected write would omit the user's annotations.
+    let usesTemporaryRender = AnnotateWindowController.protectsSourceFromImplicitWrite(
+      sourceURL: sourceURL,
+      isCombineMode: state.isCombineMode,
+      isManualImportSession: state.isManualImportSession
+    )
+    let needsSessionForUnwrittenSource = AnnotateWindowController.needsSessionForUnwrittenSource(state)
     let uploadURL: URL
-    if isProtectedManualCombine {
-      guard let renderedImage, let tempURL = writeRenderedImageToTemporaryFile(renderedImage) else {
+    let tempUploadDirectory: URL?
+    if usesTemporaryRender {
+      guard let renderedImage,
+            let tempRender = writeRenderedImageToTemporaryFile(renderedImage, sourceURL: sourceURL) else {
         DiagnosticLogger.shared.log(.error, .cloud, "Annotate cloud upload skipped; temp render failed")
         cloudUploadError = L10n.AnnotateUI.saveFailedMessage
         return
       }
-      uploadURL = tempURL
+      uploadURL = tempRender.fileURL
+      tempUploadDirectory = tempRender.directoryURL
     } else {
       uploadURL = sourceURL
+      tempUploadDirectory = nil
       // Save rendered image to disk (so the file includes annotations)
       if let renderedImage = renderedImage {
         let didSave = AnnotateExporter.saveToFile(image: renderedImage, state: state)
@@ -625,11 +659,11 @@ struct AnnotateBottomBarView: View {
     let oldCloudKey = state.cloudKey  // Save old key for cleanup after successful upload
 
     Task {
-      // Remove the temporary rendered file (manual combine) once the upload finishes,
+      // Remove the temporary rendered directory once the upload finishes,
       // whether it succeeds or fails.
       defer {
-        if isProtectedManualCombine {
-          try? FileManager.default.removeItem(at: uploadURL)
+        if let tempUploadDirectory {
+          try? FileManager.default.removeItem(at: tempUploadDirectory)
         }
       }
       do {
@@ -659,11 +693,22 @@ struct AnnotateBottomBarView: View {
           try? await Task.sleep(nanoseconds: UInt64(remainingDelay * 1_000_000_000))
         }
 
+        // The upload used a temporary render, so keep the edits restorable from the source.
+        if needsSessionForUnwrittenSource,
+           let sessionSnapshot,
+           AnnotationSessionStore.shared.shouldPersist(for: sourceURL) {
+          _ = await AnnotationSessionStore.shared.persistOffMain(sessionSnapshot, for: sourceURL)
+        }
+
         isCloudUploading = false
         SoundManager.play("Pop")
 
         // Update QuickAccess thumbnail and mark as saved
-        state.markAsSaved()
+        if usesTemporaryRender {
+          state.markAsSavedWithoutWritingSource()
+        } else {
+          state.markAsSaved()
+        }
         state.isCloudStale = false
         if let itemId = state.quickAccessItemId {
           if let renderedImage = renderedImage {

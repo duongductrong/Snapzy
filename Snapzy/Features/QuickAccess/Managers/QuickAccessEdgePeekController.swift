@@ -14,6 +14,11 @@ import QuartzCore
 import SwiftUI
 
 /// Borderless, non-activating window hosting one peek strip or the trigger pill.
+///
+/// Never assign `ignoresMouseEvents` on a live window, not even `false`: once it is
+/// set, AppKit stops letting clicks fall through the transparent pixels, and the
+/// window blocks whatever lies behind it. Hidden content sits past the edge, so a
+/// hidden strip is already click-through. Only a window about to close sets it.
 final class QuickAccessEdgePeekWindow: NSPanel {
   init(contentRect: NSRect) {
     super.init(
@@ -67,9 +72,15 @@ final class QuickAccessEdgePeekWindow: NSPanel {
 }
 
 /// Floating window hosting the expanded bezel-molded Edge Blade drawer.
+///
+/// Takes the keyboard while open (without activating Snapzy) so its shortcuts work
+/// over any app and never act on keys meant for another Snapzy window. Uses
+/// `acceptsClicks` instead of `ignoresMouseEvents`; see `QuickAccessEdgePeekWindow`.
 final class QuickAccessEdgeShelfWindow: NSPanel {
   var onEscape: (() -> Void)?
   var onScrollWheel: ((NSEvent) -> Void)?
+  /// False while the drawer slides open or shut, so a moving button cannot fire.
+  var acceptsClicks = false
 
   init(contentRect: NSRect) {
     super.init(
@@ -99,8 +110,13 @@ final class QuickAccessEdgeShelfWindow: NSPanel {
   }
 
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .scrollWheel {
+    switch event.type {
+    case .scrollWheel:
       onScrollWheel?(event)
+    case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+      guard acceptsClicks else { return }
+    default:
+      break
     }
     super.sendEvent(event)
   }
@@ -122,7 +138,7 @@ final class QuickAccessEdgeShelfWindow: NSPanel {
   }
 
   override var canBecomeKey: Bool {
-    false
+    true
   }
 
   override var canBecomeMain: Bool {
@@ -172,8 +188,10 @@ private final class QuickAccessEdgeWindowSpringDriver: NSObject {
         )
       }
       existing.targetFrame = targetFrame
-      if delay > existing.delayRemaining {
-        existing.delayRemaining = delay
+      // Only a strip still waiting for its turn can wait longer. One already in
+      // motion keeps moving to the new target instead of freezing mid-air.
+      if existing.delayRemaining > 0 {
+        existing.delayRemaining = max(existing.delayRemaining, delay)
       }
       bodies[key] = existing
       ensureRunning(on: screen ?? window.screen)
@@ -395,6 +413,8 @@ final class QuickAccessEdgePeekController {
 
   private var order: [UUID] = []
   private var latestCollapsedItems: [QuickAccessItem] = []
+  /// How many cards "Restore (N)" brings back right now.
+  private var restoreAllCount = 0
   private var position: QuickAccessPosition = .bottomRight
   private var scale: CGFloat = 1
   private var visibleFrame: CGRect = .zero
@@ -431,6 +451,7 @@ final class QuickAccessEdgePeekController {
     let orderedStrips = QuickAccessStackCapacityPolicy.orderedEdgeStripItems(items, position: position)
     let orderedSidebar = QuickAccessStackCapacityPolicy.orderedSidebarItems(items)
     latestCollapsedItems = orderedSidebar
+    restoreAllCount = QuickAccessStackCapacityPolicy.itemIDsToRestoreAll(in: items).count
     let collapsedIDs = Set(orderedStrips.map(\.id))
     let sideChanged = position.isLeftSide != self.position.isLeftSide
     let hadExistingStrips = !entries.isEmpty
@@ -541,6 +562,9 @@ final class QuickAccessEdgePeekController {
       if existingModel.items != latestCollapsedItems {
         existingModel.items = latestCollapsedItems
       }
+      if existingModel.restoreAllCount != restoreAllCount {
+        existingModel.restoreAllCount = restoreAllCount
+      }
       if existingModel.isLeftSide != position.isLeftSide {
         existingModel.isLeftSide = position.isLeftSide
       }
@@ -569,6 +593,7 @@ final class QuickAccessEdgePeekController {
     let freshPresentation = QuickAccessEdgeShelfPresentationModel(isLeftSide: position.isLeftSide)
     freshPresentation.progress = 0
 
+    freshModel.restoreAllCount = restoreAllCount
     freshModel.onLayoutModeChanged = { [weak self] in
       self?.animateShelfHeightForLayoutMode()
     }
@@ -596,7 +621,7 @@ final class QuickAccessEdgePeekController {
     let shelfView = QuickAccessEdgeShelfView(
       model: freshModel,
       onCollapseSidebar: { [weak self] in self?.collapseSidebar() },
-      onRestoreItem: { [weak self] id in self?.onRestore?(id) },
+      onRestoreItem: { [weak self] id in self?.restoreFromSidebar(id) },
       onCopyItem: { [weak self] id in
         if let onCopyInPlace = self?.onCopyInPlace {
           onCopyInPlace(id)
@@ -633,7 +658,6 @@ final class QuickAccessEdgePeekController {
     hostingView.frame = NSRect(origin: .zero, size: canvasFrame.size)
     hostingView.autoresizingMask = [.width, .height]
     freshWindow.contentView = hostingView
-    freshWindow.ignoresMouseEvents = true
 
     shelfWindow = freshWindow
     shelfModel = freshModel
@@ -720,12 +744,7 @@ final class QuickAccessEdgePeekController {
 
     let (window, _, presentation, isColdBuild) = prepareShelfHost()
 
-    triggerWindow?.ignoresMouseEvents = true
-    for entry in entries.values {
-      entry.window.ignoresMouseEvents = true
-    }
-
-    window.ignoresMouseEvents = false
+    window.acceptsClicks = true
     window.alphaValue = 1
     installSidebarDismissMonitors()
 
@@ -737,10 +756,12 @@ final class QuickAccessEdgePeekController {
         entry.model.phase = .hidden
       }
       window.orderFrontRegardless()
+      window.makeKey()
       return
     }
 
     window.orderFrontRegardless()
+    window.makeKey()
     if isColdBuild {
       Task { @MainActor in
         await Task.yield()
@@ -787,7 +808,7 @@ final class QuickAccessEdgePeekController {
       return
     }
 
-    window.ignoresMouseEvents = true
+    window.acceptsClicks = false
 
     if reduceMotion || latestCollapsedItems.isEmpty {
       var tx = Transaction()
@@ -825,7 +846,8 @@ final class QuickAccessEdgePeekController {
   /// a spring animation so incoming screenshots, screen recordings, and frozen
   /// overlays never capture or get obstructed by an open sidebar panel.
   func collapseSidebarImmediately() {
-    guard isSidebarExpanded || isInteractiveExpandingFromTrigger else { return }
+    // `isVisible` also covers the closing spring, which still draws the drawer.
+    guard isSidebarExpanded || isInteractiveExpandingFromTrigger || shelfWindow?.isVisible == true else { return }
     isSidebarExpanded = false
     isInteractiveExpandingFromTrigger = false
     removeSidebarDismissMonitors()
@@ -841,7 +863,7 @@ final class QuickAccessEdgePeekController {
       }
     }
     if let window = shelfWindow {
-      window.ignoresMouseEvents = true
+      window.acceptsClicks = false
       window.orderOut(nil)
     }
     revealUnderlyingStripsInWave(token: token, immediate: true)
@@ -852,7 +874,6 @@ final class QuickAccessEdgePeekController {
 
     if let triggerModel, let triggerWindow {
       triggerWindow.alphaValue = 1
-      triggerWindow.ignoresMouseEvents = false
       triggerModel.isVisible = true
       triggerWindow.orderFrontRegardless()
     }
@@ -864,7 +885,6 @@ final class QuickAccessEdgePeekController {
       for id in revealSequence {
         guard let entry = entries[id] else { continue }
         entry.window.alphaValue = 1
-        entry.window.ignoresMouseEvents = false
         entry.model.phase = .resting
       }
       return
@@ -875,7 +895,6 @@ final class QuickAccessEdgePeekController {
       if delay == 0 {
         if let entry = entries[id] {
           entry.window.alphaValue = 1
-          entry.window.ignoresMouseEvents = false
           entry.model.phase = .resting
         }
       } else {
@@ -886,7 +905,6 @@ final class QuickAccessEdgePeekController {
                 !self.isSidebarExpanded,
                 let entry = entries[id] else { return }
           entry.window.alphaValue = 1
-          entry.window.ignoresMouseEvents = false
           entry.model.phase = .resting
         }
       }
@@ -938,6 +956,7 @@ final class QuickAccessEdgePeekController {
     }
     guard let shelfModel, let shelfPresentation, let shelfWindow else { return }
     shelfModel.items = collapsed
+    shelfModel.restoreAllCount = restoreAllCount
     shelfModel.isLeftSide = position.isLeftSide
     shelfPresentation.isLeftSide = position.isLeftSide
     shelfModel.dragDropEnabled = QuickAccessManager.shared.dragDropEnabled
@@ -980,11 +999,9 @@ final class QuickAccessEdgePeekController {
     }
     shelfOutsideClickLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: clickMask) { [weak self] event in
       MainActor.assumeIsolated {
-        guard let self, let shelfWindow = self.shelfWindow else { return }
-        // Ignore clicks inside the sidebar window or an active popup NSMenu window.
-        if event.window === shelfWindow {
-          return
-        }
+        guard let self else { return }
+        // Clicks on the blade itself are sorted out by frame below, so the window's
+        // empty area dismisses like any other outside click. Menus never dismiss.
         if let eventWindow = event.window,
            String(describing: type(of: eventWindow)).contains("Menu") {
           return
@@ -994,23 +1011,26 @@ final class QuickAccessEdgePeekController {
       return event
     }
     shelfEscapeLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
-      let keyCode = Int(event.keyCode)
-      if keyCode == kVK_Escape {
-        MainActor.assumeIsolated {
-          self?.collapseSidebar()
-        }
-        return nil
-      }
       var consumed = false
       MainActor.assumeIsolated {
-        guard let self, self.isSidebarExpanded else { return }
-        if let responder = NSApp.keyWindow?.firstResponder, responder is NSTextView {
-          return
+        // Keys typed into another Snapzy window (Annotate, Settings) are not ours.
+        guard let self, self.isSidebarExpanded, event.window === self.shelfWindow else { return }
+        if Int(event.keyCode) == kVK_Escape {
+          self.collapseSidebar()
+          consumed = true
+        } else {
+          consumed = self.handleSidebarKeyDown(event)
         }
-        consumed = self.handleSidebarKeyDown(event)
       }
       return consumed ? nil : event
     }
+  }
+
+  /// The drawer floats above the stack, so close it or the restored card stays
+  /// hidden behind it while its countdown runs.
+  private func restoreFromSidebar(_ id: UUID) {
+    collapseSidebar()
+    onRestore?(id)
   }
 
   private func handleSidebarKeyDown(_ event: NSEvent) -> Bool {
@@ -1030,7 +1050,7 @@ final class QuickAccessEdgePeekController {
         collapseSidebar()
         onOpenEditor?(selected.id)
       } else {
-        onRestore?(selected.id)
+        restoreFromSidebar(selected.id)
       }
       return true
     case kVK_ANSI_C where flags.contains(.command):
@@ -1099,7 +1119,7 @@ final class QuickAccessEdgePeekController {
       shelfRetractPendingDy = 0
       shelfRetractRejected = false
     } else if !shelfRetractCandidate, !shelfRetractRejected,
-              event.phase.contains(.changed) || event.phase.isEmpty {
+              event.phase.contains(.changed) {
       shelfRetractCandidate = true
       shelfRetractPendingDx = 0
       shelfRetractPendingDy = 0
@@ -1202,7 +1222,6 @@ final class QuickAccessEdgePeekController {
       }
       place(triggerWindow, at: frame, animated: !sideChanged, delay: 0)
       triggerWindow.alphaValue = 1
-      triggerWindow.ignoresMouseEvents = isSidebarExpanded || isInteractiveExpandingFromTrigger
       if !(isSidebarExpanded || isInteractiveExpandingFromTrigger) {
         triggerModel.isVisible = true
         if !triggerWindow.isVisible {
@@ -1233,7 +1252,6 @@ final class QuickAccessEdgePeekController {
     }
     triggerWindow = window
     triggerModel = model
-    window.ignoresMouseEvents = isSidebarExpanded
     window.orderFrontRegardless()
 
     Task { @MainActor in
@@ -1252,7 +1270,7 @@ final class QuickAccessEdgePeekController {
       triggerSwipe.tracker.begin(timestamp: event.timestamp)
       triggerSwipe.hapticGate.reset()
     } else if !triggerSwipe.tracker.isTracking, event.momentumPhase.isEmpty,
-              event.phase.contains(.changed) || event.phase.isEmpty {
+              event.phase.contains(.changed) {
       triggerSwipe.tracker.begin(timestamp: event.timestamp)
       triggerSwipe.hapticGate.reset()
     }
@@ -1304,13 +1322,11 @@ final class QuickAccessEdgePeekController {
       isInteractiveExpandingFromTrigger = true
       triggerModel?.isHovered = false
       triggerModel?.isVisible = false
-      triggerWindow?.ignoresMouseEvents = true
       for entry in entries.values {
         entry.model.isHovered = false
         entry.model.phase = .hidden
-        entry.window.ignoresMouseEvents = true
       }
-      window.ignoresMouseEvents = true
+      window.acceptsClicks = false
       window.alphaValue = 1
       window.orderFrontRegardless()
     }
@@ -1352,11 +1368,9 @@ final class QuickAccessEdgePeekController {
   private func syncStripVisibilityForSidebarState(_ entry: Entry) {
     entry.window.alphaValue = 1
     if isSidebarExpanded || isInteractiveExpandingFromTrigger {
-      entry.window.ignoresMouseEvents = true
       entry.model.isHovered = false
       entry.model.phase = .hidden
     } else if entry.model.phase == .hidden {
-      entry.window.ignoresMouseEvents = false
       entry.model.phase = .resting
     }
   }
@@ -1389,7 +1403,6 @@ final class QuickAccessEdgePeekController {
     window.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event, for: id) }
     window.onContextMenu = { [weak self] event in self?.presentContextMenu(event, for: id) }
     entries[id] = Entry(window: window, model: model)
-    window.ignoresMouseEvents = isSidebarExpanded
     window.orderFrontRegardless()
 
     // First frame renders the card past the edge; when pushing an existing deck
@@ -1490,7 +1503,7 @@ final class QuickAccessEdgePeekController {
       swipe.rejectedUntilEnd = false
       swipe.hapticGate.reset()
     } else if !swipe.isCandidate, !swipe.rejectedUntilEnd,
-              event.phase.contains(.changed) || event.phase.isEmpty {
+              event.phase.contains(.changed) {
       swipe.isCandidate = true
       swipe.pendingDx = 0
       swipe.pendingDy = 0
@@ -1670,7 +1683,7 @@ final class QuickAccessEdgePeekController {
 
     if totalParked > 1 {
       menu.addItem(makeMenuItem(
-        title: "\(L10n.Common.restore) (\(totalParked))",
+        title: "\(L10n.Common.restore) (\(restoreAllCount))",
         symbol: "rectangle.stack"
       ) { [weak self] in
         self?.onRestoreAll?()

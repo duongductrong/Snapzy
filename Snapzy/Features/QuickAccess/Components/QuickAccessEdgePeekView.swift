@@ -111,7 +111,8 @@ struct QuickAccessEdgePeekView: View {
       // Stationary AppKit `.activeAlways` tracking bridge on the active edge zone so
       // touching the 16pt screen bezel triggers hover in 0ms without cursor wiggle.
       QuickAccessEdgeHoverTrackingBridge(
-        activeWidth: model.isHovered
+        // Zero while hidden, so a pointer already on the edge registers on reveal.
+        activeWidth: model.phase == .hidden ? 0 : model.isHovered
           ? QuickAccessEdgePeekLayout.hoverVisibleWidth
           : QuickAccessEdgePeekLayout.restingVisibleWidth,
         isLeftSide: model.isLeftSide,

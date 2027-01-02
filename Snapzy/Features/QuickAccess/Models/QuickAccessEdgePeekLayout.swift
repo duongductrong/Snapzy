@@ -284,23 +284,4 @@ enum QuickAccessEdgePeekLayout {
       height: panelFrame.height + gutter * 2
     )
   }
-
-  /// Off-screen frame used to slide the Edge Sidebar Panel smoothly in and out
-  /// of its screen bezel.
-  static func sidebarOffscreenFrame(
-    for onscreenFrame: CGRect,
-    position: QuickAccessPosition,
-    visibleFrame: CGRect
-  ) -> CGRect {
-    let margin: CGFloat = 24
-    let offscreenX = position.isLeftSide
-      ? visibleFrame.minX - onscreenFrame.width - margin
-      : visibleFrame.maxX + margin
-    return CGRect(
-      x: offscreenX,
-      y: onscreenFrame.minY,
-      width: onscreenFrame.width,
-      height: onscreenFrame.height
-    )
-  }
 }

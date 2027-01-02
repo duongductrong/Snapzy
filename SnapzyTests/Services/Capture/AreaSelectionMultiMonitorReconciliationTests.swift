@@ -338,6 +338,7 @@ final class AreaSelectionMultiMonitorReconciliationTests: AreaSelectionOverlayTe
       backing: .buffered,
       defer: false
     )
+    window.isReleasedWhenClosed = false
     window.contentView = overlayView
     overlayView.setSelectionEnabled(true)
     overlayView.setInteractionMode(.manualRegion, resetSelection: false)

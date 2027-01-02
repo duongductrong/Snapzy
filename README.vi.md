@@ -51,7 +51,7 @@
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="Hỏi DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="Tham gia cộng đồng Discord" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Extension Raycast" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
-    <a href="#featured-on"><img alt="Được giới thiệu trên" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
+    <a href="#featured-on"><img alt="Được giới thiệu trên" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
   <p>
     <a href="https://github.com/sponsors/duongductrong"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4?style=flat&amp;logo=github" /></a>
@@ -196,6 +196,8 @@ Xem [tài liệu CLI](docs/CLI.md).
 
 Snapzy đăng ký URL scheme `snapzy://` để launcher và công cụ tự động hóa (như [Raycast Extension](https://www.raycast.com/chkzz/snapzy), Alfred hoặc script tự viết) có thể kích hoạt các thao tác chụp. Bạn có thể bật hoặc tắt tích hợp này tại **Cài đặt → Nâng cao → Tích hợp URL Scheme**.
 
+Nếu bạn dùng [Switchblade](https://anoma.ly/switchblade), các lệnh của Snapzy tự xuất hiện trong ô tìm kiếm, không cần cài thêm gì. Các lệnh này dùng cùng URL scheme nên cần bật tích hợp ở trên.
+
 | Thao tác                    | URL                                |
 | --------------------------- | ---------------------------------- |
 | Chụp toàn màn hình          | `snapzy://capture/fullscreen`      |
@@ -275,7 +277,6 @@ Cảm ơn tất cả những người đã đóng góp cho Snapzy!
 
 <p>
   <a href="https://www.producthunt.com/products/snapzy?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-snapzy" target="_blank" rel="noopener noreferrer"><img alt="Snapzy - Think CleanShot X, but open-source and developer-friendly | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1097629&amp;theme=light&amp;t=1773585048784"></a>
-  <a href="https://unikorn.vn/p/snapzy?ref=embed-snapzy" target="_blank"><img src="https://unikorn.vn/api/widgets/badge/snapzy?theme=light" alt="Snapzy trên Unikorn.vn" style="width: 250px; height: 54px;" width="250" height="54" /></a>
 </p>
 
 <a id="star-history"></a>

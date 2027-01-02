@@ -113,8 +113,13 @@ final class QuickAccessPanel: NSPanel {
   /// panel frame (the window cannot receive those clicks anyway), and pointers
   /// arriving from the side or from below meet a card that is already clickable.
   /// Only a pointer moving straight down out of the empty area still needs a flip.
+  ///
+  /// The transparent bleed along the screen edge and below the stack is the
+  /// exception: it is inside the frame, so accepting clicks there would block
+  /// scrollbars and parked strips. `containerPadding` still separates it from a card.
   func shouldPassMouseThrough(at screenPoint: NSPoint) -> Bool {
     guard visibleItemCount > 0 else { return true }
+    if frame.contains(screenPoint), isInBleed(screenPoint) { return true }
 
     let logicalHeight = max(0, frame.height - bottomBleed)
     let cardsTop = frame.minY + bottomBleed + Self.interactiveContentHeight(
@@ -123,6 +128,13 @@ final class QuickAccessPanel: NSPanel {
       panelHeight: logicalHeight
     )
     return screenPoint.y >= cardsTop
+  }
+
+  private func isInBleed(_ screenPoint: NSPoint) -> Bool {
+    let inBezelBleed = isLeftSide
+      ? screenPoint.x < frame.minX + bezelBleed
+      : screenPoint.x >= frame.maxX - bezelBleed
+    return inBezelBleed || screenPoint.y < frame.minY + bottomBleed
   }
 
   static func interactiveContentHeight(itemCount: Int, scale: CGFloat, panelHeight: CGFloat) -> CGFloat {
@@ -212,12 +224,13 @@ final class QuickAccessPanel: NSPanel {
     }
 
     if isMouseInteractionActive {
-      ignoresMouseEvents = false
+      if ignoresMouseEvents { ignoresMouseEvents = false }
       return
     }
 
     let wasPassingThrough = ignoresMouseEvents
-    ignoresMouseEvents = shouldPassMouseThrough(at: NSEvent.mouseLocation)
+    let shouldPassThrough = shouldPassMouseThrough(at: NSEvent.mouseLocation)
+    if wasPassingThrough != shouldPassThrough { ignoresMouseEvents = shouldPassThrough }
 
     // A move that went elsewhere while the pointer is over this (now clickable)
     // panel was routed before the window server applied our flip. Replay it here.
@@ -301,7 +314,8 @@ final class QuickAccessPanel: NSPanel {
 
       guard ignoresMouseEvents,
             visibleItemCount > 0,
-            event.hasPreciseScrollingDeltas else {
+            event.hasPreciseScrollingDeltas,
+            !event.phase.isEmpty else {
         return
       }
       let screenPoint = NSEvent.mouseLocation

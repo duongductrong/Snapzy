@@ -28,7 +28,9 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     onStart: @escaping () -> Void,
     onDone: @escaping () -> Void,
     onCancel: @escaping () -> Void,
-    onToggleAutoScroll: @escaping () -> Void
+    onToggleAutoScroll: @escaping () -> Void,
+    onKeepCapturing: @escaping () -> Void = {},
+    onDiscard: @escaping () -> Void = {}
   ) {
     self.anchorRect = anchorRect
     self.model = model
@@ -45,8 +47,11 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     isOpaque = false
     backgroundColor = .clear
     CaptureChromeWindowRegistry.configure(self, role: .captureOverlay)
-    hasShadow = true
+    // WindowServer outlines a transparent panel's shadow with a dark rim that reads as a black
+    // border around the rounded chrome, so depth comes from the glass itself.
+    hasShadow = false
     hidesOnDeactivate = false
+    isReleasedWhenClosed = false
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
     appearance = ThemeManager.shared.nsAppearance
     contentView = NSHostingView(rootView: ScrollingCaptureHUDView(
@@ -54,13 +59,17 @@ final class ScrollingCaptureHUDWindow: NSPanel {
       onStart: onStart,
       onDone: onDone,
       onCancel: onCancel,
-      onToggleAutoScroll: onToggleAutoScroll
+      onToggleAutoScroll: onToggleAutoScroll,
+      onKeepCapturing: onKeepCapturing,
+      onDiscard: onDiscard
     ))
 
-    // HUD button widths stay fixed while capturing; only phase changes alter HUD layout.
+    // HUD button widths stay fixed while capturing; only phase changes and the discard
+    // confirmation alter HUD layout.
     phaseObservation = model.$phase
       .map { $0 == .ready }
-      .removeDuplicates()
+      .combineLatest(model.$isConfirmingDiscard)
+      .removeDuplicates { $0 == $1 }
       .dropFirst()
       .sink { [weak self] _ in
         DispatchQueue.main.async {
@@ -83,6 +92,9 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     phaseObservation?.cancel()
     phaseObservation = nil
     super.close()
+    // Panels that were on screen have been seen to outlive `close()`. Drop the content so the
+    // model and its preview images go regardless; deferred because the HUD closes from its own button.
+    DispatchQueue.main.async { self.contentView = nil }
   }
 
   func updateAnchorRect(_ rect: CGRect) {
@@ -106,12 +118,18 @@ final class ScrollingCaptureHUDWindow: NSPanel {
       )
       defer { ScrollingCaptureSignpost.end(interval) }
       contentView.layoutSubtreeIfNeeded()
-      size = Self.resolvedContentSize(for: contentView.fittingSize)
+      let inset = ScrollingCaptureChromeMetrics.windowInset
+      let fitting = contentView.fittingSize
+      size = Self.resolvedContentSize(
+        for: CGSize(width: fitting.width - inset * 2, height: fitting.height - inset * 2)
+      )
       cachedSize = size
       lastMeasuredPhase = currentPhase
     }
 
-    let targetFrame = resolvedFrame(near: anchorRect, size: size)
+    // Place the visible glass, then grow the window by its transparent margin.
+    let inset = ScrollingCaptureChromeMetrics.windowInset
+    let targetFrame = resolvedFrame(near: anchorRect, size: size).insetBy(dx: -inset, dy: -inset)
     guard frame != targetFrame else { return }
     setFrame(targetFrame, display: false)
   }
@@ -125,7 +143,8 @@ final class ScrollingCaptureHUDWindow: NSPanel {
 
   private func resolvedFrame(near rect: CGRect, size: CGSize) -> CGRect {
     guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(rect) }) ?? NSScreen.main else {
-      return CGRect(origin: frame.origin, size: size)
+      let inset = ScrollingCaptureChromeMetrics.windowInset
+      return CGRect(x: frame.minX + inset, y: frame.minY + inset, width: size.width, height: size.height)
     }
 
     let visible = screen.visibleFrame

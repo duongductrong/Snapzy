@@ -11,7 +11,63 @@ import SwiftUI
 
 /// Wrapper view that applies zoom transforms and background to the video player
 struct ZoomableVideoPlayerSection: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+
+  var body: some View {
+    VideoEditorObserving(state, read: ZoomableVideoPlayerContent.Inputs.init) { inputs in
+      ZoomableVideoPlayerContent(state: state, inputs: inputs)
+        .equatable()
+    }
+  }
+}
+
+/// The canvas itself, re-rendered only when `Inputs` changes. The layers on top (cursor,
+/// camera, captions, texts) observe the state themselves.
+private struct ZoomableVideoPlayerContent: View, Equatable {
+  /// Every value of the state the canvas draws from. Read these, not `state`, in the body.
+  @MainActor
+  struct Inputs: Equatable {
+    let backgroundStyle: BackgroundStyle
+    let backgroundPadding: CGFloat
+    let backgroundCornerRadius: CGFloat
+    let backgroundShadowIntensity: CGFloat
+    let backgroundAlignment: ImageAlignment
+    let backgroundImage: NSImage?
+    let blurredBackgroundImage: NSImage?
+    let naturalSize: CGSize
+    let exportSize: CGSize
+    let hasTextOverlays: Bool
+    let motionBlurSettings: VideoEditorMotionBlurSettings
+    let clips: [TimelineClip]
+    let zoomSegments: [ZoomSegment]
+    let zoomTransitionDuration: TimeInterval
+    let autoFocusPathRevision: UInt64
+
+    init(state: VideoEditorState) {
+      backgroundStyle = state.backgroundStyle
+      backgroundPadding = state.backgroundPadding
+      backgroundCornerRadius = state.backgroundCornerRadius
+      backgroundShadowIntensity = state.backgroundShadowIntensity
+      backgroundAlignment = state.backgroundAlignment
+      backgroundImage = state.cachedBackgroundImage
+      blurredBackgroundImage = state.cachedBlurredImage
+      naturalSize = state.naturalSize
+      exportSize = state.exportSettings.exportSize(from: state.naturalSize)
+      hasTextOverlays = !state.textOverlays.isEmpty
+      motionBlurSettings = state.motionBlurSettings
+      clips = state.clips
+      zoomSegments = state.zoomSegments
+      zoomTransitionDuration = state.zoomTransitionDuration
+      autoFocusPathRevision = state.autoFocusPathRevision
+    }
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.state === rhs.state && lhs.inputs == rhs.inputs
+  }
+
+  let state: VideoEditorState
+  let inputs: Inputs
   /// Not observed: the body never reads the playhead. `.onReceive` alone drives the zoom
   /// transform, so a playback tick doesn't re-run this whole preview (background,
   /// shadow, overlay hosts) 30 times a second.
@@ -23,18 +79,19 @@ struct ZoomableVideoPlayerSection: View {
   @State private var isInVideoGap: Bool = false
   @State private var activeTransition: VideoEditorState.TransitionPreviewState? = nil
 
-  init(state: VideoEditorState) {
-    _state = ObservedObject(wrappedValue: state)
+  init(state: VideoEditorState, inputs: Inputs) {
+    self.state = state
+    self.inputs = inputs
     playbackState = state.playbackState
   }
 
   var body: some View {
     GeometryReader { geometry in
       let scaleFactor = previewScaleFactor(for: geometry.size)
-      let scaledPadding = state.backgroundPadding * scaleFactor
-      let scaledCornerRadius = state.backgroundCornerRadius * scaleFactor
-      let scaledShadowRadius = state.backgroundShadowIntensity * 20 * scaleFactor
-      let scaledShadowY = state.backgroundShadowIntensity * 10 * scaleFactor
+      let scaledPadding = inputs.backgroundPadding * scaleFactor
+      let scaledCornerRadius = inputs.backgroundCornerRadius * scaleFactor
+      let scaledShadowRadius = inputs.backgroundShadowIntensity * 20 * scaleFactor
+      let scaledShadowY = inputs.backgroundShadowIntensity * 10 * scaleFactor
 
       // Calculate the composite frame size (video + padding) maintaining aspect ratio
       let compositeSize = calculateCompositeSize(containerSize: geometry.size)
@@ -43,13 +100,13 @@ struct ZoomableVideoPlayerSection: View {
         scaledPadding: scaledPadding
       )
       let displayedVideoRect = VideoEditorExportLayout.aspectFitRect(
-        sourceSize: state.naturalSize,
+        sourceSize: inputs.naturalSize,
         in: videoCanvasSize
       )
 
       ZStack {
         // Background layer - fills composite area only, no black gaps
-        if state.backgroundStyle != .none || shouldShowNeutralCanvasBackground {
+        if inputs.backgroundStyle != .none || shouldShowNeutralCanvasBackground {
           backgroundView
             .frame(width: compositeSize.width, height: compositeSize.height)
             .clipped()
@@ -75,7 +132,7 @@ struct ZoomableVideoPlayerSection: View {
         )
 
         // Timeline Text / Title overlays (canvas-space, draggable, WYSIWYG with export).
-        if !state.textOverlays.isEmpty {
+        if inputs.hasTextOverlays {
           VideoEditorTextOverlayHost(state: state, canvasSize: compositeSize)
         }
       }
@@ -94,7 +151,7 @@ struct ZoomableVideoPlayerSection: View {
         activeTransition = nextTransition
       }
     }
-    .onChange(of: state.clips) { _ in
+    .onChange(of: inputs.clips) { _ in
       let gap = state.showsBlackScreen(at: CMTimeGetSeconds(playbackState.currentTime))
       if isInVideoGap != gap {
         isInVideoGap = gap
@@ -109,16 +166,16 @@ struct ZoomableVideoPlayerSection: View {
         currentShutterPlan = .inactive
       }
     }
-    .onChange(of: state.zoomSegments) { _ in
+    .onChange(of: inputs.zoomSegments) { _ in
       updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
     }
-    .onChange(of: state.autoFocusPathRevision) { _ in
+    .onChange(of: inputs.autoFocusPathRevision) { _ in
       updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
     }
-    .onChange(of: state.zoomTransitionDuration) { _ in
+    .onChange(of: inputs.zoomTransitionDuration) { _ in
       updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
     }
-    .onChange(of: state.motionBlurSettings) { _ in
+    .onChange(of: inputs.motionBlurSettings) { _ in
       updateZoomState(at: CMTimeGetSeconds(playbackState.currentTime))
     }
   }
@@ -127,7 +184,7 @@ struct ZoomableVideoPlayerSection: View {
 
   private var backgroundView: some View {
     Group {
-      switch state.backgroundStyle {
+      switch inputs.backgroundStyle {
       case .none:
         if shouldShowNeutralCanvasBackground {
           Color.black
@@ -144,7 +201,7 @@ struct ZoomableVideoPlayerSection: View {
         color
       case .wallpaper:
         // Use cached image for 60fps performance (no disk I/O during render)
-        if let nsImage = state.cachedBackgroundImage {
+        if let nsImage = inputs.backgroundImage {
           Image(nsImage: nsImage)
             .resizable()
             .aspectRatio(contentMode: .fill)
@@ -153,11 +210,11 @@ struct ZoomableVideoPlayerSection: View {
         }
       case .blurred:
         // Use pre-computed blur for 60fps performance (no real-time blur)
-        if let nsImage = state.cachedBlurredImage {
+        if let nsImage = inputs.blurredBackgroundImage {
           Image(nsImage: nsImage)
             .resizable()
             .aspectRatio(contentMode: .fill)
-        } else if let nsImage = state.cachedBackgroundImage {
+        } else if let nsImage = inputs.backgroundImage {
           // Fallback to non-blurred while computing blur
           Image(nsImage: nsImage)
             .resizable()
@@ -219,7 +276,7 @@ struct ZoomableVideoPlayerSection: View {
       // Full-Retina Metal shutter-angle overlay: mounted ONLY when camera motion blur is active
       // (so sessions with motion blur off pay zero AVPlayerItemVideoOutput frame-conversion cost).
       // Unmounting automatically triggers `dismantleNSView` to detach the video output.
-      if state.motionBlurSettings.effectiveCameraStrength > 0.001 {
+      if inputs.motionBlurSettings.effectiveCameraStrength > 0.001 {
         MetalShutterPreviewView(
           player: state.player,
           shutterPlan: currentShutterPlan,
@@ -243,14 +300,14 @@ struct ZoomableVideoPlayerSection: View {
     // alpha offscreen on every video frame. The video is opaque across this rect, so
     // the result looks the same.
     .background {
-      if state.backgroundShadowIntensity > 0 {
+      if inputs.backgroundShadowIntensity > 0 {
         // Inset a hair so the opaque fill never shows through the video's
         // anti-aliased rounded edge as a dark fringe.
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
           .inset(by: 0.5)
           .fill(Color.black)
           .shadow(
-            color: .black.opacity(Double(state.backgroundShadowIntensity) * 0.5),
+            color: .black.opacity(Double(inputs.backgroundShadowIntensity) * 0.5),
             radius: shadowRadius,
             x: 0,
             y: shadowY
@@ -272,7 +329,7 @@ struct ZoomableVideoPlayerSection: View {
   // MARK: - Alignment
 
   private var alignmentValue: Alignment {
-    switch state.backgroundAlignment {
+    switch inputs.backgroundAlignment {
     case .topLeft: .topLeading
     case .top: .top
     case .topRight: .topTrailing
@@ -305,7 +362,7 @@ struct ZoomableVideoPlayerSection: View {
   /// This ensures padding/cornerRadius in preview matches export proportionally (WYSIWYG)
   private func previewScaleFactor(for containerSize: CGSize) -> CGFloat {
     // Use export size for WYSIWYG preview - shows scaled video matching export result
-    let effectiveSize = state.exportSettings.exportSize(from: state.naturalSize)
+    let effectiveSize = inputs.exportSize
     guard effectiveSize.width > 0, effectiveSize.height > 0,
           containerSize.width > 0, containerSize.height > 0 else { return 1.0 }
 
@@ -338,7 +395,7 @@ struct ZoomableVideoPlayerSection: View {
   /// Uses export dimensions for WYSIWYG preview - shows scaled video matching export result
   private func calculateCompositeSize(containerSize: CGSize) -> CGSize {
     // Use export size for WYSIWYG preview
-    let effectiveSize = state.exportSettings.exportSize(from: state.naturalSize)
+    let effectiveSize = inputs.exportSize
     guard effectiveSize.width > 0, effectiveSize.height > 0,
           containerSize.width > 0, containerSize.height > 0 else {
       return containerSize
@@ -346,8 +403,8 @@ struct ZoomableVideoPlayerSection: View {
 
     // Use raw padding (absolute pixels) to match export behavior exactly
     // Export adds padding in absolute pixels to the scaled video dimensions
-    let compositeWidth = effectiveSize.width + (state.backgroundPadding * 2)
-    let compositeHeight = effectiveSize.height + (state.backgroundPadding * 2)
+    let compositeWidth = effectiveSize.width + (inputs.backgroundPadding * 2)
+    let compositeHeight = effectiveSize.height + (inputs.backgroundPadding * 2)
     let compositeAspect = compositeWidth / compositeHeight
 
     // Fit composite into container maintaining aspect ratio
@@ -376,11 +433,11 @@ struct ZoomableVideoPlayerSection: View {
   }
 
   private var shouldShowNeutralCanvasBackground: Bool {
-    guard state.backgroundStyle == .none else { return false }
+    guard inputs.backgroundStyle == .none else { return false }
 
-    let exportSize = state.exportSettings.exportSize(from: state.naturalSize)
+    let exportSize = inputs.exportSize
     let fittedRect = VideoEditorExportLayout.aspectFitRect(
-      sourceSize: state.naturalSize,
+      sourceSize: inputs.naturalSize,
       in: exportSize
     )
 

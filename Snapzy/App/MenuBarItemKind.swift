@@ -34,6 +34,7 @@ enum MenuBarItemKind: String, CaseIterable {
   case captureObjectCutout
   case captureDelayed
   case captureDelayedFullscreen
+  case screenMemory
   /// Submenu of automations marked "Show in menu bar"; hidden when there are none.
   case automations
 
@@ -58,7 +59,7 @@ enum MenuBarItemKind: String, CaseIterable {
     switch self {
     case .allInOne, .captureArea, .captureAreaAnnotate, .captureApplication, .captureFullscreen,
          .captureActiveWindow, .scrollingCapture, .captureOCR, .captureTranslate, .captureSmartElement,
-         .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .automations:
+         .captureObjectCutout, .captureDelayed, .captureDelayedFullscreen, .screenMemory, .automations:
       return .capture
     case .recordScreen, .recordApplication:
       return .recording
@@ -91,6 +92,7 @@ enum MenuBarItemKind: String, CaseIterable {
     case .captureObjectCutout: return GlobalShortcutKind.objectCutout.displayName
     case .captureDelayed: return L10n.Actions.captureDelayed
     case .captureDelayedFullscreen: return L10n.Actions.captureDelayedFullscreen
+    case .screenMemory: return L10n.ScreenMemory.title
     case .automations: return L10n.Automations.menuTitle
     case .recordScreen: return L10n.Menu.recordScreen
     case .recordApplication: return L10n.PreferencesShortcuts.applicationRecordingTitle
@@ -122,6 +124,7 @@ enum MenuBarItemKind: String, CaseIterable {
     case .captureObjectCutout: return "person.crop.rectangle"
     case .captureDelayed: return "timer"
     case .captureDelayedFullscreen: return "display"
+    case .screenMemory: return "rectangle.stack"
     case .automations: return "bolt"
     case .recordScreen: return "record.circle"
     case .recordApplication: return "square.on.square"

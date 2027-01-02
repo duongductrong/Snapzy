@@ -21170,73 +21170,73 @@
       }
     },
     "automations.inspector.seconds": {
-      "comment": "Duration in seconds; %lld is the number",
+      "comment": "Duration in seconds with a localized number",
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld s"
+            "value": "%@ s"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld s"
+            "value": "%@ s"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld s"
+            "value": "%@ s"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld s"
+            "value": "%@ s"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld שנ׳"
+            "value": "%@ שנ׳"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 秒"
+            "value": "%@ 秒"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld초"
+            "value": "%@초"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld с"
+            "value": "%@ с"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld giây"
+            "value": "%@ giây"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 秒"
+            "value": "%@ 秒"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 秒"
+            "value": "%@ 秒"
           }
         }
       }

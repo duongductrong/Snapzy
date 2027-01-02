@@ -21,6 +21,7 @@ final class GoogleDriveCloudProvider: CloudProvider {
 
   private var cachedAccessToken: String?
   private var tokenExpiresAt: Date?
+  private(set) var resolvedAccountEmail: String?
   private let session: URLSession
 
   init(
@@ -28,12 +29,15 @@ final class GoogleDriveCloudProvider: CloudProvider {
     clientSecret: String,
     refreshToken: String,
     folderName: String,
+    knownAccountEmail: String? = nil,
     session: URLSession = .shared
   ) {
     self.clientId = clientId
     self.clientSecret = clientSecret
     self.refreshToken = refreshToken
     self.folderName = folderName.isEmpty ? "Snapzy" : folderName
+    let normalizedEmail = knownAccountEmail?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    self.resolvedAccountEmail = (normalizedEmail?.isEmpty ?? true) ? nil : normalizedEmail
     self.session = session
   }
 
@@ -86,6 +90,9 @@ final class GoogleDriveCloudProvider: CloudProvider {
 
     // 4. Set permissions to anyone/reader for sharing
     try await setFilePublicPermission(fileId: fileId, accessToken: accessToken)
+
+    // Best-effort account resolution for upgraded/imported configs lacking cached email.
+    await resolveAccountEmailIfNeeded(accessToken: accessToken)
 
     let publicURL = generatePublicURL(for: fileId)
     return CloudUploadResult(
@@ -149,6 +156,21 @@ final class GoogleDriveCloudProvider: CloudProvider {
     guard httpResponse.statusCode == 200 else {
       let body = String(data: data, encoding: .utf8) ?? ""
       throw CloudError.uploadFailed(statusCode: httpResponse.statusCode, message: "Validation failed: \(body)")
+    }
+
+    await resolveAccountEmailIfNeeded(accessToken: accessToken)
+  }
+
+  private func resolveAccountEmailIfNeeded(accessToken: String) async {
+    guard resolvedAccountEmail == nil else { return }
+    if let email = try? await GoogleDriveOAuthService.shared.fetchUserEmail(
+      accessToken: accessToken,
+      session: session
+    ) {
+      let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+      if !normalized.isEmpty {
+        resolvedAccountEmail = normalized
+      }
     }
   }
 

@@ -134,6 +134,12 @@ final class PromptTextField: NSTextField {
 
   override var acceptsFirstResponder: Bool { isEditable }
 
+  /// Stays a text field while a run makes it non-editable. AppKit would report static text then,
+  /// and SwiftUI exposes a static text's `.accessibilityLabel` as its value: asked for the label,
+  /// its node falls back to this view, whose label comes from that same node, and the two call
+  /// each other until the stack overflows (when read before SwiftUI refreshes the node).
+  override func accessibilityRole() -> NSAccessibility.Role? { .textField }
+
   /// Puts the caret in the field now, or as soon as the field reaches a window, retrying
   /// briefly while the dock's insertion animation and the canvas's responder reclaim settle.
   func requestFocus() {

@@ -23,7 +23,7 @@ flowchart TD
 - Fn modifier: custom bit `ShortcutConfig.functionCarbonModifier = 0x2000`. Carbon `RegisterEventHotKey` cannot express Fn, so Fn-containing configs are **not** Carbon-registered — they are collected into `fnBindings` and dispatched via global+local `NSEvent` keyDown monitors (`updateFnMonitors()` / `handleFnKeyDown`), matched exactly (keyCode + full modifier set incl. Fn) by `ShortcutConfig.matches(event:)`. Fn-only combos (e.g. `fn+F3`) and Fn+modifier combos (e.g. `fn+⌘+F3`) both fire; the non-Fn sibling combo is never hijacked.
   - Requires Accessibility permission (global key monitors silently deliver nothing without it) — the Shortcuts settings tab shows a hint row when an Fn binding exists but `AXIsProcessTrusted()` is false (`KeyboardShortcutManager.hasFnBoundShortcuts`).
   - Monitors are passive: unlike Carbon hotkeys, the frontmost app still receives the keystroke.
-  - Monitors are installed only while `shouldRegisterShortcuts` holds and at least one Fn binding exists; temporary suppression (shortcut recording) removes them.
+  - Monitors run while a global Fn shortcut is registered or the visible Quick Access panel has an Fn binding for Edit latest capture. Recording a shortcut temporarily removes both monitors.
 - Delegate: `KeyboardShortcutDelegate.shortcutTriggered(ShortcutAction)` — implemented by `ScreenCaptureViewModel` (`Snapzy/Features/Capture/CaptureViewModel.swift`).
 - Global enable: `shortcutsEnabled` UserDefaults flag; `enable()` / `disable()` re-register everything. Restored at init if previously enabled.
 - Temporary suspension: `beginTemporaryShortcutSuppression()` / `endTemporaryShortcutSuppression()` — refcounted, unregisters hotkeys without touching the persisted enabled flag (used while recording shortcut input).
@@ -116,7 +116,7 @@ Hover a Quick Access card, press the key, the card runs that action. Every `Quic
 - **Dispatch**: the registry never executes actions. It publishes `(itemID, action)` through `QuickAccessManager.cardShortcutTrigger`; `QuickAccessCardView` receives it and calls its existing `performAction`, so keyboard, click, context menu, and swipe share one path and one set of availability rules (cloud configured, upload in flight, video vs screenshot).
 - **Validation** (`ShortcutValidationService.validateQuickAccessActionShortcut`): requires one of ⌘/⌥/⌃ (reject); rejects Fn (the Quick Access router only accepts regular modifier+key bindings); rejects duplicates inside this namespace; **warns** on collision with an enabled global shortcut, which an exact card binding may consume during hover. Collisions with Annotate keys are allowed — the two are never simultaneously active.
 - Card tooltips append the binding (`actionHelpText`), and the ⇧⌘K cheat sheet lists all seven rows.
-- Separate from `quickAccess.openEditorShortcut` ("Edit latest capture", ⌘↩, off by default), which is panel-scoped and targets the newest card regardless of hover.
+- Separate from `quickAccess.openEditorShortcut` ("Edit latest capture", ⌘↩, off by default), which targets the newest card while the panel is visible, regardless of hover. Its Fn binding takes priority over an identical global Fn shortcut while the panel is open.
 
 ## Annotate editor shortcuts
 
@@ -230,6 +230,14 @@ Dispatch: AppleEvent `kAEGetURL` → `AppDelegate` (queued pre-launch) → `AppC
 
 - Settings tabs: `general`, `capture`, `annotate`, `ai` (`ask`), `quick-access`, `history`, `shortcuts`, `permissions`, `command-line` (`cli`), `cloud`, `advanced`, `about`. Also accepted as path form (`snapzy://settings/capture`).
 - Aliases exist for most routes — e.g. `capture/focused-window`, `capture/window`, `record/window`, `screenshot/area`, `ocr`, `annotate`, `combine`, `uploads`, `history`, `shortcuts`, `preferences`, plus tab aliases (`screenshots`, `privacy`, `config`, `toml`, …). Full alias list: `SnapzyDeepLinkAction.init?(url:)` in `Snapzy/App/SnapzyDeepLinkHandler.swift`.
+
+### Switchblade launcher
+
+`Snapzy/Resources/switchblade.toml` ships in `Snapzy.app/Contents/Resources/`, where the [Switchblade](https://anoma.ly/switchblade) launcher finds it and lists the commands in its search. Snapzy never reads the file. Each command only opens a route from the table above, so the URL scheme gate applies: with it off, a command does nothing and shows no message.
+
+- Keep `slug` and each command `name` stable: users' hotkeys and aliases point to `ext:snapzy/<name>`.
+- When a route changes, update the manifest too. `SwitchbladeManifestTests` fails if a command no longer opens its expected action.
+- After editing, run `switchblade ext validate Snapzy/Resources/switchblade.toml`.
 
 ## Related docs
 

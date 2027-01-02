@@ -95,6 +95,26 @@ final class SnapzyConfigurationAutomationsTests: XCTestCase {
     XCTAssertEqual(result.warnings.count, 3)
   }
 
+  func testEditedShortcutOverridesEmbeddedAutomationHotkey() throws {
+    var automation = AutomationPreset.quickCopy.makeAutomation()
+    automation.hotkey = .defaultSmartElement
+    var writer = SimpleTOMLWriter()
+    SnapzyConfigurationAutomationsCodec.write([automation], to: &writer)
+
+    let withoutKey = writer.output.split(separator: "\n").filter { !$0.hasPrefix("shortcut_key = ") }.joined(separator: "\n")
+    let unbound = SnapzyConfigurationAutomationsCodec.parse(try SimpleTOMLParser.parse(withoutKey))
+    XCTAssertNil(try XCTUnwrap(unbound.automations?.first).hotkey)
+
+    for key in ["", "invalid-key", "keycode:70000", "keycode:87"] {
+      let source = writer.output.replacingOccurrences(of: "shortcut_key = \"4\"", with: "shortcut_key = \"\(key)\"")
+      XCTAssertNotEqual(source, writer.output)
+      let result = SnapzyConfigurationAutomationsCodec.parse(try SimpleTOMLParser.parse(source))
+      let imported = try XCTUnwrap(result.automations?.first)
+      XCTAssertEqual(imported.hotkey?.keyCode, key == "keycode:87" ? 87 : nil)
+      XCTAssertEqual(result.warnings.isEmpty, key.isEmpty || key == "keycode:87")
+    }
+  }
+
   func testDuplicateShortcutsAreUnbound() throws {
     let source = """
     [automations.a]
@@ -266,6 +286,39 @@ final class SnapzyConfigurationAutomationsTests: XCTestCase {
     XCTAssertEqual(imported.steps.map(\.isEnabled), automation.steps.map(\.isEnabled))
     XCTAssertEqual(imported.steps.map(\.onFailure), automation.steps.map(\.onFailure))
     XCTAssertEqual(imported.steps.last?.content, future.content, "Newer step kinds survive")
+  }
+
+  func testFolderBookmarksAreOnlyRegisteredWhenApplyingAValidImport() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let source = """
+    [automations.a]
+    capture = "area"
+    watch_folder = "\(folder.path)"
+
+    [automations.a.steps.01]
+    kind = "save_to_folder"
+    folder = "\(folder.path)"
+    """
+    let key = PreferencesKeys.automationFolders
+    let before = UserDefaults.standard.data(forKey: key)
+    XCTAssertTrue(SnapzyConfigurationImporter.validateTOML(source).isEmpty)
+    XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+    let invalid = "schema_version = 2\n" + source
+    XCTAssertTrue(SnapzyConfigurationImporter.importTOML(invalid).hasErrors)
+    XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+    let defaults = UserDefaultsFactory.make()
+    XCTAssertFalse(SnapzyConfigurationImporter.importTOML(source, defaults: defaults).hasErrors)
+    XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+
+    let folders = AutomationFolderAccessStore(defaults: defaults)
+    let result = SnapzyConfigurationAutomationsCodec.parse(try SimpleTOMLParser.parse(source), folderStore: folders)
+    let imported = try XCTUnwrap(result.automations?.first)
+    let watch = try XCTUnwrap(imported.folderWatch?.folder)
+    guard case .saveToFolder(let save)? = imported.steps.first?.action else { return XCTFail("Missing save step") }
+    XCTAssertEqual(save.folder, watch)
+    XCTAssertEqual(AutomationFolderAccessStore(defaults: defaults).path(for: watch), folder.standardizedFileURL.path)
   }
 
   func testMissingFolderWarnsAndNeedsSetup() throws {

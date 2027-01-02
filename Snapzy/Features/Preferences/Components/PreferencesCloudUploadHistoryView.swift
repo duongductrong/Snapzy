@@ -355,7 +355,7 @@ struct CloudUploadHistoryView: View {
         deleteAllFromCloud()
       }
       Button(L10n.PreferencesCloudHistory.clearHistoryOnly) {
-        store.removeAll()
+        cloudManager.clearLocalHistory()
       }
       Button(L10n.Common.cancel, role: .cancel) {}
     } message: {
@@ -764,10 +764,14 @@ struct CloudUploadHistoryView: View {
           CloudUploadExpandedCardView(
             record: record,
             isDeleting: isDeleting,
-            backgroundStyle: backgroundStyle
-          ) {
-            deleteRecord(record)
-          }
+            backgroundStyle: backgroundStyle,
+            onDelete: {
+              deleteRecord(record)
+            },
+            onRemoveFromHistory: {
+              cloudManager.removeFromHistoryOnly(record: record)
+            }
+          )
         }
       }
       .padding(.horizontal, 6)
@@ -804,7 +808,10 @@ struct CloudUploadHistoryView: View {
     deleteError = nil
     Task {
       do {
-        try await cloudManager.deleteAllFromCloud(records: records)
+        let result = try await cloudManager.deleteAllFromCloud(records: records)
+        if result.keptWebOnlyCount > 0 {
+          deleteError = L10n.PreferencesCloudHistory.webOnlyUploadsKept(result.keptWebOnlyCount)
+        }
       } catch {
         deleteError = L10n.PreferencesCloudHistory.someFilesCouldNotBeDeleted(error.localizedDescription)
       }
@@ -820,6 +827,7 @@ private struct CloudUploadExpandedCardView: View {
   let isDeleting: Bool
   let backgroundStyle: HistoryBackgroundStyle
   let onDelete: () -> Void
+  let onRemoveFromHistory: () -> Void
 
   @Environment(\.colorScheme) private var colorScheme
   @State private var isHovering = false
@@ -871,6 +879,23 @@ private struct CloudUploadExpandedCardView: View {
         NSWorkspace.shared.open(record.publicURL)
       }
     )
+    .contextMenu {
+      Button(L10n.PreferencesCloudHistory.copyLink) {
+        copyLink()
+      }
+      Button(L10n.Common.open) {
+        NSWorkspace.shared.open(record.publicURL)
+      }
+      Divider()
+      Button(L10n.Common.delete, role: .destructive) {
+        onDelete()
+      }
+      .disabled(isDeleting)
+      Button(L10n.PreferencesCloudHistory.removeFromHistory) {
+        onRemoveFromHistory()
+      }
+      .disabled(isDeleting)
+    }
   }
 
   private var preview: some View {

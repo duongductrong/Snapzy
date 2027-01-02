@@ -252,6 +252,31 @@ final class AnnotateState: ObservableObject {
   private var activeOCROperationID: UUID?
   private var ocrToast: AppToastHandle?
 
+  // MARK: Interactive OCR Text Selection (see AnnotateState+InteractiveText.swift)
+  @Published var isInteractiveTextSelectionActive: Bool = false
+  @Published var isInteractiveTextAnalyzing: Bool = false
+  @Published var interactiveTextSelection: AnnotateTextSelection?
+  var interactiveTextLayout: AnnotateInteractiveTextLayout?
+  var interactiveTextLayoutImageID: ObjectIdentifier?
+  var interactiveTextOperationID: UUID?
+  var interactiveTextWarmUpTask: Task<Void, Never>?
+  var interactiveTextWarmUpCancelFlag: InteractiveTextCancellationFlag?
+  /// Debounce before launching background `.utility` OCR warm-up so window open
+  /// and rapid selection resizes never compete with first-frame rendering.
+  var interactiveTextWarmUpDebounceNanoseconds: UInt64 = 300_000_000
+  /// Stall state that gates background warm-up. Process-wide by default so warm-up
+  /// backs off while any `.accurate` Vision call is stuck; tests inject their own.
+  var interactiveTextStallMonitor: VisionAccurateStallMonitor = .shared
+  /// Signals `DrawingCanvasNSView` to refresh hover cursor when background OCR
+  /// finishes without triggering a SwiftUI view tree diff.
+  let interactiveTextLayoutDidChangeSubject = PassthroughSubject<Void, Never>()
+
+  /// Whether background OCR warm-up and passive Preview-style text selection in
+  /// the Selection tool are enabled (defaults to on).
+  var isAutoSelectTextEnabled: Bool {
+    defaults.object(forKey: PreferencesKeys.annotateAutoSelectTextEnabled) as? Bool ?? true
+  }
+
   // MARK: Auto Translate (see AnnotateState+AutoTranslate.swift)
   @Published var autoTranslatePhase: AnnotateAutoTranslatePhase = .idle
   /// Overlay blocks while a run is in flight (not annotations until committed).
@@ -411,7 +436,16 @@ final class AnnotateState: ObservableObject {
     }
   }
 
-  @Published var editorMode: EditorMode = .annotate
+  @Published var editorMode: EditorMode = .annotate {
+    didSet {
+      guard editorMode != oldValue else { return }
+      if editorMode != .annotate {
+        deactivateInteractiveTextSelection()
+      } else if isAutoSelectTextEnabled {
+        scheduleInteractiveTextWarmUpIfNeeded()
+      }
+    }
+  }
 
   // MARK: - UI State
 
@@ -428,7 +462,16 @@ final class AnnotateState: ObservableObject {
 
   static let combineBaseLayerID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
 
-  @Published private(set) var isCombineMode = false
+  @Published private(set) var isCombineMode = false {
+    didSet {
+      guard isCombineMode != oldValue else { return }
+      if isCombineMode {
+        deactivateInteractiveTextSelection()
+      } else if isAutoSelectTextEnabled {
+        scheduleInteractiveTextWarmUpIfNeeded()
+      }
+    }
+  }
   /// Always `.freeCanvas` once active; `.autoStitch` only survives briefly while an older
   /// saved session is migrated (see `migrateAutoStitchToFreeLayers`).
   @Published private(set) var combineMode: CombineImagesMode = .freeCanvas
@@ -468,6 +511,10 @@ final class AnnotateState: ObservableObject {
   /// Its sourceURL points at a user-picked file, not a Snapzy capture, so combine saves
   /// must never silently overwrite it. Set once at window init; not an image property.
   var isManualImportSession = false
+
+  /// True when the canvas holds committed edits that were never written to `sourceURL`:
+  /// a restored import-only session, or a cloud upload that used a temporary render.
+  var sourceFileOmitsCommittedEdits = false
 
   private var freeCombineBoundsByAnnotationID: [UUID: CGRect] = [:]
 
@@ -1357,6 +1404,11 @@ final class AnnotateState: ObservableObject {
     hasUnsavedChanges || isDefaultCanvasPresetAutoApplied
   }
 
+  /// Whether the file on disk matches the canvas, so it can be shared without rendering.
+  var canShareSourceFile: Bool {
+    sourceURL != nil && !requiresRenderedOutputForSharing && !sourceFileOmitsCommittedEdits
+  }
+
   var nextSuggestedCanvasPresetName: String {
     "Preset \(canvasPresets.count + 1)"
   }
@@ -2111,6 +2163,9 @@ final class AnnotateState: ObservableObject {
     observeCanvasAutoExpandPreference()
   }
 
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   // MARK: - Image Loading
 
   /// Load image from URL with Retina scaling
@@ -2407,12 +2462,14 @@ final class AnnotateState: ObservableObject {
     cancelSensitiveRedactionScan()
     cancelAutoTranslate()
     endTranslateAreaSelection()
+    deactivateInteractiveTextSelection()
     autoTranslateNotice = nil
     isPeekingOriginalTranslations = false
     sourceImage = image
     loadedSourceImage = image
     transformedSourceImageDataCache = nil
     sourceURL = url
+    sourceFileOmitsCommittedEdits = false
     // Reset annotations for new image
     annotations.removeAll()
     embeddedImageAssets.removeAll()
@@ -3450,6 +3507,7 @@ final class AnnotateState: ObservableObject {
   }
 
   func beginTextEditing(id: UUID, recordsUndo: Bool = true) {
+    clearInteractiveTextSelection()
     if let activeId = editingTextAnnotationId, activeId != id {
       commitTextEditing()
     }
@@ -3466,7 +3524,29 @@ final class AnnotateState: ObservableObject {
       textEditingUndoTransaction = nil
     }
 
+    growTextBoxToFitText(id: id)
     editingTextAnnotationId = id
+  }
+
+  /// The canvas clips text to its box but the editor shows all of it. Grow a box
+  /// that was dragged too short so no line disappears again when editing ends.
+  /// The text itself stays put: overflowing text already starts at the top inset.
+  private func growTextBoxToFitText(id: UUID) {
+    guard let index = annotations.firstIndex(where: { $0.id == id }),
+          case .text(let text) = annotations[index].type else { return }
+    var bounds = annotations[index].bounds
+    let fittedHeight = resizedTextBounds(
+      id: id,
+      text: text,
+      properties: annotations[index].properties,
+      currentBounds: bounds
+    ).height
+    guard fittedHeight > bounds.height + 1 else { return }
+
+    bounds.origin.y = bounds.maxY - fittedHeight
+    bounds.size.height = fittedHeight
+    setTextBounds(bounds, at: index)
+    hasUnsavedChanges = true
   }
 
   func useAutomaticTextWidth(for id: UUID) {
@@ -3855,6 +3935,11 @@ final class AnnotateState: ObservableObject {
 
   /// Activate crop tool from direct user interaction (toolbar/shortcut/canvas).
   func beginCropInteraction() {
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if editingTextAnnotationId != nil {
       commitTextEditing()
     }
@@ -3950,6 +4035,15 @@ final class AnnotateState: ObservableObject {
   func markAsSaved() {
     hasUnsavedChanges = false
     isDefaultCanvasPresetAutoApplied = false
+  }
+
+  /// Commit edits that were delivered elsewhere while `sourceURL` stayed untouched, so
+  /// later drags keep rendering the canvas if the window is still open.
+  func markAsSavedWithoutWritingSource() {
+    if requiresRenderedOutputForSharing {
+      sourceFileOmitsCommittedEdits = true
+    }
+    markAsSaved()
   }
 
   /// Cancel crop and reset
@@ -4061,6 +4155,11 @@ final class AnnotateState: ObservableObject {
   /// sidebar, deselect, and force the tool.
   func beginCutOutInteraction() {
     guard canApplyCutOut else { return }
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else {
+      clearInteractiveTextSelection()
+    }
     if editingTextAnnotationId != nil {
       commitTextEditing()
     }
@@ -4277,6 +4376,7 @@ final class AnnotateState: ObservableObject {
   /// `prepare…IfNeeded()` recomputes on demand.
   private func invalidateImageAnalysisProfiles() {
     cancelOCRExtraction()
+    invalidateInteractiveTextLayout()
     cropEdgeProfile = nil
     cropEdgeProfileImageID = nil
     textLineProfile = nil
@@ -4786,14 +4886,7 @@ final class AnnotateState: ObservableObject {
   func setTextPresentationWithoutUndo(id: UUID, _ presentation: TextPresentation) {
     guard let index = annotations.firstIndex(where: { $0.id == id }),
           case .text = annotations[index].type else { return }
-    annotations[index].properties.textPresentation = presentation
-    switch presentation {
-    case .plain, .label:
-      annotations[index].properties.calloutTailTarget = nil
-    case .callout:
-      annotations[index].properties.calloutTailTarget = annotations[index].properties.calloutTailTarget
-        ?? defaultCalloutTailTarget(for: annotations[index].bounds, fontSize: annotations[index].properties.fontSize)
-    }
+    applyTextPresentation(presentation, at: index)
     if presentation != .plain, annotations[index].properties.fillColor == .clear {
       annotations[index].properties.fillColor = .black
     }
@@ -5027,6 +5120,9 @@ final class AnnotateState: ObservableObject {
     let primaryId = filteredIds.count == 1 ? filteredIds.first : nil
 
     explicitSelectionSubject.send()
+    if !filteredIds.isEmpty, !isInteractiveTextSelectionActive {
+      clearInteractiveTextSelection()
+    }
     guard selectedAnnotationIds != filteredIds || selectedAnnotationId != primaryId else { return }
     isSynchronizingSelection = true
     if selectedAnnotationIds != filteredIds {
@@ -5106,31 +5202,64 @@ final class AnnotateState: ObservableObject {
 
   func updateAnnotationText(id: UUID, text: String) {
     guard let index = annotations.firstIndex(where: { $0.id == id }),
-          case .text(let currentText) = annotations[index].type else { return }
+          case .text(let currentText) = annotations[index].type,
+          // Opening and closing the editor must not refit the box.
+          currentText != text else { return }
 
     let currentBounds = annotations[index].bounds
-    let newBounds = resizedTextBounds(
-      id: id,
-      text: text,
-      properties: annotations[index].properties,
-      currentBounds: currentBounds
-    )
+    let properties = annotations[index].properties
+    var newBounds = resizedTextBounds(id: id, text: text, properties: properties, currentBounds: currentBounds)
 
-    let textChanged = currentText != text
-    let boundsChanged = annotations[index].bounds != newBounds
-    guard textChanged || boundsChanged else { return }
-
-    if textChanged {
-      recordTextEditingUndoIfNeeded(id: id, newText: text)
-      annotations[index].type = .text(text)
+    // Keep the height of a box the user dragged taller than its text, so the
+    // text does not jump from its centered position on the first keystroke.
+    let fittedBounds = resizedTextBounds(id: id, text: currentText, properties: properties, currentBounds: currentBounds)
+    if currentBounds.height > fittedBounds.height + 1, newBounds.height < currentBounds.height {
+      newBounds.origin.y = currentBounds.minY
+      newBounds.size.height = currentBounds.height
     }
-    annotations[index].bounds = newBounds
+
+    recordTextEditingUndoIfNeeded(id: id, newText: text)
+    annotations[index].type = .text(text)
+    setTextBounds(newBounds, at: index)
+    hasUnsavedChanges = true
+  }
+
+  /// Moves a callout tail along with the box while it is still at its default spot.
+  private func setTextBounds(_ bounds: CGRect, at index: Int) {
+    let oldBounds = annotations[index].bounds
+    let fontSize = annotations[index].properties.fontSize
+    annotations[index].bounds = bounds
     if annotations[index].properties.textPresentation == .callout,
        let tailTarget = annotations[index].properties.calloutTailTarget,
-       TextBubbleGeometry.isDefaultTail(tailTarget, for: currentBounds, fontSize: annotations[index].properties.fontSize) {
-      annotations[index].properties.calloutTailTarget = defaultCalloutTailTarget(for: newBounds, fontSize: annotations[index].properties.fontSize)
+       TextBubbleGeometry.isDefaultTail(tailTarget, for: oldBounds, fontSize: fontSize) {
+      annotations[index].properties.calloutTailTarget = defaultCalloutTailTarget(for: bounds, fontSize: fontSize)
     }
-    hasUnsavedChanges = true
+  }
+
+  /// Switches plain / label / callout and resizes the box around the text by the
+  /// difference in padding, so the text keeps its position and line breaks.
+  private func applyTextPresentation(_ presentation: TextPresentation, at index: Int) {
+    let properties = annotations[index].properties
+    let font = AnnotateTextLayout.font(size: properties.fontSize, fontName: properties.fontName)
+    let oldInsets = TextBubbleGeometry.contentInsets(for: properties.textPresentation, fontSize: font.pointSize)
+    let newInsets = TextBubbleGeometry.contentInsets(for: presentation, fontSize: font.pointSize)
+    let bounds = annotations[index].bounds.standardized.insetBy(
+      dx: oldInsets.width - newInsets.width,
+      dy: oldInsets.height - newInsets.height
+    )
+
+    annotations[index].properties.textPresentation = presentation
+    if !bounds.isNull, bounds.width >= AnnotateTextLayout.minWidth {
+      setTextBounds(bounds, at: index)
+    }
+    if presentation != .callout {
+      annotations[index].properties.calloutTailTarget = nil
+    } else if annotations[index].properties.calloutTailTarget == nil {
+      annotations[index].properties.calloutTailTarget = defaultCalloutTailTarget(
+        for: annotations[index].bounds,
+        fontSize: properties.fontSize
+      )
+    }
   }
 
   func updateWatermarkText(id: UUID, text: String) {
@@ -5302,7 +5431,7 @@ final class AnnotateState: ObservableObject {
       if case .text = annotations[index].type,
          fillColor != .clear,
          annotations[index].properties.textPresentation == .plain {
-        annotations[index].properties.textPresentation = .label
+        applyTextPresentation(.label, at: index)
       }
     }
     if let cornerRadius = cornerRadius {
@@ -5466,7 +5595,8 @@ final class AnnotateState: ObservableObject {
     let font = AnnotateTextLayout.font(size: properties.fontSize, fontName: properties.fontName)
     let annotationBounds = activeAnnotationBounds.standardized
     let topY = currentBounds.maxY
-    let availableWidth = max(annotationBounds.maxX - currentBounds.minX, AnnotateTextLayout.minWidth)
+    // A box already hanging over the canvas edge keeps its width, and so its line breaks.
+    let availableWidth = max(annotationBounds.maxX - currentBounds.minX, currentBounds.width, AnnotateTextLayout.minWidth)
     let availableHeight = max(topY - annotationBounds.minY, AnnotateTextLayout.minimumHeight(for: font, presentation: properties.textPresentation))
     let targetWidth: CGFloat
     if autoSizingTextAnnotationIDs.contains(id) {
@@ -6586,15 +6716,7 @@ final class AnnotateState: ObservableObject {
     saveState()
     for annotation in selected {
       guard let index = annotations.firstIndex(where: { $0.id == annotation.id }) else { continue }
-      annotations[index].properties.textPresentation = presentation
-      if presentation == .plain {
-        annotations[index].properties.calloutTailTarget = nil
-      } else if presentation == .callout {
-        annotations[index].properties.calloutTailTarget = annotations[index].properties.calloutTailTarget
-          ?? defaultCalloutTailTarget(for: annotations[index].bounds, fontSize: annotations[index].properties.fontSize)
-      } else {
-        annotations[index].properties.calloutTailTarget = nil
-      }
+      applyTextPresentation(presentation, at: index)
       if presentation != .plain, annotations[index].properties.fillColor == .clear {
         annotations[index].properties.fillColor = .black
       }
@@ -6910,6 +7032,7 @@ final class AnnotateState: ObservableObject {
     }
 
     guard editorMode == .annotate,
+          !isInteractiveTextSelectionActive,
           selectedTool != .crop,
           selectedTool != .cutOut,
           selectedTool.supportsQuickPropertiesBar else {
@@ -7280,6 +7403,11 @@ final class AnnotateState: ObservableObject {
   }
 
   func activateTool(_ tool: AnnotationToolType) {
+    if isInteractiveTextSelectionActive {
+      deactivateInteractiveTextSelection()
+    } else if tool != .selection {
+      clearInteractiveTextSelection()
+    }
     if isTranslateAreaSelecting {
       endTranslateAreaSelection()
     }
@@ -7292,6 +7420,9 @@ final class AnnotateState: ObservableObject {
       deselectAnnotation()
     }
     selectedTool = tool
+    if tool == .selection, isAutoSelectTextEnabled {
+      scheduleInteractiveTextWarmUpIfNeeded()
+    }
     onToolActivated?(tool)
   }
 
@@ -7392,17 +7523,6 @@ nonisolated enum AnnotateTextLayout {
     return NSFont.systemFont(ofSize: clampedSize)
   }
 
-  static func displayFont(size: CGFloat, fontName: String? = nil, scale: CGFloat) -> NSFont {
-    let baseFont = font(size: size, fontName: fontName)
-    let displaySize = max(baseFont.pointSize * scale, 1)
-
-    if let scaledFont = NSFont(descriptor: baseFont.fontDescriptor, size: displaySize) {
-      return scaledFont
-    }
-
-    return NSFont.systemFont(ofSize: displaySize)
-  }
-
   static func bounds(
     text: String,
     font: NSFont,
@@ -7433,36 +7553,20 @@ nonisolated enum AnnotateTextLayout {
     )
   }
 
+  /// Where the text sits inside its box (y-up image points), for both the canvas
+  /// and the inline editor. Text is centered in a box taller than it needs, and
+  /// never starts above the top inset.
   static func textRect(for text: String, font: NSFont, in bounds: CGRect, presentation: TextPresentation = .plain) -> CGRect {
     let insets = TextBubbleGeometry.contentInsets(for: presentation, fontSize: font.pointSize)
     let contentWidth = max(bounds.width - insets.width * 2, minContentWidth)
     let contentHeight = ceil(contentSize(for: text, font: font, constrainedWidth: contentWidth).height)
-    let drawHeight = min(contentHeight, max(bounds.height, 0))
-    let verticalInset = max((bounds.height - drawHeight) / 2, 0)
+    let topInset = max((bounds.height - contentHeight) / 2, insets.height)
 
     return CGRect(
       x: bounds.minX + insets.width,
-      y: bounds.minY + verticalInset,
+      y: bounds.maxY - topInset - contentHeight,
       width: contentWidth,
-      height: drawHeight
-    )
-  }
-
-  static func measuredHeight(text: String, font: NSFont, constrainedWidth: CGFloat) -> CGFloat {
-    bounds(
-      text: text,
-      font: font,
-      origin: .zero,
-      constrainedWidth: constrainedWidth
-    ).height
-  }
-
-  static func textEditorInset(scale: CGFloat, presentation: TextPresentation = .plain, fontSize: CGFloat = 16) -> NSSize {
-    let resolvedScale = max(scale, 0.0001)
-    let insets = TextBubbleGeometry.contentInsets(for: presentation, fontSize: fontSize)
-    return NSSize(
-      width: insets.width * resolvedScale,
-      height: insets.height * resolvedScale
+      height: contentHeight
     )
   }
 
@@ -7491,30 +7595,15 @@ nonisolated enum AnnotateTextLayout {
   }
 
   private static func singleLineSize(for text: String, font: NSFont) -> CGSize {
-    (measurementText(for: text) as NSString).size(withAttributes: textAttributes(font: font))
+    AnnotateTextTypesetter(text: measurementText(for: text), font: font, width: nil).size
   }
 
   private static func contentSize(for text: String, font: NSFont, constrainedWidth: CGFloat) -> CGSize {
-    let rect = (measurementText(for: text) as NSString).boundingRect(
-      with: CGSize(width: constrainedWidth, height: maxHeight),
-      options: [.usesLineFragmentOrigin, .usesFontLeading],
-      attributes: textAttributes(font: font)
-    )
-    return rect.size
+    AnnotateTextTypesetter(text: measurementText(for: text), font: font, width: constrainedWidth).size
   }
 
   private static func measurementText(for text: String) -> String {
     text.isEmpty ? " " : text
-  }
-
-  private static func textAttributes(font: NSFont) -> [NSAttributedString.Key: Any] {
-    let paragraphStyle = NSMutableParagraphStyle()
-    paragraphStyle.lineBreakMode = .byWordWrapping
-
-    return [
-      .font: font,
-      .paragraphStyle: paragraphStyle
-    ]
   }
 }
 
@@ -7547,6 +7636,9 @@ final class AnnotateZoomDisplayModel: ObservableObject {
   }
 
   @Published private(set) var signature = Signature(displayedPercent: 100, presetPercents: [])
+
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
 
   func update(_ newSignature: Signature) {
     guard newSignature != signature else { return }

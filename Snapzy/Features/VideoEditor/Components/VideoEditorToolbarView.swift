@@ -39,7 +39,55 @@ private extension View {
 
 /// Top toolbar for video editor window
 struct VideoEditorToolbarView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  var isAuthoringLocked = false
+  var aiChrome = VideoEditorAgentController.Chrome()
+  var aiLayout = VideoEditorAILayout.defaultValue
+  var projectContext: VideoEditorProjectContext?
+
+  var body: some View {
+    VideoEditorObserving(state, read: VideoEditorToolbarContent.Inputs.init) { inputs in
+      VideoEditorToolbarContent(
+        state: state,
+        inputs: inputs,
+        isAuthoringLocked: isAuthoringLocked,
+        aiChrome: aiChrome,
+        aiLayout: aiLayout,
+        projectContext: projectContext
+      )
+      .equatable()
+    }
+  }
+}
+
+/// The toolbar itself, re-rendered only when something it shows changes.
+private struct VideoEditorToolbarContent: View, Equatable {
+  @MainActor
+  struct Inputs: Equatable {
+    let canUndo: Bool
+    let canRedo: Bool
+    let isLeftSidebarVisible: Bool
+    let isVideoInfoSidebarVisible: Bool
+    let isRenamingFile: Bool
+    let filename: String
+
+    init(state: VideoEditorState) {
+      canUndo = state.canUndo
+      canRedo = state.canRedo
+      isLeftSidebarVisible = state.isLeftSidebarVisible
+      isVideoInfoSidebarVisible = state.isVideoInfoSidebarVisible
+      isRenamingFile = state.isRenamingFile
+      filename = state.filename
+    }
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.state === rhs.state && lhs.inputs == rhs.inputs && lhs.isAuthoringLocked == rhs.isAuthoringLocked
+      && lhs.aiChrome == rhs.aiChrome && lhs.aiLayout == rhs.aiLayout && lhs.projectContext === rhs.projectContext
+  }
+
+  let state: VideoEditorState
+  let inputs: Inputs
   /// Not observed: the toolbar follows `aiChrome`, so typing in the prompt doesn't re-render it.
   private let agent: VideoEditorAgentController
 
@@ -54,12 +102,14 @@ struct VideoEditorToolbarView: View {
 
   init(
     state: VideoEditorState,
-    isAuthoringLocked: Bool = false,
-    aiChrome: VideoEditorAgentController.Chrome = .init(),
-    aiLayout: VideoEditorAILayout = .defaultValue,
-    projectContext: VideoEditorProjectContext? = nil
+    inputs: Inputs,
+    isAuthoringLocked: Bool,
+    aiChrome: VideoEditorAgentController.Chrome,
+    aiLayout: VideoEditorAILayout,
+    projectContext: VideoEditorProjectContext?
   ) {
     self.state = state
+    self.inputs = inputs
     self.isAuthoringLocked = isAuthoringLocked
     self.aiChrome = aiChrome
     self.aiLayout = aiLayout
@@ -123,14 +173,14 @@ struct VideoEditorToolbarView: View {
       ToolbarButton(icon: "arrow.uturn.backward", isSelected: false) {
         state.undo()
       }
-      .disabled(!state.canUndo)
+      .disabled(!inputs.canUndo)
       .keyboardShortcut("z", modifiers: [.command])
       .help(L10n.VideoEditor.undoShortcutHint)
 
       ToolbarButton(icon: "arrow.uturn.forward", isSelected: false) {
         state.redo()
       }
-      .disabled(!state.canRedo)
+      .disabled(!inputs.canRedo)
       .keyboardShortcut("z", modifiers: [.command, .shift])
       .help(L10n.VideoEditor.redoShortcutHint)
     }
@@ -150,14 +200,17 @@ struct VideoEditorToolbarView: View {
       ToolbarButton(
         icon: "info.circle",
         selectedIcon: "info.circle.fill",
-        isSelected: state.isVideoInfoSidebarVisible,
+        isSelected: inputs.isVideoInfoSidebarVisible,
         activeGlassTint: ZoomColors.primary
       ) {
         state.toggleVideoInfoSidebar()
       }
       .keyboardShortcut(aiChrome.allowsPlainKeyShortcuts ? KeyboardShortcut("i", modifiers: []) : nil)
-      .help(state.isVideoInfoSidebarVisible ? L10n.VideoEditor.hideVideoInfoHint : L10n.VideoEditor.showVideoInfoHint)
-      .popover(isPresented: $state.isVideoInfoSidebarVisible, arrowEdge: .bottom) {
+      .help(inputs.isVideoInfoSidebarVisible ? L10n.VideoEditor.hideVideoInfoHint : L10n.VideoEditor.showVideoInfoHint)
+      .popover(isPresented: Binding(
+        get: { inputs.isVideoInfoSidebarVisible },
+        set: { state.isVideoInfoSidebarVisible = $0 }
+      ), arrowEdge: .bottom) {
         VideoDetailsSidebarView(state: state)
           .frame(width: 320)
           .frame(height: 380)
@@ -168,20 +221,20 @@ struct VideoEditorToolbarView: View {
   private var leftSidebarToggleButton: some View {
     ToolbarButton(
       icon: "sidebar.left",
-      isSelected: state.isLeftSidebarVisible,
+      isSelected: inputs.isLeftSidebarVisible,
       activeGlassTint: ZoomColors.primary
     ) {
       state.toggleLeftSidebar()
     }
     .keyboardShortcut("b", modifiers: [.command])
-    .help(state.isLeftSidebarVisible ? L10n.VideoEditor.hideLeftSidebarHint : L10n.VideoEditor.showLeftSidebarHint)
+    .help(inputs.isLeftSidebarVisible ? L10n.VideoEditor.hideLeftSidebarHint : L10n.VideoEditor.showLeftSidebarHint)
   }
 
   // MARK: - Center Section
 
   private var centerSection: some View {
     HStack(spacing: 6) {
-      if state.isRenamingFile {
+      if inputs.isRenamingFile {
         TextField(L10n.VideoEditor.filenamePlaceholder, text: $editingFilename, onCommit: commitRename)
           .textFieldStyle(.plain)
           .font(.system(size: 13, weight: .medium))
@@ -231,7 +284,7 @@ struct VideoEditorToolbarView: View {
     }
     .frame(maxWidth: .infinity, alignment: .center)
     .background {
-      if state.isRenamingFile {
+      if inputs.isRenamingFile {
         Button(action: cancelRename) {
           EmptyView()
         }
@@ -291,14 +344,14 @@ struct VideoEditorToolbarView: View {
   }
 
   private var displayedTitle: String {
-    projectContext.packageDisplayName ?? state.filename
+    projectContext.packageDisplayName ?? inputs.filename
   }
 
   private var filenameWithoutExtension: String {
     if let stem = projectContext.packageStemName, !stem.isEmpty {
       return stem
     }
-    let filename = state.filename
+    let filename = inputs.filename
     if let dotIndex = filename.lastIndex(of: ".") {
       return String(filename[..<dotIndex])
     }

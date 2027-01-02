@@ -360,8 +360,8 @@ final class AnnotateTextEditingTests: XCTestCase {
 
     let updated = try XCTUnwrap(state.annotations.first)
     let updatedTail = try XCTUnwrap(updated.properties.calloutTailTarget)
-    XCTAssertEqual(updatedTail.x, movedTail.x + 30, accuracy: 0.5)
-    XCTAssertEqual(updatedTail.y, movedTail.y + 15, accuracy: 0.5)
+    XCTAssertEqual(updatedTail.x, movedTail.x + 50 - initial.bounds.minX, accuracy: 0.5)
+    XCTAssertEqual(updatedTail.y, movedTail.y + 35 - initial.bounds.minY, accuracy: 0.5)
   }
 
   func testBubbleWidthAndInsetsGrowWithFontAndPresentation() {

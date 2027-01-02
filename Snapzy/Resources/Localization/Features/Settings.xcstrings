@@ -5410,67 +5410,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn du bestätigst, ersetzt Snapzy config.toml durch Standardwerte, setzt App-Einstellungen zurück und löscht Cloud-Zugangsdaten. Gespeicherte Aufnahmen werden nicht gelöscht."
+            "value": "Snapzy ersetzt config.toml, setzt die App-Einstellungen und die Standardaktionen nach Screenshots und Bildschirmaufnahmen zurück und löscht die Cloud-Zugangsdaten. Gespeicherte Aufnahmen und selbst erstellte Automationen bleiben erhalten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you confirm, Snapzy will replace config.toml with default values, reset app settings, and clear cloud credentials. Saved captures are not deleted."
+            "value": "Snapzy will replace config.toml, reset app settings and the default actions after screenshots and recordings, and clear cloud credentials. Saved captures and automations you created will be kept."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si confirmas, Snapzy reemplazará config.toml con valores predeterminados, restablecerá los ajustes de la app y borrará las credenciales de la nube. Las capturas guardadas no se eliminan."
+            "value": "Snapzy reemplazará config.toml, restablecerá los ajustes de la app y las acciones predeterminadas tras las capturas de pantalla y grabaciones, y borrará las credenciales de la nube. Se conservarán las capturas guardadas y las automatizaciones que hayas creado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous confirmez, Snapzy remplacera config.toml par les valeurs par défaut, réinitialisera les réglages de l’app et effacera les identifiants cloud. Les captures enregistrées ne sont pas supprimées."
+            "value": "Snapzy remplacera config.toml, réinitialisera les réglages de l’app et les actions par défaut après une capture ou un enregistrement d’écran, puis effacera les identifiants cloud. Vos captures enregistrées et les automatisations que vous avez créées seront conservées."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אם תאשר, Snapzy תחליף את config.toml בערכי ברירת המחדל, תאפס את הגדרות האפליקציה ותמחק את פרטי הענן. צילומים שמורים לא יימחקו."
+            "value": "Snapzy תחליף את config.toml, תאפס את הגדרות האפליקציה ואת פעולות ברירת המחדל לאחר צילום והקלטת מסך ותמחק את פרטי הכניסה לענן. צילומים והקלטות שנשמרו ואוטומציות שיצרת יישמרו."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元をすると、Snapzy は config.toml をデフォルト値に上書きしてアプリ設定をリセットし、クラウド認証情報を消去します。保存済みのキャプチャは削除されません。"
+            "value": "Snapzy は config.toml を置き換え、アプリの設定とスクリーンショットや画面収録後のデフォルトのアクションをリセットし、クラウドの認証情報を消去します。保存済みのキャプチャと自分で作成したオートメーションは保持されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "확인하면 Snapzy가 config.toml을 기본값으로 교체하고 앱 설정을 재설정하며 클라우드 자격 증명을 지웁니다. 저장된 캡처는 삭제되지 않습니다."
+            "value": "Snapzy가 config.toml을 교체하고 앱 설정과 스크린샷 및 화면 녹화 후 기본 동작을 초기화하며 클라우드 자격 증명을 지웁니다. 저장된 캡처와 직접 만든 자동화는 유지됩니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Если подтвердить действие, Snapzy заменит config.toml значениями по умолчанию, сбросит настройки приложения и удалит облачные учетные данные. Сохраненные снимки не удаляются."
+            "value": "Snapzy заменит config.toml, сбросит настройки приложения и действия по умолчанию после создания снимков и записи экрана, а также удалит облачные учётные данные. Сохранённые снимки, записи и созданные вами автоматизации останутся."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu xác nhận, Snapzy sẽ thay config.toml bằng giá trị mặc định, đặt lại cài đặt ứng dụng và xóa thông tin đăng nhập cloud. Ảnh và bản ghi đã lưu sẽ không bị xóa."
+            "value": "Snapzy sẽ thay thế config.toml, đặt lại cài đặt ứng dụng và các thao tác mặc định sau khi chụp hoặc quay màn hình, đồng thời xóa thông tin đăng nhập đám mây. Ảnh, video đã lưu và các quy trình tự động bạn tạo sẽ được giữ lại."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "确认后，Snapzy 会用默认值替换 config.toml，重置应用设置，并清除云端凭据。已保存的捕捉内容不会被删除。"
+            "value": "Snapzy 会替换 config.toml，重置应用设置以及截图和录屏后的默认操作，并清除云端凭据。已保存的截图和录屏以及你创建的自动化将会保留。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "確認後，Snapzy 會用預設值取代 config.toml，重置 App 設定，並清除雲端憑證。已儲存的擷取內容不會被刪除。"
+            "value": "Snapzy 會取代 config.toml，重置 App 設定以及截圖和螢幕錄製後的預設動作，並清除雲端憑證。已儲存的截圖和螢幕錄影，以及你建立的自動化都會保留。"
           }
         }
       }

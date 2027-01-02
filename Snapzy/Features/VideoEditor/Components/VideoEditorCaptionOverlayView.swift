@@ -11,20 +11,37 @@ import AVFoundation
 import SwiftUI
 
 struct VideoEditorCaptionOverlayView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+  @StateObject private var observed: VideoEditorObservedValue<Inputs>
   @ObservedObject private var playbackState: VideoEditorPlaybackState
   @ObservedObject private var fontManager = VideoEditorFontManager.shared
   let videoRect: CGRect
   @Environment(\.displayScale) private var displayScale
   @State private var cache = VideoEditorCaptionImageCache(capacity: 96)
 
+  /// What the layer draws from besides the playhead.
+  @MainActor
+  private struct Inputs: Equatable {
+    let captions: VideoEditorCaptions
+    let clips: [TimelineClip]
+    let speedSegments: [SpeedSegment]
+
+    init(state: VideoEditorState) {
+      captions = state.captions
+      clips = state.clips
+      speedSegments = state.speedSegments
+    }
+  }
+
   init(state: VideoEditorState, videoRect: CGRect) {
-    _state = ObservedObject(wrappedValue: state)
+    self.state = state
+    _observed = StateObject(wrappedValue: VideoEditorObservedValue(state: state, read: Inputs.init))
     _playbackState = ObservedObject(wrappedValue: state.playbackState)
     self.videoRect = videoRect
   }
 
   var body: some View {
+    let _ = observed.value
     if state.captions.settings.isEnabled, !state.captions.segments.isEmpty {
       let _ = fontManager.revision
       let seqTime = CMTimeGetSeconds(playbackState.currentTime)

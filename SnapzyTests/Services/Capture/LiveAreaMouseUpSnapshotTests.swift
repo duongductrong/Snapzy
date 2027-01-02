@@ -35,42 +35,33 @@ final class LiveAreaMouseUpSnapshotTests: XCTestCase {
 
   // MARK: - Gating
 
-  func testShowCursor_disablesFastPath_withoutCallingProvider() {
+  func testNoFastPathFilter_returnsEmptyWithoutCallingProvider() {
     var providerCalls = 0
     let snapshots = ScreenCaptureViewModel.gatherLiveMouseUpSnapshots(
       displayIDs: [1],
-      showCursor: true,
-      excludeDesktopIcons: false,
-      excludeDesktopWidgets: false
-    ) { displayID in
+      hiding: nil
+    ) { displayID, _ in
       providerCalls += 1
       return self.makeSnapshot(displayID: displayID)
     }
 
-    XCTAssertTrue(snapshots.isEmpty, "Cursor capture is not supported by the CG fast path")
+    XCTAssertTrue(snapshots.isEmpty)
     XCTAssertEqual(providerCalls, 0, "Gating must short-circuit before any display grab")
   }
 
-  func testExcludeDesktopIcons_disablesFastPath() {
+  func testHiddenDesktopElements_useFastPathAndReachTheProvider() {
+    let filter = DesktopElementFilter(hidesIcons: true, hidesWidgets: true, hidesOwnApplication: true)
+    var received: [DesktopElementFilter] = []
     let snapshots = ScreenCaptureViewModel.gatherLiveMouseUpSnapshots(
-      displayIDs: [1],
-      showCursor: false,
-      excludeDesktopIcons: true,
-      excludeDesktopWidgets: false
-    ) { self.makeSnapshot(displayID: $0) }
+      displayIDs: [1, 2],
+      hiding: filter
+    ) { displayID, filter in
+      received.append(filter)
+      return self.makeSnapshot(displayID: displayID)
+    }
 
-    XCTAssertTrue(snapshots.isEmpty)
-  }
-
-  func testExcludeDesktopWidgets_disablesFastPath() {
-    let snapshots = ScreenCaptureViewModel.gatherLiveMouseUpSnapshots(
-      displayIDs: [1],
-      showCursor: false,
-      excludeDesktopIcons: false,
-      excludeDesktopWidgets: true
-    ) { self.makeSnapshot(displayID: $0) }
-
-    XCTAssertTrue(snapshots.isEmpty)
+    XCTAssertEqual(snapshots.count, 2)
+    XCTAssertEqual(received, [filter, filter], "Dropping the filter would leak icons into the capture")
   }
 
   // MARK: - Gather
@@ -78,10 +69,8 @@ final class LiveAreaMouseUpSnapshotTests: XCTestCase {
   func testSingleDisplay_returnsItsSnapshot() {
     let snapshots = ScreenCaptureViewModel.gatherLiveMouseUpSnapshots(
       displayIDs: [7],
-      showCursor: false,
-      excludeDesktopIcons: false,
-      excludeDesktopWidgets: false
-    ) { self.makeSnapshot(displayID: $0) }
+      hiding: DesktopElementFilter.none
+    ) { displayID, _ in self.makeSnapshot(displayID: displayID) }
 
     XCTAssertEqual(snapshots.map(\.displayID), [7])
   }
@@ -90,10 +79,8 @@ final class LiveAreaMouseUpSnapshotTests: XCTestCase {
     let displayIDs: Set<CGDirectDisplayID> = [1, 2, 3]
     let snapshots = ScreenCaptureViewModel.gatherLiveMouseUpSnapshots(
       displayIDs: displayIDs,
-      showCursor: false,
-      excludeDesktopIcons: false,
-      excludeDesktopWidgets: false
-    ) { self.makeSnapshot(displayID: $0) }
+      hiding: DesktopElementFilter.none
+    ) { displayID, _ in self.makeSnapshot(displayID: displayID) }
 
     XCTAssertEqual(Set(snapshots.map(\.displayID)), displayIDs)
     XCTAssertEqual(snapshots.count, displayIDs.count)
@@ -104,10 +91,8 @@ final class LiveAreaMouseUpSnapshotTests: XCTestCase {
     // mouse-up grab, some from the later fallback path) — the contract is all-or-nothing.
     let snapshots = ScreenCaptureViewModel.gatherLiveMouseUpSnapshots(
       displayIDs: [1, 2, 3],
-      showCursor: false,
-      excludeDesktopIcons: false,
-      excludeDesktopWidgets: false
-    ) { displayID in
+      hiding: DesktopElementFilter.none
+    ) { displayID, _ in
       displayID == 2 ? nil : self.makeSnapshot(displayID: displayID)
     }
 

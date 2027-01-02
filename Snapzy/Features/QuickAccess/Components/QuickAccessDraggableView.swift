@@ -143,27 +143,26 @@ nonisolated enum QuickAccessTrackpadSwipeHelpers {
 /// Transparent monitor view that lets SwiftUI keep normal hit testing while
 /// AppKit owns the native drag session.
 struct QuickAccessDraggableView: NSViewRepresentable {
-  let fileURL: URL
-  let thumbnail: NSImage
+  let files: () -> [QuickAccessDragFile]
   let dismissDirection: CGFloat
   let dragDropEnabled: Bool
   let twoFingerSwipeToDismissEnabled: Bool
   let swipeMode: QuickAccessTrackpadSwipeMode
   let onDragStarted: () -> Void
-  let onDragEnded: (Bool) -> Void
+  let onDragEnded: ([UUID]) -> Void
   let onSwipeChanged: (CGFloat) -> Void
   let onSwipeEnded: (CGFloat, CGFloat) -> Void
   let swipeSensitivity: CGFloat
   let dragOnly: Bool
   let reservedScrollAxis: QuickAccessDragScrollAxis?
+  var onShiftClick: (() -> Void)? = nil
   /// Two-finger vertical move that starts over the card (#591). Off unless a
   /// handler is given; horizontal swipes are unaffected either way.
   var onVerticalSwipe: ((QuickAccessVerticalSwipeTracker.Update) -> Void)?
 
   func makeNSView(context _: Context) -> QuickAccessDragMonitorView {
     QuickAccessDragMonitorView(
-      fileURL: fileURL,
-      thumbnail: thumbnail,
+      files: files,
       dismissDirection: dismissDirection,
       dragDropEnabled: dragDropEnabled,
       twoFingerSwipeToDismissEnabled: twoFingerSwipeToDismissEnabled,
@@ -175,14 +174,14 @@ struct QuickAccessDraggableView: NSViewRepresentable {
       onSwipeEnded: onSwipeEnded,
       dragOnly: dragOnly,
       reservedScrollAxis: reservedScrollAxis,
+      onShiftClick: onShiftClick,
       onVerticalSwipe: onVerticalSwipe
     )
   }
 
   func updateNSView(_ nsView: QuickAccessDragMonitorView, context _: Context) {
-    let dragModeChanged = nsView.dragOnly != dragOnly
-    nsView.fileURL = fileURL
-    nsView.thumbnail = thumbnail
+    nsView.files = files
+    nsView.onShiftClick = onShiftClick
     nsView.dismissDirection = dismissDirection
     nsView.dragDropEnabled = dragDropEnabled
     nsView.dragOnly = dragOnly
@@ -195,15 +194,12 @@ struct QuickAccessDraggableView: NSViewRepresentable {
     nsView.onSwipeChanged = onSwipeChanged
     nsView.onSwipeEnded = onSwipeEnded
     nsView.onVerticalSwipe = onVerticalSwipe
-    if dragModeChanged {
-      nsView.refreshEventMonitorMask()
-    }
+    nsView.refreshEventMonitorMaskIfNeeded()
   }
 }
 
 final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
-  var fileURL: URL
-  var thumbnail: NSImage
+  var files: () -> [QuickAccessDragFile]
   var dismissDirection: CGFloat
   var dragDropEnabled: Bool
   var dragOnly: Bool
@@ -212,9 +208,10 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   var swipeMode: QuickAccessTrackpadSwipeMode
   var swipeSensitivity: CGFloat
   var onDragStarted: () -> Void
-  var onDragEnded: (Bool) -> Void
+  var onDragEnded: ([UUID]) -> Void
   var onSwipeChanged: (CGFloat) -> Void
   var onSwipeEnded: (CGFloat, CGFloat) -> Void
+  var onShiftClick: (() -> Void)?
   var onVerticalSwipe: ((QuickAccessVerticalSwipeTracker.Update) -> Void)? {
     didSet {
       // Handler dropped mid-move (upload started, action disabled): release the card.
@@ -224,7 +221,9 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
     }
   }
 
-  private var isDragging = false
+  private var activeDrag: QuickAccessFileDrag?
+  private var isDragging: Bool { activeDrag != nil }
+  private var trackingShiftClick = false
   private var verticalSwipe = QuickAccessVerticalSwipeTracker()
   /// A scroll gesture over this card that has not yet accumulated enough travel to pick an axis.
   private var isVerticalSwipeCandidate = false
@@ -235,6 +234,7 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   private weak var registeredPanel: QuickAccessPanel?
   private var externalScrollScreenPoint: NSPoint?
   private var eventMonitor: Any?
+  private var isMonitoringScroll = false
   private var mouseDownLocation: NSPoint?
   private var mouseDownEvent: NSEvent?
   private var gestureIntent: QuickAccessCardDragIntent = .undetermined
@@ -244,26 +244,25 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   private var accumulatedTrackpadSwipeX: CGFloat = 0
   private var lastTrackpadSwipeSample: (timestamp: TimeInterval, translation: CGFloat)?
   private var latestTrackpadSwipeVelocity: CGFloat = 0
-  private var sourceAccess: SandboxFileAccessManager.ScopedAccess?
 
   init(
-    fileURL: URL,
-    thumbnail: NSImage,
+    files: @escaping () -> [QuickAccessDragFile],
     dismissDirection: CGFloat,
     dragDropEnabled: Bool,
     twoFingerSwipeToDismissEnabled: Bool,
     swipeMode: QuickAccessTrackpadSwipeMode,
     swipeSensitivity: CGFloat,
     onDragStarted: @escaping () -> Void,
-    onDragEnded: @escaping (Bool) -> Void,
+    onDragEnded: @escaping ([UUID]) -> Void,
     onSwipeChanged: @escaping (CGFloat) -> Void,
     onSwipeEnded: @escaping (CGFloat, CGFloat) -> Void,
     dragOnly: Bool = false,
     reservedScrollAxis: QuickAccessDragScrollAxis? = nil,
+    onShiftClick: (() -> Void)? = nil,
     onVerticalSwipe: ((QuickAccessVerticalSwipeTracker.Update) -> Void)? = nil
   ) {
-    self.fileURL = fileURL
-    self.thumbnail = thumbnail
+    self.files = files
+    self.onShiftClick = onShiftClick
     self.dismissDirection = dismissDirection
     self.dragDropEnabled = dragDropEnabled
     self.dragOnly = dragOnly
@@ -295,7 +294,7 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
-    if !dragOnly, let panel = window as? QuickAccessPanel {
+    if let panel = window as? QuickAccessPanel {
       panel.registerDragMonitor(self)
       registeredPanel = panel
     }
@@ -308,27 +307,34 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
 
   deinit {
     removeEventMonitor()
-    sourceAccess?.stop()
   }
 
   // MARK: - Event Monitoring
 
-  func refreshEventMonitorMask() {
-    updateEventMonitor()
+  private var tracksScrollGestures: Bool {
+    twoFingerSwipeToDismissEnabled || onVerticalSwipe != nil
+  }
+
+  func refreshEventMonitorMaskIfNeeded() {
+    if isMonitoringScroll != tracksScrollGestures {
+      updateEventMonitor()
+    }
   }
 
   private func updateEventMonitor() {
     removeEventMonitor()
     guard window != nil else { return }
 
-    // Drag-only hosts (History tiles, Edge Blade cards) never track swipe-scroll
-    // gestures, so omitting `.scrollWheel` keeps 120Hz scrolling monitor-free.
-    let mask: NSEvent.EventTypeMask = dragOnly
-      ? [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
-      : [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .scrollWheel]
+    // Hosts without swipe gestures (History tiles, Edge Blade cards) skip
+    // `.scrollWheel`, which keeps 120Hz scrolling monitor-free.
+    isMonitoringScroll = tracksScrollGestures
+    let mask: NSEvent.EventTypeMask = isMonitoringScroll
+      ? [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .scrollWheel]
+      : [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
 
     eventMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
-      self?.handle(event) ?? event
+      guard let self else { return event }
+      return handle(event)
     }
   }
 
@@ -339,16 +345,22 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
     }
   }
 
-  private func handle(_ event: NSEvent) -> NSEvent {
+  func handle(_ event: NSEvent) -> NSEvent? {
     guard event.window === window else { return event }
 
     switch event.type {
     case .leftMouseDown:
       beginTrackingIfNeeded(event)
+      // Own the entire Shift-click so a button under the pointer cannot fire.
+      if trackingShiftClick { return nil }
     case .leftMouseDragged:
+      let consumed = trackingShiftClick
       continueTracking(event)
+      if consumed { return nil }
     case .leftMouseUp:
+      let consumed = trackingShiftClick
       endTracking(event)
+      if consumed { return nil }
     case .scrollWheel:
       handleScrollWheel(event)
     default:
@@ -359,14 +371,14 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   }
 
   private func beginTrackingIfNeeded(_ event: NSEvent) {
-    guard !event.modifierFlags.contains(.control) else {
-      resetTracking()
-      return
-    }
+    resetTracking()
+    guard !event.modifierFlags.contains(.control) else { return }
 
     let location = convert(event.locationInWindow, from: nil)
     guard bounds.contains(location) else { return }
 
+    trackingShiftClick = dragDropEnabled && onShiftClick != nil
+      && event.modifierFlags.intersection([.shift, .control, .option, .command]) == .shift
     mouseDownLocation = location
     mouseDownEvent = event
     gestureIntent = .undetermined
@@ -433,6 +445,14 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
       return
     }
 
+    if trackingShiftClick, gestureIntent == .undetermined, containsEventLocation(event) {
+      let point = convert(event.locationInWindow, from: nil)
+      if hypot(point.x - mouseDownLocation.x, point.y - mouseDownLocation.y)
+          < QuickAccessCardDragPolicy.directDragDistanceThreshold {
+        onShiftClick?()
+      }
+    }
+
     if gestureIntent == .swipeToDismiss {
       let location = convert(event.locationInWindow, from: nil)
       let translation = location.x - mouseDownLocation.x
@@ -443,6 +463,7 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   }
 
   private func resetTracking() {
+    trackingShiftClick = false
     mouseDownLocation = nil
     mouseDownEvent = nil
     gestureIntent = .undetermined
@@ -583,9 +604,11 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
       verticalCandidateDy = 0
       isVerticalSwipeCandidate = eligible
     } else if !isVerticalSwipeCandidate, !verticalAxisRejectedUntilEnd, eligible,
-              event.phase.contains(.changed) || event.phase.isEmpty {
+              event.phase.contains(.changed) {
       // Allow instant mid-stream pickup if `.began` occurred right as the pointer
       // crossed onto the card or before WindowServer flipped `ignoresMouseEvents`.
+      // Phase-less events (smooth-scrolling mice) never report an end, so they
+      // must not start a gesture: the card would stay stuck mid-collapse.
       verticalCandidateDx = 0
       verticalCandidateDy = 0
       isVerticalSwipeCandidate = true
@@ -733,48 +756,22 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   // MARK: - Drag Initiation
 
   private func beginFileDrag() {
-    guard !isDragging, fileURL.isFileURL, let mouseDownEvent, let mouseDownLocation else { return }
-
-    sourceAccess = SandboxFileAccessManager.shared.beginAccessingURL(fileURL)
-    guard FileManager.default.fileExists(atPath: fileURL.path) else {
-      sourceAccess?.stop()
-      sourceAccess = nil
+    guard !isDragging, let mouseDownEvent, let mouseDownLocation else { return }
+    guard let drag = QuickAccessFileDrag(files: files(), at: mouseDownLocation) else {
       resetTracking()
       return
     }
 
-    isDragging = true
+    activeDrag = drag
     onDragStarted()
-
-    let dragItem = NSDraggingItem(pasteboardWriter: fileURL as NSURL)
-    let imageSize = NSSize(width: 120, height: 75)
-    let dragImage = NSImage(size: imageSize)
-    dragImage.lockFocus()
-    thumbnail.draw(
-      in: NSRect(origin: .zero, size: imageSize),
-      from: .zero,
-      operation: .sourceOver,
-      fraction: 0.8
-    )
-    dragImage.unlockFocus()
-
-    dragItem.setDraggingFrame(
-      NSRect(
-        x: mouseDownLocation.x - imageSize.width / 2,
-        y: mouseDownLocation.y - imageSize.height / 2,
-        width: imageSize.width,
-        height: imageSize.height
-      ),
-      contents: dragImage
-    )
-
-    let session = beginDraggingSession(with: [dragItem], event: mouseDownEvent, source: self)
+    let session = beginDraggingSession(with: drag.items, event: mouseDownEvent, source: self)
+    if drag.items.count > 1 { session.draggingFormation = .stack }
     session.animatesToStartingPositionsOnCancelOrFail = true
     DiagnosticLogger.shared.log(
       .info,
       .action,
       "Native file drag started",
-      context: ["fileName": fileURL.lastPathComponent]
+      context: ["fileCount": String(drag.items.count)]
     )
   }
 
@@ -792,10 +789,8 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
     endedAt _: NSPoint,
     operation: NSDragOperation
   ) {
-    isDragging = false
-    let success = operation != []
-    sourceAccess?.stop()
-    sourceAccess = nil
+    let droppedIDs = activeDrag?.droppedIDs(for: operation) ?? []
+    activeDrag = nil
     resetTracking()
     DiagnosticLogger.shared.log(
       .info,
@@ -803,9 +798,9 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
       "Native file drag ended",
       context: [
         "operation": "\(operation.rawValue)",
-        "success": success ? "true" : "false",
+        "success": droppedIDs.isEmpty ? "false" : "true",
       ]
     )
-    onDragEnded(success)
+    onDragEnded(droppedIDs)
   }
 }

@@ -323,9 +323,7 @@ extension View {
 
 // MARK: - 120Hz Dynamic Island Bezel Morph Geometry
 
-/// Pure geometry mapping AppKit screen rects into top-down SwiftUI canvas space
-/// and interpolating the bezel-anchored Dynamic Island morph (`progress` 0 -> 1,
-/// with subtle elastic breathing > 1 while keeping the 0pt bezel seam locked).
+/// Maps AppKit screen rects into top-down SwiftUI canvas space.
 enum QuickAccessNotchMorphGeometry {
   static func canvasRect(
     forScreenRect screenRect: CGRect,
@@ -337,52 +335,5 @@ enum QuickAccessNotchMorphGeometry {
     let topY = canvasFrame.maxY - screenRect.maxY
     let minX = isLeftSide ? 0 : (canvasFrame.width - width)
     return CGRect(x: minX, y: topY, width: width, height: height)
-  }
-
-  static func interpolatedShellRect(
-    from start: CGRect,
-    to end: CGRect,
-    progress: CGFloat,
-    canvasSize: CGSize,
-    isLeftSide: Bool
-  ) -> CGRect {
-    let p = progress.isFinite ? progress : 0
-    // Allow organic micro-elasticity past 1.0, damped tightly so it never clips the shadow gutter.
-    let effectiveP: CGFloat = if p > 1 {
-      1 + 0.045 * CGFloat(tanh(Double((p - 1) * 4)))
-    } else if p < 0 {
-      0.12 * CGFloat(tanh(Double(p * 3)))
-    } else {
-      p
-    }
-
-    let rawWidth = start.width + (end.width - start.width) * effectiveP
-    let maxWidth = max(end.width, canvasSize.width - 4)
-    let width = min(maxWidth, max(18, rawWidth))
-
-    // Vertical expansion leads slightly faster on open and lags slightly on close,
-    // creating the signature liquid "unrolling along the bezel" Dynamic Island feel.
-    let clamped = min(1, max(0, p))
-    let verticalCurve = 1 - pow(1 - clamped, 1.28)
-    let verticalP = p > 1 ? effectiveP : verticalCurve
-
-    let rawMinY = start.minY + (end.minY - start.minY) * verticalP
-    let rawMaxY = start.maxY + (end.maxY - start.maxY) * verticalP
-    let minY = max(2, rawMinY)
-    let maxY = min(max(minY + 28, canvasSize.height - 2), max(minY + 28, rawMaxY))
-    let height = max(28, maxY - minY)
-
-    let minX = isLeftSide ? 0 : (canvasSize.width - width)
-    return CGRect(x: minX, y: minY, width: width, height: height)
-  }
-
-  static func interpolatedEarRadius(progress: CGFloat) -> CGFloat {
-    let t = min(1, max(0, progress))
-    return 6 + (QuickAccessEdgePeekLayout.sidebarEarRadius - 6) * t
-  }
-
-  static func interpolatedInnerCornerRadius(progress: CGFloat) -> CGFloat {
-    let t = min(1, max(0, progress))
-    return 10 + (QuickAccessEdgePeekLayout.sidebarInnerCornerRadius - 10) * t
   }
 }

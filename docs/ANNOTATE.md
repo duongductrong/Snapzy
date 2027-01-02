@@ -27,6 +27,8 @@ flowchart TD
     G --> H["User edits: tools, crop, effects, mockup"]
     H --> I{"Committed action"}
     I -->|Save / copy&close / drag success / cloud upload| J["AnnotateExporter.renderFinalImage -> write file + persist sidecar"]
+    I -->|Import-only source: copy&close / drag success / cloud upload| L["Render to clipboard / drop target / temp PNG; source untouched, sidecar persisted"]
+    I -->|Import-only source: Save| M["Save As (suggests name_annotated.png)"]
     I -->|Close w/o commit| K["Unsaved-change prompt; no sidecar write"]
 ```
 
@@ -153,6 +155,15 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 - Text edits in the overlay at 0° and rotates again after commit. A callout's tail tip stays pinned to its target while the bubble rotates.
 - Combine images are the canvas layout and never rotate. Rotating the image 90° keeps rectangles, ovals and embedded images correct at any angle; text stays upright. Flipping the image negates each rotatable item's angle (a mirror reverses the turn); watermarks keep their tilt.
 
+## Text Layout
+
+- Text never moves between editing and display. `AnnotateTextTypesetter` (TextKit 2, no font leading) is the only text layout: bounds measuring, `AnnotationRenderer` (canvas and export) and the inline editor all use it. Do not measure or draw annotation text with string drawing or `NSLayoutManager`; their line metrics differ.
+- `TextEditOverlay` hosts the `NSTextView` in `ImageSpaceEditorView`, which covers the canvas and uses image points as its bounds. The font is never scaled: system font metrics are not linear in size, so a scaled font breaks lines differently. Reading `NSTextView.layoutManager` switches the view to TextKit 1, so the editor only uses `textLayoutManager`.
+- `AnnotateTextLayout.textRect` gives the text position in both modes: centered in a box taller than the text, otherwise below the top inset.
+- Opening and committing unchanged text keeps the bounds, except that a box too short for its text grows downward when editing starts. Typing keeps the top edge, the height of a box dragged taller than its text, and the width of a box that hangs over the canvas edge.
+- With the Text tool, a click on empty canvas while editing only ends editing; the next click creates a new text. Option-click creates it right away. The press is matched by timestamp because the inline window moves focus, which commits the text, before `mouseDown`.
+- Switching plain / label / callout (or adding a background) resizes the box around the text by the padding difference.
+
 ## Undo/Redo
 
 - `UndoEntry` = `.annotations(AnnotationSnapshot)` | `.imageTransform(ImageTransformSnapshot)` | `.imageAdjustments(ImageAdjustments)` — image-transform undo (90° rotation, flip + cut-out strips) and image-adjustment undo never disturb the annotation path.
@@ -215,14 +226,13 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 - Export: "Include Translations in Export" (default on, per session, persisted as `excludesTranslationsFromExport`). `makeRenderSnapshot()` drops `.translation` items when off, which covers save, copy, drag-to-app, cloud upload and mockup export; the canvas keeps them.
 - Motion (`AnnotateAutoTranslateOverlayView`, one `Canvas` per frame, same vocabulary as the Snip to Translate card): reading = veil + light band sweeping across the image; blocks light up in reading order with a turning multi-hue rim; translating = source dimmed under a half cover with light sweeping inside each block; resolving = covers settle and each translation resolves blur → sharp, staggered, then the annotations take over at the same frames. A status pill under the canvas shows progress (Esc to cancel), then the result (Show Original, Undo) or the error with its action. Reduce Motion: fades only.
 
-## Extract Text
+## Select Text & Extract Text
 
-In the normal Annotate mode, right-click the underlying image and choose **Extract Text**.
-Snapzy runs the configured OCR provider from Capture → OCR, copies the recognized text to
-the general pasteboard, and reports the result through the existing OCR notification/toast
-flow. The action does not modify annotations, crop state, or saved files. It is disabled in
-Combine, Mockup, and Preview modes because those modes do not identify one unambiguous OCR
-source image.
+- **Select Text (Interactive OCR)** (`AnnotateInteractiveTextLayout`, `AnnotateState+InteractiveText`): WeChat / macOS Preview-style invisible text selection directly on the base image without altering its appearance, available in both the main Annotate window and Inline Area Annotate (`⇧⌘7`).
+  - **Explicit mode**: click the `text.viewfinder` toolbar button (or right-click → **Select Text** in the main editor) to lock the canvas to text selection (can select text even underneath annotations or while on another drawing tool). Runs on-device Vision OCR on `OCRWorkQueue` (`VisionOCRProfile.resolve`, normalized sRGB bitmap, `.fast` fallback on engine failure), caches per `effectiveSourceImage`, and clips hit-testing/copy to `appliedCanvasRect` when cropped.
+  - **Passive auto-select & background warm-up** (`annotate.autoSelectTextEnabled`, default on, Settings → Annotate → Drawing → *Auto-Select Text on Images*): after a 300 ms debounce on image load/transform, runs Vision OCR off-main at `.utility` QoS with cooperative cancellation (`InteractiveTextCancellationFlag`, cancelled on window close, inline stop, image swap, or explicit upgrade) and without mutating `@Published` state. Once ready, using the **Selection** tool (`V`) turns the cursor into an I-beam over base-image text (annotations always keep hit-test priority; drags from empty space still marquee-select annotations).
+  - **Gestures & shortcuts**: drag to select characters across lines, Shift+click to extend, double-click to select a word (ICU word segmentation for Latin/Vietnamese/CJK), triple-click to select a line, `⌘C` to copy the selected portion (with compact toast + sound, without closing the editor), `⌘A` to select all recognized text, right-click for **Copy** / **Select All**, and `Esc` to unwind (clears selection first, then exits explicit mode). Highlights paint on the editor-only selection chrome layer and never export. Disabled in Combine, Mockup, and Preview modes.
+- **Extract Text**: in normal Annotate mode, right-click the underlying image and choose **Extract Text**. Snapzy runs the configured OCR provider from Capture → OCR, copies all recognized text to the general pasteboard, and reports the result through the existing OCR notification/toast flow. The action does not modify annotations, crop state, or saved files, and is disabled in Combine, Mockup, and Preview modes.
 
 ## Combine Images
 
@@ -253,8 +263,10 @@ source image.
 - `.stamp` items persist as kind `stamp` with `PersistedStamp` (`content` = sticker/emoji/image, sticker id or emoji, inline base64 PNG + pixel size for image stamps, `isStickerStyle`). Builds before the Stamp tool skip these items; an unknown sticker id drops only that item.
 - Unknown `type.kind` values (written by a newer Snapzy) decode as `.unknown` and the item is skipped, so the rest of the session still loads. Builds before Measure dropped the whole sidecar on an unknown kind, so sessions with measurements need this version or later.
 - Commit-based writes only: save, save-and-close, copy&close, successful drag-to-app, cloud upload/re-upload, inline annotate finish, default-preset auto-apply. NO draft autosave; unsaved windows keep the normal unsaved-change prompt.
+- Import-only sources (`AnnotateWindowController.isImportOnlySource`: GIF, TIFF, BMP, AVIF without an encoder, no extension) are never rewritten. Copy, drag and cloud upload persist edits to the sidecar only (`needsSessionForUnwrittenSource`; skipped when unedited and for manual combine sessions). A restored session, or a commit that left the source untouched (`markAsSavedWithoutWritingSource`), sets `sourceFileOmitsCommittedEdits`, so drag-out renders the canvas instead of handing over the unedited file (`AnnotateState.canShareSourceFile`). The retention sweep keeps their sidecars without a history record while the file is unchanged.
 - Restore order: QuickAccess in-memory session cache → sidecar → flattened file.
-- Cleanup paths: QA delete, Annotate delete-image, history delete, clear-history, retention sweep (incl. orphan sidecars), move-on-save (temp→export moves sidecar to new path hash).
+- Cleanup paths: QA delete, Annotate delete-image, history delete, clear-history, retention sweep (incl. orphan sidecars), move-on-save (temp→export moves sidecar to new path hash via atomic `replaceItemAt`).
+- Safe concurrent writes: `writePackage` stages into `.<hash>.<UUID>`, tracks both the staging directory and destination hash in-flight (micro-lock only, never blocking across disk I/O), and commits via `replaceItemAt` (serialized only among concurrent writers). Retention `cleanup` skips in-flight staging directories and active targets, reclaims abandoned non-in-flight staging directories after 24 hours, and preserves non-staging dotfiles such as `.DS_Store`.
 
 ## Drag-to-App
 

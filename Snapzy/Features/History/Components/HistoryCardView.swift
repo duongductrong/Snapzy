@@ -390,8 +390,9 @@ struct HistoryCardDragInteractionView: View {
 
   var body: some View {
     QuickAccessDraggableView(
-      fileURL: record.fileURL,
-      thumbnail: thumbnail ?? fallbackThumbnail,
+      files: {
+        [QuickAccessDragFile(id: record.id, url: record.fileURL, thumbnail: thumbnail ?? fallbackThumbnail)]
+      },
       dismissDirection: 0,
       dragDropEnabled: isEnabled,
       twoFingerSwipeToDismissEnabled: false,

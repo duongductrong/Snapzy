@@ -19,7 +19,6 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
       && lhs.waveformCache === rhs.waveformCache
       && lhs.timelineWidth == rhs.timelineWidth
       && lhs.visibleRange == rhs.visibleRange
-      && abs(lhs.stickyLeadingX - rhs.stickyLeadingX) < 0.5
   }
 
   let state: VideoEditorState
@@ -27,7 +26,6 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
   @ObservedObject var waveformCache: VideoEditorAudioWaveformCache
   let timelineWidth: CGFloat
   let visibleRange: ClosedRange<CGFloat>?
-  let stickyLeadingX: CGFloat
 
   static let trackHeight: CGFloat = 44
   static let laneHeight: CGFloat = 40
@@ -87,15 +85,13 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
     state: VideoEditorState,
     waveformCache: VideoEditorAudioWaveformCache,
     timelineWidth: CGFloat,
-    visibleRange: ClosedRange<CGFloat>? = nil,
-    stickyLeadingX: CGFloat = 0
+    visibleRange: ClosedRange<CGFloat>? = nil
   ) {
     self.state = state
     _observation = StateObject(wrappedValue: VideoEditorTimelineObservation(state: state, surface: .audio))
     _waveformCache = ObservedObject(wrappedValue: waveformCache)
     self.timelineWidth = timelineWidth
     self.visibleRange = visibleRange
-    self.stickyLeadingX = stickyLeadingX
   }
 
   private var axisDuration: TimeInterval {
@@ -235,11 +231,12 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
 
       // Sticky lane badges (A1 / A2 + per-lane mute + "+ Track" button on trailing lane)
       ForEach(0 ..< lanes, id: \.self) { lane in
-        laneBadgeOverlay(lane: lane, totalLanes: lanes)
-          .offset(
-            x: max(4, min(stickyLeadingX + 4, max(4, timelineWidth - badgeInset(forLane: lane) - 4))),
-            y: laneTopY(for: lane) + (singleLaneHeight - 20) / 2
-          )
+        TimelineStickyBadge(
+          viewport: state.timelineViewport,
+          maxX: timelineWidth - badgeInset(forLane: lane) - 4
+        ) { laneBadgeOverlay(lane: lane, totalLanes: lanes) }
+          .frame(width: timelineWidth, height: 20)
+          .offset(y: laneTopY(for: lane) + (singleLaneHeight - 20) / 2)
           .zIndex(10)
       }
     }
@@ -444,9 +441,16 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
          clip.duration > 0,
          localVisEnd > localVisStart {
         let barCount = VideoEditorAudioWaveform.barCount(forWidth: width, barPitch: Self.barPitch)
-        let bars = waveform.slice(from: clip.sourceStart, to: clip.sourceEnd, barCount: barCount)
+        let step = width / CGFloat(max(1, barCount))
+        let firstBar = min(barCount, max(0, Int(localVisStart / step) - 1))
+        let bars = waveform.slice(
+          from: clip.sourceStart, to: clip.sourceEnd, barCount: barCount,
+          visible: firstBar ..< max(firstBar, min(barCount, Int(localVisEnd / step) + 2))
+        )
         waveformCanvas(
           bars: bars,
+          firstBar: firstBar,
+          barCount: barCount,
           totalWidth: width,
           visibleSlice: localVisStart ... localVisEnd,
           clipDuration: clip.duration,
@@ -470,28 +474,17 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
       // Shift title right when the clip starts near the sticky A1/A2 badge so text never collides.
       let showsFadeInDot = !isMuted && width > 32 &&
         (isSelected || isHovered || fades.fadeIn > 0.01 || activeDrag?.clipId == clip.id)
-      let badgeInset = badgeInset(forLane: clip.trackIndex)
-      let collidesWithBadge = offsetX < stickyLeadingX + badgeInset + 2
-      let leadingTitleInset: CGFloat = collidesWithBadge ? badgeInset : (showsFadeInDot ? 18 : 6)
-      if width > (collidesWithBadge ? badgeInset + 34 : 56) {
-        VStack {
-          HStack(spacing: 4) {
-            Image(systemName: isMuted ? "speaker.slash" : (clip.isPrimary ? "waveform" : "music.note"))
-              .font(.system(size: 8.5, weight: .semibold))
-            Text(clip.name)
-              .font(.system(size: 9, weight: .semibold))
-              .lineLimit(1)
-              .truncationMode(.middle)
-            Spacer(minLength: 0)
-          }
-          .foregroundColor(.white.opacity(isMuted ? 0.55 : 0.88))
-          .padding(.leading, leadingTitleInset)
-          .padding(.trailing, isSelected ? 18 : 6)
-          .padding(.top, 3)
-          Spacer(minLength: 0)
-        }
-        .allowsHitTesting(false)
-      }
+      AudioClipTitle(
+        viewport: state.timelineViewport,
+        name: clip.name,
+        icon: isMuted ? "speaker.slash" : (clip.isPrimary ? "waveform" : "music.note"),
+        isDimmed: isMuted,
+        clipX: offsetX,
+        width: width,
+        badgeInset: badgeInset(forLane: clip.trackIndex),
+        leadingInset: showsFadeInDot ? 18 : 6,
+        trailingInset: isSelected ? 18 : 6
+      )
 
       if width > (isSelected ? 82 : 64) {
         VStack {
@@ -570,78 +563,85 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
     }
     .gesture(moveClipGesture(clip: clip))
     .contextMenu {
-      Button {
-        state.selectAudioClip(id: clip.id)
-        _ = state.splitAudioClip(id: clip.id, at: CMTimeGetSeconds(state.currentTime))
-      } label: {
-        Label(L10n.VideoEditor.splitAudioAtPlayhead, systemImage: "scissors")
-      }
-      .disabled(clip.split(at: CMTimeGetSeconds(state.currentTime)) == nil)
-
-      Divider()
-
-      Button {
-        state.moveAudioClipToAdjacentTrack(id: clip.id, delta: -1)
-      } label: {
-        Label(
-          L10n.VideoEditor.moveAudioTrackAbove(
-            state.audioLaneLabel(max(0, clip.trackIndex - 1))
-          ),
-          systemImage: "arrow.up"
-        )
-      }
-      .disabled(clip.trackIndex == 0)
-
-      Button {
-        state.moveAudioClipToAdjacentTrack(id: clip.id, delta: 1)
-      } label: {
-        Label(
-          L10n.VideoEditor.moveAudioTrackBelow(
-            state.audioLaneLabel(min(AudioTimelineClip.maxTrackCount - 1, clip.trackIndex + 1))
-          ),
-          systemImage: "arrow.down"
-        )
-      }
-      .disabled(clip.trackIndex >= AudioTimelineClip.maxTrackCount - 1)
-
-      Divider()
-
-      Button {
-        state.toggleAudioClipMute(id: clip.id)
-      } label: {
-        Label(
-          clip.isMuted ? L10n.VideoEditor.unmuteAudioClip : L10n.VideoEditor.muteAudioClip,
-          systemImage: clip.isMuted ? "speaker.wave.2" : "speaker.slash"
-        )
-      }
-
-      if fades.fadeIn > 0 || fades.fadeOut > 0 {
-        Button {
-          let beforeClips = state.audioClips
-          let beforeSettings = state.exportSettings
-          state.setAudioClipFade(id: clip.id, fadeIn: 0, fadeOut: 0)
-          state.commitAudioFadeEdit(previousClips: beforeClips, previousExportSettings: beforeSettings)
-        } label: {
-          Label(L10n.VideoEditor.resetFades, systemImage: "arrow.counterclockwise")
-        }
-      }
-
-      Divider()
-
-      Button(role: .destructive) {
-        state.deleteAudioClip(id: clip.id)
-      } label: {
-        Label(L10n.VideoEditor.deleteAudioClip, systemImage: "trash")
-      }
+      TimelineSegmentMenu { clipContextMenu(clip, hasFades: fades.fadeIn > 0 || fades.fadeOut > 0) }
     }
     .accessibilityLabel(clip.name)
     .accessibilityIdentifier("video-editor.audio-clip-item.\(clip.id.uuidString)")
+  }
+
+  @ViewBuilder
+  private func clipContextMenu(_ clip: AudioTimelineClip, hasFades: Bool) -> some View {
+    Button {
+      state.selectAudioClip(id: clip.id)
+      _ = state.splitAudioClip(id: clip.id, at: CMTimeGetSeconds(state.currentTime))
+    } label: {
+      Label(L10n.VideoEditor.splitAudioAtPlayhead, systemImage: "scissors")
+    }
+    .disabled(clip.split(at: CMTimeGetSeconds(state.currentTime)) == nil)
+
+    Divider()
+
+    Button {
+      state.moveAudioClipToAdjacentTrack(id: clip.id, delta: -1)
+    } label: {
+      Label(
+        L10n.VideoEditor.moveAudioTrackAbove(
+          state.audioLaneLabel(max(0, clip.trackIndex - 1))
+        ),
+        systemImage: "arrow.up"
+      )
+    }
+    .disabled(clip.trackIndex == 0)
+
+    Button {
+      state.moveAudioClipToAdjacentTrack(id: clip.id, delta: 1)
+    } label: {
+      Label(
+        L10n.VideoEditor.moveAudioTrackBelow(
+          state.audioLaneLabel(min(AudioTimelineClip.maxTrackCount - 1, clip.trackIndex + 1))
+        ),
+        systemImage: "arrow.down"
+      )
+    }
+    .disabled(clip.trackIndex >= AudioTimelineClip.maxTrackCount - 1)
+
+    Divider()
+
+    Button {
+      state.toggleAudioClipMute(id: clip.id)
+    } label: {
+      Label(
+        clip.isMuted ? L10n.VideoEditor.unmuteAudioClip : L10n.VideoEditor.muteAudioClip,
+        systemImage: clip.isMuted ? "speaker.wave.2" : "speaker.slash"
+      )
+    }
+
+    if hasFades {
+      Button {
+        let beforeClips = state.audioClips
+        let beforeSettings = state.exportSettings
+        state.setAudioClipFade(id: clip.id, fadeIn: 0, fadeOut: 0)
+        state.commitAudioFadeEdit(previousClips: beforeClips, previousExportSettings: beforeSettings)
+      } label: {
+        Label(L10n.VideoEditor.resetFades, systemImage: "arrow.counterclockwise")
+      }
+    }
+
+    Divider()
+
+    Button(role: .destructive) {
+      state.deleteAudioClip(id: clip.id)
+    } label: {
+      Label(L10n.VideoEditor.deleteAudioClip, systemImage: "trash")
+    }
   }
 
   // MARK: - Waveform & Fade Curve Drawing
 
   private func waveformCanvas(
     bars: [Float],
+    firstBar: Int,
+    barCount count: Int,
     totalWidth: CGFloat,
     visibleSlice: ClosedRange<CGFloat>,
     clipDuration: TimeInterval,
@@ -654,7 +654,6 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
     let sliceOriginX = visibleSlice.lowerBound
     return Canvas { context, size in
       guard !bars.isEmpty, totalWidth > 0, size.width > 0, size.height > 0 else { return }
-      let count = bars.count
       let step = totalWidth / CGFloat(count)
       guard step > 0 else { return }
       let barWidth = max(1.3, min(2.2, step * 0.62))
@@ -669,8 +668,8 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
         endPoint: CGPoint(x: 0, y: size.height - 2)
       )
 
-      let startIdx = max(0, Int(floor((sliceOriginX - barWidth) / step)))
-      let endIdx = min(count - 1, Int(ceil((sliceOriginX + size.width + barWidth) / step)))
+      let startIdx = max(firstBar, Int(floor((sliceOriginX - barWidth) / step)))
+      let endIdx = min(firstBar + bars.count - 1, Int(ceil((sliceOriginX + size.width + barWidth) / step)))
       guard startIdx <= endIdx else { return }
 
       for idx in startIdx ... endIdx {
@@ -685,7 +684,7 @@ struct VideoEditorAudioTimelineTrack: View, Equatable {
           envelope *= max(0.08, CGFloat((clipDuration - localTime) / fades.fadeOut))
         }
 
-        let height = max(2.0, CGFloat(bars[idx]) * envelope * maxBarHeight)
+        let height = max(2.0, CGFloat(bars[idx - firstBar]) * envelope * maxBarHeight)
         let rect = CGRect(x: barX, y: centerY - height / 2, width: barWidth, height: height)
         context.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: shading)
       }
@@ -1134,5 +1133,52 @@ private struct RecordingVolumePopover: View {
     guard let before = settingsBeforeDrag else { return }
     settingsBeforeDrag = nil
     state.commitRecordingVolume(from: before)
+  }
+}
+
+/// A clip's name, shifted right while the sticky lane badge covers the clip's start.
+private struct AudioClipTitle: View {
+  let viewport: VideoEditorTimelineViewport
+  let name: String
+  let icon: String
+  let isDimmed: Bool
+  let clipX: CGFloat
+  let width: CGFloat
+  let badgeInset: CGFloat
+  let leadingInset: CGFloat
+  let trailingInset: CGFloat
+  @State private var collidesWithBadge = false
+
+  var body: some View {
+    ZStack {
+      if width > (collidesWithBadge ? badgeInset + 34 : 56) {
+        VStack {
+          HStack(spacing: 4) {
+            Image(systemName: icon)
+              .font(.system(size: 8.5, weight: .semibold))
+            Text(name)
+              .font(.system(size: 9, weight: .semibold))
+              .lineLimit(1)
+              .truncationMode(.middle)
+            Spacer(minLength: 0)
+          }
+          .foregroundColor(.white.opacity(isDimmed ? 0.55 : 0.88))
+          .padding(.leading, collidesWithBadge ? badgeInset : leadingInset)
+          .padding(.trailing, trailingInset)
+          .padding(.top, 3)
+          Spacer(minLength: 0)
+        }
+      }
+    }
+    .allowsHitTesting(false)
+    // Follows the scroll position without rendering again until the badge reaches the clip.
+    .onReceive(viewport.$scrollOffset) { update(scrollOffset: $0) }
+    .onChange(of: clipX) { _ in update(scrollOffset: viewport.scrollOffset) }
+    .onChange(of: badgeInset) { _ in update(scrollOffset: viewport.scrollOffset) }
+  }
+
+  private func update(scrollOffset: CGFloat) {
+    let collides = clipX < scrollOffset + badgeInset + 2
+    if collides != collidesWithBadge { collidesWithBadge = collides }
   }
 }

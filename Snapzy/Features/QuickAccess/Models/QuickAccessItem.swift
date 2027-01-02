@@ -131,6 +131,11 @@ struct QuickAccessItem: Identifiable, Equatable {
     itemType == .video
   }
 
+  /// GIF recordings are `.video` items, but AVFoundation cannot open them.
+  var isPlayableVideo: Bool {
+    isVideo && url.pathExtension.lowercased() != "gif"
+  }
+
   /// Whether the card belongs in the Quick Access stack right now. Single rule
   /// shared by the stack view and the panel's click-through metrics. Collapsed
   /// cards live in their edge peek window instead.

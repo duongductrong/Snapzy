@@ -51,7 +51,7 @@
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="询问 DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="加入 Discord 社区" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Raycast 扩展" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
-    <a href="#featured-on"><img alt="推荐与收录" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
+    <a href="#featured-on"><img alt="推荐与收录" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
   <p>
     <a href="https://github.com/sponsors/duongductrong"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4?style=flat&amp;logo=github" /></a>
@@ -196,6 +196,8 @@ snapzy measure window --app Safari --at 24,180 --box 0,0,800,60
 
 Snapzy 注册了 `snapzy://` URL Scheme，启动器和自动化工具（例如 [Raycast 扩展](https://www.raycast.com/chkzz/snapzy)、Alfred 或自定义脚本）可以借此触发截图操作。你可以在 **偏好设置 → 高级 → URL Scheme 集成** 中开启或关闭此功能。
 
+如果你使用 [Switchblade](https://anoma.ly/switchblade)，Snapzy 命令会自动出现在其搜索结果中，无需额外安装。这些命令使用相同的 URL Scheme，因此需要开启上述集成。
+
 | 操作                 | URL                                |
 | -------------------- | ---------------------------------- |
 | 全屏截图             | `snapzy://capture/fullscreen`      |
@@ -275,7 +277,6 @@ Snapzy 不在沙盒中运行，而是以启动它的用户账户权限运行。�
 
 <p>
   <a href="https://www.producthunt.com/products/snapzy?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-snapzy" target="_blank" rel="noopener noreferrer"><img alt="Snapzy - Think CleanShot X, but open-source and developer-friendly | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1097629&amp;theme=light&amp;t=1773585048784"></a>
-  <a href="https://unikorn.vn/p/snapzy?ref=embed-snapzy" target="_blank"><img src="https://unikorn.vn/api/widgets/badge/snapzy?theme=light" alt="Snapzy trên Unikorn.vn" style="width: 250px; height: 54px;" width="250" height="54" /></a>
 </p>
 
 <a id="star-history"></a>

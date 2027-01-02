@@ -499,6 +499,120 @@ final class AutomationIntegrationTests: XCTestCase {
 
   // MARK: - TOML
 
+  func testTOMLImportKeepsTimeoutsFiniteAndInRange() throws {
+    for (raw, expected) in [("inf", 600.0), ("1e20", 600), ("-5", 1), ("nan", 30), ("45", 45)] {
+      let id = UUID().uuidString.lowercased()
+      let document = try SimpleTOMLParser.parse("""
+      [automations.\(id)]
+      name = "Timeout"
+      capture = "input"
+
+      [automations.\(id).steps.01]
+      kind = "run_script"
+      script = "true"
+      timeout = \(raw)
+      """)
+      let parsed = SnapzyConfigurationAutomationsCodec.parse(document, storedAutomation: { _ in nil })
+      guard case .runScript(let config)? = parsed.automations?.first?.steps.first?.action else {
+        return XCTFail("Expected a script step for \(raw): \(parsed.warnings)")
+      }
+      XCTAssertEqual(config.timeout, expected, raw)
+    }
+  }
+
+  func testDecodedTimeoutsAreClampedToTheirRange() throws {
+    let decoder = JSONDecoder()
+    for (raw, upper) in [("1e20", true), ("-5", false)] {
+      let json = Data("{\"timeout\": \(raw)}".utf8)
+      XCTAssertEqual(try decoder.decode(AutomationWebhookConfig.self, from: json).timeout, upper ? 300 : 1)
+      XCTAssertEqual(try decoder.decode(AutomationRunScriptConfig.self, from: json).timeout, upper ? 600 : 1)
+      XCTAssertEqual(try decoder.decode(AutomationRunShortcutConfig.self, from: json).timeout, upper ? 600 : 1)
+    }
+  }
+
+  func testTOMLDataFieldTimeoutIsClampedWithoutStepTables() throws {
+    let original = automation([.runScript(AutomationRunScriptConfig(script: "true", timeout: 1e20))])
+    var writer = SimpleTOMLWriter()
+    writer.section("automations.\(original.id.uuidString.lowercased())")
+    writer.value("capture", "input")
+    writer.value("data", String(decoding: try JSONEncoder().encode(original), as: UTF8.self))
+
+    let document = try SimpleTOMLParser.parse(writer.output)
+    let parsed = SnapzyConfigurationAutomationsCodec.parse(document, storedAutomation: { _ in nil })
+    guard case .runScript(let config)? = parsed.automations?.first?.steps.first?.action else {
+      return XCTFail("Expected a script step: \(parsed.warnings)")
+    }
+    XCTAssertEqual(config.timeout, 600)
+  }
+
+  func testConvertSizeLimitDoesNotOverflow() {
+    XCTAssertEqual(AutomationConvertConfig(maxFileSizeKB: 500).optimizeSettings.maxFileSize, 500_000)
+    XCTAssertEqual(AutomationConvertConfig(maxFileSizeKB: .max).optimizeSettings.maxFileSize, Int.max / 1000 * 1000)
+    XCTAssertEqual(AutomationConvertConfig(maxFileSizeKB: .min).optimizeSettings.maxFileSize, 0)
+  }
+
+  func testTOMLKeepsWebhookPairsWhoseValueStartsWithACombiningMark() throws {
+    // A mark or joiner right after "=" or ":" forms one Character with it.
+    var config = AutomationWebhookConfig()
+    config.url = "https://example.com"
+    config.bodyKind = .form
+    config.fields = ["\u{0301}x", "\u{200D}x", "a=\u{0301}b"].map { AutomationKeyValue(name: "field", value: $0) }
+    var writer = SimpleTOMLWriter()
+    writer.section("step")
+    SnapzyConfigurationAutomationStepCodec.write(AutomationStep(.webhook(config)), to: &writer)
+    let document = try SimpleTOMLParser.parse(writer.output)
+    guard case .table(let fields)? = document.value(at: ["step"]) else { return XCTFail("missing step table") }
+
+    let result = SnapzyConfigurationAutomationStepCodec.parse(fields, path: "step", folderStore: .shared)
+
+    XCTAssertEqual(result.warnings, [])
+    guard case .webhook(let restored)? = result.step?.action else { return XCTFail("missing webhook step") }
+    XCTAssertEqual(restored.fields.map { Array($0.value.unicodeScalars) }, config.fields.map { Array($0.value.unicodeScalars) })
+    XCTAssertEqual(restored.fields.map(\.name), config.fields.map(\.name))
+  }
+
+  func testTimeoutLabelShowsFractionalSeconds() {
+    XCTAssertTrue(L10n.Automations.secondsValue(2.5).contains(2.5.formatted()))
+  }
+
+  func testWebhookBackupPreservesRequestAndReviewStatus() throws {
+    let webhook = AutomationWebhookConfig(
+      url: "https://example.com/post",
+      headers: [.init(name: "X-Project", value: "  docs  ")],
+      bodyKind: .form,
+      jsonTemplate: "{\"title\":\"{text}\"}",
+      fields: [.init(name: "filter[price=usd]", value: "12"), .init(name: "q", value: "a=b")],
+      fileField: "upload",
+      timeout: 2.5,
+      responseLinkPath: " data.url "
+    )
+    var json = webhook
+    json.bodyKind = .json
+    let original = automation([.webhook(webhook), .webhook(json)])
+    var writer = SimpleTOMLWriter()
+    SnapzyConfigurationAutomationsCodec.write([original], to: &writer)
+
+    func reimport(_ text: String) throws -> Automation {
+      let document = try SimpleTOMLParser.parse(text)
+      let result = SnapzyConfigurationAutomationsCodec.parse(document, storedAutomation: { _ in original })
+      return try XCTUnwrap(result.automations?.first)
+    }
+
+    let imported = try reimport(writer.output)
+    guard case .webhook(let restored)? = imported.steps.first?.action else { return XCTFail("Missing webhook") }
+    XCTAssertEqual(restored, webhook)
+    XCTAssertEqual(imported.steps.last?.action, .webhook(json))
+    XCTAssertEqual(
+      AutomationFormEncoding.encode(restored.fields.map { ($0.name, $0.value) }),
+      AutomationFormEncoding.encode(webhook.fields.map { ($0.name, $0.value) })
+    )
+    XCTAssertFalse(imported.needsReview)
+    for (before, after) in [("example.com/post", "example.com/other"), ("\"12\"", "\"34\"")] {
+      let edited = writer.output.replacingOccurrences(of: before, with: after)
+      XCTAssertTrue(try reimport(edited).needsReview)
+    }
+  }
+
   func testTOMLRoundTripsIntegrationSteps() throws {
     var original = automation([
       .upload(AutomationUploadConfig(destination: .customUploader(UUID()))),
@@ -513,8 +627,8 @@ final class AutomationIntegrationTests: XCTestCase {
         responseToText: true,
         responseLinkPath: "files[0].url"
       )),
-      .runScript(AutomationRunScriptConfig(script: "set -e\necho \"$SNAPZY_FILE\"", shell: .bash, useLoginShell: true, timeout: 90, output: .file)),
-      .runShortcut(AutomationRunShortcutConfig(name: "Resize", input: .text, output: .text, timeout: 20)),
+      .runScript(AutomationRunScriptConfig(script: "set -e\necho \"$SNAPZY_FILE\"", shell: .bash, useLoginShell: true, timeout: 90.5, output: .file)),
+      .runShortcut(AutomationRunShortcutConfig(name: "Resize", input: .text, output: .text, timeout: 20.25)),
       .shareSheet(AutomationShareSheetConfig(service: .messages)),
       .openInApp(AutomationOpenInAppConfig(appBundleID: "com.apple.Preview", appName: "Preview")),
     ])
@@ -546,7 +660,7 @@ final class AutomationIntegrationTests: XCTestCase {
     kind = "webhook"
     url = "http://example.com"
     method = "TRACE"
-    headers = ["no separator"]
+    headers = ["no separator", ["missing value"], ["field", 42]]
 
     [automations.\(id).steps.02]
     kind = "upload"

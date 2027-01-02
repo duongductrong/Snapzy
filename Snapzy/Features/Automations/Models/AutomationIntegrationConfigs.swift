@@ -173,6 +173,7 @@ nonisolated struct AutomationWebhookConfig: Codable, Equatable, Sendable {
     timeout = container.value(.timeout, default: defaults.timeout)
     responseToText = container.value(.responseToText, default: false)
     responseLinkPath = container.value(.responseLinkPath, default: nil)
+    timeout = clampedTimeout
   }
 
   var clampedTimeout: Double {
@@ -267,6 +268,7 @@ nonisolated struct AutomationRunScriptConfig: Codable, Equatable, Sendable {
     useLoginShell = container.value(.useLoginShell, default: false)
     timeout = container.value(.timeout, default: defaults.timeout)
     output = container.value(.output, default: defaults.output)
+    timeout = clampedTimeout
   }
 
   var clampedTimeout: Double {
@@ -323,6 +325,7 @@ nonisolated struct AutomationRunShortcutConfig: Codable, Equatable, Sendable {
     input = container.value(.input, default: defaults.input)
     output = container.value(.output, default: defaults.output)
     timeout = container.value(.timeout, default: defaults.timeout)
+    timeout = clampedTimeout
   }
 
   var clampedTimeout: Double {

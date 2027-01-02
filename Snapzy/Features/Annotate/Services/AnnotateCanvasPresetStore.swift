@@ -20,6 +20,9 @@ final class AnnotateCanvasPresetStore {
     encoder.outputFormatting = []
   }
 
+  /// Explicit nonisolated deinit avoids back-deployed main-actor executor abort on macOS 13–15 (#668).
+  nonisolated deinit {}
+
   func loadPresets() -> [AnnotateCanvasPreset] {
     guard let data = defaults.data(forKey: PreferencesKeys.annotateCanvasPresets) else {
       return []

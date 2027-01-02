@@ -137,6 +137,8 @@ struct VideoEditorEmptyStateView: View {
       DiagnosticLogger.shared.log(.warning, .editor, "Video editor drop skipped; provider missing")
       return false
     }
+    // Only the first file is opened.
+    QuickAccessFileDrag.current?.reportAccepted([0])
 
     DiagnosticLogger.shared.log(
       .info,

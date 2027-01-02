@@ -51,12 +51,27 @@ struct SimpleTOMLWriter {
     lines.append("\(key) = [\(encoded)]")
   }
 
+  mutating func stringPairs(_ key: String, _ pairs: [(String, String)]) {
+    let encoded = pairs.map { "[\(quote($0.0)), \(quote($0.1))]" }.joined(separator: ", ")
+    lines.append("\(key) = [\(encoded)]")
+  }
+
+  /// Escapes byte by byte: string search skips a line break that is followed by a
+  /// combining mark, which would leave a raw line break inside the string. Every
+  /// escaped character is ASCII, so no byte of a longer UTF-8 sequence can match.
   private func quote(_ value: String) -> String {
-    let escaped = value
-      .replacingOccurrences(of: "\\", with: "\\\\")
-      .replacingOccurrences(of: "\"", with: "\\\"")
-      .replacingOccurrences(of: "\n", with: "\\n")
-      .replacingOccurrences(of: "\t", with: "\\t")
-    return "\"\(escaped)\""
+    var escaped: [UInt8] = []
+    escaped.reserveCapacity(value.utf8.count + 16)
+    for byte in value.utf8 {
+      switch byte {
+      case UInt8(ascii: "\\"): escaped.append(contentsOf: #"\\"#.utf8)
+      case UInt8(ascii: "\""): escaped.append(contentsOf: #"\""#.utf8)
+      case UInt8(ascii: "\r"): escaped.append(contentsOf: #"\r"#.utf8)
+      case UInt8(ascii: "\n"): escaped.append(contentsOf: #"\n"#.utf8)
+      case UInt8(ascii: "\t"): escaped.append(contentsOf: #"\t"#.utf8)
+      default: escaped.append(byte)
+      }
+    }
+    return "\"\(String(decoding: escaped, as: UTF8.self))\""
   }
 }

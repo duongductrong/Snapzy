@@ -491,6 +491,8 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   var stitchedPixelHeight = 0
   @Published var isAutoScrolling = false
   @Published var isAutoScrollStopping = false
+  /// The HUD is asking whether to throw the stitched capture away.
+  @Published private(set) var isConfirmingDiscard = false
 
   init(selectedRect: CGRect, sessionID: Int = 0) {
     self.sessionID = sessionID
@@ -532,6 +534,11 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   func setAutoScrolling(_ newValue: Bool) {
     guard isAutoScrolling != newValue else { return }
     isAutoScrolling = newValue
+  }
+
+  func setConfirmingDiscard(_ newValue: Bool) {
+    guard isConfirmingDiscard != newValue else { return }
+    isConfirmingDiscard = newValue
   }
 
   func setAutoScrollStopping(_ newValue: Bool) {

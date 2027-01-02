@@ -343,6 +343,8 @@ enum SnapzyDeepLinkAction: Equatable {
       return .translate
     case "quick-access", "quickaccess":
       return .quickAccess
+    case "screen-memory", "screenmemory":
+      return .screenMemory
     case "history":
       return .history
     case "shortcuts", "keyboard-shortcuts":

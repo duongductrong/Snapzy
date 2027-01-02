@@ -218,7 +218,8 @@ enum WindowSelectionQueryService {
         displayImage = snapshot
       } else if let snapshot = WindowListDisplaySnapshot.captureDisplay(
         displayID,
-        excluding: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs()
+        excluding: CaptureChromeWindowRegistry.shared.screenshotExcludedWindowIDs(),
+        hiding: .none
       ) {
         displaySnapshots[displayID] = snapshot
         displayImage = snapshot
@@ -284,7 +285,11 @@ enum WindowSelectionQueryService {
       let displayImage: CGImage
       if let snapshot = displaySnapshots[displayID] {
         displayImage = snapshot
-      } else if let snapshot = WindowListDisplaySnapshot.captureDisplay(displayID, excluding: excludedWindowIDs) {
+      } else if let snapshot = WindowListDisplaySnapshot.captureDisplay(
+        displayID,
+        excluding: excludedWindowIDs,
+        hiding: .none
+      ) {
         displaySnapshots[displayID] = snapshot
         displayImage = snapshot
       } else {

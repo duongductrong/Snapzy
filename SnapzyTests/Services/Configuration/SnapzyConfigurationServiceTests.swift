@@ -586,6 +586,65 @@ final class SnapzyConfigurationServiceTests: XCTestCase {
     XCTAssertEqual(try String(contentsOf: targetURL, encoding: .utf8), "schema_version = 1\n")
   }
 
+  /// Regression: restore-defaults TOML must include Smart Element's default shortcut (`⌥⇧4`)
+  /// instead of writing an empty key that wipes the binding.
+  func testDefaultDocumentIncludesSmartElementShortcut() throws {
+    let document = try SimpleTOMLParser.parse(SnapzyConfigurationDefaultDocument.toml())
+    XCTAssertEqual(
+      document.value(at: "shortcuts", "global", "smart_element", "key")?.stringValue,
+      SnapzyConfigurationShortcutCodec.exportKey(.defaultSmartElement)
+    )
+    XCTAssertEqual(
+      document.value(at: "shortcuts", "global", "smart_element", "modifiers")?.stringArrayValue,
+      SnapzyConfigurationShortcutCodec.exportModifiers(.defaultSmartElement)
+    )
+  }
+
+  /// Restore defaults leaves a setting untouched when its key is missing, so the
+  /// default document must cover every key the exporter writes.
+  func testDefaultDocumentCoversExportedAppSettings() throws {
+    let exported = try SimpleTOMLParser.parse(
+      SnapzyConfigurationExporter.exportTOML(defaults: UserDefaultsFactory.make())
+    )
+    let defaults = try SimpleTOMLParser.parse(SnapzyConfigurationDefaultDocument.toml())
+    // Cloud is cleared by `CloudManager.clearConfiguration()`; automations are user content.
+    let excluded = ["cloud.", "automations"]
+    let missing = leafPaths(.table(exported.root)).subtracting(leafPaths(.table(defaults.root)))
+      .filter { path in !excluded.contains { path.hasPrefix($0) } }
+
+    XCTAssertEqual(missing.sorted(), [])
+  }
+
+  private func leafPaths(_ value: SimpleTOMLValue, prefix: String = "") -> Set<String> {
+    guard case .table(let table) = value else { return [prefix] }
+    return table.reduce(into: []) { paths, entry in
+      paths.formUnion(leafPaths(entry.value, prefix: prefix.isEmpty ? entry.key : "\(prefix).\(entry.key)"))
+    }
+  }
+
+  func testImportingDefaultDocumentResetsMenuBarAndAppSettings() {
+    restoreMenuBarCustomizationAfterTest()
+    let store = MenuBarCustomizationStore.shared
+    store.applyConfiguration(
+      order: store.itemOrder.reversed(), hiddenItems: [.openHistory], iconStyle: .cameraFill, showItemIcons: true
+    )
+    let defaults = UserDefaultsFactory.make()
+    defaults.set(false, forKey: PreferencesKeys.useLiquidGlass)
+    defaults.set(false, forKey: PreferencesKeys.recordingDimNonSelectedArea)
+    defaults.set("beta", forKey: PreferencesKeys.updateChannel)
+
+    let result = SnapzyConfigurationImporter.importTOML(SnapzyConfigurationDefaultDocument.toml(), defaults: defaults)
+
+    XCTAssertFalse(result.hasErrors)
+    XCTAssertEqual(store.itemOrder, MenuBarItemKind.allCases.filter(\.isCustomizable))
+    XCTAssertEqual(store.hiddenItems, [])
+    XCTAssertEqual(store.iconStyle, .default)
+    XCTAssertFalse(store.showItemIcons)
+    XCTAssertTrue(defaults.bool(forKey: PreferencesKeys.useLiquidGlass))
+    XCTAssertTrue(defaults.bool(forKey: PreferencesKeys.recordingDimNonSelectedArea))
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.updateChannel), UpdateChannel.stable.rawValue)
+  }
+
   private func isSymbolicLink(at url: URL) -> Bool {
     (try? FileManager.default.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType) == .typeSymbolicLink
   }

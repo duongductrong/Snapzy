@@ -23,6 +23,10 @@ struct AllInOneUnifiedTileContent: View {
   var isActive: Bool = false
   var isDisabled: Bool = false
   var hoverIconTint: Color? = nil
+  /// `false` when the host draws the highlight itself (split-button segments).
+  var drawsPlate: Bool = true
+  /// Icon & Keycap only: show the label as text in the keycap row.
+  var showsLabelInKeycapRow: Bool = false
 
   @Environment(\.liquidGlassRenderMode) private var renderMode
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -34,7 +38,7 @@ struct AllInOneUnifiedTileContent: View {
   }
 
   private var showsPlate: Bool {
-    !isDisabled && (isHovered || isActive)
+    drawsPlate && !isDisabled && (isHovered || isActive)
   }
 
   /// Hierarchical foreground style preserves macOS 26/27 `vibrantColorMatrix` on glass pods.
@@ -94,8 +98,8 @@ struct AllInOneUnifiedTileContent: View {
       .background {
         AllInOneTilePlate(
           shape: shape,
-          isHovered: isHovered && !isDisabled,
-          isActive: isActive && !isDisabled,
+          isHovered: drawsPlate && isHovered && !isDisabled,
+          isActive: drawsPlate && isActive && !isDisabled,
           usesNativeGlass: usesNativeGlass
         )
       }
@@ -122,8 +126,8 @@ struct AllInOneUnifiedTileContent: View {
       .background {
         AllInOneTilePlate(
           shape: shape,
-          isHovered: isHovered && !isDisabled,
-          isActive: isActive && !isDisabled,
+          isHovered: drawsPlate && isHovered && !isDisabled,
+          isActive: drawsPlate && isActive && !isDisabled,
           usesNativeGlass: usesNativeGlass
         )
       }
@@ -155,8 +159,8 @@ struct AllInOneUnifiedTileContent: View {
       .background {
         AllInOneTilePlate(
           shape: shape,
-          isHovered: isHovered && !isDisabled,
-          isActive: isActive && !isDisabled,
+          isHovered: drawsPlate && isHovered && !isDisabled,
+          isActive: drawsPlate && isActive && !isDisabled,
           usesNativeGlass: usesNativeGlass
         )
       }
@@ -172,13 +176,15 @@ struct AllInOneUnifiedTileContent: View {
           .foregroundStyle(iconStyle)
           .frame(height: AllInOneTileMetrics.tallIconFrameHeight)
 
-        if showsDropdownArrow {
+        if showsDropdownArrow || showsLabelInKeycapRow {
           HStack(spacing: 2.5) {
             Text(compactBadge ?? label)
               .font(.system(size: 9.5, weight: .medium))
               .foregroundStyle(labelStyle)
               .lineLimit(1)
-            dropdownChevron(size: AllInOneTileMetrics.dropdownChevronSize)
+            if showsDropdownArrow {
+              dropdownChevron(size: AllInOneTileMetrics.dropdownChevronSize)
+            }
           }
           .frame(height: 15)
         } else {
@@ -205,8 +211,8 @@ struct AllInOneUnifiedTileContent: View {
       .background {
         AllInOneTilePlate(
           shape: shape,
-          isHovered: isHovered && !isDisabled,
-          isActive: isActive && !isDisabled,
+          isHovered: drawsPlate && isHovered && !isDisabled,
+          isActive: drawsPlate && isActive && !isDisabled,
           usesNativeGlass: usesNativeGlass
         )
       }

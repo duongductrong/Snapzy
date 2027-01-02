@@ -354,6 +354,7 @@ enum RecordingAudioCompatibilityExporter {
     let normalizedURL = normalizedTemporaryURL(for: sourceURL)
     let preservedSourceURL = preservesAudioSource ? preservedAudioSourceTemporaryURL(for: sourceURL) : nil
     let inputVolume = appliesMixdownHeadroom ? mixdownInputVolume(audioTrackCount: audioTracks.count) : 1.0
+    let sourceBytes = (try? sourceURL.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
 
     do {
       try await writeNormalizedFile(
@@ -365,7 +366,8 @@ enum RecordingAudioCompatibilityExporter {
         sourceFormatHint: sourceFormatHint,
         outputURL: normalizedURL,
         fileType: fileType,
-        audioInputVolume: inputVolume
+        audioInputVolume: inputVolume,
+        sourceBytes: sourceBytes
       )
       if let preservedSourceURL {
         try? FileManager.default.removeItem(at: preservedSourceURL)
@@ -431,7 +433,8 @@ enum RecordingAudioCompatibilityExporter {
     sourceFormatHint: CMFormatDescription?,
     outputURL: URL,
     fileType: AVFileType,
-    audioInputVolume: Float
+    audioInputVolume: Float,
+    sourceBytes: Int64
   ) async throws {
     try? FileManager.default.removeItem(at: outputURL)
     // AVFoundation's asset objects are deliberately confined to the serial worker below.
@@ -456,7 +459,8 @@ enum RecordingAudioCompatibilityExporter {
             sourceFormatHint: sourceFormatHint,
             outputURL: outputURL,
             fileType: fileType,
-            audioInputVolume: audioInputVolume
+            audioInputVolume: audioInputVolume,
+            sourceBytes: sourceBytes
           )
           continuation.resume()
         } catch {
@@ -478,6 +482,16 @@ enum RecordingAudioCompatibilityExporter {
     }
   }
 
+  /// Bounds `AVAssetWriter.finishWriting`. MP4 enables `shouldOptimizeForNetworkUse`, which
+  /// rewrites the full file to front-load the `moov` atom, so scale its budget with source
+  /// size (10 MB/s floor, capped at 10 min) instead of cutting off large recordings at 60 s.
+  nonisolated static func finalizationTimeout(forSourceBytes sourceBytes: Int64, fileType: AVFileType) -> TimeInterval {
+    let base: TimeInterval = 60
+    guard fileType == .mp4, sourceBytes > 0 else { return base }
+    let rewriteAllowance = ceil(Double(sourceBytes) / 10_000_000)
+    return min(600, base + rewriteAllowance)
+  }
+
   private static func writeNormalizedFileSynchronously(
     asset: AVAsset,
     videoTrack: AVAssetTrack,
@@ -487,7 +501,8 @@ enum RecordingAudioCompatibilityExporter {
     sourceFormatHint: CMFormatDescription?,
     outputURL: URL,
     fileType: AVFileType,
-    audioInputVolume: Float
+    audioInputVolume: Float,
+    sourceBytes: Int64
   ) throws {
     let reader = try AVAssetReader(asset: asset)
     reader.timeRange = CMTimeRange(start: .zero, duration: duration)
@@ -553,17 +568,23 @@ enum RecordingAudioCompatibilityExporter {
     )
 
     if reader.status == .failed {
+      writer.cancelWriting()
       throw ExportError.readerFailed(reader.error?.localizedDescription ?? "unknown")
     }
     if reader.status == .cancelled {
+      writer.cancelWriting()
       throw ExportError.readerFailed("cancelled")
     }
 
+    let finishTimeout = finalizationTimeout(forSourceBytes: sourceBytes, fileType: fileType)
     let finishSemaphore = DispatchSemaphore(value: 0)
     writer.finishWriting {
       finishSemaphore.signal()
     }
-    finishSemaphore.wait()
+    guard finishSemaphore.wait(timeout: .now() + finishTimeout) == .success else {
+      // Do not call `writer.cancelWriting()` once `finishWriting` has started.
+      throw ExportError.writerFailed("Timed out finalizing audio mix")
+    }
 
     guard writer.status == .completed else {
       throw ExportError.writerFailed(writer.error?.localizedDescription ?? "unknown")
@@ -585,53 +606,112 @@ enum RecordingAudioCompatibilityExporter {
     writer: AVAssetWriter,
     outputsAndInputs: [(String, AVAssetReaderOutput, AVAssetWriterInput)]
   ) throws {
-    let group = DispatchGroup()
-    let errorLock = NSLock()
-    var firstError: Error?
-
-    func recordError(_ error: Error) {
-      errorLock.withLock {
-        if firstError == nil {
-          firstError = error
-          reader.cancelReading()
-          writer.cancelWriting()
-        }
-      }
-    }
-
+    let progress = MixProgress(inputCount: outputsAndInputs.count)
+    var queues: [DispatchQueue] = []
     for (label, output, input) in outputsAndInputs {
-      group.enter()
       let queue = DispatchQueue(label: "com.trongduong.snapzy.recording.audio-compatibility.\(label)")
-      var didFinish = false
-
-      func finishInput() {
-        if !didFinish {
-          didFinish = true
-          input.markAsFinished()
-          group.leave()
-        }
-      }
-
+      queues.append(queue)
+      var finished = false
       input.requestMediaDataWhenReady(on: queue) {
-        while input.isReadyForMoreMediaData {
-          if let sampleBuffer = output.copyNextSampleBuffer() {
-            if !input.append(sampleBuffer) {
-              recordError(ExportError.appendFailed(label))
-              finishInput()
+        while !finished, input.isReadyForMoreMediaData, !progress.hasFailed {
+          guard let sample = output.copyNextSampleBuffer() else {
+            finished = true
+            guard !progress.hasFailed else { return }
+            if reader.status == .failed {
+              progress.fail(ExportError.readerFailed(reader.error?.localizedDescription ?? "unknown"))
               return
             }
-          } else {
-            finishInput()
+            if reader.status == .cancelled {
+              progress.fail(ExportError.readerFailed("cancelled"))
+              return
+            }
+            input.markAsFinished()
+            progress.finishedInput()
             return
           }
+          guard !progress.hasFailed else {
+            finished = true
+            return
+          }
+          guard input.append(sample) else {
+            finished = true
+            progress.fail(ExportError.appendFailed(label))
+            return
+          }
+          progress.advanced()
+        }
+      }
+    }
+    do {
+      try progress.waitForCompletion()
+    } catch {
+      // Cancelling a writer can stop delivery of every other readiness callback.
+      reader.cancelReading()
+      writer.cancelWriting()
+      let drain = DispatchGroup()
+      for queue in queues {
+        drain.enter()
+        queue.async { drain.leave() }
+      }
+      _ = drain.wait(timeout: .now() + 0.5)
+      throw error
+    }
+  }
+
+  /// The deadline measures time without progress, not total recording length.
+  /// Uses monotonic uptime so wall-clock jumps or sleep cannot trigger false stalls.
+  nonisolated final class MixProgress: @unchecked Sendable {
+    private let condition = NSCondition()
+    private var remaining: Int
+    private var lastProgressUptime: TimeInterval
+    private var failure: Error?
+    private let uptimeProvider: @Sendable () -> TimeInterval
+
+    init(
+      inputCount: Int,
+      uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    ) {
+      remaining = inputCount
+      self.uptimeProvider = uptimeProvider
+      lastProgressUptime = uptimeProvider()
+    }
+
+    var hasFailed: Bool { condition.withLock { failure != nil } }
+
+    func advanced() {
+      condition.withLock { lastProgressUptime = uptimeProvider() }
+    }
+
+    func fail(_ error: Error) {
+      condition.withLock {
+        if failure == nil { failure = error }
+        condition.broadcast()
+      }
+    }
+
+    func finishedInput() {
+      condition.withLock {
+        remaining = max(0, remaining - 1)
+        lastProgressUptime = uptimeProvider()
+        if remaining == 0 {
+          condition.broadcast()
         }
       }
     }
 
-    group.wait()
-
-    if let firstError {
-      throw firstError
+    func waitForCompletion(stallTimeout: TimeInterval = 60) throws {
+      condition.lock()
+      defer { condition.unlock() }
+      while remaining > 0, failure == nil {
+        let elapsed = uptimeProvider() - lastProgressUptime
+        let remainingTime = stallTimeout - elapsed
+        if remainingTime <= 0 {
+          failure = ExportError.writerFailed("Timed out mixing audio tracks")
+          break
+        }
+        _ = condition.wait(until: Date(timeIntervalSinceNow: min(remainingTime, 1.0)))
+      }
+      if let failure { throw failure }
     }
   }
 }
@@ -1298,15 +1378,36 @@ final class ScreenRecordingManager: NSObject, ObservableObject {
 
     session.finishInputs()
 
-    await session.finishWriting()
+    let completed = await session.finishWriting()
 
     let videoWriteStats = session.videoWriteStats()
+    let writerURL = outputURL
+    await logRecordingFrameDiagnostics(outputURL: writerURL, stats: videoWriteStats)
+
+    let validation = await Self.validateFinishedRecordingOutput(
+      writerCompleted: completed,
+      outputURL: writerURL
+    )
+    guard validation.isValid else {
+      let preserveProcessing = recordingProcessingDirectory != nil
+      DiagnosticLogger.shared.log(.error, .recording, "Recording did not finish with a readable video track", context: [
+        "writerCompleted": "\(completed)",
+        "file": writerURL?.lastPathComponent ?? "nil",
+        "videoTracks": "\(validation.videoTrackCount)",
+        "loadError": validation.errorDescription ?? "none",
+        "preservingProcessingOutput": "\(preserveProcessing)",
+      ])
+      self.error = .writeFailed(validation.errorDescription ?? L10n.Recording.failedToStartWriting)
+      if preserveProcessing {
+        shouldPreserveProcessingOutputOnCleanup = true
+      }
+      cleanup()
+      return nil
+    }
 
     let mouseSamples = mouseTracker?.stop() ?? []
     let cursorCapture = stopCursorCapture()
-    let cameraSource = await finishStudioCamera(writerURL: outputURL)
-    let writerURL = outputURL
-    await logRecordingFrameDiagnostics(outputURL: writerURL, stats: videoWriteStats)
+    let cameraSource = await finishStudioCamera(writerURL: writerURL)
     let audioNormalization = await normalizeRecordingAudioForCompatibilityIfNeeded(writerURL: writerURL)
     let editorAudioSourceURL = storeRecordingAudioSourceIfNeeded(audioNormalization.audioSourceURL)
     let url = finalizeRecordingOutput(writerURL: audioNormalization.outputURL)
@@ -1345,6 +1446,7 @@ final class ScreenRecordingManager: NSObject, ObservableObject {
         } catch {
           DiagnosticLogger.shared.logError(.recording, error, "Failed to save recording metadata")
           deleteStoredRecordingAudioSourceIfUnused(editorAudioSourceURL)
+          deleteUnusedStudioSidecars(cursorCapture: cursorCapture, cameraSource: cameraSource)
         }
       } else {
         DiagnosticLogger.shared.log(.debug, .recording, "Recording metadata skipped", context: [
@@ -1363,6 +1465,7 @@ final class ScreenRecordingManager: NSObject, ObservableObject {
       DiagnosticLogger.shared.log(.info, .recording, "Recording stopped: \(url.lastPathComponent) (\(elapsedSeconds)s)")
     } else {
       deleteStoredRecordingAudioSourceIfUnused(editorAudioSourceURL)
+      deleteUnusedStudioSidecars(cursorCapture: cursorCapture, cameraSource: cameraSource)
       DiagnosticLogger.shared.log(.error, .recording, "Recording stopped without output URL")
     }
 
@@ -1696,12 +1799,58 @@ final class ScreenRecordingManager: NSObject, ObservableObject {
     )
   }
 
+  struct OutputValidationResult: Equatable {
+    let isValid: Bool
+    let videoTrackCount: Int
+    let errorDescription: String?
+  }
+
+  static func validateFinishedRecordingOutput(
+    writerCompleted: Bool,
+    outputURL: URL?
+  ) async -> OutputValidationResult {
+    guard writerCompleted, let file = outputURL else {
+      return OutputValidationResult(isValid: false, videoTrackCount: 0, errorDescription: nil)
+    }
+    guard FileManager.default.fileExists(atPath: file.path) else {
+      return OutputValidationResult(isValid: false, videoTrackCount: 0, errorDescription: "Output file missing")
+    }
+    do {
+      let videoTracks = try await AVURLAsset(url: file).loadTracks(withMediaType: .video)
+      return OutputValidationResult(
+        isValid: !videoTracks.isEmpty,
+        videoTrackCount: videoTracks.count,
+        errorDescription: videoTracks.isEmpty ? "No video track found" : nil
+      )
+    } catch {
+      return OutputValidationResult(
+        isValid: false,
+        videoTrackCount: 0,
+        errorDescription: error.localizedDescription
+      )
+    }
+  }
+
+  private func deleteUnusedStudioSidecars(
+    cursorCapture: RecordingCursorCapture?,
+    cameraSource: RecordingCameraSource?
+  ) {
+    if let folderName = cursorCapture?.imagesFolderName,
+       let url = try? RecordingMetadataStore.sidecarURL(named: folderName, kind: .cursorImages) {
+      try? FileManager.default.removeItem(at: url)
+    }
+    if let fileName = cameraSource?.fileName,
+       let url = try? RecordingMetadataStore.sidecarURL(named: fileName, kind: .camera) {
+      try? FileManager.default.removeItem(at: url)
+    }
+  }
+
   private func cleanupRecordingProcessingDirectoryIfNeeded() {
-    guard let directory = recordingProcessingDirectory else { return }
     defer {
       recordingProcessingDirectory = nil
       shouldPreserveProcessingOutputOnCleanup = false
     }
+    guard let directory = recordingProcessingDirectory else { return }
 
     if shouldPreserveProcessingOutputOnCleanup,
        let outputURL,

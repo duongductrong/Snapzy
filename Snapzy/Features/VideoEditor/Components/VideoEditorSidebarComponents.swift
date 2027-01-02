@@ -167,8 +167,9 @@ struct VideoSliderRow: View {
     }
     .onAppear { localValue = value }
     .onChange(of: localValue) { newValue in
-      // Update preview in real-time during drag
+      // Update preview in real-time during drag; the owner groups it into one undo step.
       if isDragging {
+        value = newValue
         onDragging?(true, newValue)
       }
     }

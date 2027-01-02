@@ -3,8 +3,7 @@
 //  Snapzy
 //
 //  SwiftUI content for the scrolling capture preview rail.
-//  Uses the shared Liquid Glass surface so the rail matches the capture HUD and
-//  the rest of the app's floating panels.
+//  Shares the HUD's Liquid Glass surface; the image well is concentric with the panel corner.
 //
 
 import SwiftUI
@@ -18,6 +17,9 @@ enum ScrollingCapturePreviewLayout {
   static let headerRowHeight: CGFloat = 18
   static let captionRowHeight: CGFloat = 30
   static let verticalSpacing: CGFloat = 8
+  static let panelCornerRadius = Radius.panel
+  /// Concentric with the panel: outer radius minus the padding between the two edges.
+  static let wellCornerRadius = panelCornerRadius - panelPadding
 
   static func previewHeight(for image: CGImage?) -> CGFloat {
     guard let image, image.width > 0, image.height > 0 else {
@@ -29,18 +31,17 @@ enum ScrollingCapturePreviewLayout {
   }
 
   static func panelSize(for image: CGImage?) -> CGSize {
-    panelSize(forPreviewHeight: previewHeight(for: image))
+    panelSize(forPreviewHeight: previewHeight(for: image), showsCaption: image != nil)
   }
 
-  static func panelSize(forPreviewHeight previewHeight: CGFloat) -> CGSize {
+  static func panelSize(forPreviewHeight previewHeight: CGFloat, showsCaption: Bool) -> CGSize {
     CGSize(
       width: panelWidth,
       height: panelPadding * 2
         + headerRowHeight
         + verticalSpacing
         + previewHeight
-        + verticalSpacing
-        + captionRowHeight
+        + (showsCaption ? verticalSpacing + captionRowHeight : 0)
     )
   }
 }
@@ -67,13 +68,13 @@ struct ScrollingCapturePreviewView: View {
 
   var body: some View {
     let previewHeight = ScrollingCapturePreviewLayout.previewHeight(for: model.activePreviewImage)
-    let panelSize = ScrollingCapturePreviewLayout.panelSize(forPreviewHeight: previewHeight)
+    let panelSize = ScrollingCapturePreviewLayout.panelSize(for: model.activePreviewImage)
 
     VStack(alignment: .leading, spacing: ScrollingCapturePreviewLayout.verticalSpacing) {
       HStack(spacing: 6) {
         Text(L10n.Common.preview)
-          .font(.system(size: 12, weight: .semibold))
-          .foregroundStyle(LiquidGlassTokens.inkPrimary)
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(.primary)
           .lineLimit(1)
 
         Circle()
@@ -83,17 +84,16 @@ struct ScrollingCapturePreviewView: View {
 
         Spacer(minLength: 4)
 
-        Text(model.previewTruthState.badgeLabel ?? "")
-          .font(.system(size: 10, weight: .semibold))
-          .foregroundStyle(.white)
-          .lineLimit(1)
-          .padding(.horizontal, 6)
-          .padding(.vertical, 2)
-          .background(
-            Capsule(style: .continuous)
-              .fill(badgeColor)
-          )
-          .opacity(model.previewTruthState.badgeLabel != nil ? 1 : 0)
+        HStack(spacing: 5) {
+          Circle()
+            .fill(badgeColor)
+            .frame(width: 6, height: 6)
+          Text(model.previewTruthState.badgeLabel ?? "")
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(Color.primary.opacity(0.75))
+            .lineLimit(1)
+        }
+        .opacity(model.previewTruthState.badgeLabel != nil ? 1 : 0)
       }
       .frame(height: ScrollingCapturePreviewLayout.headerRowHeight)
 
@@ -110,15 +110,15 @@ struct ScrollingCapturePreviewView: View {
             height: previewHeight,
             alignment: .center
           )
-          .clipped()
+          .clipShape(Radius.rect(ScrollingCapturePreviewLayout.wellCornerRadius))
         } else {
           VStack(spacing: 8) {
             Image(systemName: "photo")
               .font(.system(size: 22, weight: .medium))
-              .foregroundStyle(LiquidGlassTokens.inkMuted)
+              .foregroundStyle(Color.primary.opacity(0.75))
             Text(L10n.ScrollingCapture.captionStartCaptureToLockFirstFrame + ".")
               .font(.system(size: 11))
-              .foregroundStyle(LiquidGlassTokens.inkMuted)
+              .foregroundStyle(Color.primary.opacity(0.75))
               .multilineTextAlignment(.center)
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -126,37 +126,27 @@ struct ScrollingCapturePreviewView: View {
       }
       .frame(width: ScrollingCapturePreviewLayout.previewWidth, height: previewHeight)
       .background(
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-          .fill(Color.black.opacity(0.18))
-      )
-      .overlay(
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-          .strokeBorder(Color.white.opacity(0.10), lineWidth: LiquidGlassTokens.specularLineWidth)
+        Radius.rect(ScrollingCapturePreviewLayout.wellCornerRadius)
+          .fill(.quaternary.opacity(0.5))
       )
 
-      // Reserve fixed two-line caption height so status or recovery updates never shift layout.
-      Text(model.activePreviewImage != nil ? model.previewCaption : " ")
-        .font(.system(size: 11))
-        .foregroundStyle(LiquidGlassTokens.inkBody)
-        .lineLimit(2)
-        .truncationMode(.tail)
-        .frame(
-          maxWidth: .infinity,
-          minHeight: ScrollingCapturePreviewLayout.captionRowHeight,
-          maxHeight: ScrollingCapturePreviewLayout.captionRowHeight,
-          alignment: .topLeading
-        )
-        .opacity(model.activePreviewImage != nil ? 1 : 0)
+      if model.activePreviewImage != nil {
+        // Reserve fixed two-line caption height so status or recovery updates never shift layout.
+        Text(model.previewCaption)
+          .font(.system(size: 11))
+          .foregroundStyle(Color.primary.opacity(0.75))
+          .lineLimit(2)
+          .truncationMode(.tail)
+          .frame(
+            maxWidth: .infinity,
+            minHeight: ScrollingCapturePreviewLayout.captionRowHeight,
+            maxHeight: ScrollingCapturePreviewLayout.captionRowHeight,
+            alignment: .topLeading
+          )
+      }
     }
     .padding(ScrollingCapturePreviewLayout.panelPadding)
     .frame(width: panelSize.width, height: panelSize.height, alignment: .topLeading)
-    .liquidGlassSurface(
-      shape: Radius.rect(Radius.card),
-      substrate: LiquidGlassTokens.baseDarkness,
-      tint: 0.04,
-      highlight: .none,
-      withRimLighting: true
-    )
-    .shadow(color: Color.black.opacity(0.20), radius: 10, y: 4)
+    .scrollingCaptureChrome(shape: Radius.rect(ScrollingCapturePreviewLayout.panelCornerRadius))
   }
 }

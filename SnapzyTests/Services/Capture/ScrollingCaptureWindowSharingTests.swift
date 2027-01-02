@@ -43,6 +43,32 @@ final class ScrollingCaptureWindowSharingTests: XCTestCase {
     )
   }
 
+  func testClosingShownPanels_releasesSessionModel() async throws {
+    weak var weakModel: ScrollingCaptureSessionModel?
+    autoreleasepool {
+      let model = ScrollingCaptureSessionModel(selectedRect: sampleAnchorRect)
+      weakModel = model
+      let hud = ScrollingCaptureHUDWindow(
+        anchorRect: sampleAnchorRect,
+        model: model,
+        onStart: {},
+        onDone: {},
+        onCancel: {},
+        onToggleAutoScroll: {}
+      )
+      let preview = ScrollingCapturePreviewWindow(anchorRect: sampleAnchorRect, model: model)
+      for window in [hud, preview] {
+        window.orderFrontRegardless()
+        window.close()
+      }
+    }
+
+    for _ in 0..<40 where weakModel != nil {
+      try await Task.sleep(nanoseconds: 50_000_000)
+    }
+    XCTAssertNil(weakModel, "a finished session must not keep its stitched preview in memory")
+  }
+
   func testAreaSelectionWindow_isVisibleToRecordersAndRegisteredAsChrome() throws {
     let screen = try XCTUnwrap(NSScreen.main ?? NSScreen.screens.first)
     let window = AreaSelectionWindow(screen: screen, pooled: true)

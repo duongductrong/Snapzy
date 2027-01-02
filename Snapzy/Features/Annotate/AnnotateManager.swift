@@ -123,6 +123,13 @@ final class AnnotateManager {
     !windowControllers.isEmpty || !manualWindowControllers.isEmpty
   }
 
+  /// Whether an open annotate window saves back to `url`.
+  func isEditingFile(_ url: URL) -> Bool {
+    let path = url.standardizedFileURL.path
+    return windowControllers.values.contains { $0.editedFileURL?.standardizedFileURL.path == path }
+      || manualWindowControllers.values.contains { $0.editedFileURL?.standardizedFileURL.path == path }
+  }
+
   /// Open annotation window for a quick access item
   func openAnnotation(for item: QuickAccessItem) {
     // Check if already open for this item

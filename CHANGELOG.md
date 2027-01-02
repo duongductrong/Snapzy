@@ -4,6 +4,132 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.21] - 2027-01-02
+
+### Bug Fixes
+- keep annotation text in place between editing and reading (#1042) (d3e50bf9)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.20] - 2027-01-01
+
+### Features
+- list Snapzy commands in the Switchblade launcher (#1040) (81bd4088)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.19] - 2027-01-01
+
+### Bug Fixes
+- handle TOML edge cases and restore default Smart Element shortcut (#812) (23e12e14)
+
+### Contributors
+- @williamcachamwri
+
+## [2.4.0-beta.18] - 2027-01-01
+
+### Bug Fixes
+- prevent stack overflow when accessibility clients read the AI prompt (#1022) (836f1d68)
+- honor Freeze screen for All-in-One area shots (#999) (ae27c469)
+
+### Chore
+- docs: fix the settings view path in CLI.md (#979) (a10af93a)
+- chore: remove PR evidence images from docs (49742d62)
+
+### Contributors
+- @DaddioTime
+- @duongductrong
+- @ZadhidPowell
+
+## [2.4.0-beta.17] - 2026-12-30
+
+### Bug Fixes
+- prevent PNG data from overwriting GIF, TIFF and BMP files (#945) (cfd5f038)
+
+### Contributors
+- @williamcachamwri
+
+## [2.4.0-beta.16] - 2026-12-23
+
+### Features
+- smoother video editor timeline, sidebar, playback and export (#961) (9c8dc167)
+- drag multiple Quick Access captures with Shift-click (#950) (31929c3d)
+- compact Record button and Control Center style camera and mic popovers (#958) (b88e01a7)
+
+### Bug Fixes
+- stop the hovered window flashing during area capture (#963) (adfd66cc)
+
+### Contributors
+- @duongductrong
+- @wjosset
+
+## [2.4.0-beta.15] - 2026-12-22
+
+### Features
+- Speed up area capture while hiding desktop icons or widgets (#955) (b548a9c8)
+
+### Contributors
+- @duongductrong
+
+## [2.4.0-beta.14] - 2026-12-22
+
+### Features
+- rename captures from History, Quick Access and the Video Editor (#949) (4eb68d4a)
+- Added WeChat-style interactive OCR text selection in Annotate (#942) (f2fc7404)
+
+### Bug Fixes
+- make OCR warm-up and History arrow-routing tests deterministic on CI (#953) (550e485f)
+- wait for key window before History panel arrow routing asserts (#951) (d2352df0)
+- make zoom and speed timeline drags smooth and show true durations (0ed8d948)
+- stop the Video Editor showing raw string keys in Portuguese (Brazil) (9b50b4f7)
+- prevent a crash when a custom OCR endpoint is unreachable in Chinese (b2a3a7fc)
+- stop Select All from raising an exception in Annotate (2b4a7cda)
+- stop the editor crashing when Space is pressed on a GIF (f5f7e321)
+- protect pending annotation sessions during cleanup (#933) (40dd292e)
+- keep temporary captures when a history lookup fails (#932) (8e1e0bee)
+- handle cancellation before the first frame wait starts (#931) (dc7b126d)
+- preserve concurrent CLI output and report partial deliveries (#930) (a9163c8d)
+- verify the upload destination and keep failed deletes in history (#934) (b28dc522)
+- bound recording finalization and preserve unreadable metadata indexes (#935) (b4bae15c)
+- preserve video and GIF originals until the edit session is saved (#936) (4f28bd1b)
+
+### Chore
+- ci: forward CI flag to the XCTest host so skipIfRunningInCI skips (#952) (24e423bf)
+- chore: optimize Traditional Chinese localization in Capture (#929) (554e59dc)
+- chore: optimize Traditional Chinese localization in Annotate (#928) (55a616ac)
+- chore: optimize Traditional Chinese localization in InfoPlist (#927) (0d7c6d09)
+
+### Contributors
+- @duongductrong
+- @jay900604
+- @williamcachamwri
+
+## [2.4.0-beta.13] - 2026-12-20
+
+### Features
+- refine Screen Memory mode pill with curved Liquid Glass (add6acf5)
+- Added floating OCR text cards and Screen Memory settings (#925) (a6505725)
+
+### Bug Fixes
+- retry Swift package resolution in CI (8230a3a5)
+
+### Contributors
+- @duongductrong
+- @williamcachamwri
+
+## [2.4.0-beta.12] - 2026-12-19
+
+### Features
+- Liquid Glass scrolling capture HUD with Escape to cancel (#939) (9ca01b13)
+
+### Bug Fixes
+- observe Escape via shortcut key tap in All-in-One and Recording (#938) (db406701)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.11] - 2026-12-17
 
 ### Bug Fixes

@@ -209,7 +209,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每次擷取後選擇名稱和資料夾"
+            "value": "每次擷取後選擇名稱和檔案夾"
           }
         }
       }
@@ -280,7 +280,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製檔案"
+            "value": "拷貝檔案"
           }
         }
       }
@@ -351,7 +351,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自動複製到剪貼板"
+            "value": "自動拷貝到剪貼簿"
           }
         }
       }
@@ -422,7 +422,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為 %lld 張截圖選擇資料夾。"
+            "value": "為 %lld 張截圖選擇檔案夾。"
           }
         }
       }
@@ -635,7 +635,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擷取後開啟標註編輯器"
+            "value": "擷取後打開標註編輯器"
           }
         }
       }
@@ -706,7 +706,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存"
+            "value": "儲存"
           }
         }
       }
@@ -777,7 +777,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法儲存到所選資料夾。擷取內容已保留在暫存空間中。"
+            "value": "無法儲存到所選檔案夾。擷取內容已保留在暫存空間中。"
           }
         }
       }
@@ -848,7 +848,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存到導出位置"
+            "value": "儲存到匯出位置"
           }
         }
       }
@@ -919,7 +919,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為此錄製選擇名稱和資料夾。"
+            "value": "為此錄製選擇名稱和檔案夾。"
           }
         }
       }
@@ -990,7 +990,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為此截圖選擇名稱和資料夾。"
+            "value": "為此截圖選擇名稱和檔案夾。"
           }
         }
       }
@@ -1061,7 +1061,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "通過快速操作顯示疊加"
+            "value": "透過快速操作顯示疊加"
           }
         }
       }
@@ -1203,7 +1203,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要關閉%@的「保存」嗎？"
+            "value": "要關閉%@的「儲存」嗎？"
           }
         }
       }
@@ -1345,7 +1345,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「保存」和「詢問儲存位置」不能同時開啟。Snapzy 將在每次擷取後詢問名稱和資料夾，而不是保存到導出位置。"
+            "value": "「儲存」和「詢問儲存位置」不能同時開啟。Snapzy 將在每次擷取後詢問名稱和檔案夾，而不是儲存到匯出位置。"
           }
         }
       }
@@ -1416,7 +1416,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟「保存」"
+            "value": "開啟「儲存」"
           }
         }
       }
@@ -1487,7 +1487,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「保存」和「詢問儲存位置」不能同時開啟。Snapzy 將直接把每次擷取保存到導出位置，不再詢問。"
+            "value": "「儲存」與「詢問儲存位置」無法同時啟用。啟用「儲存」後，Snapzy 會將每次擷取的內容直接儲存至指定的匯出位置，不再詢問儲存位置。"
           }
         }
       }
@@ -1837,7 +1837,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製圖片"
+            "value": "拷貝影像"
           }
         }
       }
@@ -1907,7 +1907,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製"
+            "value": "拷貝"
           }
         }
       }
@@ -3167,7 +3167,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無操作"
+            "value": "沒有操作"
           }
         }
       }
@@ -11050,13 +11050,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法连接到自定义 OCR 端点：%s"
+            "value": "无法连接到自定义 OCR 端点：%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法連線到自訂 OCR 端點：%s"
+            "value": "無法連線到自訂 OCR 端點：%@"
           }
         }
       }
@@ -14541,7 +14541,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "隱藏桌面圖標"
+            "value": "隱藏桌面圖像"
           }
         }
       }
@@ -21873,7 +21873,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "應用程序窗口"
+            "value": "應用程式視窗"
           }
         }
       }
@@ -28054,77 +28054,6 @@
         }
       }
     },
-    "scrolling-capture-status.ready-hint-toast": {
-      "extractionState": "stale",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wählen Sie nur den bewegten Inhalt aus, drücken Sie „Aufnahme starten“ und scrollen Sie dann in gleichmäßigem Tempo weiter in eine Richtung."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select only the moving content, press Start Capture, then keep scrolling in one direction at a steady pace."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seleccione solo el contenido en movimiento, presione Iniciar captura y luego siga desplazándose en una dirección a un ritmo constante."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sélectionnez uniquement le contenu en mouvement, appuyez sur Démarrer la capture, puis continuez à faire défiler dans une direction à un rythme constant."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בחר רק את התוכן הנגלל, לחץ ״התחלת צילום״, ואז המשך לגלול בכיוון אחד בקצב קבוע."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移動するコンテンツのみを選択し、「撮影開始」を押してから、一定のペースで一方向にスクロールし続けます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "움직이는 콘텐츠만 선택하고 캡처 시작을 누른 다음 일정한 속도로 한 방향으로 계속 스크롤합니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Выберите только движущийся контент, нажмите «Начать съемку», а затем продолжайте прокручивать в одном направлении с постоянной скоростью."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chỉ chọn phần nội dung đang cuộn, nhấn Bắt đầu chụp, rồi tiếp tục cuộn theo một hướng với tốc độ ổn định."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只框选滚动内容，点按「开始截取」，再以稳定速度沿一个方向滚动。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只框選會捲動的內容，按「開始擷取」，再以穩定速度往單一向捲動。"
-          }
-        }
-      }
-    },
     "scrolling-capture-status.region-updated": {
       "extractionState": "stale",
       "localizations": {
@@ -30180,6 +30109,148 @@
           "stringUnit": {
             "state": "translated",
             "value": "開始擷取以鎖定第一個畫面"
+          }
+        }
+      }
+    },
+    "scrolling-capture.discard-confirm-button": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול הלכידה"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "폐기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ bỏ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捨棄"
+          }
+        }
+      }
+    },
+    "scrolling-capture.discard-confirm-title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme verwerfen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard capture?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descartar captura?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner la capture ?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לבטל את הלכידה?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャを破棄しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡처를 폐기할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить снимок?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ bỏ ảnh chụp?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃截图？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捨棄截圖？"
           }
         }
       }
@@ -32736,6 +32807,77 @@
           "stringUnit": {
             "state": "translated",
             "value": "再次嘗試完成"
+          }
+        }
+      }
+    },
+    "scrolling-capture.keep-capturing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter aufnehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Capturing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir capturando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer la capture"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך לכידה"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャを続ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계속 캡처"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить съёмку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp tục chụp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续截图"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續截圖"
           }
         }
       }

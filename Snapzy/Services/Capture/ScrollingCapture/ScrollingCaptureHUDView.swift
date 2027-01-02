@@ -3,8 +3,8 @@
 //  Snapzy
 //
 //  SwiftUI content for the scrolling capture control HUD.
-//  Chrome-free: the capsule glass buttons float on their own so the HUD never reads
-//  as a second panel next to the preview rail.
+//  One Liquid Glass capsule, like the All-in-One dock: the capsule owns the glass and the
+//  buttons highlight with plates, so glass is never nested.
 //
 
 import SwiftUI
@@ -15,11 +15,45 @@ struct ScrollingCaptureHUDView: View {
   let onDone: () -> Void
   let onCancel: () -> Void
   let onToggleAutoScroll: () -> Void
+  let onKeepCapturing: () -> Void
+  let onDiscard: () -> Void
 
   var body: some View {
-    actionButtons
-      .fixedSize(horizontal: true, vertical: false)
+    content
+      .padding(ToolbarConstants.verticalPadding)
+      .fixedSize()
+      .scrollingCaptureChrome(shape: Capsule(style: .continuous))
       .animation(LiquidGlassTokens.settleSpring, value: model.phase)
+      .animation(LiquidGlassTokens.settleSpring, value: model.isConfirmingDiscard)
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    if model.isConfirmingDiscard {
+      discardConfirmation
+    } else {
+      actionButtons
+    }
+  }
+
+  // MARK: - Discard Confirmation
+
+  /// Asked inside the HUD rather than in an alert: an alert would activate Snapzy, taking focus
+  /// from the app being captured. The question sits where Cancel was, so a double-click on Cancel
+  /// cannot land on Discard.
+  private var discardConfirmation: some View {
+    HStack(spacing: ToolbarConstants.itemSpacing) {
+      Text(L10n.ScrollingCapture.discardConfirmTitle)
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 14)
+
+      Button(L10n.ScrollingCapture.keepCapturing, action: onKeepCapturing)
+        .buttonStyle(ScrollingCaptureHUDButtonStyle())
+
+      Button(L10n.ScrollingCapture.discardConfirmButton, role: .destructive, action: onDiscard)
+        .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .red))
+    }
   }
 
   // MARK: - Actions
@@ -28,20 +62,19 @@ struct ScrollingCaptureHUDView: View {
   private var actionButtons: some View {
     switch model.phase {
     case .ready:
-      HStack(spacing: 8) {
+      HStack(spacing: ToolbarConstants.itemSpacing) {
         Button(L10n.Common.cancel, action: onCancel)
-          .buttonStyle(.liquidGlass(emphasis: .secondary, capsule: true))
+          .buttonStyle(ScrollingCaptureHUDButtonStyle())
 
         Button(L10n.ScrollingCapture.startCapture, action: onStart)
-          .buttonStyle(.liquidGlass(emphasis: .primary, capsule: true))
+          .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .accentColor))
           .disabled(!model.canStartCapture)
       }
-      .liquidGlassGroup(spacing: 8)
 
     case .capturing, .finalizing, .saving:
-      HStack(spacing: 8) {
+      HStack(spacing: ToolbarConstants.itemSpacing) {
         Button(L10n.Common.cancel, action: onCancel)
-          .buttonStyle(.liquidGlass(emphasis: .secondary, capsule: true))
+          .buttonStyle(ScrollingCaptureHUDButtonStyle())
           .disabled(!model.canCancelSession)
 
         Button(action: onToggleAutoScroll) {
@@ -63,17 +96,13 @@ struct ScrollingCaptureHUDView: View {
             .fixedSize(horizontal: true, vertical: false)
           }
         }
-        .buttonStyle(.liquidGlass(
-          emphasis: model.isAutoScrolling ? .primary : .secondary,
-          capsule: true
-        ))
+        .buttonStyle(ScrollingCaptureHUDButtonStyle(isActive: model.isAutoScrolling))
         .disabled(!model.canToggleAutoScroll)
 
         Button(L10n.Common.done, action: onDone)
-          .buttonStyle(.liquidGlass(emphasis: .primary, capsule: true))
+          .buttonStyle(ScrollingCaptureHUDButtonStyle(fill: .accentColor))
           .disabled(!model.canFinishCapture)
       }
-      .liquidGlassGroup(spacing: 8)
     }
   }
 }

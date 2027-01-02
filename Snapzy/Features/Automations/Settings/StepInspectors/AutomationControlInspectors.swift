@@ -154,7 +154,7 @@ private struct PredicateRow: View {
     case .fileSize(let comparison, let bytes):
       HStack {
         ComparisonPicker(selection: Binding(get: { comparison }, set: { predicate = .fileSize(comparison: $0, bytes: bytes) }))
-        TextField("", value: Binding(get: { bytes / 1000 }, set: { predicate = .fileSize(comparison: comparison, bytes: max(0, $0) * 1000) }), format: .number)
+        TextField("", value: Binding(get: { bytes / 1000 }, set: { predicate = .fileSize(comparison: comparison, bytes: AutomationConvertConfig.bytes(fromKB: $0)) }), format: .number)
           .frame(width: 80)
           .labelsHidden()
         Text("KB").foregroundStyle(.secondary)

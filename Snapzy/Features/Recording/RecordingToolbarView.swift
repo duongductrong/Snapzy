@@ -5,7 +5,7 @@
 //  Pre-record toolbar with options menu and record/cancel buttons
 //  Styled to match Apple's native macOS recording toolbar aesthetic
 //
-//  Layout: [✕] | [📷] | [□ □] | [🎥 🎙 🔊] | [Options▾] [Record]
+//  Layout: [✕] | [📷] | [□ □] | [🎥 🎙 🔊] | [Options▾] [◉ Video|▾]
 //
 
 import SwiftUI
@@ -57,13 +57,8 @@ struct RecordingToolbarView: View {
       // Options menu (text button with chevron)
       ToolbarOptionsMenu(state: state)
 
-      // Record button group: [Record <badge>] [▼]
-      HStack(spacing: displayStyle.usesClassicRecordingToolbar ? 1 : ToolbarConstants.groupSpacing) {
-        RecordButtonWithBadge(state: state, onRecord: onRecord)
-
-        ToolbarOutputModeDropdown(state: state)
-      }
-      .fixedSize()
+      // Record split button: [◉ Video | ▾]
+      ToolbarRecordSplitButton(state: state, onRecord: onRecord)
     }
     .padding(.horizontal, ToolbarConstants.horizontalPadding)
     .padding(.vertical, ToolbarConstants.verticalPadding)

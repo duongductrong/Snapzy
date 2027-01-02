@@ -409,7 +409,7 @@ struct AutomationTimeoutPicker: View {
   var body: some View {
     Picker(L10n.Automations.timeoutLabel, selection: $timeout) {
       ForEach(options, id: \.self) { seconds in
-        Text(L10n.Automations.secondsValue(Int(seconds))).tag(seconds)
+        Text(L10n.Automations.secondsValue(seconds)).tag(seconds)
       }
     }
   }

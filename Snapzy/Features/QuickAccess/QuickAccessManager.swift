@@ -41,9 +41,16 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       refreshPanelInteractionMetrics()
       invalidateHoverIfItemGone()
+      pruneDragSelection()
       syncEdgePeeks()
     }
   }
+
+  /// Click order is also the pasteboard order, independent of stack reordering.
+  @Published private(set) var dragSelection: [UUID] = []
+
+  /// Cards brought back from the edge, oldest restore first.
+  private var restoredItemIDs: [UUID] = []
 
   @Published var position: QuickAccessPosition = .bottomRight {
     didSet {
@@ -72,6 +79,7 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       UserDefaults.standard.set(hideCardWhenWindowOpen, forKey: Keys.hideCardWhenWindowOpen)
       refreshPanelInteractionMetrics()
+      pruneDragSelection()
     }
   }
 
@@ -106,6 +114,7 @@ final class QuickAccessManager: ObservableObject {
   @Published var dragDropEnabled: Bool = true {
     didSet {
       UserDefaults.standard.set(dragDropEnabled, forKey: Keys.dragDropEnabled)
+      pruneDragSelection()
     }
   }
 
@@ -141,9 +150,7 @@ final class QuickAccessManager: ObservableObject {
     didSet {
       UserDefaults.standard.set(openEditorShortcutEnabled, forKey: Keys.openEditorShortcutEnabled)
       if openEditorShortcutEnabled {
-        if panelController.isVisible {
-          installEditHotKeyIfNeeded()
-        }
+        installEditHotKeyIfNeeded()
       } else {
         removeEditHotKey()
       }
@@ -541,12 +548,49 @@ final class QuickAccessManager: ObservableObject {
     return item
   }
 
+  // MARK: - Quick Access drag selection
+
+  func toggleDragSelection(id: UUID) {
+    guard dragDropEnabled, let item = items.first(where: { $0.id == id }),
+          item.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen) else { return }
+
+    if let index = dragSelection.firstIndex(of: id) {
+      dragSelection.remove(at: index)
+      if !pauseCountdownOnHover || hoveredItemID != id { resumeCountdown(for: id) }
+    } else {
+      dragSelection.append(id)
+      pauseCountdown(for: id)
+    }
+  }
+
+  private func pruneDragSelection() {
+    guard !dragSelection.isEmpty else { return }
+    let removed = dragSelection.filter { id in
+      !dragDropEnabled || !items.contains {
+        $0.id == id && $0.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen)
+      }
+    }
+    guard !removed.isEmpty else { return }
+    dragSelection.removeAll { removed.contains($0) }
+    for id in removed { resumeCountdown(for: id) }
+  }
+
+  func dragFiles(startingAt id: UUID) -> [QuickAccessDragFile] {
+    let ids = dragSelection.contains(id) ? dragSelection : [id]
+    return ids.compactMap { id in
+      guard let item = items.first(where: { $0.id == id }),
+            item.isShownInPanel(hideCardWhenWindowOpen: hideCardWhenWindowOpen) else { return nil }
+      return QuickAccessDragFile(id: id, url: item.url, thumbnail: item.thumbnail)
+    }
+  }
+
   /// Drops the oldest active (uncollapsed) card when the active 5-card panel is
   /// full. Collapsed Edge Peek cards live in their own separate capacity pool so
   /// parking captures never shrinks active capture slots.
   private func trimOldestItemIfNeeded(logMessage: String) {
     guard let evictID = QuickAccessStackCapacityPolicy.activeItemIDToEvictBeforeInsert(
       in: items,
+      selectedIDs: Set(dragSelection),
       maxVisibleItems: maxVisibleItems
     ) else { return }
     evictItemPreservingFile(
@@ -658,13 +702,17 @@ final class QuickAccessManager: ObservableObject {
       // Skip deletion if history is enabled and the file has a history record —
       // the retention service will clean it up when the record ages out.
       let historyEnabled = UserDefaults.standard.snapzyHistoryEnabled
-      let hasHistoryRecord = historyEnabled && CaptureHistoryStore.shared.hasRecord(forFilePath: url.path)
+      let historyReference: Bool? = historyEnabled
+        ? CaptureHistoryStore.shared.referencesFile(atPath: url.path)
+        : false
 
-      if hasHistoryRecord {
+      if historyReference != false {
         DiagnosticLogger.shared.log(
           .info,
           .action,
-          "Quick access item dismissed; temp file preserved for history",
+          historyReference == true
+            ? "Quick access item dismissed; temp file preserved for history"
+            : "Quick access item dismissed; temp file preserved because history lookup failed",
           context: ["fileName": url.lastPathComponent]
         )
       } else if ClipboardHelper.isReferencedByGeneralPasteboard(url) {
@@ -787,6 +835,17 @@ final class QuickAccessManager: ObservableObject {
     return item
   }
 
+  /// Memory owns this managed capture. Notify it only when the transient window
+  /// actually closes, including programmatic close and the end of exit animation.
+  func pinManagedScreenshot(url: URL, onClose: @escaping () -> Void) async -> Bool {
+    let result = await ThumbnailGenerator.generate(from: url)
+    guard !Task.isCancelled, FileManager.default.fileExists(atPath: url.path) else { return false }
+    let item = QuickAccessItem(
+      url: url, thumbnail: result.thumbnail ?? ThumbnailGenerator.placeholderThumbnail()
+    )
+    return pinWindowManager.show(item: item, onClose: onClose, onUserClose: { _ in })
+  }
+
   func setWindowOpen(id: UUID, isOpen: Bool) {
     if let index = items.firstIndex(where: { $0.id == id }) {
       PerfSignpost.event("setWindowOpenCommit")
@@ -835,6 +894,11 @@ final class QuickAccessManager: ObservableObject {
     )
   }
 
+  private func noteRestored(_ ids: [UUID]) {
+    restoredItemIDs.removeAll { id in ids.contains(id) || !items.contains { $0.id == id } }
+    restoredItemIDs.append(contentsOf: ids)
+  }
+
   /// Bring a collapsed card back into the stack. If the active stack already has
   /// `maxVisibleItems` cards, automatically tucks the oldest active card onto the
   /// edge so no capture is evicted or clipped.
@@ -844,8 +908,11 @@ final class QuickAccessManager: ObservableObject {
     let displacedActiveID = QuickAccessStackCapacityPolicy.activeItemIDToAutoCollapseOnRestore(
       in: items,
       restoringID: id,
+      restoredIDs: restoredItemIDs,
+      selectedIDs: Set(dragSelection),
       maxVisibleItems: maxVisibleItems
     )
+    noteRestored([id])
     var displacedSequence: UInt64?
     if let displacedActiveID {
       dismissTimers[displacedActiveID]?.pause()
@@ -884,23 +951,19 @@ final class QuickAccessManager: ObservableObject {
     )
   }
 
-  /// Restore up to available active-stack slots from the parked Edge Peek deck
-  /// (newest parked items first).
+  /// Restore parked cards into the free active-stack slots (newest parked first).
+  /// With a full stack, swaps in the newest one so the click always does something.
   func restoreAllCollapsedItems() {
-    let activeCount = items.filter { !$0.isCollapsed }.count
-    let availableSlots = max(0, maxVisibleItems - activeCount)
-    guard availableSlots > 0 else {
-      // Stack is full: swap the newest parked card in so the user always sees immediate response.
-      if let newestCollapsed = items.first(where: \.isCollapsed) {
-        restoreCollapsedItem(id: newestCollapsed.id)
-      }
+    let idsToRestore = QuickAccessStackCapacityPolicy.itemIDsToRestoreAll(
+      in: items,
+      maxVisibleItems: maxVisibleItems
+    )
+    guard !idsToRestore.isEmpty else { return }
+    guard items.filter({ !$0.isCollapsed }).count < maxVisibleItems else {
+      restoreCollapsedItem(id: idsToRestore[0])
       return
     }
-
-    let idsToRestore = QuickAccessStackCapacityPolicy.orderedSidebarItems(items)
-      .prefix(availableSlots)
-      .map(\.id)
-    guard !idsToRestore.isEmpty else { return }
+    noteRestored(idsToRestore)
 
     withAnimation(QuickAccessAnimations.cardInsert) {
       var updatedItems = items
@@ -1296,10 +1359,6 @@ final class QuickAccessManager: ObservableObject {
     )
   }
 
-  var isEdgeSidebarExpanded: Bool {
-    edgePeekController.isSidebarExpanded
-  }
-
   /// Immediately hides the Edge Blade sidebar panel if open so an incoming
   /// screenshot, recording, or screen tool starts with an unobstructed display.
   func dismissEdgeSidebarImmediatelyIfNeeded() {
@@ -1604,7 +1663,7 @@ final class QuickAccessManager: ObservableObject {
 
   @discardableResult
   func openEditorForNewestItem() -> Bool {
-    guard isEnabled, panelController.isVisible,
+    guard isEnabled, panelController.isVisible, !panelController.isDismissing,
           let item = items.first(where: { !$0.isCollapsed }) else { return false }
     if item.isVideo {
       VideoEditorManager.shared.openEditor(for: item)
@@ -1621,8 +1680,15 @@ final class QuickAccessManager: ObservableObject {
   }
 
   private func installEditHotKeyIfNeeded() {
-    guard openEditorShortcutEnabled else { return }
-    guard editHotKeyRef == nil, let shortcut = openEditorShortcut else { return }
+    guard isEnabled, panelController.isVisible, !panelController.isDismissing,
+          openEditorShortcutEnabled, editHotKeyRef == nil, let shortcut = openEditorShortcut else { return }
+
+    if shortcut.modifiers & ShortcutConfig.functionCarbonModifier != 0 {
+      KeyboardShortcutManager.shared.quickAccessFnBinding = (shortcut, { [weak self] in
+        self?.openEditorForNewestItem()
+      })
+      return
+    }
 
     if editHotKeyHandler == nil {
       var spec = EventTypeSpec(
@@ -1671,6 +1737,7 @@ final class QuickAccessManager: ObservableObject {
   }
 
   private func removeEditHotKey() {
+    KeyboardShortcutManager.shared.quickAccessFnBinding = nil
     if let editHotKeyRef {
       UnregisterEventHotKey(editHotKeyRef)
       self.editHotKeyRef = nil
@@ -1715,6 +1782,10 @@ final class QuickAccessManager: ObservableObject {
       itemCount: visiblePanelItemCount,
       scale: CGFloat(overlayScale)
     )
+  }
+
+  func referencesCaptureFile(_ url: URL) -> Bool {
+    item(matching: url) != nil
   }
 
   private func item(matching url: URL) -> QuickAccessItem? {
@@ -1803,8 +1874,9 @@ final class QuickAccessManager: ObservableObject {
     dismissTimers[id]?.resume()
   }
 
-  private func isItemCountdownHeld(_ id: UUID) -> Bool {
-    activityHoldItemIds.contains(id) || isItemPausedByEditing(id) || isItemCollapsed(id)
+  func isItemCountdownHeld(_ id: UUID) -> Bool {
+    dragSelection.contains(id) || activityHoldItemIds.contains(id)
+      || isItemPausedByEditing(id) || isItemCollapsed(id)
   }
 
   private func isItemCollapsed(_ id: UUID) -> Bool {

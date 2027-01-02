@@ -130,13 +130,18 @@ nonisolated struct AutomationConvertConfig: Codable, Equatable, Sendable {
     optimizePresetID = container.value(.optimizePresetID, default: nil)
   }
 
+  /// Imported and typed sizes can be any `Int`; clamped so the multiplication can't overflow.
+  static func bytes(fromKB kilobytes: Int) -> Int {
+    min(max(kilobytes, 0), Int.max / 1000) * 1000
+  }
+
   /// Settings for the Optimize pipeline (no rescaling; Resize is its own step).
   var optimizeSettings: QuickAccessOptimizeSettings {
     QuickAccessOptimizeSettings(
       scalePercent: 100,
       format: format,
       qualityPercent: quality,
-      maxFileSize: maxFileSizeKB.map { $0 * 1000 }
+      maxFileSize: maxFileSizeKB.map(Self.bytes(fromKB:))
     )
   }
 }

@@ -339,6 +339,7 @@ extension PreferencesTab {
     case .general: return .graphite
     case .capture: return .blue
     case .quickAccess: return PreferencesIconTint(hue: 262)
+    case .screenMemory: return PreferencesIconTint(hue: 154, saturation: 0.62)
     case .shortcuts: return .periwinkle
     case .automations: return PreferencesIconTint(hue: 52, saturation: 0.8)
     case .annotate: return PreferencesIconTint(hue: 350)

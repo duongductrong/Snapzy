@@ -15,6 +15,10 @@ import Foundation
 final class VisionAccurateStallMonitor {
   static let shared = VisionAccurateStallMonitor()
 
+  /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+  /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+  nonisolated deinit {}
+
   private var stalledCalls = 0
 
   var isStalled: Bool { stalledCalls > 0 }

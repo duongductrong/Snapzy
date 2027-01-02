@@ -7,43 +7,62 @@
 
 import AVFoundation
 import Combine
+import QuartzCore
 import SwiftUI
+
+/// The timeline in its own hosting view, as tall as its visible tracks.
+struct VideoEditorTimelineRegion: View {
+  let state: VideoEditorState
+
+  var body: some View {
+    VideoEditorObserving(state, read: { VideoTimelineView.totalHeight(for: $0) }) { height in
+      VideoEditorHostedRegion {
+        // Keep its GeometryReader responsive to width changes; equatable-wrapping the
+        // container can freeze its initial viewport size.
+        VideoTimelineView(state: state)
+      }
+      .frame(height: height)
+    }
+  }
+}
 
 /// Timeline view with time ruler, the clip sequence strip, playhead, and zoom/speed tracks
 struct VideoTimelineView: View {
   let state: VideoEditorState
   @StateObject private var observation: VideoEditorTimelineObservation
-  @ObservedObject private var viewport: VideoEditorTimelineViewport
+  private let viewport: VideoEditorTimelineViewport
+  @ObservedObject private var layout: VideoEditorTimelineContentLayout
   private let playbackState: VideoEditorPlaybackState
 
-  private let frameStripHeight: CGFloat = 64
-  private let segmentTrackHeight: CGFloat = 40
-  private let spacing: CGFloat = 6
+  static let frameStripHeight: CGFloat = 64
+  private static let segmentTrackHeight: CGFloat = 40
+  static let spacing: CGFloat = 6
 
   /// Gap kept between the playhead and the viewport edge when auto-following.
   private static let playheadFollowMargin: CGFloat = 24
-  /// Fixed (non-scrolling) coordinate space matching the clipped timeline viewport.
-  static let viewportCoordinateSpace = "VideoEditorTimelineViewport"
 
   init(state: VideoEditorState) {
     self.state = state
     _observation = StateObject(wrappedValue: VideoEditorTimelineObservation(state: state, surface: .container))
-    _viewport = ObservedObject(wrappedValue: state.timelineViewport)
+    viewport = state.timelineViewport
+    _layout = ObservedObject(wrappedValue: state.timelineViewport.contentLayout)
     self.playbackState = state.playbackState
   }
 
-  private var totalHeight: CGFloat {
+  private var totalHeight: CGFloat { Self.totalHeight(for: state) }
+
+  static func totalHeight(for state: VideoEditorState) -> CGFloat {
     var height = TimelineRulerView.height + spacing + frameStripHeight
-    if showsTextTrack {
+    if showsTextTrack(state) {
       height += spacing + TextTimelineLaneLayout.totalHeight(forLaneCount: state.textLaneCount)
     }
-    if showsAudioTrack {
+    if showsAudioTrack(state) {
       height += spacing + VideoEditorAudioTimelineTrack.totalHeight(forLaneCount: state.audioLaneCount)
     }
     if state.isZoomTrackVisible { height += spacing + segmentTrackHeight }
     if state.isSpeedTrackVisible, !state.isGIF { height += spacing + segmentTrackHeight }
     if state.showsCameraTrack { height += spacing + segmentTrackHeight }
-    if showsCaptionTrack { height += spacing + segmentTrackHeight }
+    if showsCaptionTrack(state) { height += spacing + segmentTrackHeight }
     return height
   }
 
@@ -53,59 +72,62 @@ struct VideoTimelineView: View {
     return GeometryReader { geometry in
       let viewportWidth = geometry.size.width
 
-      timelineContent
-        .frame(width: viewport.contentWidth, alignment: .leading)
-        .overlay(alignment: .topLeading) {
-          TimelineSkimmerOverlay(
-            skimmerX: skimmerContentX,
-            duration: state.timelineDuration,
-            timelineWidth: viewport.contentWidth,
-            totalHeight: totalHeight
-          )
-        }
-        .overlay(alignment: .topLeading) {
-          VideoEditorTimelineSnapGuideView(
-            snapGuide: state.timelineSnapGuide,
-            duration: state.timelineDuration,
-            timelineWidth: viewport.contentWidth,
-            totalHeight: totalHeight
-          )
-        }
-        .overlay(alignment: .topLeading) {
-          TimelinePlayheadView(
-            playbackState: playbackState,
-            duration: state.timelineDuration,
-            timelineWidth: viewport.contentWidth,
-            totalHeight: totalHeight
-          )
-        }
-        .offset(x: -viewport.scrollOffset)
-        .frame(width: viewportWidth, alignment: .topLeading)
-        .clipped()
-        .coordinateSpace(name: Self.viewportCoordinateSpace)
-        .background(TimelineScrollCatcher(viewport: viewport))
-        .simultaneousGesture(magnificationGesture)
-        .onAppear {
-          syncViewport(width: viewportWidth)
-        }
-        .onChange(of: viewportWidth) { newWidth in
-          syncViewport(width: newWidth)
-        }
-        .onChange(of: state.duration) { _ in
-          syncViewportDuration()
-        }
-        .onChange(of: state.clips) { _ in
-          syncViewportDuration()
-        }
-        .onReceive(state.$audioClips.receive(on: DispatchQueue.main)) { _ in
-          syncViewportDuration()
-        }
-        .onReceive(state.$timelineBookmarks) { _ in
-          bookmarkRevision &+= 1
-        }
-        .onReceive(playbackState.$currentTime) { time in
-          followPlayheadIfNeeded(viewport.x(for: CMTimeGetSeconds(time)))
-        }
+      TimelineScrollHost(
+        viewport: viewport,
+        contentSize: CGSize(width: layout.value.contentWidth, height: totalHeight)
+      ) {
+        timelineContent
+          .frame(width: layout.value.contentWidth, alignment: .leading)
+          .simultaneousGesture(magnificationGesture)
+          .overlay(alignment: .topLeading) {
+            TimelineSkimmerOverlay(
+              skimmerX: skimmerContentX,
+              duration: state.timelineDuration,
+              timelineWidth: layout.value.contentWidth,
+              totalHeight: totalHeight
+            )
+          }
+          .overlay(alignment: .topLeading) {
+            VideoEditorTimelineSnapGuideView(
+              snapGuide: state.timelineSnapGuide,
+              duration: state.timelineDuration,
+              timelineWidth: layout.value.contentWidth,
+              totalHeight: totalHeight
+            )
+          }
+          .overlay(alignment: .topLeading) {
+            TimelinePlayheadView(
+              playbackState: playbackState,
+              duration: state.timelineDuration,
+              timelineWidth: layout.value.contentWidth,
+              totalHeight: totalHeight
+            )
+          }
+      }
+      .frame(width: viewportWidth, height: totalHeight, alignment: .topLeading)
+      .clipped()
+      .background(TimelineScrollCatcher(viewport: viewport))
+      .onAppear {
+        syncViewport(width: viewportWidth)
+      }
+      .onChange(of: viewportWidth) { newWidth in
+        syncViewport(width: newWidth)
+      }
+      .onChange(of: state.duration) { _ in
+        syncViewportDuration()
+      }
+      .onChange(of: state.clips) { _ in
+        syncViewportDuration()
+      }
+      .onReceive(state.$audioClips.receive(on: DispatchQueue.main)) { _ in
+        syncViewportDuration()
+      }
+      .onReceive(state.$timelineBookmarks) { _ in
+        bookmarkRevision &+= 1
+      }
+      .onReceive(playbackState.$currentTime) { time in
+        followPlayheadIfNeeded(viewport.x(for: CMTimeGetSeconds(time)))
+      }
     }
     .frame(height: totalHeight)
   }
@@ -113,9 +135,9 @@ struct VideoTimelineView: View {
   // MARK: - Content
 
   private var timelineContent: some View {
-    let contentWidth = viewport.contentWidth
+    let contentWidth = layout.value.contentWidth
 
-    return VStack(spacing: spacing) {
+    return VStack(spacing: Self.spacing) {
       // Time ruler — measuring-tape ticks, labels, skimmer hover, and bookmark markers
       ZStack(alignment: .topLeading) {
         TimelineRulerView(duration: state.timelineDuration, timelineWidth: contentWidth, visibleRange: renderRange)
@@ -153,7 +175,7 @@ struct VideoTimelineView: View {
       }
 
       // Text / Title overlay track — sits directly above video like a pro NLE layer.
-      if showsTextTrack {
+      if Self.showsTextTrack(state) {
         VideoEditorTextTimelineTrack(
           state: state,
           timelineWidth: contentWidth,
@@ -173,7 +195,7 @@ struct VideoTimelineView: View {
           thumbnails: state.frameThumbnails,
           isLoading: state.isExtractingFrames
         )
-        .frame(height: frameStripHeight)
+        .frame(height: Self.frameStripHeight)
         .contentShape(Rectangle())
         .gesture(scrubGesture(timelineWidth: contentWidth))
       } else {
@@ -181,22 +203,20 @@ struct VideoTimelineView: View {
           state: state,
           thumbnailCache: state.clipThumbnailCache,
           timelineWidth: contentWidth,
-          trackHeight: frameStripHeight,
-          visibleRange: renderRange,
-          stickyLeadingX: viewport.scrollOffset
+          trackHeight: Self.frameStripHeight,
+          visibleRange: renderRange
         )
         .equatable()
-        .frame(height: frameStripHeight)
+        .frame(height: Self.frameStripHeight)
       }
 
       // Multi-Track Audio waveform lanes — shown for videos.
-      if showsAudioTrack {
+      if Self.showsAudioTrack(state) {
         VideoEditorAudioTimelineTrack(
           state: state,
           waveformCache: state.audioWaveformCache,
           timelineWidth: contentWidth,
-          visibleRange: renderRange,
-          stickyLeadingX: viewport.scrollOffset
+          visibleRange: renderRange
         )
         .equatable()
       }
@@ -217,29 +237,29 @@ struct VideoTimelineView: View {
       }
 
       // Captions track — shown once the video has captions.
-      if showsCaptionTrack {
+      if Self.showsCaptionTrack(state) {
         VideoEditorCaptionTimelineTrack(state: state, timelineWidth: contentWidth, visibleRange: renderRange)
           .equatable()
       }
     }
   }
 
-  private var showsTextTrack: Bool {
+  private static func showsTextTrack(_ state: VideoEditorState) -> Bool {
     !state.isGIF && !state.textOverlays.isEmpty
   }
 
-  private var showsAudioTrack: Bool {
+  private static func showsAudioTrack(_ state: VideoEditorState) -> Bool {
     !state.isGIF
   }
 
-  private var showsCaptionTrack: Bool {
+  private static func showsCaptionTrack(_ state: VideoEditorState) -> Bool {
     !state.isGIF && !state.captions.isEmpty
   }
 
   /// One viewport of overscan on either side, snapped to whole viewports (see
   /// `VideoEditorTimelineViewport.renderRange`).
   private var renderRange: ClosedRange<CGFloat> {
-    viewport.renderRange
+    layout.value.renderRange
   }
 
   // MARK: - Viewport Sync
@@ -367,49 +387,118 @@ private struct TimelineSkimmerOverlay: View {
   }
 }
 
-private struct TimelinePlayheadView: View {
-  @ObservedObject var playbackState: VideoEditorPlaybackState
+/// The playhead: an arrow cap seated in the ruler with a line hanging from its apex.
+///
+/// A Core Animation layer moved on every playback tick. As a SwiftUI view, each tick made
+/// SwiftUI walk every layer of the timeline to move this one.
+private struct TimelinePlayheadView: NSViewRepresentable {
+  let playbackState: VideoEditorPlaybackState
   let duration: CMTime
   let timelineWidth: CGFloat
   let totalHeight: CGFloat
 
-  /// Arrow cap seated in the ruler lane at the top of the playhead line,
-  /// Screen-Studio style. The line hangs from the cap's apex.
-  private static let arrowWidth: CGFloat = 11
-  private static let arrowHeight: CGFloat = 7
-
-  var body: some View {
-    VStack(spacing: 0) {
-      PlayheadArrowCap()
-        .fill(Color.red)
-        .frame(width: Self.arrowWidth, height: Self.arrowHeight)
-
-      Rectangle()
-        .fill(Color.red)
-        .frame(width: 2, height: max(0, totalHeight - Self.arrowHeight))
-    }
-    .shadow(color: Color.black.opacity(0.30), radius: 1.5, y: 0.5)
-    .offset(x: playheadOffset - Self.arrowWidth / 2)
-    .allowsHitTesting(false)
+  func makeNSView(context _: Context) -> TimelinePlayheadLayerView {
+    TimelinePlayheadLayerView(playbackState: playbackState)
   }
 
-  private var playheadOffset: CGFloat {
-    let durationSeconds = CMTimeGetSeconds(duration)
-    guard durationSeconds > 0 else { return 0 }
-    let progress = CMTimeGetSeconds(playbackState.currentTime) / durationSeconds
-    return CGFloat(progress) * timelineWidth
+  func updateNSView(_ view: TimelinePlayheadLayerView, context _: Context) {
+    view.update(durationSeconds: CMTimeGetSeconds(duration), timelineWidth: timelineWidth, height: totalHeight)
   }
 }
 
-/// Downward-pointing triangle cap drawn above the playhead line; its apex
-/// aligns with the tick the playhead sits on.
-private struct PlayheadArrowCap: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-    path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-    path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+@MainActor
+private final class TimelinePlayheadLayerView: NSView {
+  private static let arrowSize = CGSize(width: 11, height: 7)
+  private static let lineWidth: CGFloat = 2
+
+  private let marker = CAShapeLayer()
+  private let playbackState: VideoEditorPlaybackState
+  private var subscription: AnyCancellable?
+  private var durationSeconds: Double = 0
+  private var timelineWidth: CGFloat = 0
+  private var height: CGFloat = 0
+
+  /// Explicit and nonisolated: avoids macOS 13-15 swift_task_deinitOnExecutor abort (#668).
+  nonisolated deinit {}
+
+  init(playbackState: VideoEditorPlaybackState) {
+    self.playbackState = playbackState
+    super.init(frame: .zero)
+    wantsLayer = true
+    layerContentsRedrawPolicy = .never
+    marker.anchorPoint = .zero
+    marker.shadowColor = NSColor.black.cgColor
+    marker.shadowOpacity = 0.3
+    marker.shadowRadius = 1.5
+    marker.shadowOffset = CGSize(width: 0, height: 0.5)
+    layer?.addSublayer(marker)
+    applyColor()
+    subscription = playbackState.$currentTime.sink { [weak self] time in
+      MainActor.assumeIsolated { self?.move(to: CMTimeGetSeconds(time)) }
+    }
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override var isFlipped: Bool { true }
+
+  override func hitTest(_: NSPoint) -> NSView? { nil }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    applyColor()
+  }
+
+  func update(durationSeconds: Double, timelineWidth: CGFloat, height: CGFloat) {
+    self.durationSeconds = durationSeconds
+    self.timelineWidth = timelineWidth
+    if self.height != height {
+      self.height = height
+      let path = Self.path(height: height)
+      withoutAnimation {
+        marker.path = path
+        marker.shadowPath = path
+      }
+    }
+    move(to: CMTimeGetSeconds(playbackState.currentTime))
+  }
+
+  private func move(to seconds: Double) {
+    let progress = durationSeconds > 0 && seconds.isFinite ? seconds / durationSeconds : 0
+    let scale = window?.backingScaleFactor ?? 2
+    // On whole pixels, so the line stays crisp.
+    let x = ((CGFloat(progress) * timelineWidth - Self.arrowSize.width / 2) * scale).rounded() / scale
+    guard marker.position.x != x else { return }
+    withoutAnimation { marker.position = CGPoint(x: x, y: 0) }
+  }
+
+  private func applyColor() {
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      let color = NSColor.systemRed.cgColor
+      withoutAnimation { marker.fillColor = color }
+    }
+  }
+
+  private func withoutAnimation(_ change: () -> Void) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    change()
+    CATransaction.commit()
+  }
+
+  private static func path(height: CGFloat) -> CGPath {
+    let path = CGMutablePath()
+    path.move(to: .zero)
+    path.addLine(to: CGPoint(x: arrowSize.width, y: 0))
+    path.addLine(to: CGPoint(x: arrowSize.width / 2, y: arrowSize.height))
     path.closeSubpath()
+    path.addRect(CGRect(
+      x: (arrowSize.width - lineWidth) / 2, y: arrowSize.height,
+      width: lineWidth, height: max(0, height - arrowSize.height)
+    ))
     return path
   }
 }

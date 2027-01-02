@@ -535,10 +535,11 @@ Predicate keys: `modes` (capture tokens as for `capture`), `invocations` (`hotke
 Secret values are never written (only `{secret:NAME}`). `allow_code_steps` is not a config key; importing never turns script steps on. Imported webhook / custom-uploader / script / Shortcut steps that differ from this Mac's copy are flagged for review (see [Trust, secrets and review](#trust-secrets-and-review-milestone-4)). A step kind this build doesn't know is written as `kind` + `json` and survives a round trip.
 
 - **Import precedence**: step sub-tables win; else the M1 form `steps = ["copy_image", "upload_copy_link:markdown", …]` (migrated); else `data`. Step ids are kept when the step at the same position has the same kind.
+- Webhook `headers` and `fields` also accept pairs of strings, such as `fields = [["filter[price=usd]", "12"]]`. Export uses pairs when a separator in a name or surrounding whitespace would otherwise change the request. Webhook, script and Shortcut timeouts accept fractional seconds.
 - **Folders** are device-local bookmarks (`AutomationFolderAccessStore`, UserDefaults `automations.folders`). Export writes the path (`~` abbreviated); import registers a bookmark when the folder exists, otherwise warns ("choose it again") and the step shows "Needs setup".
 - `menu_bar`, `quick_access`, `history`, `finder` are the Show In flags; absent keys keep the value from `data`. Importing `external_invocation = true` is kept and logged.
 
-Each table also carries `data`, the automation's full JSON, so automations or sources made by a newer Snapzy survive a sync. The `[automations]` header is always written, so an empty list clears automations on import; without the section, import leaves them untouched. Invalid entries, unknown steps, modifier-less or duplicate shortcuts produce warnings, not errors. Fn shortcuts are not representable (same as global shortcuts).
+Each table also carries `data`, the automation's full JSON, so automations or sources made by a newer Snapzy survive a sync. The `[automations]` header is always written, so an empty list clears automations on import; without the section, import leaves them untouched. Invalid entries, unknown steps, modifier-less or duplicate shortcuts produce warnings, not errors. An empty, missing or invalid `shortcut_key` clears the binding, even when `data` contains a hotkey. Use `"fn"` in `shortcut_modifiers` for Fn shortcuts.
 
 The store also keeps stored entries it cannot decode and writes them back, so one bad entry never erases the rest.
 

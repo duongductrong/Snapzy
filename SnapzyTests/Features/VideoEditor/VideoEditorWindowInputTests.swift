@@ -9,6 +9,7 @@ import AppKit
 import AVKit
 @testable import Snapzy
 import SwiftUI
+import UniformTypeIdentifiers
 import XCTest
 
 @MainActor
@@ -111,6 +112,79 @@ final class VideoEditorWindowInputTests: XCTestCase {
     XCTAssertTrue(isPlaying, "Space must use the editor's playback command")
     window.sendEvent(event)
     XCTAssertFalse(isPlaying, "A second Space must pause the same editor transport")
+  }
+
+  /// A GIF has no AVFoundation timeline, so its duration stays zero. Normalizing the
+  /// playhead against that empty range used to produce NaN and trap on Space.
+  func testSpaceDoesNotCrashOrStartTransportInGIFWindow() async throws {
+    let gifURL = try makeGIF()
+    defer { try? FileManager.default.removeItem(at: gifURL) }
+    let controller = VideoEditorWindowController(url: gifURL)
+    let window = try XCTUnwrap(controller.window as? VideoEditorWindow)
+    defer { window.close() }
+    let event = try spaceKeyDown(in: window)
+    window.sendEvent(event)
+    window.sendEvent(event)
+
+    let state = VideoEditorState(url: gifURL)
+    await state.loadMetadata()
+    XCTAssertTrue(state.isGIF)
+    state.togglePlayback()
+    XCTAssertFalse(state.isPlaying)
+    state.seek(to: CMTime(seconds: 1, preferredTimescale: 600))
+    XCTAssertEqual(state.currentTime, .zero)
+    state.scrub(to: CMTime(seconds: 1, preferredTimescale: 600))
+    XCTAssertEqual(state.currentTime, .zero)
+  }
+
+  func testTransportIsSafeBeforeVideoMetadataLoads() {
+    let state = VideoEditorState(url: testVideoURL)
+
+    state.togglePlayback()
+    XCTAssertFalse(state.isPlaying)
+    state.shuttleForward()
+    XCTAssertFalse(state.isPlaying)
+    XCTAssertEqual(state.playbackState.shuttleRate, 0)
+    state.seek(to: CMTime(seconds: 1, preferredTimescale: 600))
+    XCTAssertEqual(state.currentTime, .zero)
+  }
+
+  private func spaceKeyDown(in window: NSWindow) throws -> NSEvent {
+    try XCTUnwrap(NSEvent.keyEvent(
+      with: .keyDown,
+      location: .zero,
+      modifierFlags: [],
+      timestamp: 0,
+      windowNumber: window.windowNumber,
+      context: nil,
+      characters: " ",
+      charactersIgnoringModifiers: " ",
+      isARepeat: false,
+      keyCode: 49
+    ))
+  }
+
+  private func makeGIF() throws -> URL {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).gif")
+    let destination = try XCTUnwrap(
+      CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, 2, nil)
+    )
+    let context = try XCTUnwrap(CGContext(
+      data: nil,
+      width: 16,
+      height: 16,
+      bitsPerComponent: 8,
+      bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    for shade in [0.2, 0.8] {
+      context.setFillColor(CGColor(gray: shade, alpha: 1))
+      context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+      CGImageDestinationAddImage(destination, try XCTUnwrap(context.makeImage()), nil)
+    }
+    XCTAssertTrue(CGImageDestinationFinalize(destination))
+    return url
   }
 
   func testSpaceRemainsTextInputWhenRenamingFile() throws {

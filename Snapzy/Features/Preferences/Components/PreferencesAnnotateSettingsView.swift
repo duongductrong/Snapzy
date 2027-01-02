@@ -27,6 +27,8 @@ struct AnnotateSettingsView: View {
   private var annotateAutoExpandCanvasEnabled = true
   @AppStorage(PreferencesKeys.annotateHighlighterTextSnappingEnabled)
   private var annotateHighlighterTextSnappingEnabled = true
+  @AppStorage(PreferencesKeys.annotateAutoSelectTextEnabled)
+  private var annotateAutoSelectTextEnabled = true
 
   var body: some View {
     Form {
@@ -92,6 +94,14 @@ struct AnnotateSettingsView: View {
           description: L10n.AnnotateUI.highlighterTextSnappingDescription
         ) {
           Toggle("", isOn: $annotateHighlighterTextSnappingEnabled)
+            .labelsHidden()
+        }
+
+        SettingRow(
+          title: L10n.AnnotateUI.autoSelectText,
+          description: L10n.AnnotateUI.autoSelectTextDescription
+        ) {
+          Toggle("", isOn: $annotateAutoSelectTextEnabled)
             .labelsHidden()
         }
       }

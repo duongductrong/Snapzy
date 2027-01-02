@@ -187,11 +187,64 @@ private struct VideoControlsContainerWidthKey: PreferenceKey {
 
 /// Playback controls view with play/pause and time display
 ///
-/// The bar observes the editor state only. The playhead-driven parts (current time,
+/// The playhead-driven parts (current time,
 /// play/pause glyph, auto-zoom badge) are leaf views that subscribe to the playback
 /// stream themselves, so a playback tick never re-runs this whole glass row.
 struct VideoControlsView: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
+
+  var body: some View {
+    VideoEditorObserving(state, read: VideoControlsBar.Inputs.init) { inputs in
+      VideoControlsBar(state: state, inputs: inputs)
+        .equatable()
+    }
+  }
+}
+
+/// The bar itself, re-rendered only when `Inputs` changes. A slider or a drag publishes many
+/// state changes a second and almost none of them alter what the bar shows.
+private struct VideoControlsBar: View, Equatable {
+  @MainActor
+  struct Inputs: Equatable {
+    let isGIF: Bool
+    let canSplit: Bool
+    let canDelete: Bool
+    let canTrimLeft: Bool
+    let canTrimRight: Bool
+    let canDuplicate: Bool
+    let hasBookmarkNearPlayhead: Bool
+    let isSnappingEnabled: Bool
+    let duration: String
+    let zoomCount: Int
+    /// Length after the cuts; `nil` while the project is unedited.
+    let editedDuration: String?
+    /// Length after speed changes; `nil` without speed segments.
+    let speedDuration: String?
+
+    init(state: VideoEditorState) {
+      isGIF = state.isGIF
+      canSplit = state.canSplitAnyAtPlayhead
+      canDelete = state.canDeleteAnySelected
+      canTrimLeft = state.canTrimLeftAtPlayhead
+      canTrimRight = state.canTrimRightAtPlayhead
+      canDuplicate = state.canDuplicateSelected
+      hasBookmarkNearPlayhead = state.hasBookmarkNearPlayhead
+      isSnappingEnabled = state.isSnappingEnabled
+      duration = state.formattedTimelineDuration
+      zoomCount = state.zoomSegments.count
+      editedDuration = state.hasUnsavedChanges
+        ? (state.hasVideoGaps || state.hasAudioTail ? state.formattedOutputDuration : state.formattedTrimmedDuration)
+        : nil
+      speedDuration = state.hasSpeedSegments ? state.formattedOutputDuration : nil
+    }
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.state === rhs.state && lhs.inputs == rhs.inputs
+  }
+
+  let state: VideoEditorState
+  let inputs: Inputs
   private let playbackState: VideoEditorPlaybackState
   /// While the AI runs, the clip tools lock (play and stepping stay live). Follows the
   /// agent's `chrome` snapshot only, so status, transcript and focus-request updates
@@ -204,8 +257,9 @@ struct VideoControlsView: View {
   /// so the show/hide decision can't feed back into its own inputs.
   @State private var partWidths: [VideoControlsPart: CGFloat] = [:]
 
-  init(state: VideoEditorState) {
-    _state = ObservedObject(wrappedValue: state)
+  init(state: VideoEditorState, inputs: Inputs) {
+    self.state = state
+    self.inputs = inputs
     playbackState = state.playbackState
     agent = state.agent
     _aiChrome = State(initialValue: state.agent.chrome)
@@ -335,7 +389,7 @@ struct VideoControlsView: View {
       cutButton(
         icon: "scissors",
         label: L10n.VideoEditor.splitAtPlayhead,
-        isDisabled: !state.canSplitAnyAtPlayhead
+        isDisabled: !inputs.canSplit
       ) {
         state.splitAtPlayhead()
       }
@@ -344,7 +398,7 @@ struct VideoControlsView: View {
       cutButton(
         icon: "trash",
         label: L10n.VideoEditor.removeClip,
-        isDisabled: !state.canDeleteAnySelected
+        isDisabled: !inputs.canDelete
       ) {
         state.deleteSelectedTimelineItem()
       }
@@ -373,7 +427,7 @@ struct VideoControlsView: View {
       cutButton(
         icon: "arrow.right.to.line",
         label: L10n.VideoEditor.trimStartToPlayhead,
-        isDisabled: !state.canTrimLeftAtPlayhead
+        isDisabled: !inputs.canTrimLeft
       ) {
         state.trimSelectedLeftToPlayhead()
       }
@@ -382,7 +436,7 @@ struct VideoControlsView: View {
       cutButton(
         icon: "arrow.left.to.line",
         label: L10n.VideoEditor.trimEndToPlayhead,
-        isDisabled: !state.canTrimRightAtPlayhead
+        isDisabled: !inputs.canTrimRight
       ) {
         state.trimSelectedRightToPlayhead()
       }
@@ -391,7 +445,7 @@ struct VideoControlsView: View {
       cutButton(
         icon: "plus.square.on.square",
         label: L10n.VideoEditor.duplicateClip,
-        isDisabled: !state.canDuplicateSelected
+        isDisabled: !inputs.canDuplicate
       ) {
         state.duplicateSelectedTimelineItem()
       }
@@ -400,7 +454,7 @@ struct VideoControlsView: View {
       cutButton(
         icon: "textformat",
         label: L10n.VideoEditor.addTextAtPlayhead,
-        isDisabled: state.isGIF
+        isDisabled: inputs.isGIF
       ) {
         state.addTextOverlayAtPlayheadAndOpenPanel()
       }
@@ -409,17 +463,17 @@ struct VideoControlsView: View {
       cutButton(
         icon: "waveform.badge.plus",
         label: L10n.VideoEditor.addAudioTrack,
-        isDisabled: state.isGIF
+        isDisabled: inputs.isGIF
       ) {
         state.promptAddAudioClip()
       }
       .help(L10n.VideoEditor.addAudioTrackHint)
 
       cutButton(
-        icon: state.hasBookmarkNearPlayhead ? "bookmark.fill" : "bookmark",
-        label: state.hasBookmarkNearPlayhead ? L10n.VideoEditor.removeBookmark : L10n.VideoEditor.addBookmark,
-        isDisabled: state.isGIF,
-        tint: state.hasBookmarkNearPlayhead ? .orange : nil
+        icon: inputs.hasBookmarkNearPlayhead ? "bookmark.fill" : "bookmark",
+        label: inputs.hasBookmarkNearPlayhead ? L10n.VideoEditor.removeBookmark : L10n.VideoEditor.addBookmark,
+        isDisabled: inputs.isGIF,
+        tint: inputs.hasBookmarkNearPlayhead ? .orange : nil
       ) {
         state.toggleBookmarkAtPlayhead()
       }
@@ -494,7 +548,7 @@ struct VideoControlsView: View {
         state.stepTimeline(by: stepIntervalSeconds)
       }
 
-      timeLabel(state.formattedTimelineDuration, alignment: .leading)
+      timeLabel(inputs.duration, alignment: .leading)
     }
     // Transport siblings merge optically on macOS 26+ and sample once.
     .liquidGlassGroup(spacing: controlsLayout.centerSpacing)
@@ -561,7 +615,7 @@ struct VideoControlsView: View {
     } label: {
       ControlsSnapMagnetIcon()
         .stroke(
-          state.isSnappingEnabled ? Color.accentColor : Color.secondary,
+          inputs.isSnappingEnabled ? Color.accentColor : Color.secondary,
           style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
         )
         .frame(width: 10, height: 11)
@@ -574,10 +628,10 @@ struct VideoControlsView: View {
     .liquidGlassChrome(
       shape: Capsule(style: .continuous),
       isVisible: true,
-      isActive: state.isSnappingEnabled
+      isActive: inputs.isSnappingEnabled
     )
     .accessibilityLabel(
-      state.isSnappingEnabled
+      inputs.isSnappingEnabled
         ? L10n.VideoEditor.disableSnapping
         : L10n.VideoEditor.enableSnapping
     )
@@ -586,7 +640,7 @@ struct VideoControlsView: View {
 
   /// Mirrors `statusMetadata`'s conditions, so an empty badge group adds no spacing.
   private var hasStatusBadges: Bool {
-    !state.zoomSegments.isEmpty || state.hasUnsavedChanges || state.hasSpeedSegments
+    inputs.zoomCount > 0 || inputs.editedDuration != nil || inputs.speedDuration != nil
   }
 
   private var statusBadges: some View {
@@ -638,15 +692,15 @@ struct VideoControlsView: View {
 
   @ViewBuilder
   private var statusMetadata: some View {
-    if !state.zoomSegments.isEmpty {
+    if inputs.zoomCount > 0 {
       // The auto badge follows the playhead inside this leaf; the bar itself only
       // re-renders when the segments change.
       VideoControlsZoomBadges(
         playbackState: playbackState,
-        zoomSegments: state.zoomSegments,
+        state: state,
         spacing: controlsLayout.metadataSpacing,
         countBadge: {
-          statusBadge(systemName: "plus.magnifyingglass", text: "\(state.zoomSegments.count)")
+          statusBadge(systemName: "plus.magnifyingglass", text: "\(inputs.zoomCount)")
         },
         autoBadge: {
           statusBadge(systemName: "camera.metering.center.weighted", text: L10n.VideoEditor.auto)
@@ -654,16 +708,13 @@ struct VideoControlsView: View {
       )
     }
 
-    if state.hasUnsavedChanges {
-      statusBadge(
-        systemName: "scissors",
-        text: state.hasVideoGaps || state.hasAudioTail ? state.formattedOutputDuration : state.formattedTrimmedDuration
-      )
+    if let editedDuration = inputs.editedDuration {
+      statusBadge(systemName: "scissors", text: editedDuration)
     }
 
     // Output length reflects per-segment speed scaling (timelapse).
-    if state.hasSpeedSegments {
-      statusBadge(systemName: "gauge.with.dots.needle.67percent", text: state.formattedOutputDuration)
+    if let speedDuration = inputs.speedDuration {
+      statusBadge(systemName: "gauge.with.dots.needle.67percent", text: speedDuration)
     }
   }
 
@@ -739,7 +790,7 @@ private struct VideoControlsPlayPauseGlyph: View {
 /// The subscriptions hang off the always-present count badge's row, never an empty view.
 private struct VideoControlsZoomBadges<Count: View, Auto: View>: View {
   let playbackState: VideoEditorPlaybackState
-  let zoomSegments: [ZoomSegment]
+  let state: VideoEditorState
   let spacing: CGFloat
   @ViewBuilder let countBadge: () -> Count
   @ViewBuilder let autoBadge: () -> Auto
@@ -750,13 +801,12 @@ private struct VideoControlsZoomBadges<Count: View, Auto: View>: View {
       countBadge()
       if isActive { autoBadge() }
     }
-    .onAppear { refresh(at: playbackState.currentTime) }
-    .onChange(of: zoomSegments) { _ in refresh(at: playbackState.currentTime) }
-    .onReceive(playbackState.$currentTime) { refresh(at: $0) }
+    .onReceive(state.$zoomSegments) { refresh(at: playbackState.currentTime, segments: $0) }
+    .onReceive(playbackState.$currentTime) { refresh(at: $0, segments: state.zoomSegments) }
   }
 
-  private func refresh(at time: CMTime) {
-    let active = ZoomCalculator.activeSegment(at: CMTimeGetSeconds(time), in: zoomSegments)?.isAutoMode == true
+  private func refresh(at time: CMTime, segments: [ZoomSegment]) {
+    let active = ZoomCalculator.activeSegment(at: CMTimeGetSeconds(time), in: segments)?.isAutoMode == true
     if isActive != active { isActive = active }
   }
 }

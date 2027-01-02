@@ -24,17 +24,28 @@ final class QuickAccessPinWindowManager {
   func show(
     item: QuickAccessItem,
     entranceFrom: NSRect? = nil,
+    onClose: (() -> Void)? = nil,
     onUserClose: @escaping (UUID) -> Void
   ) -> Bool {
     guard !item.isVideo else { return false }
 
     if let controller = controllers[item.id] {
-      controller.update(item: item)
+      guard controller.update(item: item) else { return false }
       controller.orderFront()
       return true
     }
 
-    let controller = QuickAccessPinWindowController(item: item, entranceFrom: entranceFrom)
+    let protectedURL = TempCaptureManager.shared.isTempFile(item.url) ? item.url : nil
+    if let protectedURL, !CaptureFileLifetime.shared.retain(protectedURL) { return false }
+    let controller = QuickAccessPinWindowController(
+      item: item, entranceFrom: entranceFrom, protectedURL: protectedURL
+    )
+    controller.onClose = { [weak self, weak controller] in
+      if self?.controllers[item.id] === controller {
+        self?.controllers[item.id] = nil
+      }
+      onClose?()
+    }
     controller.onUserClose = { [weak self] id in
       self?.controllers[id] = nil
       onUserClose(id)
@@ -49,7 +60,9 @@ final class QuickAccessPinWindowManager {
   }
 
   func setPinZoomMode(_ mode: QuickAccessPinZoomMode) {
-    for controller in controllers.values { controller.setZoomMode(mode) }
+    for controller in controllers.values {
+      controller.setZoomMode(mode)
+    }
   }
 
   func close(id: UUID) {
@@ -78,6 +91,10 @@ final class QuickAccessPinWindowManager {
 
 @MainActor
 private final class QuickAccessPinWindowController {
+  /// Avoid the isolated-deinit back-deployment runtime on macOS 13–15 (#668).
+  /// Window closure and capture-file release already run on the main actor.
+  nonisolated deinit {}
+
   /// Both directions of the flight share one key, so a pin re-shown while its first flight is still
   /// running replaces the animation instead of stacking on it.
   private static let flightMotionKey = "quickAccess.pin.flight"
@@ -91,6 +108,8 @@ private final class QuickAccessPinWindowController {
   }
 
   var onUserClose: ((UUID) -> Void)?
+  var onClose: (() -> Void)?
+  private var protectedURL: URL?
 
   private let id: UUID
   private let state: QuickAccessPinWindowState
@@ -117,8 +136,9 @@ private final class QuickAccessPinWindowController {
   /// card sits in a corner and always gives the flight somewhere to come from.
   private let entranceOrigin: CGRect?
 
-  init(item: QuickAccessItem, entranceFrom: NSRect? = nil) {
+  init(item: QuickAccessItem, entranceFrom: NSRect? = nil, protectedURL: URL? = nil) {
     id = item.id
+    self.protectedURL = protectedURL
 
     let image = Self.loadImage(for: item)
     let origin = CaptureOriginStore.shared.origin(for: item.url)
@@ -152,6 +172,17 @@ private final class QuickAccessPinWindowController {
     installContent()
     window.onEscapeRequested = { [weak self] in
       self?.handleUserClose()
+    }
+    window.onClosed = { [weak self] in
+      guard let self else { return }
+      if let protectedURL = self.protectedURL {
+        CaptureFileLifetime.shared.release(protectedURL)
+        self.protectedURL = nil
+        TempCaptureManager.shared.deleteIfUnreferenced(protectedURL)
+      }
+      let completion = onClose
+      onClose = nil
+      completion?()
     }
   }
 
@@ -314,10 +345,22 @@ private final class QuickAccessPinWindowController {
     flightLease = nil
   }
 
-  func update(item: QuickAccessItem, imageOverride: NSImage? = nil) {
+  @discardableResult
+  func update(item: QuickAccessItem, imageOverride: NSImage? = nil) -> Bool {
+    let nextURL = TempCaptureManager.shared.isTempFile(item.url) ? item.url : nil
+    if nextURL != protectedURL {
+      if let nextURL, !CaptureFileLifetime.shared.retain(nextURL) { return false }
+      let previousURL = protectedURL
+      protectedURL = nextURL
+      if let previousURL { CaptureFileLifetime.shared.release(previousURL) }
+    }
     let image = imageOverride ?? Self.loadImage(for: item)
     let screen = window.screen ?? ScreenUtility.activeScreen()
-    let baseSize = QuickAccessPinWindowSizing.size(for: image.size, visibleSize: screen.visibleFrame.size, mode: state.zoomMode)
+    let baseSize = QuickAccessPinWindowSizing.size(
+      for: image.size,
+      visibleSize: screen.visibleFrame.size,
+      mode: state.zoomMode
+    )
     let newSize = state.update(
       url: item.url,
       image: image,
@@ -325,6 +368,7 @@ private final class QuickAccessPinWindowController {
       baseSize: baseSize
     )
     resize(to: newSize, animated: false)
+    return true
   }
 
   /// Dismiss the pin along the path it came from. A close that arrives mid-entrance lands the pin
@@ -346,15 +390,17 @@ private final class QuickAccessPinWindowController {
   /// The fallback for a pin with nowhere to fly back to, which includes Reduce Motion: fade in place
   /// on the real frame, then close.
   private func fadeOutAndClose() {
-    NSAnimationContext.runAnimationGroup({ context in
+    NSAnimationContext.runAnimationGroup { context in
       context.duration = SnapzyMotionPreferences.shared.reduceMotion ? 0.18 : 0.14
       context.timingFunction = CAMediaTimingFunction(name: .easeIn)
       window.animator().alphaValue = 0
-    }, completionHandler: { [weak self] in
-      guard let self else { return }
-      self.window.close()
-      self.flightLease = nil
-    })
+    } completionHandler: { [weak self] in
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+        window.close()
+        flightLease = nil
+      }
+    }
   }
 
   func suspendMouseMonitors() {
@@ -428,8 +474,8 @@ private final class QuickAccessPinWindowController {
 
   private func handleUserClose() {
     QuickAccessManager.shared.setWindowOpen(id: id, isOpen: false)
-    self.close()
-    self.onUserClose?(self.id)
+    close()
+    onUserClose?(id)
   }
 
   private func resize(to size: CGSize, animated: Bool) {

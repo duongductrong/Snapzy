@@ -144,7 +144,7 @@ func videoEditorSettingsTabs(isGIF: Bool) -> [VideoEditorExportSettingsTab] {
 
 /// Bottom-bar pill row. One glass pill per settings tab; the expanded pill stays lit.
 struct VideoEditorExportSettingsBar: View {
-  @ObservedObject var state: VideoEditorState
+  let state: VideoEditorState
   @Binding var expandedTab: VideoEditorExportSettingsTab?
 
   var body: some View {

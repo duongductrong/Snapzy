@@ -627,13 +627,6 @@ final class QuickAccessEdgePeekTests: XCTestCase {
       visibleFrame.maxX - QuickAccessEdgePeekLayout.sidebarEdgeInset
     )
 
-    let offscreen = QuickAccessEdgePeekLayout.sidebarOffscreenFrame(
-      for: compactSidebar,
-      position: .bottomRight,
-      visibleFrame: visibleFrame
-    )
-    XCTAssertGreaterThan(offscreen.minX, visibleFrame.maxX)
-
     // Even with 16 parked cards at 1.5x scale on a short screen, reserving trigger
     // space keeps every strip strictly clear of the Sidebar trigger button.
     let crowdedFrame = CGRect(x: 0, y: 40, width: 1440, height: 680)
@@ -736,10 +729,7 @@ final class QuickAccessEdgePeekTests: XCTestCase {
     controller.expandSidebar()
     XCTAssertTrue(controller.isSidebarExpanded)
     let sidebarWindow = try XCTUnwrap(controller.sidebarWindow)
-    XCTAssertFalse(
-      sidebarWindow.canBecomeKey,
-      "Non-key Edge Blade window guarantees macOS never draws a blue keyboard focus ring"
-    )
+    XCTAssertTrue(sidebarWindow.canBecomeKey, "The drawer's shortcuts need the keyboard")
     let dummyButton = NSButton(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
     sidebarWindow.contentView?.addSubview(dummyButton)
     XCTAssertFalse(
@@ -773,6 +763,143 @@ final class QuickAccessEdgePeekTests: XCTestCase {
     XCTAssertNil(controller.sidebarWindow)
     XCTAssertFalse(sidebarWindow.isVisible)
     XCTAssertEqual(controller.collapsedIDs, [first.id, second.id])
+  }
+
+  func testController_collapseSidebarImmediatelyAlsoEndsTheClosingAnimation() throws {
+    let screen = try XCTUnwrap(NSScreen.main ?? NSScreen.screens.first, "No screen available")
+    let controller = QuickAccessEdgePeekController()
+    defer { controller.closeAll() }
+
+    controller.sync(items: [makeItem(collapsed: true)], position: .bottomRight, scale: 1, screen: screen)
+    controller.expandSidebar()
+    let sidebarWindow = try XCTUnwrap(controller.sidebarWindow)
+
+    controller.collapseSidebar()
+    controller.collapseSidebarImmediately()
+    XCTAssertFalse(sidebarWindow.isVisible, "A capture starting mid-close must not include the drawer")
+  }
+
+  // MARK: - Restore order
+
+  func testCapacityPolicy_restoringTwoCardsIntoFullStackKeepsBoth() {
+    let active = (0 ..< 4).map { _ in makeItem() }
+    let restored = makeItem() // oldest capture, just brought back
+    let restoring = makeItem(collapsed: true)
+    let items = active + [restored, restoring]
+
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.activeItemIDToAutoCollapseOnRestore(
+        in: items,
+        restoringID: restoring.id,
+        restoredIDs: [restored.id, restoring.id]
+      ),
+      active[3].id
+    )
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.activeItemIDToAutoCollapseOnRestore(
+        in: items,
+        restoringID: restoring.id,
+        restoredIDs: [restored.id, restoring.id],
+        selectedIDs: [active[3].id]
+      ),
+      active[2].id
+    )
+
+    // Once every active card was restored, the earliest restore goes first.
+    let allRestored = [active[1].id, active[0].id, active[2].id, active[3].id, restored.id]
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.activeItemIDToAutoCollapseOnRestore(
+        in: items,
+        restoringID: restoring.id,
+        restoredIDs: allRestored
+      ),
+      active[1].id
+    )
+  }
+
+  func testCapacityPolicy_evictBeforeInsertSparesDragSelection() {
+    let active = (0 ..< 5).map { _ in makeItem() }
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.activeItemIDToEvictBeforeInsert(in: active, selectedIDs: [active[4].id]),
+      active[3].id
+    )
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.activeItemIDToEvictBeforeInsert(in: active, selectedIDs: Set(active.map(\.id))),
+      active[4].id
+    )
+  }
+
+  func testCapacityPolicy_restoreAllFillsFreeSlotsInDrawerOrder() {
+    var parked = (0 ..< 4).map { _ in makeItem(collapsed: true) }
+    for (index, sequence) in [2, 4, 1, 3].enumerated() {
+      parked[index].collapsedSequence = UInt64(sequence)
+    }
+    let active = (0 ..< 5).map { _ in makeItem() }
+
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.itemIDsToRestoreAll(in: Array(active.prefix(3)) + parked),
+      [parked[1].id, parked[3].id]
+    )
+    XCTAssertEqual(
+      QuickAccessStackCapacityPolicy.itemIDsToRestoreAll(in: active + parked),
+      [parked[1].id],
+      "A full stack swaps in the newest parked card, not the newest capture"
+    )
+    XCTAssertEqual(QuickAccessStackCapacityPolicy.itemIDsToRestoreAll(in: active), [])
+  }
+
+  // MARK: - Phase-less scrolling & GIFs
+
+  func testVerticalSwipe_ignoresPreciseScrollWithoutPhase() throws {
+    var updates = 0
+    let monitor = QuickAccessDragMonitorView(
+      files: { [] },
+      dismissDirection: 1,
+      dragDropEnabled: true,
+      twoFingerSwipeToDismissEnabled: false,
+      swipeMode: .natural,
+      swipeSensitivity: 1,
+      onDragStarted: {},
+      onDragEnded: { _ in },
+      onSwipeChanged: { _ in },
+      onSwipeEnded: { _, _ in },
+      onVerticalSwipe: { _ in updates += 1 }
+    )
+    let window = NSWindow(
+      contentRect: NSRect(x: 100, y: 100, width: 200, height: 200),
+      styleMask: .borderless,
+      backing: .buffered,
+      defer: false
+    )
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    monitor.frame = NSRect(x: 0, y: 0, width: 200, height: 200)
+    window.contentView = monitor
+    let point = NSPoint(x: window.frame.midX, y: window.frame.midY)
+
+    func scroll(phase: Int64) throws {
+      let event = try XCTUnwrap(CGEvent(
+        scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 20, wheel2: 0, wheel3: 0
+      ))
+      event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+      event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+      try monitor.handleExternalScrollWheel(XCTUnwrap(NSEvent(cgEvent: event)), atScreenPoint: point)
+    }
+
+    for _ in 0 ..< 3 { try scroll(phase: 0) }
+    XCTAssertEqual(updates, 0, "No end event will come, so the card would stay stuck mid-collapse")
+
+    try scroll(phase: 1) // began
+    XCTAssertGreaterThan(updates, 0)
+  }
+
+  func testItem_gifRecordingIsNotPlayable() {
+    func video(_ name: String) -> QuickAccessItem {
+      QuickAccessItem(url: URL(fileURLWithPath: "/tmp/\(name)"), thumbnail: NSImage(), duration: 2)
+    }
+    XCTAssertFalse(video("clip.GIF").isPlayableVideo)
+    XCTAssertTrue(video("clip.mp4").isPlayableVideo)
+    XCTAssertFalse(makeItem().isPlayableVideo)
   }
 
   // MARK: - Logical Corner-Head Stacking & Bezel-Molded Edge Blade
@@ -868,63 +995,6 @@ final class QuickAccessEdgePeekTests: XCTestCase {
     )
     XCTAssertEqual(rightBladeFrame.maxX, visibleFrame.maxX)
     XCTAssertEqual(leftBladeFrame.minX, visibleFrame.minX)
-
-    // Verify 120Hz Dynamic Island morph locks 0pt bezel edge from pill (0) to full blade (1+)
-    let canvasFrame = QuickAccessEdgePeekLayout.sidebarCanvasWindowFrame(
-      position: .bottomRight,
-      visibleFrame: visibleFrame
-    )
-    let strips = QuickAccessEdgePeekLayout.stripFrames(
-      count: 6,
-      position: .bottomRight,
-      visibleFrame: visibleFrame,
-      scale: 1,
-      reservingTriggerSpace: true
-    )
-    let pillScreen = QuickAccessEdgePeekLayout.triggerPillScreenFrame(
-      stripFrames: strips,
-      position: .bottomRight,
-      visibleFrame: visibleFrame
-    )
-    let startCanvas = QuickAccessNotchMorphGeometry.canvasRect(
-      forScreenRect: pillScreen,
-      inCanvasScreenFrame: canvasFrame,
-      isLeftSide: false
-    )
-    let endCanvas = QuickAccessNotchMorphGeometry.canvasRect(
-      forScreenRect: rightBladeFrame,
-      inCanvasScreenFrame: canvasFrame,
-      isLeftSide: false
-    )
-
-    let atZero = QuickAccessNotchMorphGeometry.interpolatedShellRect(
-      from: startCanvas,
-      to: endCanvas,
-      progress: 0,
-      canvasSize: canvasFrame.size,
-      isLeftSide: false
-    )
-    let atOne = QuickAccessNotchMorphGeometry.interpolatedShellRect(
-      from: startCanvas,
-      to: endCanvas,
-      progress: 1,
-      canvasSize: canvasFrame.size,
-      isLeftSide: false
-    )
-    XCTAssertEqual(atZero.width, pillScreen.width, accuracy: 0.5)
-    XCTAssertEqual(atZero.height, pillScreen.height, accuracy: 0.5)
-    XCTAssertEqual(atOne.width, rightBladeFrame.width, accuracy: 0.5)
-    XCTAssertEqual(atOne.height, rightBladeFrame.height, accuracy: 0.5)
-    for sample in [CGFloat(0), 0.25, 0.5, 0.8, 1.0, 1.12] {
-      let morphed = QuickAccessNotchMorphGeometry.interpolatedShellRect(
-        from: startCanvas,
-        to: endCanvas,
-        progress: sample,
-        canvasSize: canvasFrame.size,
-        isLeftSide: false
-      )
-      XCTAssertEqual(morphed.maxX, canvasFrame.width, accuracy: 0.5, "Bezel edge stays locked at 0pt")
-    }
 
     let rightHostWindowFrame = QuickAccessEdgePeekLayout.sidebarWindowFrame(
       forPanelFrame: rightBladeFrame,

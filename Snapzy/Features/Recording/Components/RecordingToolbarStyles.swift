@@ -114,7 +114,10 @@ struct ToolbarIconButtonLabel: View {
   var isSelected: Bool = true
   /// Selected mode or open dropdown: tiles keep their highlight plate.
   var isActive: Bool = false
-  var hoverIconTint: Color? = nil
+  /// Tiles only: `false` when the host draws the highlight itself.
+  var drawsPlate: Bool = true
+  /// Icon & Keycap only: show the title as text in the keycap row.
+  var showsLabelInKeycapRow: Bool = false
   let isHovered: Bool
 
   @Environment(\.recordingToolbarDisplayStyle) private var style
@@ -135,7 +138,8 @@ struct ToolbarIconButtonLabel: View {
         showsDropdownArrow: showsDropdownArrow,
         isHovered: isHovered,
         isActive: isActive,
-        hoverIconTint: hoverIconTint
+        drawsPlate: drawsPlate,
+        showsLabelInKeycapRow: showsLabelInKeycapRow
       )
       // The window sizes to its fitting size; keep labels from truncating to an ellipsis.
       .fixedSize()

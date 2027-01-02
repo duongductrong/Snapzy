@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
 import XCTest
@@ -303,6 +304,118 @@ final class AllInOneTests: XCTestCase {
     XCTAssertEqual(imported.dimensionUnit, .pixels)
   }
 
+  // MARK: - Frozen Area
+
+  @MainActor
+  func testFrozenAreaBackdropStaysBehindHandlesAndCanBeRemoved() throws {
+    guard let screen = NSScreen.main else { throw XCTSkip("Requires a display") }
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 300, height: 200))
+    let rect = CGRect(x: screen.frame.midX, y: screen.frame.midY, width: 120, height: 80)
+    let overlay = RecordingRegionOverlayWindow(screen: screen, highlightRect: rect, chromeRole: .captureOverlay)
+    defer { overlay.close() }
+    let root = try XCTUnwrap(overlay.contentView?.layer)
+    let originalLayers = root.sublayers ?? []
+    overlay.setFrozenBackdrop(AreaSelectionBackdrop(displayID: 1, image: image, scaleFactor: 2))
+    overlay.updateHighlightRect(rect.offsetBy(dx: 25, dy: 20))
+    let backdrop = try XCTUnwrap(root.sublayers?.first)
+    XCTAssertTrue(backdrop.contents as AnyObject? === image)
+    XCTAssertEqual(backdrop.frame, root.bounds)
+    XCTAssertEqual(backdrop.contentsScale, 2)
+    overlay.setFrozenBackdrop(nil)
+    XCTAssertEqual(root.sublayers ?? [], originalLayers)
+  }
+
+  /// An app switch during the crosshair must not swap the frozen preview for live pixels:
+  /// framing and the crop still use the snapshot.
+  @MainActor
+  func testFrozenSelectionKeepsBackdropAfterAppActivation() async throws {
+    try skipIfRunningInCI("presents the area selection overlay")
+    let screen = try XCTUnwrap(NSScreen.main)
+    let displayID = try XCTUnwrap(screen.displayID)
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 300, height: 200))
+    let suiteName = "AllInOneTests.frozen.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+    let controller = AllInOneCaptureController(configurationStore: AllInOneConfigurationStore(defaults: defaults))
+    controller.start(
+      backdrops: [displayID: AreaSelectionBackdrop(displayID: displayID, image: image, scaleFactor: 1)],
+      onExecuteAction: { _, _, _, _ in },
+      onSessionCleanup: {}
+    )
+    defer { controller.cancel() }
+    XCTAssertTrue(controller.isActive)
+
+    NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+    try await Task.sleep(for: .seconds(1.5))
+
+    let window = try XCTUnwrap(
+      NSApp.windows.compactMap { $0 as? AreaSelectionWindow }.first { $0.isVisible && $0.displayID == displayID }
+    )
+    let snapshotLayer = try XCTUnwrap(window.overlayView.layer?.sublayers?.first)
+    XCTAssertFalse(snapshotLayer.isHidden)
+    XCTAssertTrue(snapshotLayer.contents as AnyObject? === image)
+  }
+
+  /// Snapshots only match the display layout they were taken in, so a frozen crosshair ends when
+  /// the displays change. A live crosshair has nothing to go stale and stays.
+  @MainActor
+  func testDisplayChangeEndsFrozenSelectionButNotLiveSelection() async throws {
+    try skipIfRunningInCI("presents the area selection overlay")
+    let displayID = try XCTUnwrap(NSScreen.main?.displayID)
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 300, height: 200))
+    let suiteName = "AllInOneTests.displayChange.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+
+    for isFrozen in [true, false] {
+      let controller = AllInOneCaptureController(configurationStore: AllInOneConfigurationStore(defaults: defaults))
+      var cleanupCount = 0
+      controller.start(
+        backdrops: isFrozen
+          ? [displayID: AreaSelectionBackdrop(displayID: displayID, image: image, scaleFactor: 1)]
+          : [:],
+        onExecuteAction: { _, _, _, _ in },
+        onSessionCleanup: { cleanupCount += 1 }
+      )
+      defer { controller.cancel() }
+      XCTAssertTrue(controller.isActive)
+
+      NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: NSApp)
+      try await Task.sleep(for: .milliseconds(200))
+
+      XCTAssertEqual(controller.isActive, !isFrozen)
+      XCTAssertEqual(cleanupCount, isFrozen ? 1 : 0)
+    }
+  }
+
+  /// Switching apps before picking an action must not rename a capture of the earlier app.
+  @MainActor
+  func testFrozenAreaKeepsContextFromSnapshot() throws {
+    let image = try XCTUnwrap(TestImageFactory.solidColor(width: 20, height: 10))
+    let snapshot = FrozenDisplaySnapshot(
+      displayID: 1,
+      screenFrame: CGRect(x: 0, y: 0, width: 20, height: 10),
+      scaleFactor: 1,
+      colorSpaceName: nil,
+      image: image
+    )
+    let context = CaptureContext(appName: "Snapshot App", windowTitle: nil, bundleID: "test.snapshot-app")
+    let frozenArea = AllInOneFrozenArea(session: .fromSnapshot(snapshot), context: context)
+    let rect = CGRect(x: 0, y: 0, width: 10, height: 10)
+
+    XCTAssertEqual(
+      ScreenCaptureViewModel.allInOneCaptureContext(for: .rect(rect), frozenArea: frozenArea), context
+    )
+    // Live areas and whole displays are read when the action runs, so they use the current app.
+    XCTAssertEqual(
+      ScreenCaptureViewModel.allInOneCaptureContext(for: .rect(rect), frozenArea: nil), .fromFrontmostApp()
+    )
+    XCTAssertEqual(
+      ScreenCaptureViewModel.allInOneCaptureContext(for: .display(1, frame: rect), frozenArea: frozenArea),
+      .fromFrontmostApp()
+    )
+  }
+
   // MARK: - W×H Inline Input Layout Stability
 
   @MainActor
@@ -583,5 +696,94 @@ final class AllInOneTests: XCTestCase {
     window.refreshLayout(animated: false)
     window.updateAnchorRect(anchorRect)
     window.close()
+  }
+
+  @MainActor
+  func testFramingTapObservesEscapeWithoutSwallowingAndCancelsSession() throws {
+    final class FakeTapBackend {
+      nonisolated deinit {}
+      var invalidateCount = 0
+      var dependencies: RecordingShortcutKeyTap.Dependencies {
+        RecordingShortcutKeyTap.Dependencies(
+          isAccessibilityTrusted: { true },
+          createTap: { _, _ in NSObject() },
+          createRunLoopSource: { _ in
+            var context = CFRunLoopSourceContext()
+            return CFRunLoopSourceCreate(nil, 0, &context)
+          },
+          setTapEnabled: { _, _ in },
+          invalidateTap: { [self] _ in invalidateCount += 1 }
+        )
+      }
+    }
+
+    let suiteName = "com.snapzy.tests.allInOne.escape.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
+
+    let backend = FakeTapBackend()
+    let tap = RecordingShortcutKeyTap(dependencies: backend.dependencies)
+    let controller = AllInOneCaptureController(
+      configurationStore: AllInOneConfigurationStore(defaults: defaults),
+      shortcutKeyTap: tap
+    )
+    var deferred: [@MainActor () -> Void] = []
+    controller.framingTapActionScheduler = { deferred.append($0) }
+
+    let rect = CGRect(x: 100, y: 100, width: 640, height: 480)
+    controller.perfHarnessEnterFraming(rect: rect)
+    XCTAssertTrue(controller.isActive)
+    XCTAssertTrue(tap.isRunning)
+
+    let escape = try XCTUnwrap(
+      NSEvent.keyEvent(
+        with: .keyDown,
+        location: .zero,
+        modifierFlags: [],
+        timestamp: 0,
+        windowNumber: 0,
+        context: nil,
+        characters: "\u{1B}",
+        charactersIgnoringModifiers: "\u{1B}",
+        isARepeat: false,
+        keyCode: UInt16(kVK_Escape)
+      )
+    )
+    let repeatEscape = try XCTUnwrap(
+      NSEvent.keyEvent(
+        with: .keyDown,
+        location: .zero,
+        modifierFlags: [],
+        timestamp: 0,
+        windowNumber: 0,
+        context: nil,
+        characters: "\u{1B}",
+        charactersIgnoringModifiers: "\u{1B}",
+        isARepeat: true,
+        keyCode: UInt16(kVK_Escape)
+      )
+    )
+
+    // Passively observed: not swallowed from the frontmost app, yet cancels asynchronously.
+    XCTAssertEqual(tap.shouldConsume?(escape), false)
+    XCTAssertEqual(deferred.count, 1)
+    XCTAssertEqual(tap.shouldConsume?(repeatEscape), false)
+    XCTAssertEqual(deferred.count, 1)
+
+    let cancelAction = deferred.removeFirst()
+    cancelAction()
+
+    XCTAssertFalse(controller.isActive)
+    XCTAssertFalse(tap.isRunning)
+    XCTAssertEqual(backend.invalidateCount, 1)
+
+    // A stale deferred Escape from session 1 must not cancel a newly opened session 2.
+    controller.perfHarnessEnterFraming(rect: rect)
+    cancelAction()
+    XCTAssertTrue(controller.isActive)
+    XCTAssertTrue(tap.isRunning)
+
+    controller.cancel()
+    XCTAssertFalse(controller.isActive)
   }
 }

@@ -18,9 +18,10 @@ enum QuickAccessStackCapacityPolicy {
 
   /// Returns the oldest active (uncollapsed) item ID to evict before inserting a
   /// new active capture. Collapsed cards parked on the screen edge are never
-  /// counted against the active stack limit.
+  /// counted against the active stack limit, and cards selected for a drag go last.
   static func activeItemIDToEvictBeforeInsert(
     in items: [QuickAccessItem],
+    selectedIDs: Set<UUID> = [],
     maxVisibleItems: Int = defaultMaxVisibleItems
   ) -> UUID? {
     let limit = max(1, maxVisibleItems)
@@ -28,7 +29,7 @@ enum QuickAccessStackCapacityPolicy {
     guard activeItems.count >= limit else {
       return nil
     }
-    return activeItems.last?.id
+    return (activeItems.last { !selectedIDs.contains($0.id) } ?? activeItems.last)?.id
   }
 
   /// Returns the oldest collapsed item ID to evict before parking another card
@@ -54,10 +55,14 @@ enum QuickAccessStackCapacityPolicy {
   /// When restoring a collapsed card while the active stack already holds
   /// `maxVisibleItems` uncollapsed cards, returns the oldest active card ID to
   /// automatically tuck onto the edge so the panel never overflows and no
-  /// capture is lost.
+  /// capture is lost. Cards the user just restored (`restoredIDs`, oldest restore
+  /// first) go last, so restoring two old cards in a row never swaps them out for
+  /// each other. Cards selected for a drag are spared when possible.
   static func activeItemIDToAutoCollapseOnRestore(
     in items: [QuickAccessItem],
     restoringID: UUID,
+    restoredIDs: [UUID] = [],
+    selectedIDs: Set<UUID> = [],
     maxVisibleItems: Int = defaultMaxVisibleItems
   ) -> UUID? {
     let limit = max(1, maxVisibleItems)
@@ -65,7 +70,22 @@ enum QuickAccessStackCapacityPolicy {
     guard activeItems.count >= limit else {
       return nil
     }
-    return activeItems.last?.id
+    let unselected = activeItems.filter { !selectedIDs.contains($0.id) }
+    let candidates = unselected.isEmpty ? activeItems : unselected
+    if let neverRestored = candidates.last(where: { !restoredIDs.contains($0.id) }) {
+      return neverRestored.id
+    }
+    return restoredIDs.first { id in candidates.contains { $0.id == id } }
+  }
+
+  /// Parked cards "Restore (N)" brings back, in drawer order: as many as there are
+  /// free stack slots, or the newest one (swapped in) when the stack is full.
+  static func itemIDsToRestoreAll(
+    in items: [QuickAccessItem],
+    maxVisibleItems: Int = defaultMaxVisibleItems
+  ) -> [UUID] {
+    let freeSlots = maxVisibleItems - items.filter { !$0.isCollapsed }.count
+    return orderedSidebarItems(items).prefix(max(1, freeSlots)).map(\.id)
   }
 
   /// Orders collapsed items for `QuickAccessEdgePeekLayout.stripFrames` (where

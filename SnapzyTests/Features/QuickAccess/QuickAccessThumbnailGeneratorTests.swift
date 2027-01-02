@@ -42,21 +42,29 @@ final class QuickAccessThumbnailGeneratorTests: XCTestCase {
     XCTAssertEqual(size.height, 200, accuracy: 0.01)
   }
 
+  @MainActor
   func testGenerate_largePNG_returnsDownsampledRetinaThumbnail() async throws {
     let url = FileManager.default.temporaryDirectory
       .appendingPathComponent("thumbnail-\(UUID().uuidString).png")
     defer { try? FileManager.default.removeItem(at: url) }
     try writePNG(to: url, width: 2400, height: 1200)
 
+    // The async API chooses its screen after it starts. With mixed-scale
+    // displays, main can change across that suspension; either attached scale
+    // is valid. Exact scale math is covered by the pure sizing tests above.
+    let scales = Set(NSScreen.screens.map { max(1, $0.backingScaleFactor) } + [1])
     let result = await ThumbnailGenerator.generate(from: url)
     let thumbnail = try XCTUnwrap(result.thumbnail)
     XCTAssertNil(result.duration)
     XCTAssertEqual(thumbnail.size.width, 200, accuracy: 0.5)
     XCTAssertEqual(thumbnail.size.height, 100, accuracy: 0.5)
 
-    let scale = max(1, NSScreen.main?.backingScaleFactor ?? 1)
     let rep = try XCTUnwrap(thumbnail.representations.first)
-    XCTAssertEqual(CGFloat(rep.pixelsWide), 200 * scale, accuracy: 1, "decoded at display pixels, not full size")
+    XCTAssertTrue(
+      scales.contains { abs(CGFloat(rep.pixelsWide) - 200 * $0) <= 1 },
+      "Decoded width \(rep.pixelsWide) must match an attached display scale \(scales), not the full source"
+    )
+    XCTAssertEqual(CGFloat(rep.pixelsHigh), CGFloat(rep.pixelsWide) / 2, accuracy: 1)
   }
 
   func testGenerate_missingFile_returnsNil() async {

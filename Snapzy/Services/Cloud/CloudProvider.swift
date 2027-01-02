@@ -112,6 +112,8 @@ nonisolated enum CloudError: LocalizedError {
   case invalidCredentials
   /// Google rejected the stored refresh token (revoked, expired, or missing); the user must reconnect.
   case googleDriveAuthExpired
+  /// Record's stored upload destination does not match the active cloud destination (or is missing on legacy rows).
+  case unverifiableUploadDestination
   case uploadFailed(statusCode: Int, message: String)
   case networkError(Error)
   case fileNotFound(URL)
@@ -129,6 +131,8 @@ nonisolated enum CloudError: LocalizedError {
       return L10n.CloudOperation.invalidCredentials
     case .googleDriveAuthExpired:
       return L10n.CloudOperation.googleDriveAuthExpired
+    case .unverifiableUploadDestination:
+      return L10n.CloudOperation.unverifiableUploadDestination
     case .uploadFailed(let code, let message):
       return L10n.CloudOperation.uploadFailed(code, message: message)
     case .networkError(let error):

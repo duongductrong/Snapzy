@@ -6,11 +6,17 @@
 //
 
 import AVFoundation
+import Combine
 import SwiftUI
 
 /// Main view for video editor containing player, timeline, controls, and info
 struct VideoEditorMainView: View {
-  @ObservedObject var state: VideoEditorState
+  /// Not observed: any edit would re-render and lay out the whole window. Parts that draw
+  /// editor state observe it themselves; the few values this view needs are mirrored below.
+  let state: VideoEditorState
+  @State private var isExporting: Bool
+  @State private var isLeftSidebarVisible: Bool
+  @State private var confirmsSmartAutoZoom: Bool
   /// The AI prompt: while it runs, authoring is locked (play and the transport stay live).
   /// Not observed: the editor follows `aiChrome` only, so typing in the prompt never
   /// re-renders the player, timeline or toolbar.
@@ -59,6 +65,9 @@ struct VideoEditorMainView: View {
   ) {
     self.state = state
     agent = state.agent
+    _isExporting = State(initialValue: state.isExporting)
+    _isLeftSidebarVisible = State(initialValue: state.isLeftSidebarVisible)
+    _confirmsSmartAutoZoom = State(initialValue: state.showSmartAutoZoomConfirmation)
     self.projectContext = projectContext
     self.initialPlayheadSeconds = initialPlayheadSeconds
     self.primaryActionTitle = primaryActionTitle
@@ -91,20 +100,6 @@ struct VideoEditorMainView: View {
   private static let aiPanelSettleDelay: TimeInterval = 0.4
   /// Keeps the panel's shadow from peeking in at the window edge while slid out.
   private static let aiPanelShadowOverhang: CGFloat = 32
-
-  /// Computed property for current frame preview
-  private var currentFrameImage: NSImage? {
-    guard !state.frameThumbnails.isEmpty else { return nil }
-    let duration = CMTimeGetSeconds(state.duration)
-    guard duration > 0 else { return nil }
-    let progress = CMTimeGetSeconds(state.currentTime) / duration
-    // Thumbnails are sampled at the center of each timeline cell
-    // (VideoEditorState.generateFrameThumbnails), so the slot containing the
-    // playhead is Int(progress * count) — the same frame shown in the strip.
-    let index = Int(progress * Double(state.frameThumbnails.count))
-    let clampedIndex = max(0, min(index, state.frameThumbnails.count - 1))
-    return state.frameThumbnails[clampedIndex]
-  }
 
   var body: some View {
     let _ = VideoEditorRenderRateGuard.record("VideoEditorMainView", isPlaying: state.isPlaying)
@@ -174,6 +169,9 @@ struct VideoEditorMainView: View {
     // Apple Translation for the agent's translate_captions (needs a view to hand out sessions).
     .modifier(VideoEditorCaptionTranslationHost(translator: state.captionTranslator))
     .onReceive(agent.chromePublisher) { aiChrome = $0 }
+    .onReceive(state.$isExporting.removeDuplicates()) { isExporting = $0 }
+    .onReceive(state.$isLeftSidebarVisible.removeDuplicates()) { isLeftSidebarVisible = $0 }
+    .onReceive(state.$showSmartAutoZoomConfirmation.removeDuplicates()) { confirmsSmartAutoZoom = $0 }
     .onReceive((projectContext ?? Self.standaloneProjectContext).$isSavingProject) { isSavingProject = $0 }
     .onAppear {
       aiChrome = agent.chrome
@@ -188,7 +186,7 @@ struct VideoEditorMainView: View {
           .keyboardShortcut("s", modifiers: [.command])
           .opacity(0)
           .frame(width: 0, height: 0)
-          .disabled(isAuthoringLocked || state.isExporting)
+          .disabled(isAuthoringLocked || isExporting)
       }
 
       if let onExportCopy, !state.isGIF {
@@ -196,7 +194,7 @@ struct VideoEditorMainView: View {
           .keyboardShortcut("e", modifiers: [.command])
           .opacity(0)
           .frame(width: 0, height: 0)
-          .disabled(isAuthoringLocked || state.isExporting)
+          .disabled(isAuthoringLocked || isExporting)
       }
 
       if let onSaveProjectAs, !state.isGIF {
@@ -204,7 +202,7 @@ struct VideoEditorMainView: View {
           .keyboardShortcut("s", modifiers: [.command, .shift])
           .opacity(0)
           .frame(width: 0, height: 0)
-          .disabled(isAuthoringLocked || state.isExporting)
+          .disabled(isAuthoringLocked || isExporting)
       }
 
       if let onOpenProjectOrVideo {
@@ -212,7 +210,7 @@ struct VideoEditorMainView: View {
           .keyboardShortcut("o", modifiers: [.command])
           .opacity(0)
           .frame(width: 0, height: 0)
-          .disabled(isAuthoringLocked || state.isExporting)
+          .disabled(isAuthoringLocked || isExporting)
       }
 
       // Cloud upload shortcut (⌘U)
@@ -226,28 +224,27 @@ struct VideoEditorMainView: View {
 
       // The AI prompt shortcut (configurable, default ⌘K) is matched by VideoEditorWindow.
       if !state.isGIF {
-        editingShortcuts
+        VideoEditorEditingShortcuts(state: state)
           .disabled(isAuthoringLocked)
           .disabled(!aiChrome.allowsPlainKeyShortcuts)
-          .disabled(state.isEditingTextOverlayField)
       }
     }
-    .disabled(state.isExporting)
+    .disabled(isExporting)
     .overlay {
       // Export progress overlay. The spring is scoped to the overlay: on the whole editor
       // it also animated everything that changed with the same update (e.g. the caption
       // panel's new sections when caption generation finished).
       ZStack {
-        if state.isExporting {
+        if isExporting {
           ExportProgressOverlay(state: state)
             .transition(.opacity.combined(with: .scale(scale: 0.96)))
         }
       }
-      .animation(.spring(response: 0.4, dampingFraction: 0.85), value: state.isExporting)
+      .animation(.spring(response: 0.4, dampingFraction: 0.85), value: isExporting)
     }
     .alert(
       L10n.VideoEditor.smartAutoZoomConfirmTitle,
-      isPresented: $state.showSmartAutoZoomConfirmation
+      isPresented: Binding(get: { confirmsSmartAutoZoom }, set: { state.showSmartAutoZoomConfirmation = $0 })
     ) {
       Button(L10n.VideoEditor.smartAutoZoomKeepAndFillGaps) {
         state.confirmSmartAutoZoom(policy: .fillGaps)
@@ -318,9 +315,133 @@ struct VideoEditorMainView: View {
     }
   }
 
-  /// Plain-key editing shortcuts (Z, S, Delete, I, O, ⌘=, ⌘-, ⌘0).
-  @ViewBuilder
-  private var editingShortcuts: some View {
+  private var gifContent: some View {
+    VStack(spacing: 0) {
+      AnimatedGIFView(url: state.sourceURL)
+        .frame(minHeight: 200)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .layoutPriority(1)
+        .padding(.top, WindowSpacingConfiguration.default.contentTopPadding)
+        .padding(.bottom, WindowSpacingConfiguration.default.contentBottomPadding)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private var videoEditorContent: some View {
+    VStack(spacing: 0) {
+      videoWorkspaceRow
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+      Divider()
+
+      VideoEditorTimelineRegion(state: state)
+        .disabled(isAuthoringLocked)
+        .windowContentHPadding()
+        .padding(.top, WindowSpacingConfiguration.default.contentTopPadding)
+        .padding(.bottom, WindowSpacingConfiguration.default.contentBottomPadding)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private var videoWorkspaceRow: some View {
+    HStack(spacing: 0) {
+      Group {
+        VideoEditorLeftRail(state: state)
+
+        Divider()
+
+        if isLeftSidebarVisible {
+          // The player column resizes in one step: animating the row's layout re-laid out
+          // the player (AVPlayerView, background raster, shadow) and every timeline track
+          // on each frame for 200 ms. Only the panel's content fades in, which is cheap.
+          VideoEditorLeftSidebar(state: state)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .transition(.asymmetric(
+              insertion: .opacity.animation(.easeOut(duration: 0.18)),
+              removal: .identity
+            ))
+
+          Divider()
+        }
+      }
+      .disabled(isAuthoringLocked)
+
+      videoPlayerColumn
+    }
+  }
+
+  private var videoPlayerColumn: some View {
+    VStack(spacing: 0) {
+      ZoomableVideoPlayerSection(state: state)
+        .frame(minHeight: 200)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+          if aiLayout == .dock {
+            // Outside the player's zoom transform, like the Annotate dock over its canvas.
+            GeometryReader { proxy in
+              VideoEditorAIDockView(state: state, maxWidth: proxy.size.width - 32)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 14)
+            }
+          }
+        }
+
+      VideoControlsView(state: state)
+        .padding(.horizontal, WindowSpacingConfiguration.default.contentHPadding)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+  }
+}
+
+/// Plain-key editing shortcuts (Z, S, Delete, I, O, ⌘=, ⌘-, ⌘0). Follows only what enables them.
+private struct VideoEditorEditingShortcuts: View {
+  let state: VideoEditorState
+
+  var body: some View {
+    VideoEditorObserving(state, read: VideoEditorEditingShortcutButtons.Inputs.init) { inputs in
+      VideoEditorEditingShortcutButtons(state: state, inputs: inputs)
+        .equatable()
+        .disabled(inputs.isEditingText)
+    }
+  }
+}
+
+private struct VideoEditorEditingShortcutButtons: View, Equatable {
+  @MainActor
+  struct Inputs: Equatable {
+    let canSplit: Bool
+    let canDelete: Bool
+    let canDuplicate: Bool
+    /// Plain keys belong to the text field while a title is edited on the canvas.
+    let isEditingText: Bool
+
+    init(state: VideoEditorState) {
+      isEditingText = state.isEditingTextOverlayField
+      canSplit = state.canSplitAtPlayhead
+      canDuplicate = state.canDuplicateSelected
+      canDelete =
+        state.selectedCaptionId != nil ||
+        !state.selectedCaptionIds.isEmpty ||
+        state.selectedTextOverlayId != nil ||
+        !state.selectedTextOverlayIds.isEmpty ||
+        state.selectedAudioClipId != nil ||
+        !state.selectedAudioClipIds.isEmpty ||
+        state.selectedZoomId != nil ||
+        state.selectedSpeedId != nil ||
+        state.canDeleteSelectedClip
+    }
+  }
+
+  let state: VideoEditorState
+  let inputs: Inputs
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.state === rhs.state && lhs.inputs == rhs.inputs
+  }
+
+  var body: some View {
     // Add zoom at playhead (Z key)
     Button("") {
       let currentTime = CMTimeGetSeconds(state.currentTime)
@@ -337,28 +458,17 @@ struct VideoEditorMainView: View {
     .keyboardShortcut("s", modifiers: [])
     .opacity(0)
     .frame(width: 0, height: 0)
-    .disabled(!state.canSplitAtPlayhead)
+    .disabled(!inputs.canSplit)
 
     // Delete selected captions / text overlays / audio clips / zoom / speed / video clip
     // (supports multi-select via ⌘A + Delete/Backspace or Forward Delete in 1 atomic Undo).
-    let hasDeletableTrackSelection =
-      state.selectedCaptionId != nil ||
-      !state.selectedCaptionIds.isEmpty ||
-      state.selectedTextOverlayId != nil ||
-      !state.selectedTextOverlayIds.isEmpty ||
-      state.selectedAudioClipId != nil ||
-      !state.selectedAudioClipIds.isEmpty ||
-      state.selectedZoomId != nil ||
-      state.selectedSpeedId != nil ||
-      state.canDeleteSelectedClip
-
     Button("") {
       _ = state.deleteSelectedTrackItems()
     }
     .keyboardShortcut(.delete, modifiers: [])
     .opacity(0)
     .frame(width: 0, height: 0)
-    .disabled(!hasDeletableTrackSelection)
+    .disabled(!inputs.canDelete)
 
     Button("") {
       _ = state.deleteSelectedTrackItems()
@@ -366,7 +476,7 @@ struct VideoEditorMainView: View {
     .keyboardShortcut(.deleteForward, modifiers: [])
     .opacity(0)
     .frame(width: 0, height: 0)
-    .disabled(!hasDeletableTrackSelection)
+    .disabled(!inputs.canDelete)
 
     // Duplicate selected video or audio clip (⌘D)
     Button("") {
@@ -375,7 +485,7 @@ struct VideoEditorMainView: View {
     .keyboardShortcut("d", modifiers: [.command])
     .opacity(0)
     .frame(width: 0, height: 0)
-    .disabled(!state.canDuplicateSelected)
+    .disabled(!inputs.canDuplicate)
 
     // Note: Space, J/K/L shuttle, ,/. frame stepping, and T / M / N / [ / ] plain-key
     // shortcuts are routed by VideoEditorWindow.sendEvent behind `isActivelyEditingTextInput`
@@ -420,86 +530,5 @@ struct VideoEditorMainView: View {
     .keyboardShortcut("0", modifiers: [.command])
     .opacity(0)
     .frame(width: 0, height: 0)
-  }
-
-  private var gifContent: some View {
-    VStack(spacing: 0) {
-      AnimatedGIFView(url: state.sourceURL)
-        .frame(minHeight: 200)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .layoutPriority(1)
-        .padding(.top, WindowSpacingConfiguration.default.contentTopPadding)
-        .padding(.bottom, WindowSpacingConfiguration.default.contentBottomPadding)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-  }
-
-  private var videoEditorContent: some View {
-    VStack(spacing: 0) {
-      videoWorkspaceRow
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-      Divider()
-
-      // Keep this GeometryReader responsive to parent/window width changes;
-      // equatable-wrapping the container can freeze its initial viewport size.
-      VideoTimelineView(state: state)
-        .disabled(isAuthoringLocked)
-        .windowContentHPadding()
-        .padding(.top, WindowSpacingConfiguration.default.contentTopPadding)
-        .padding(.bottom, WindowSpacingConfiguration.default.contentBottomPadding)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-  }
-
-  private var videoWorkspaceRow: some View {
-    HStack(spacing: 0) {
-      Group {
-        VideoEditorLeftRail(state: state)
-
-        Divider()
-
-        if state.isLeftSidebarVisible {
-          // The player column resizes in one step: animating the row's layout re-laid out
-          // the player (AVPlayerView, background raster, shadow) and every timeline track
-          // on each frame for 200 ms. Only the panel's content fades in, which is cheap.
-          VideoEditorLeftSidebar(state: state, previewImage: currentFrameImage)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .transition(.asymmetric(
-              insertion: .opacity.animation(.easeOut(duration: 0.18)),
-              removal: .identity
-            ))
-
-          Divider()
-        }
-      }
-      .disabled(isAuthoringLocked)
-
-      videoPlayerColumn
-    }
-  }
-
-  private var videoPlayerColumn: some View {
-    VStack(spacing: 0) {
-      ZoomableVideoPlayerSection(state: state)
-        .frame(minHeight: 200)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
-          if aiLayout == .dock {
-            // Outside the player's zoom transform, like the Annotate dock over its canvas.
-            GeometryReader { proxy in
-              VideoEditorAIDockView(state: state, maxWidth: proxy.size.width - 32)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, 14)
-            }
-          }
-        }
-
-      VideoControlsView(state: state)
-        .padding(.horizontal, WindowSpacingConfiguration.default.contentHPadding)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
   }
 }

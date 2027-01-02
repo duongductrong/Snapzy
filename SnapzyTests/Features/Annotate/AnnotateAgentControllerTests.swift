@@ -61,11 +61,22 @@ final class AnnotateAgentControllerTests: XCTestCase {
 
   private func waitUntilIdle(_ controller: AnnotateAgentController, file: StaticString = #filePath, line: UInt = #line) async {
     // A run first awaits the Vision image analysis started in submit(). On a cold CI
-    // runner that can take several seconds, so allow up to 30s; idle runs return at once.
-    for _ in 0 ..< 3000 where controller.isRunning {
+    // runner that can take around 30s, so allow up to 60s; idle runs return at once.
+    for _ in 0 ..< 6000 where controller.isRunning {
       try? await Task.sleep(nanoseconds: 10_000_000)
     }
     XCTAssertFalse(controller.isRunning, "run did not finish", file: file, line: line)
+  }
+
+  /// Waits for the scripted provider to park after its first call, on the same cold-runner
+  /// budget as `waitUntilIdle`.
+  private func waitUntilGate(
+    _ provider: ScriptedProvider, file: StaticString = #filePath, line: UInt = #line
+  ) async throws {
+    for _ in 0 ..< 6000 where provider.gate == nil {
+      try await Task.sleep(nanoseconds: 10_000_000)
+    }
+    _ = try XCTUnwrap(provider.gate, "provider never reached its gate", file: file, line: line)
   }
 
   private let boxCall = ("add_box", #"{"target":{"rect":[10,10,50,40]}}"#)
@@ -132,9 +143,7 @@ final class AnnotateAgentControllerTests: XCTestCase {
     let controller = makeController(state, provider: provider)
     controller.draft = "two things"
     controller.submit()
-    for _ in 0 ..< 200 where provider.gate == nil {
-      try await Task.sleep(nanoseconds: 10_000_000)
-    }
+    try await waitUntilGate(provider)
     XCTAssertEqual(state.annotations.count, 1)
 
     controller.stop()
@@ -281,9 +290,7 @@ final class AnnotateAgentControllerTests: XCTestCase {
     state.agent = controller
     controller.draft = "two"
     controller.submit()
-    for _ in 0 ..< 200 where provider.gate == nil {
-      try await Task.sleep(nanoseconds: 10_000_000)
-    }
+    try await waitUntilGate(provider)
     XCTAssertFalse(state.canAutoTranslate)
     state.undo()
     XCTAssertEqual(state.annotations.count, 1, "⌘Z waits until the run ends")

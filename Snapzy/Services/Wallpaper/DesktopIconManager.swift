@@ -7,6 +7,7 @@
 //  SCContentFilter at capture time. Open Finder windows stay visible via
 //  exceptingWindows. Wallpaper is preserved because it's rendered by
 //  Dock/WallpaperAgent, not Finder.
+//  Area capture hides the same elements through Core Graphics, see DesktopElementFilter.
 //
 
 import Foundation
@@ -17,11 +18,7 @@ final class DesktopIconManager {
   static let shared = DesktopIconManager()
 
   /// Bundle IDs for widget-related processes on macOS 14+
-  private static let widgetBundleIDs: Set<String> = [
-    "com.apple.notificationcenterui",
-    "com.apple.widgetkit.simulator",
-    "com.apple.widgetkitextensionhost",
-  ]
+  private static let widgetBundleIDs = DesktopElementFilter.Owners.widgetBundleIDs
 
   private init() {}
 
@@ -33,6 +30,22 @@ final class DesktopIconManager {
   /// Whether the user has enabled desktop widget hiding in preferences
   var isWidgetHidingEnabled: Bool {
     UserDefaults.standard.bool(forKey: PreferencesKeys.hideDesktopWidgets)
+  }
+
+  /// The filter for a Core Graphics capture, or nil when it has to use ScreenCaptureKit.
+  func coreGraphicsFilter(
+    showCursor: Bool,
+    excludeDesktopIcons: Bool,
+    excludeDesktopWidgets: Bool,
+    excludeOwnApplication: Bool
+  ) -> DesktopElementFilter? {
+    DesktopElementFilter.forCoreGraphics(
+      showCursor: showCursor,
+      hidesIcons: excludeDesktopIcons,
+      hidesWidgets: excludeDesktopWidgets,
+      hidesOwnApplication: excludeOwnApplication,
+      usesScreenCaptureKit: UserDefaults.standard.bool(forKey: PreferencesKeys.hideDesktopUsesScreenCaptureKit)
+    )
   }
 
   /// Get Finder as SCRunningApplication for exclusion from capture filters.

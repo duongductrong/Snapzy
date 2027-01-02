@@ -1659,12 +1659,12 @@ extension L10n {
       defaultValue: "Timeout",
       comment: "Inspector: request / process timeout"
     )
-    static func secondsValue(_ seconds: Int) -> String {
+    static func secondsValue(_ seconds: Double) -> String {
       format(
         "automations.inspector.seconds",
-        defaultValue: "%lld s",
-        comment: "Duration in seconds; %lld is the number",
-        seconds
+        defaultValue: "%@ s",
+        comment: "Duration in seconds with a localized number",
+        seconds.formatted()
       )
     }
     static let outputLabel = string(

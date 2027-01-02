@@ -13,6 +13,7 @@ struct ShortcutsSettingsView: View {
   @State private var fullscreenShortcut: ShortcutConfig?
   @State private var areaShortcut: ShortcutConfig?
   @State private var allInOneShortcut: ShortcutConfig?
+  @State private var screenMemoryShortcut: ShortcutConfig?
   @State private var repeatAreaShortcut: ShortcutConfig?
   @State private var delayedCaptureShortcut: ShortcutConfig?
   @State private var delayedFullscreenShortcut: ShortcutConfig?
@@ -77,6 +78,7 @@ struct ShortcutsSettingsView: View {
     _fullscreenShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .fullscreen))
     _areaShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .area))
     _allInOneShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .allInOne))
+    _screenMemoryShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .screenMemory))
     _repeatAreaShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .repeatArea))
     _delayedCaptureShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .delayedCapture))
     _delayedFullscreenShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .delayedFullscreen))
@@ -222,34 +224,32 @@ struct ShortcutsSettingsView: View {
       PreferencesPageHero(tab: .shortcuts, subtitle: L10n.PreferencesShortcuts.heroSubtitle)
     }
 
-    if shortcutsEnabled {
-      if showsFnAccessibilityHint {
-        Section {
-          if showsFnAccessibilityHint {
-            HStack(spacing: 10) {
-              Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 14))
-                .foregroundColor(.orange)
+    if showsFnAccessibilityHint {
+      Section {
+        HStack(spacing: 10) {
+          Image(systemName: "exclamationmark.triangle.fill")
+            .font(.system(size: 14))
+            .foregroundColor(.orange)
 
-              Text(L10n.PreferencesShortcuts.fnAccessibilityHint)
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+          Text(L10n.PreferencesShortcuts.fnAccessibilityHint)
+            .font(.system(size: 11))
+            .foregroundColor(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
-              Spacer()
+          Spacer()
 
-              Button(L10n.Common.openSettings) {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                  NSWorkspace.shared.open(url)
-                }
-              }
-              .buttonStyle(.bordered)
-              .controlSize(.regular)
+          Button(L10n.Common.openSettings) {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+              NSWorkspace.shared.open(url)
             }
           }
+          .buttonStyle(.bordered)
+          .controlSize(.regular)
         }
       }
-    } else {
+    }
+
+    if !shortcutsEnabled {
       Section {
         HStack(spacing: 10) {
           Image(systemName: "keyboard.badge.ellipsis")
@@ -377,6 +377,17 @@ struct ShortcutsSettingsView: View {
       validationIssue: globalValidationIssues[.allInOne],
       onSwap: swapAction(for: .global(.allInOne)),
       onShortcutChanged: { handleGlobalShortcutChange($0, for: .allInOne) }
+    )
+
+    ShortcutRecorderView(
+      label: L10n.ScreenMemory.shortcutTitle,
+      description: L10n.ScreenMemory.shortcutDescription,
+      shortcut: $screenMemoryShortcut,
+      defaultShortcut: .defaultScreenMemory,
+      isEnabled: globalEnabledBinding(for: .screenMemory),
+      validationIssue: globalValidationIssues[.screenMemory],
+      onSwap: swapAction(for: .global(.screenMemory)),
+      onShortcutChanged: { handleGlobalShortcutChange($0, for: .screenMemory) }
     )
 
     ShortcutRecorderView(
@@ -708,6 +719,7 @@ struct ShortcutsSettingsView: View {
         }
       ),
       onShortcutChanged: { config in
+        openEditorShortcut = config
         QuickAccessManager.shared.setOpenEditorShortcut(config)
         return true
       }
@@ -865,13 +877,15 @@ struct ShortcutsSettingsView: View {
   /// Show the Accessibility hint only when an Fn-based binding exists and the
   /// permission the Fn key monitors rely on is missing.
   private var showsFnAccessibilityHint: Bool {
-    shortcutsEnabled && manager.hasFnBoundShortcuts && !accessibilityGranted
+    let editUsesFn = openEditorShortcutEnabled && (openEditorShortcut?.modifiers ?? 0) & ShortcutConfig.functionCarbonModifier != 0
+    return !accessibilityGranted && (editUsesFn || (shortcutsEnabled && manager.hasFnBoundShortcuts))
   }
 
   private func resetCaptureSection(refresh: Bool = true) {
     fullscreenShortcut = .defaultFullscreen
     areaShortcut = .defaultArea
     allInOneShortcut = .defaultAllInOne
+    screenMemoryShortcut = .defaultScreenMemory
     repeatAreaShortcut = .defaultRepeatArea
     delayedCaptureShortcut = nil
     delayedFullscreenShortcut = nil
@@ -885,7 +899,7 @@ struct ShortcutsSettingsView: View {
     smartElementShortcut = .defaultSmartElement
 
     let captureKinds: [GlobalShortcutKind] = [
-      .allInOne, .fullscreen, .area, .repeatArea, .delayedCapture, .delayedFullscreen, .areaAnnotate, .activeWindow, .scrollingCapture, .objectCutout, .ocr,
+      .allInOne, .screenMemory, .fullscreen, .area, .repeatArea, .delayedCapture, .delayedFullscreen, .areaAnnotate, .activeWindow, .scrollingCapture, .objectCutout, .ocr,
       .translate, .smartElement,
     ]
     for kind in captureKinds {
@@ -898,6 +912,7 @@ struct ShortcutsSettingsView: View {
     manager.setFullscreenShortcut(.defaultFullscreen)
     manager.setAreaShortcut(.defaultArea)
     manager.setAllInOneShortcut(.defaultAllInOne)
+    manager.setScreenMemoryShortcut(.defaultScreenMemory)
     manager.setRepeatAreaShortcut(.defaultRepeatArea)
     manager.setDelayedCaptureShortcut(nil)
     manager.setDelayedFullscreenShortcut(nil)
@@ -1345,6 +1360,9 @@ struct ShortcutsSettingsView: View {
       case .allInOne:
         allInOneShortcut = config
         manager.setAllInOneShortcut(config)
+      case .screenMemory:
+        screenMemoryShortcut = config
+        manager.setScreenMemoryShortcut(config)
       }
 
       if kind.isSystemConflictRelevant {

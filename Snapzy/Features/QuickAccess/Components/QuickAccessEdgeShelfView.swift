@@ -72,6 +72,8 @@ final class QuickAccessEdgeShelfModel: ObservableObject {
 
   @Published var layoutMode: QuickAccessEdgeShelfLayoutMode
   @Published var selectedItemID: UUID?
+  /// How many cards "Restore (N)" brings back; fewer than parked when slots run out.
+  @Published var restoreAllCount = 0
   let stopPlaybackSignal = PassthroughSubject<Void, Never>()
   var onLayoutModeChanged: (() -> Void)?
   var onInteractiveGripScrub: ((CGFloat) -> Void)?
@@ -175,13 +177,21 @@ final class QuickAccessEdgeShelfModel: ObservableObject {
 
 // MARK: - Single-Active Scrubbable Inline Video Playback Coordinator
 
+/// Playback position on its own object: it changes 30 times a second, and only the
+/// scrubber should re-render for it, not the whole drawer.
+@MainActor
+final class QuickAccessEdgeShelfPlaybackClock: ObservableObject {
+  @Published var progress: Double = 0
+
+  nonisolated deinit {}
+}
+
 @MainActor
 final class QuickAccessEdgeShelfVideoController: ObservableObject {
   @Published private(set) var playingItemID: UUID?
   @Published private(set) var isPaused = false
-  @Published private(set) var playbackProgress: Double = 0
-  @Published private(set) var currentTimeSeconds: Double = 0
-  @Published private(set) var durationSeconds: Double = 0
+  let clock = QuickAccessEdgeShelfPlaybackClock()
+  private var durationSeconds: Double = 0
   @Published var isMuted = false {
     didSet {
       player?.isMuted = isMuted
@@ -215,8 +225,7 @@ final class QuickAccessEdgeShelfVideoController: ObservableObject {
     avPlayer.actionAtItemEnd = .none
 
     durationSeconds = max(item.duration ?? 0, 0)
-    playbackProgress = 0
-    currentTimeSeconds = 0
+    clock.progress = 0
     isPaused = false
 
     let interval = CMTime(seconds: 1.0 / 30.0, preferredTimescale: 600)
@@ -231,8 +240,7 @@ final class QuickAccessEdgeShelfVideoController: ObservableObject {
         let itemDuration = avPlayer.currentItem?.duration.seconds ?? 0
         let total = (itemDuration.isFinite && itemDuration > 0.05) ? itemDuration : max(self.durationSeconds, 0.1)
         self.durationSeconds = total
-        self.currentTimeSeconds = current
-        self.playbackProgress = min(1, max(0, current / total))
+        self.clock.progress = min(1, max(0, current / total))
       }
     }
 
@@ -256,8 +264,7 @@ final class QuickAccessEdgeShelfVideoController: ObservableObject {
     let total = max(durationSeconds, player.currentItem?.duration.seconds ?? 0)
     guard total.isFinite, total > 0 else { return }
     let target = CMTime(seconds: total * clamped, preferredTimescale: 600)
-    playbackProgress = clamped
-    currentTimeSeconds = total * clamped
+    clock.progress = clamped
     player.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
   }
 
@@ -276,8 +283,7 @@ final class QuickAccessEdgeShelfVideoController: ObservableObject {
     player = nil
     playingItemID = nil
     isPaused = false
-    playbackProgress = 0
-    currentTimeSeconds = 0
+    clock.progress = 0
   }
 
   func pruneIfMissing(in items: [QuickAccessItem]) {
@@ -322,7 +328,7 @@ enum QuickAccessEdgeShelfPreviewLoader {
     }
 
     let url = item.url
-    let isVideo = item.isVideo
+    let isVideo = item.isPlayableVideo
     let access = SandboxFileAccessManager.shared.beginAccessingURL(url)
     defer { access.stop() }
 
@@ -671,7 +677,7 @@ struct QuickAccessEdgeShelfView: View {
             Button {
               onRestoreAll()
             } label: {
-              Label("\(L10n.Common.restore) (\(model.items.count))", systemImage: "rectangle.stack")
+              Label("\(L10n.Common.restore) (\(model.restoreAllCount))", systemImage: "rectangle.stack")
             }
 
             Divider()
@@ -993,6 +999,7 @@ private struct QuickAccessEdgeShelfCardView: View {
   @State private var isHovered = false
   @State private var isDragging = false
   @State private var didJustCopy = false
+  @State private var isScrubberHovered = false
 
   private let cornerRadius: CGFloat = 12
 
@@ -1049,18 +1056,18 @@ private struct QuickAccessEdgeShelfCardView: View {
       }
     )
     .background {
-      if dragDropEnabled, isHovered || isDragging {
+      // The drag monitor sees every drag in its bounds, so scrubbing must unmount it.
+      if dragDropEnabled, isDragging || (isHovered && !isScrubberHovered) {
         QuickAccessDraggableView(
-          fileURL: item.url,
-          thumbnail: displayImage,
+          files: { [QuickAccessDragFile(id: item.id, url: item.url, thumbnail: displayImage)] },
           dismissDirection: 1,
           dragDropEnabled: true,
           twoFingerSwipeToDismissEnabled: false,
           swipeMode: .natural,
           onDragStarted: { isDragging = true },
-          onDragEnded: { success in
+          onDragEnded: { droppedIDs in
             isDragging = false
-            if success {
+            if !droppedIDs.isEmpty {
               onDragCompleted()
             }
           },
@@ -1169,7 +1176,7 @@ private struct QuickAccessEdgeShelfCardView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
       // Center play button for videos when not playing
-      if item.isVideo, !isActiveVideoSession || videoController.isPaused {
+      if item.isPlayableVideo, !isActiveVideoSession || videoController.isPaused {
         Button {
           videoController.togglePlayback(for: item)
         } label: {
@@ -1210,7 +1217,9 @@ private struct QuickAccessEdgeShelfCardView: View {
           Spacer()
 
           if isActiveVideoSession {
-            videoScrubberBar
+            QuickAccessEdgeShelfScrubberBar(clock: videoController.clock, onSeek: videoController.seek)
+              .onHover { isScrubberHovered = $0 }
+              .onDisappear { isScrubberHovered = false }
               .padding(.horizontal, 9)
           }
 
@@ -1234,13 +1243,13 @@ private struct QuickAccessEdgeShelfCardView: View {
                 action: onOpenEditor
               )
 
-              if item.isVideo {
+              if item.isPlayableVideo {
                 cardActionButton(
                   symbol: (isActiveVideoSession && !videoController.isPaused) ? "pause.fill" : "play.fill",
                   helpText: L10n.Common.preview,
                   action: { videoController.togglePlayback(for: item) }
                 )
-              } else {
+              } else if !item.isVideo {
                 cardActionButton(
                   symbol: "pin",
                   helpText: L10n.PreferencesQuickAccess.pinToScreenAction,
@@ -1281,33 +1290,6 @@ private struct QuickAccessEdgeShelfCardView: View {
         )
       }
     }
-  }
-
-  private var videoScrubberBar: some View {
-    GeometryReader { geo in
-      let trackWidth = max(1, geo.size.width)
-      let filledWidth = trackWidth * CGFloat(videoController.playbackProgress)
-
-      ZStack(alignment: .leading) {
-        Capsule()
-          .fill(Color.white.opacity(0.28))
-          .frame(height: 3.5)
-
-        Capsule()
-          .fill(Color.white)
-          .frame(width: max(3.5, filledWidth), height: 3.5)
-      }
-      .frame(maxHeight: .infinity)
-      .contentShape(Rectangle())
-      .gesture(
-        DragGesture(minimumDistance: 0)
-          .onChanged { value in
-            let progress = Double(value.location.x / trackWidth)
-            videoController.seek(to: progress)
-          }
-      )
-    }
-    .frame(height: 12)
   }
 
   @ViewBuilder
@@ -1372,6 +1354,37 @@ private struct QuickAccessEdgeShelfCardView: View {
         didJustCopy = false
       }
     }
+  }
+}
+
+private struct QuickAccessEdgeShelfScrubberBar: View {
+  @ObservedObject var clock: QuickAccessEdgeShelfPlaybackClock
+  let onSeek: (Double) -> Void
+
+  var body: some View {
+    GeometryReader { geo in
+      let trackWidth = max(1, geo.size.width)
+      let filledWidth = trackWidth * CGFloat(clock.progress)
+
+      ZStack(alignment: .leading) {
+        Capsule()
+          .fill(Color.white.opacity(0.28))
+          .frame(height: 3.5)
+
+        Capsule()
+          .fill(Color.white)
+          .frame(width: max(3.5, filledWidth), height: 3.5)
+      }
+      .frame(maxHeight: .infinity)
+      .contentShape(Rectangle())
+      .gesture(
+        DragGesture(minimumDistance: 0)
+          .onChanged { value in
+            onSeek(Double(value.location.x / trackWidth))
+          }
+      )
+    }
+    .frame(height: 12)
   }
 }
 
@@ -1488,16 +1501,15 @@ private struct QuickAccessEdgeShelfContactTileView: View {
     .background {
       if dragDropEnabled, isHovered || isDragging {
         QuickAccessDraggableView(
-          fileURL: item.url,
-          thumbnail: displayImage,
+          files: { [QuickAccessDragFile(id: item.id, url: item.url, thumbnail: displayImage)] },
           dismissDirection: 1,
           dragDropEnabled: true,
           twoFingerSwipeToDismissEnabled: false,
           swipeMode: .natural,
           onDragStarted: { isDragging = true },
-          onDragEnded: { success in
+          onDragEnded: { droppedIDs in
             isDragging = false
-            if success {
+            if !droppedIDs.isEmpty {
               onDragCompleted()
             }
           },

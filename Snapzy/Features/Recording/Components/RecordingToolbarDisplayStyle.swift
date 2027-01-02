@@ -46,32 +46,3 @@ enum RecordingToolbarKeycaps {
     CaptureOverlayShortcutSettings.recordingApplicationCaptureShortcut?.displayString
   }
 }
-
-// MARK: - Menu Style
-
-private struct RecordingToolbarMenuStyleModifier: ViewModifier {
-  @Environment(\.recordingToolbarDisplayStyle) private var style
-
-  func body(content: Content) -> some View {
-    if style.usesClassicRecordingToolbar {
-      content
-        .menuStyle(.borderlessButton)
-        .buttonStyle(.plain)
-        .frame(width: ToolbarConstants.iconButtonSize, height: ToolbarConstants.iconButtonSize)
-    } else {
-      // `.borderlessButton` flattens a custom label into AppKit's icon + title; the button menu
-      // style with a plain button style renders the tile label as drawn.
-      content
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .fixedSize()
-    }
-  }
-}
-
-extension View {
-  /// Classic: the 32pt icon square. Tile styles: the All-in-One tile, sized to its content.
-  func recordingToolbarMenuStyle() -> some View {
-    modifier(RecordingToolbarMenuStyleModifier())
-  }
-}

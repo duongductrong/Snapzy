@@ -74,15 +74,21 @@ final class HistoryFloatingPanel: NSPanel {
   func installLocalArrowEventMonitor() {
     guard localArrowEventMonitor == nil else { return }
     localArrowEventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      guard let self,
-            event.windowNumber == self.windowNumber,
-            self.isVisible,
-            self.isKeyWindow,
-            self.shouldHandleArrowNavigationEvent(event) else {
-        return event
-      }
-      return self.handleArrowNavigationEvent(event) ? nil : event
+      guard let self else { return event }
+      return self.localArrowMonitorResult(for: event, isActivePanel: self.isVisible && self.isKeyWindow)
     }
+  }
+
+  /// What the local arrow monitor returns for `event`: nil when the panel consumed it as
+  /// navigation, else the event unchanged. `isActivePanel` is whether the panel is visible
+  /// and key; it is a parameter so tests need not win key status from the window server.
+  func localArrowMonitorResult(for event: NSEvent, isActivePanel: Bool) -> NSEvent? {
+    guard event.windowNumber == windowNumber,
+          isActivePanel,
+          shouldHandleArrowNavigationEvent(event) else {
+      return event
+    }
+    return handleArrowNavigationEvent(event) ? nil : event
   }
 
   func removeLocalArrowEventMonitor() {

@@ -2,300 +2,139 @@
 //  QuickAccessPinWindowDragDeciderTests.swift
 //  SnapzyTests
 //
-//  Regression coverage for pin-window background drag ownership (PR #584,
-//  issue #598).
+//  Regression coverage for immediate, single-owner pin-window dragging.
 //
 
 import AppKit
-import XCTest
 @testable import Snapzy
+import XCTest
 
 final class QuickAccessPinWindowDragDeciderTests: XCTestCase {
   private let threshold = PinWindowDragDecider.movementThreshold
-  private let fallbackDelay = PinWindowDragDecider.systemDragFallbackDelay
 
   func testIdleDeciderNeverMoves() {
     var decider = PinWindowDragDecider()
 
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 500, y: 500),
-      currentFrameOrigin: NSPoint(x: 400, y: 400),
-      timestamp: 0
-    )
-
-    XCTAssertEqual(action, .forward)
-    XCTAssertEqual(decider.mode, .idle)
-  }
-
-  func testTrackingBelowThresholdDoesNotMoveAndKeepsTracking() {
-    var decider = PinWindowDragDecider()
-    decider.begin(
-      startScreenPoint: NSPoint(x: 100, y: 100),
-      grabOffset: NSPoint(x: 50, y: 50),
-      initialFrameOrigin: NSPoint(x: 400, y: 400)
-    )
-
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 100 + threshold - 1, y: 100),
-      currentFrameOrigin: NSPoint(x: 400, y: 400),
-      timestamp: 0
-    )
-
-    XCTAssertEqual(action, .forward)
-    XCTAssertEqual(
-      decider.mode,
-      .tracking(
-        startScreenPoint: NSPoint(x: 100, y: 100),
-        grabOffset: NSPoint(x: 50, y: 50),
-        initialFrameOrigin: NSPoint(x: 400, y: 400)
-      )
-    )
+    XCTAssertEqual(drag(&decider, to: NSPoint(x: 500, y: 500)), .forward)
     XCTAssertFalse(decider.ownsGesture)
-  }
-
-  func testTrackingPastThresholdWithUnmovedFrameRequestsSystemDrag() {
-    var decider = PinWindowDragDecider()
-    decider.begin(
-      startScreenPoint: NSPoint(x: 100, y: 100),
-      grabOffset: NSPoint(x: 50, y: 50),
-      initialFrameOrigin: NSPoint(x: 400, y: 400)
-    )
-
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 100 + threshold + 10, y: 100),
-      currentFrameOrigin: NSPoint(x: 400, y: 400),
-      timestamp: 0
-    )
-
-    XCTAssertEqual(action, .beginSystemDrag)
-    XCTAssertEqual(
-      decider.mode,
-      .systemDragRequested(
-        requestTimestamp: 0,
-        grabOffset: NSPoint(x: 50, y: 50),
-        frameOrigin: NSPoint(x: 400, y: 400)
-      )
-    )
-    XCTAssertTrue(decider.ownsGesture)
-    // The window server may own the drag now and never send a mouse-up.
     XCTAssertFalse(decider.isWindowDriven)
   }
 
-  func testAcceptedSystemDragCedesGestureToNative() {
-    var decider = PinWindowDragDecider()
-    requestSystemDrag(&decider)
+  func testTrackingOwnsGestureBeforeMovementThreshold() {
+    var decider = makeTrackingDecider()
 
-    // The window server moved the frame after the request.
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 120, y: 100),
-      currentFrameOrigin: NSPoint(x: 410, y: 400),
-      timestamp: 0
-    )
-
-    XCTAssertEqual(action, .forward)
-    XCTAssertEqual(decider.mode, .native)
-  }
-
-  /// Coalesced dragged events can cover a long distance before the window
-  /// server reports its first move, so the fallback waits on time.
-  func testSystemDragWaitsBeforeFallingBackToManual() {
-    var decider = PinWindowDragDecider()
-    requestSystemDrag(&decider)
-    let requestMode = decider.mode
-
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 160, y: 100),
-      currentFrameOrigin: NSPoint(x: 400, y: 400),
-      timestamp: fallbackDelay / 2
-    )
-
-    XCTAssertEqual(action, .forward)
-    XCTAssertEqual(decider.mode, requestMode)
-  }
-
-  func testSubToleranceFrameSnapKeepsSystemDragRequest() {
-    var decider = PinWindowDragDecider()
-    requestSystemDrag(&decider)
-    let requestMode = decider.mode
-
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 112, y: 100),
-      currentFrameOrigin: NSPoint(x: 400.5, y: 400),
-      timestamp: fallbackDelay / 2
-    )
-
-    XCTAssertEqual(action, .forward)
-    XCTAssertEqual(decider.mode, requestMode)
-  }
-
-  func testIgnoredSystemDragFallsBackToManualOwnership() {
-    var decider = PinWindowDragDecider()
-    requestSystemDrag(&decider)
-
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 160, y: 100),
-      currentFrameOrigin: NSPoint(x: 400, y: 400),
-      timestamp: fallbackDelay
-    )
-
-    XCTAssertEqual(action, .move(to: NSPoint(x: 110, y: 50)))
-    XCTAssertTrue(decider.isManual)
-    XCTAssertTrue(decider.ownsGesture)
+    XCTAssertEqual(drag(&decider, to: NSPoint(x: 450 + threshold - 1, y: 450)), .forward)
+    XCTAssertTrue(decider.ownsGesture, "A background press must not leak into the content click path")
     XCTAssertTrue(decider.isWindowDriven)
+    XCTAssertFalse(decider.isManual)
   }
 
-  func testSystemMovedFrameWhileTrackingCedesGestureToNative() {
-    var decider = PinWindowDragDecider()
-    decider.begin(
-      startScreenPoint: NSPoint(x: 100, y: 100),
-      grabOffset: NSPoint(x: 50, y: 50),
-      initialFrameOrigin: NSPoint(x: 400, y: 400)
-    )
+  func testFirstEventAtThresholdMovesImmediatelyWithoutFallbackDelay() {
+    var decider = makeTrackingDecider()
 
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 100 + threshold + 10, y: 100),
-      currentFrameOrigin: NSPoint(x: 460, y: 400),
-      timestamp: 0
-    )
-
-    XCTAssertEqual(action, .forward)
-    XCTAssertEqual(decider.mode, .native)
-    XCTAssertFalse(decider.ownsGesture)
-    XCTAssertFalse(decider.isWindowDriven)
-    // Once ceded, the gesture stays native until mouse-up.
     XCTAssertEqual(
-      decider.dragged(
-        screenPoint: NSPoint(x: 200, y: 200),
-        currentFrameOrigin: NSPoint(x: 500, y: 500),
-        timestamp: 0
-      ),
-      .forward
+      drag(&decider, to: NSPoint(x: 450 + threshold, y: 450), timestamp: 0.001),
+      .move(to: NSPoint(x: 400 + threshold, y: 400))
+    )
+    XCTAssertTrue(decider.isManual)
+    XCTAssertTrue(decider.ownsGesture)
+  }
+
+  func testFirstCoalescedEventMovesWholeDistanceImmediately() {
+    var decider = makeTrackingDecider()
+
+    XCTAssertEqual(
+      drag(&decider, to: NSPoint(x: 650, y: 370), timestamp: 0.001),
+      .move(to: NSPoint(x: 600, y: 320))
     )
   }
 
-  /// Issue #598: crossing displays, the system repositions the window under
-  /// the manual path. The gesture must keep following the cursor instead of
-  /// ceding to a native path that does not exist on macOS 27.
-  func testManualKeepsOwnershipWhenSystemRepositionsFrame() {
-    var decider = PinWindowDragDecider()
-    makeManual(&decider)
+  func testMovementThresholdUsesBothAxes() {
+    var decider = makeTrackingDecider()
 
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: -20, y: 100),
-      currentFrameOrigin: NSPoint(x: 0, y: 50),
-      timestamp: 0
+    XCTAssertEqual(drag(&decider, to: NSPoint(x: 453, y: 453)), .move(to: NSPoint(x: 403, y: 403)))
+  }
+
+  func testFrameAdjustmentBeforeThresholdDoesNotHandGestureAway() {
+    var decider = makeTrackingDecider()
+
+    XCTAssertEqual(
+      drag(&decider, to: NSPoint(x: 470, y: 450), currentFrameOrigin: NSPoint(x: 500, y: 400)),
+      .move(to: NSPoint(x: 420, y: 400))
     )
+    XCTAssertTrue(decider.ownsGesture)
+  }
 
-    XCTAssertEqual(action, .move(to: NSPoint(x: -70, y: 50)))
+  func testManualKeepsOwnershipWhenSystemRepositionsFrame() {
+    var decider = makeTrackingDecider()
+    _ = drag(&decider, to: NSPoint(x: 460, y: 450))
+
+    XCTAssertEqual(
+      drag(&decider, to: NSPoint(x: -20, y: 100), currentFrameOrigin: NSPoint(x: 0, y: 50)),
+      .move(to: NSPoint(x: -70, y: 50))
+    )
     XCTAssertTrue(decider.isManual)
   }
 
-  func testManualMoveUsesAbsolutePositionWithoutDrift() {
-    var decider = PinWindowDragDecider()
-    makeManual(&decider)
+  func testRepeatedMovesAndDirectionChangesDoNotAccumulateDrift() {
+    var decider = makeTrackingDecider()
+    var frame = NSPoint(x: 400, y: 400)
 
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 150, y: 130),
-      currentFrameOrigin: NSPoint(x: 110, y: 50),
-      timestamp: 0
-    )
-
-    XCTAssertEqual(action, .move(to: NSPoint(x: 100, y: 80)))
+    for point in [
+      NSPoint(x: 460.5, y: 450.25),
+      NSPoint(x: -120.25, y: 130.5),
+      NSPoint(x: -240.75, y: -80.25),
+      NSPoint(x: 451, y: 449),
+      NSPoint(x: 450, y: 450),
+    ] {
+      let target = NSPoint(x: point.x - 50, y: point.y - 50)
+      XCTAssertEqual(drag(&decider, to: point, currentFrameOrigin: frame), .move(to: target))
+      frame = target
+    }
   }
 
-  func testManualModeIsStableAcrossMoves() {
-    var decider = PinWindowDragDecider()
-    makeManual(&decider)
-    let modeBefore = decider.mode
-
-    _ = decider.dragged(
-      screenPoint: NSPoint(x: 300, y: 300),
-      currentFrameOrigin: NSPoint(x: 110, y: 50),
-      timestamp: 0
-    )
-
-    // Equal modes keep the ownership-transition log quiet on every move.
-    XCTAssertEqual(decider.mode, modeBefore)
-  }
-
-  func testEndResetsToIdle() {
-    var decider = PinWindowDragDecider()
-    makeManual(&decider)
+  func testEndReleasesOwnershipAndFurtherMovesDoNothing() {
+    var decider = makeTrackingDecider()
+    _ = drag(&decider, to: NSPoint(x: 460, y: 450))
 
     decider.end()
 
-    XCTAssertEqual(decider.mode, .idle)
     XCTAssertFalse(decider.ownsGesture)
-    XCTAssertEqual(
-      decider.dragged(
-        screenPoint: NSPoint(x: 500, y: 500),
-        currentFrameOrigin: NSPoint(x: 110, y: 50),
-        timestamp: 0
-      ),
-      .forward
-    )
+    XCTAssertFalse(decider.isWindowDriven)
+    XCTAssertEqual(drag(&decider, to: NSPoint(x: 500, y: 500)), .forward)
   }
 
-  func testFreshBeginAfterMissedMouseUpDoesNotJump() {
-    var decider = PinWindowDragDecider()
-    makeManual(&decider)
-    // No mouse-up arrives; the next mouse-down must reset the stale state.
+  func testFreshBeginAfterMissedMouseUpUsesNewGrabPoint() {
+    var decider = makeTrackingDecider()
+    _ = drag(&decider, to: NSPoint(x: 460, y: 450))
     decider.begin(
-      startScreenPoint: NSPoint(x: 200, y: 200),
+      startScreenPoint: NSPoint(x: 560, y: 540),
       grabOffset: NSPoint(x: 60, y: 40),
       initialFrameOrigin: NSPoint(x: 500, y: 500)
     )
 
     XCTAssertEqual(
-      decider.dragged(
-        screenPoint: NSPoint(x: 200 + threshold + 10, y: 200),
-        currentFrameOrigin: NSPoint(x: 500, y: 500),
-        timestamp: 0
-      ),
-      .beginSystemDrag
+      drag(&decider, to: NSPoint(x: 590, y: 540), currentFrameOrigin: NSPoint(x: 500, y: 500)),
+      .move(to: NSPoint(x: 530, y: 500))
     )
-    let action = decider.dragged(
-      screenPoint: NSPoint(x: 230, y: 200),
-      currentFrameOrigin: NSPoint(x: 500, y: 500),
-      timestamp: fallbackDelay
-    )
-
-    XCTAssertEqual(action, .move(to: NSPoint(x: 170, y: 160)))
-    XCTAssertTrue(decider.isManual)
   }
 
-  // MARK: - Helpers
-
-  /// Tracking from (100, 100) with a (50, 50) grab offset on a frame at
-  /// (400, 400), dragged to (110, 100) so the decider requests a system drag.
-  private func requestSystemDrag(_ decider: inout PinWindowDragDecider) {
+  private func makeTrackingDecider() -> PinWindowDragDecider {
+    var decider = PinWindowDragDecider()
     decider.begin(
-      startScreenPoint: NSPoint(x: 100, y: 100),
+      startScreenPoint: NSPoint(x: 450, y: 450),
       grabOffset: NSPoint(x: 50, y: 50),
       initialFrameOrigin: NSPoint(x: 400, y: 400)
     )
-    XCTAssertEqual(
-      decider.dragged(
-        screenPoint: NSPoint(x: 110, y: 100),
-        currentFrameOrigin: NSPoint(x: 400, y: 400),
-        timestamp: 0
-      ),
-      .beginSystemDrag
-    )
+    return decider
   }
 
-  /// Drives the decider into manual ownership, ending with the window moved
-  /// to (110, 50) under a cursor at (160, 100).
-  private func makeManual(_ decider: inout PinWindowDragDecider) {
-    requestSystemDrag(&decider)
-    XCTAssertEqual(
-      decider.dragged(
-        screenPoint: NSPoint(x: 160, y: 100),
-        currentFrameOrigin: NSPoint(x: 400, y: 400),
-        timestamp: fallbackDelay
-      ),
-      .move(to: NSPoint(x: 110, y: 50))
-    )
-    XCTAssertTrue(decider.isManual)
+  private func drag(
+    _ decider: inout PinWindowDragDecider,
+    to point: NSPoint,
+    currentFrameOrigin: NSPoint = NSPoint(x: 400, y: 400),
+    timestamp: TimeInterval = 0
+  ) -> PinWindowDragDecider.Action {
+    decider.dragged(screenPoint: point, currentFrameOrigin: currentFrameOrigin, timestamp: timestamp)
   }
 }
