@@ -44,6 +44,32 @@ final class QuickAccessActionShortcutStoreTests: XCTestCase {
     XCTAssertEqual(store.activeBindings.count, QuickAccessActionKind.allCases.count)
   }
 
+  func testCopyPathDoesNotReplaceCopyOrAnExistingCustomShortcut() throws {
+    let store = makeStore()
+    let path = ShortcutConfig(keyCode: UInt32(kVK_ANSI_C), modifiers: UInt32(cmdKey | shiftKey))
+    let event = try XCTUnwrap(makeKeyEvent(for: path))
+    XCTAssertEqual(store.shortcut(for: .copyFilePath), path)
+    XCTAssertEqual(
+      QuickAccessHoverShortcutRegistry.matchingAction(for: event, bindings: store.activeBindings), .copyFilePath
+    )
+    store.setShortcut(path, for: .edit)
+    XCTAssertEqual(
+      QuickAccessHoverShortcutRegistry.matchingAction(for: event, bindings: store.activeBindings), .edit
+    )
+  }
+
+  func testUpgradeKeepsAnOlderCustomShiftCommandCBinding() {
+    let defaults = UserDefaultsFactory.make()
+    let previous = QuickAccessActionShortcutStore(defaults: defaults)
+    Self.retainedStores.append(previous)
+    let path = ShortcutConfig(keyCode: UInt32(kVK_ANSI_C), modifiers: UInt32(cmdKey | shiftKey))
+    previous.setShortcut(path, for: .collapseToEdge)
+    let reloaded = QuickAccessActionShortcutStore(defaults: defaults)
+    Self.retainedStores.append(reloaded)
+    XCTAssertNil(reloaded.shortcut(for: .copyFilePath))
+    XCTAssertEqual(reloaded.action(matching: path), .collapseToEdge)
+  }
+
   func testDefaults_haveNoDuplicateBindings() {
     let store = makeStore()
     let bindings = store.activeBindings.map(\.shortcut)
@@ -113,15 +139,17 @@ final class QuickAccessActionShortcutStoreTests: XCTestCase {
         "Exact (binding.shortcut.displayString) should trigger \(binding.action.rawValue)"
       )
 
-      let extraShiftEvent = try XCTUnwrap(
-        makeKeyEvent(for: binding.shortcut, adding: .shift)
-      )
-      XCTAssertNil(
+      // Shift can be part of a different valid binding (⌘C and ⌘⇧C).
+      let extraModifier: NSEvent.ModifierFlags = binding.shortcut.modifiers & UInt32(shiftKey) == 0
+        ? .shift : .control
+      let modifiedEvent = try XCTUnwrap(makeKeyEvent(for: binding.shortcut, adding: extraModifier))
+      XCTAssertEqual(
         QuickAccessHoverShortcutRegistry.matchingAction(
-          for: extraShiftEvent,
+          for: modifiedEvent,
           bindings: store.activeBindings
         ),
-        "An extra Shift must not trigger \(binding.action.rawValue)"
+        binding.action == .copy ? .copyFilePath : nil,
+        "An extra modifier must not trigger \(binding.action.rawValue)"
       )
     }
   }

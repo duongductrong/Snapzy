@@ -25,6 +25,7 @@ final class QuickAccessActionShortcutStore: ObservableObject {
   /// hover router may consume an exact matching keystroke while a card is hovered.
   static let defaultShortcuts: [QuickAccessActionKind: ShortcutConfig] = [
     .copy: ShortcutConfig(keyCode: UInt32(kVK_ANSI_C), modifiers: UInt32(cmdKey)),
+    .copyFilePath: ShortcutConfig(keyCode: UInt32(kVK_ANSI_C), modifiers: UInt32(cmdKey | shiftKey)),
     .saveOrOpen: ShortcutConfig(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey)),
     .edit: ShortcutConfig(keyCode: UInt32(kVK_ANSI_E), modifiers: UInt32(cmdKey)),
     .uploadToCloud: ShortcutConfig(keyCode: UInt32(kVK_ANSI_U), modifiers: UInt32(cmdKey)),
@@ -75,6 +76,12 @@ final class QuickAccessActionShortcutStore: ObservableObject {
       guard data != Self.explicitEmptyShortcutData else { continue }
       loaded[action] = (try? JSONDecoder().decode(ShortcutConfig.self, from: data))
         ?? Self.defaultShortcuts[action]
+    }
+    // An older custom binding may already use ⌘⇧C. Keep it reachable on upgrade.
+    if defaults.object(forKey: Keys.shortcutPrefix + QuickAccessActionKind.copyFilePath.rawValue) == nil,
+       let pathShortcut = loaded[.copyFilePath],
+       loaded.contains(where: { $0.key != .copyFilePath && $0.value == pathShortcut }) {
+      loaded[.copyFilePath] = nil
     }
     shortcuts = loaded
   }

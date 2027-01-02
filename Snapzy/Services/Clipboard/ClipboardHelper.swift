@@ -34,10 +34,39 @@ enum ClipboardHelper {
   @discardableResult
   static func copyText(_ text: String) -> Int {
     let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
-    pasteboard.setString(text, forType: .string)
-    SnapzyPasteboardWrites.record(pasteboard)
+    _ = writeText(text, to: pasteboard)
     return pasteboard.changeCount
+  }
+
+  private static func writeText(_ text: String, to pasteboard: NSPasteboard) -> Bool {
+    pasteboard.clearContents()
+    guard pasteboard.setString(text, forType: .string) else { return false }
+    SnapzyPasteboardWrites.record(pasteboard)
+    return true
+  }
+
+  /// Paths are plain text, with no file URL, pixels, percent encoding or shell quotes.
+  @MainActor
+  @discardableResult
+  static func copyFilePath(_ url: URL, to pasteboard: NSPasteboard = .general) -> Bool {
+    guard url.isFileURL, url.path.hasPrefix("/") else {
+      DiagnosticLogger.shared.log(.warning, .clipboard, "Copy path requires a local file")
+      return false
+    }
+    let access = SandboxFileAccessManager.shared.beginAccessingURL(url)
+    defer { access.stop() }
+    guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
+      DiagnosticLogger.shared.log(.warning, .clipboard, "Copy path skipped a missing file or directory")
+      return false
+    }
+    guard writeText(url.path, to: pasteboard) else {
+      DiagnosticLogger.shared.log(.warning, .clipboard, "Could not write capture path to clipboard")
+      return false
+    }
+    if pasteboard.name == .general {
+      AppToastManager.shared.show(message: L10n.Common.copiedToClipboard + "\n" + url.path, style: .success)
+    }
+    return true
   }
 
   // MARK: - Reading

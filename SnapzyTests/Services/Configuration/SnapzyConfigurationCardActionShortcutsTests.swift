@@ -15,6 +15,7 @@ import XCTest
 final class SnapzyConfigurationCardActionShortcutsTests: XCTestCase {
 
   func testExport_writesEveryCardActionUnderItsConfigKey() throws {
+    XCTAssertEqual(QuickAccessActionKind.copyFilePath.configKey, "copy_file_path")
     let source = SnapzyConfigurationExporter.exportTOML(defaults: UserDefaultsFactory.make())
     let document = try SimpleTOMLParser.parse(source)
 

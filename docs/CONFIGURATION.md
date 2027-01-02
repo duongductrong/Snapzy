@@ -380,15 +380,20 @@ enabled = true
 key = "C"
 modifiers = ["command"]
 
+[shortcuts.quick_access.card_actions.copy_file_path]
+enabled = true
+key = "C"
+modifiers = ["command", "shift"]
+
 [shortcuts.quick_access.card_actions.delete]
 enabled = true
 key = "delete"
 modifiers = ["command"]
 ```
 
-`card_actions` covers every Quick Access card action (`copy`, `save_or_open`,
+`card_actions` covers every Quick Access card action (`copy`, `copy_file_path`, `save_or_open`,
 `dismiss`, `delete`, `edit`, `upload_to_cloud`, `pin_to_screen`, `optimize`,
-`collapse_to_edge`). Each entry needs
+`collapse_to_edge`). The corresponding action ID for Copy File Path in slot, order and swipe settings is `copyFilePath`. Each entry needs
 `⌘`, `⌥`, or `⌃` in `modifiers` — bare and shift-only combos are rejected on import,
 as is `fn`. `key = ""` clears a binding. Named keys accept either the exported symbol
 or a readable word (`"delete"`/`"⌫"`, `"return"`/`"↩"`, `"esc"`/`"⎋"`, `"tab"`, arrows).

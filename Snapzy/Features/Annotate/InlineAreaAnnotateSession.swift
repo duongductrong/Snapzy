@@ -39,6 +39,7 @@ nonisolated enum InlineAreaKeyAction: Equatable {
   case cancel
   case finish
   case copyCurrentImage
+  case copyFilePath
   case copyMagnifierColor
   case setMoveModifierActive(Bool)
   case resetMoveModifierAndPassThrough
@@ -105,6 +106,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
   private var settingsObserver: NSObjectProtocol?
   private var keyWindowObserver: NSObjectProtocol?
   private var didComplete = false
+  private var isFinishing = false
   /// Populated asynchronously in `init` (see `startWindowSelectionQuery`) — nil until the
   /// query resolves, so hover hit-testing simply has nothing to match until then.
   private var windowSelectionSnapshot: WindowSelectionSnapshot?
@@ -492,6 +494,9 @@ final class InlineAreaAnnotateSession: ObservableObject {
       guard !isIntelligenceBusy else { return true }
       Task { await finish() }
       return true
+    case .copyFilePath:
+      Task { await finishAndCopyPath() }
+      return true
     case .copyCurrentImage:
       if state.copyInteractiveTextSelection() {
         return true
@@ -676,16 +681,26 @@ final class InlineAreaAnnotateSession: ObservableObject {
     return bestMatch?.displayID ?? primaryDisplayID
   }
 
+  private enum FinishAction {
+    case standard, pin, copyPath
+  }
+
   func finish() async {
-    await finish(pinToScreen: false)
+    await finish(.standard)
   }
 
   func finishAndPin() async {
-    await finish(pinToScreen: true)
+    await finish(.pin)
   }
 
-  private func finish(pinToScreen: Bool) async {
-    guard phase == .annotating else { return }
+  func finishAndCopyPath() async {
+    guard !isIntelligenceBusy else { return }
+    await finish(.copyPath)
+  }
+
+  private func finish(_ action: FinishAction) async {
+    guard phase == .annotating, !didComplete, !isFinishing else { return }
+    isFinishing = true
     stopIntelligence()
     if let selectionRect, let crop = cropImage(for: selectionRect) {
       self.selectionRect = crop.localRect
@@ -698,12 +713,17 @@ final class InlineAreaAnnotateSession: ObservableObject {
       return
     }
 
+    // Copy Path is an explicit save, even when automatic saving is off. Leave
+    // the file staged when the normal pipeline will present a Save panel.
+    let directory = action == .copyPath
+      ? PostCaptureActionHandler.shared.directoryForCopyingPath(saveDirectory)
+      : saveDirectory
     let result = await ScreenCaptureManager.shared.saveProcessedImage(
       cgImage,
-      to: saveDirectory,
+      to: directory,
       format: outputFormat,
       scaleFactor: Self.imageScale(renderedImage),
-      emitCompletion: !pinToScreen,
+      emitCompletion: action == .standard,
       context: context,
       captureOrigin: selectionRect.map(screenRect(for:))
     )
@@ -715,8 +735,16 @@ final class InlineAreaAnnotateSession: ObservableObject {
       persistCommittedSession(for: url)
     }
     complete(result)
-    if pinToScreen, case .success(let url) = result {
+    guard case .success(let url) = result else { return }
+    switch action {
+    case .standard:
+      break // The normal completion event already dispatches post-capture actions.
+    case .pin:
       await PostCaptureActionHandler.shared.handleScreenshotCapture(url: url, pinToScreen: true)
+    case .copyPath:
+      await PostCaptureActionHandler.shared.handleScreenshotCapture(url: url) { savedURL in
+        ClipboardHelper.copyFilePath(savedURL)
+      }
     }
   }
 
@@ -973,13 +1001,13 @@ final class InlineAreaAnnotateSession: ObservableObject {
     return event.keyCode == 1 || event.charactersIgnoringModifiers?.lowercased() == "s"
   }
 
-  nonisolated static func matchesCommandCopyShortcut(_ event: NSEvent) -> Bool {
+  nonisolated static func matchesCommandCopyShortcut(_ event: NSEvent, shift: Bool = false) -> Bool {
     guard event.type == .keyDown else { return false }
     let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
     guard flags.contains(.command),
           !flags.contains(.control),
           !flags.contains(.option),
-          !flags.contains(.shift) else { return false }
+          flags.contains(.shift) == shift else { return false }
     return event.keyCode == 8 || event.charactersIgnoringModifiers?.lowercased() == "c"
   }
 
@@ -1022,6 +1050,10 @@ final class InlineAreaAnnotateSession: ObservableObject {
 
     if hasTextResponder {
       return matchesMoveModifierKey(event) ? .resetMoveModifierAndPassThrough : .passThrough
+    }
+
+    if (source == .local || hasKeyWindow), matchesCommandCopyShortcut(event, shift: true) {
+      return event.isARepeat ? .passThrough : .copyFilePath
     }
 
     if shouldHandleCommandCopyShortcut(

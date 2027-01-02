@@ -94,7 +94,7 @@ struct QuickAccessSwipeResolver: Equatable {
       return hideCardWhenWindowOpen
     case .collapseToEdge:
       return true
-    case .copy, .saveOrOpen, .uploadToCloud, .optimize:
+    case .copy, .copyFilePath, .saveOrOpen, .uploadToCloud, .optimize:
       return false
     }
   }

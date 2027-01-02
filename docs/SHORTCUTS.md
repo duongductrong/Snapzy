@@ -101,6 +101,7 @@ Hover a Quick Access card, press the key, the card runs that action. Every `Quic
 | Action | Default | Key |
 | --- | --- | --- |
 | `copy` | ⌘C | `quickAccess.action.shortcut.copy` |
+| `copyFilePath` | ⌘⇧C | `quickAccess.action.shortcut.copyFilePath` |
 | `saveOrOpen` | ⌘S | `quickAccess.action.shortcut.saveOrOpen` |
 | `edit` | ⌘E | `quickAccess.action.shortcut.edit` |
 | `uploadToCloud` | ⌘U | `quickAccess.action.shortcut.uploadToCloud` |
@@ -117,6 +118,12 @@ Hover a Quick Access card, press the key, the card runs that action. Every `Quic
 - **Validation** (`ShortcutValidationService.validateQuickAccessActionShortcut`): requires one of ⌘/⌥/⌃ (reject); rejects Fn (the Quick Access router only accepts regular modifier+key bindings); rejects duplicates inside this namespace; **warns** on collision with an enabled global shortcut, which an exact card binding may consume during hover. Collisions with Annotate keys are allowed — the two are never simultaneously active.
 - Card tooltips append the binding (`actionHelpText`), and the ⇧⌘K cheat sheet lists all seven rows.
 - Separate from `quickAccess.openEditorShortcut` ("Edit latest capture", ⌘↩, off by default), which targets the newest card while the panel is visible, regardless of hover. Its Fn binding takes priority over an identical global Fn shortcut while the panel is open.
+
+### Copy a saved capture path
+
+In Capture Markup, click the link button or press ⌘⇧C outside a text field to finish and copy the saved path. In Quick Access, use the card menu, press ⌘⇧C while hovering, or assign **Copy File Path** to an existing slot in Settings. The two default center buttons stay in place.
+
+The command copies the absolute local path as plain text, including spaces and non-ASCII characters. Temporary captures are saved to the export folder first. If Capture Markup asks for a destination, the chosen path is copied after capture actions finish. Cancelling the Save panel leaves the capture temporary. The standalone Annotate editor keeps its own **Copy and Close** shortcut.
 
 ## Annotate editor shortcuts
 

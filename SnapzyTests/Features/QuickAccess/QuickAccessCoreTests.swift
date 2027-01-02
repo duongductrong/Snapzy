@@ -2110,10 +2110,10 @@ final class QuickAccessCoreTests: XCTestCase {
 
     XCTAssertEqual(
       store.actionOrder,
-      [.delete, .copy, .saveOrOpen, .dismiss, .edit, .uploadToCloud, .pinToScreen, .optimize, .collapseToEdge]
+      [.delete, .copy, .saveOrOpen, .dismiss, .edit, .uploadToCloud, .pinToScreen, .optimize, .copyFilePath, .collapseToEdge]
     )
     // Optimize and collapse-to-edge postdate this saved list, so they arrive enabled.
-    XCTAssertEqual(store.orderedActions(includeDisabled: false), [.copy, .optimize, .collapseToEdge])
+    XCTAssertEqual(store.orderedActions(includeDisabled: false), [.copy, .optimize, .copyFilePath, .collapseToEdge])
   }
 
   func testQuickAccessActionConfigurationStore_preservesExplicitPinToScreenDisable() {
@@ -2159,6 +2159,23 @@ final class QuickAccessCoreTests: XCTestCase {
     XCTAssertNil(store.assignedSlot(for: .optimize))
   }
 
+  func testCopyPathKeepsExistingSlotsAndPersistsAnExplicitChoice() {
+    let defaults = makeIsolatedDefaults()
+    let oldActions = QuickAccessActionKind.defaultOrder.filter { $0 != .copyFilePath }.map(\.rawValue)
+    defaults.set(oldActions, forKey: PreferencesKeys.quickAccessKnownActions)
+    defaults.set(oldActions, forKey: PreferencesKeys.quickAccessEnabledActions)
+    let store = makeActionConfigurationStore(defaults: defaults)
+    XCTAssertTrue(store.isEnabled(.copyFilePath))
+    XCTAssertNil(store.assignedSlot(for: .copyFilePath))
+    XCTAssertEqual(store.action(in: .centerTop), .copy)
+    XCTAssertEqual(store.action(in: .centerBottom), .saveOrOpen)
+    store.assignAction(.copyFilePath, to: .centerBottom)
+    store.setEnabled(.copyFilePath, enabled: false)
+    let reloaded = makeActionConfigurationStore(defaults: defaults)
+    XCTAssertEqual(reloaded.action(in: .centerBottom), .copyFilePath)
+    XCTAssertFalse(reloaded.isEnabled(.copyFilePath))
+  }
+
   func testQuickAccessActionConfigurationStore_togglesMovesAndPersistsActions() {
     let defaults = makeIsolatedDefaults()
     let store = makeActionConfigurationStore(defaults: defaults)
@@ -2169,7 +2186,7 @@ final class QuickAccessCoreTests: XCTestCase {
     XCTAssertFalse(store.isEnabled(.uploadToCloud))
     XCTAssertEqual(
       store.actionOrder,
-      [.saveOrOpen, .dismiss, .copy, .delete, .edit, .uploadToCloud, .pinToScreen, .optimize, .collapseToEdge]
+      [.saveOrOpen, .dismiss, .copy, .delete, .edit, .uploadToCloud, .pinToScreen, .optimize, .copyFilePath, .collapseToEdge]
     )
     XCTAssertEqual(store.slotAssignments, QuickAccessActionSlot.defaultAssignments)
 
