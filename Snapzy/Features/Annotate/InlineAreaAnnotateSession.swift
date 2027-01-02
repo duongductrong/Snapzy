@@ -91,6 +91,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
   private let saveDirectory: URL
   private let outputFormat: ImageFormat
   private let defaults: UserDefaults
+  private let snapToEdges: Bool
   private let context: CaptureContext
   private let onComplete: (CaptureResult) -> Void
   private let windows = NSHashTable<NSWindow>.weakObjects()
@@ -155,6 +156,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
     self.saveDirectory = saveDirectory
     self.outputFormat = outputFormat
     self.defaults = defaults
+    self.snapToEdges = AreaEdgeSnapper.isEnabled(in: defaults)
     self.context = context
     self.onComplete = onComplete
     self.state = AnnotateState(
@@ -328,15 +330,17 @@ final class InlineAreaAnnotateSession: ObservableObject {
     updateSelection(to: localPoint)
   }
 
+  func snapSelectionPoint(_ point: CGPoint) -> CGPoint {
+    guard snapToEdges, !NSEvent.modifierFlags.contains(.command),
+          let display = displays.first(where: { $0.localFrame.contains(point) }) else { return point }
+    return AreaEdgeSnapper.point(point, image: display.backdropCGImage, frame: display.localFrame, flipped: true)
+  }
+
   func updateSelection(to localPoint: CGPoint) {
     guard phase == .selecting, let start = selectionStartPoint else { return }
-    selectionPointerLocation = localPoint
-    selectionRect = clampedSelectionRect(CGRect(
-      x: min(start.x, localPoint.x),
-      y: min(start.y, localPoint.y),
-      width: abs(localPoint.x - start.x),
-      height: abs(localPoint.y - start.y)
-    ).standardized)
+    let selection = AreaEdgeSnapper.selection(from: start, to: localPoint, enabled: snapToEdges, snap: snapSelectionPoint)
+    selectionPointerLocation = selection.end
+    selectionRect = clampedSelectionRect(selection.rect)
   }
 
   func endSelection(at localPoint: CGPoint) {

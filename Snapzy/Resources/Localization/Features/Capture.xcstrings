@@ -38118,6 +38118,150 @@
           }
         }
       }
+    },
+    "preferences-capture.edge-snap.title": {
+      "comment": "Align a dragged selection with nearby edges",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An sichtbaren Kanten einrasten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snap to visible edges"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar a bordes visibles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aligner sur les bords visibles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצמדה לקצוות גלויים"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示中の境界にスナップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보이는 가장자리에 맞추기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязка к видимым краям"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bám vào cạnh hiển thị"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吸附到可见边缘"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吸附至可見邊緣"
+          }
+        }
+      }
+    },
+    "preferences-capture.edge-snap.hint": {
+      "comment": "Keyboard override for edge snapping",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierte Fläche anklicken oder ziehen. Mit ⌘ frei wählen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a highlighted panel or drag. Hold ⌘ to select freely."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en un panel resaltado o arrastra. Pulsa ⌘ para elegir libremente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur un cadre ou faites glisser. Maintenez ⌘ pour sélectionner librement."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר ללחוץ על אזור מסומן או לגרור. לבחירה חופשית יש להחזיק את מקש ⌘."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強調された枠をクリックするか、ドラッグします。⌘を押すと自由に選択できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "강조된 영역을 클릭하거나 드래그하세요. ⌘ 키를 누르면 자유롭게 선택할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на выделенную область или перетащите указатель. Зажмите ⌘ для свободного выбора."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bấm vào vùng được tô sáng hoặc kéo chuột. Giữ ⌘ để chọn tự do."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按高亮区域或拖动鼠标。按住 ⌘ 可自由选择。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按一下反白區域或拖移滑鼠。按住 ⌘ 可自由選取。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
