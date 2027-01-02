@@ -12,6 +12,7 @@ import SwiftUI
 
 struct QuickAccessCardSurface: ViewModifier {
   var cornerRadius: CGFloat = Radius.card
+  var rasterizeShadow = true
 
   func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -22,14 +23,17 @@ struct QuickAccessCardSurface: ViewModifier {
       .background(shape.fill(Color.black.opacity(0.1)))
       // GPU-cached drop shadow (furthest back). Replaces per-frame SwiftUI `.shadow()`
       // blur that lagged when many stacked cards recomposited during capture-area mode.
-      .background(QuickAccessCardShadowView(cornerRadius: cornerRadius))
+      .background(QuickAccessCardShadowView(cornerRadius: cornerRadius, rasterize: rasterizeShadow))
       .overlay(shape.stroke(Color.white.opacity(0.2), lineWidth: 1))
   }
 }
 
 extension View {
-  func quickAccessCardSurface(cornerRadius: CGFloat = Radius.card) -> some View {
-    modifier(QuickAccessCardSurface(cornerRadius: cornerRadius))
+  func quickAccessCardSurface(
+    cornerRadius: CGFloat = Radius.card,
+    rasterizeShadow: Bool = true
+  ) -> some View {
+    modifier(QuickAccessCardSurface(cornerRadius: cornerRadius, rasterizeShadow: rasterizeShadow))
   }
 }
 

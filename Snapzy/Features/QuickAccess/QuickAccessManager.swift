@@ -49,6 +49,9 @@ final class QuickAccessManager: ObservableObject {
   /// Click order is also the pasteboard order, independent of stack reordering.
   @Published private(set) var dragSelection: [UUID] = []
 
+  /// Cards brought back from the edge, oldest restore first.
+  private var restoredItemIDs: [UUID] = []
+
   @Published var position: QuickAccessPosition = .bottomRight {
     didSet {
       UserDefaults.standard.set(position.rawValue, forKey: Keys.position)
@@ -97,7 +100,11 @@ final class QuickAccessManager: ObservableObject {
       UserDefaults.standard.set(overlayScale, forKey: Keys.overlayScale)
       // Live-resize panel when slider changes
       if panelController.isVisible {
-        panelController.updateSize(calculateMaxPanelSize())
+        panelController.updateSize(
+          calculateMaxPanelSize(),
+          bezelBleed: QuickAccessLayout.collapseBezelBleed,
+          bottomBleed: QuickAccessLayout.collapseBottomBleed
+        )
       }
       refreshPanelInteractionMetrics()
       syncEdgePeeks()
@@ -170,7 +177,8 @@ final class QuickAccessManager: ObservableObject {
 
   // MARK: - Configuration
 
-  let maxVisibleItems = 5
+  let maxVisibleItems = QuickAccessStackCapacityPolicy.defaultMaxVisibleItems
+  let maxCollapsedItems = QuickAccessStackCapacityPolicy.defaultMaxCollapsedItems
 
   // MARK: - Private
 
@@ -180,6 +188,9 @@ final class QuickAccessManager: ObservableObject {
   private let pinWindowManager = QuickAccessPinWindowManager.shared
   private let fileAccessManager = SandboxFileAccessManager.shared
   private let tempCaptureManager = TempCaptureManager.shared
+  /// Monotonic counter stamping the exact collapse order so newly tucked cards
+  /// enter at the corner head slot and push previously parked cards smoothly upward.
+  private var nextCollapseSequence: UInt64 = 0
   private var dismissTimers: [UUID: QuickAccessCountdownTimer] = [:]
   /// Monotonic per-item save tokens; guards the async save-and-close thumbnail push
   /// against out-of-order arrival when the same item is saved twice quickly.
@@ -223,6 +234,34 @@ final class QuickAccessManager: ObservableObject {
     }
     edgePeekController.onRestore = { [weak self] id in
       self?.restoreCollapsedItem(id: id)
+    }
+    edgePeekController.onCopy = { [weak self] id in
+      self?.copyToClipboard(id: id)
+    }
+    edgePeekController.onCopyInPlace = { [weak self] id in
+      self?.copyCollapsedItemInPlace(id: id)
+    }
+    edgePeekController.onDismiss = { [weak self] id in
+      QuickAccessSound.dismiss.play()
+      self?.removeItem(id: id)
+    }
+    edgePeekController.onDragCompleted = { [weak self] id in
+      self?.dismissCard(id: id)
+    }
+    edgePeekController.onOpenEditor = { [weak self] id in
+      self?.openEditorForCollapsedItem(id: id)
+    }
+    edgePeekController.onPin = { [weak self] id, frame in
+      self?.pinCollapsedItem(id: id, entranceFrom: frame)
+    }
+    edgePeekController.onSaveOrReveal = { [weak self] id in
+      self?.saveOrRevealCollapsedItem(id: id)
+    }
+    edgePeekController.onRestoreAll = { [weak self] in
+      self?.restoreAllCollapsedItems()
+    }
+    edgePeekController.onDismissAll = { [weak self] in
+      self?.dismissAllCollapsedItems()
     }
     // Display unplugged, resolution or Dock change: keep peek strips on the edge.
     screenParametersObserver = NotificationCenter.default.addObserver(
@@ -545,14 +584,44 @@ final class QuickAccessManager: ObservableObject {
     }
   }
 
-  /// Drops the oldest card to make room for a new one. Frees its in-memory
-  /// editor caches like `removeItem(id:)`, but keeps the file: a new capture
-  /// must never delete an older unsaved one (launch-time cleanup reclaims it).
+  /// Drops the oldest active (uncollapsed) card when the active 5-card panel is
+  /// full. Collapsed Edge Peek cards live in their own separate capacity pool so
+  /// parking captures never shrinks active capture slots.
   private func trimOldestItemIfNeeded(logMessage: String) {
-    // Prefer an unselected visible card before disturbing a selection or a parked card.
-    guard items.count >= maxVisibleItems,
-          let oldest = items.last(where: { !$0.isCollapsed && !dragSelection.contains($0.id) })
-            ?? items.last(where: { !$0.isCollapsed }) ?? items.last else { return }
+    guard let evictID = QuickAccessStackCapacityPolicy.activeItemIDToEvictBeforeInsert(
+      in: items,
+      selectedIDs: Set(dragSelection),
+      maxVisibleItems: maxVisibleItems
+    ) else { return }
+    evictItemPreservingFile(
+      id: evictID,
+      logMessage: logMessage,
+      limitKey: "maxVisibleItems",
+      limitValue: maxVisibleItems
+    )
+  }
+
+  private func trimOldestCollapsedItemIfNeeded(collapsingID: UUID) {
+    guard let evictID = QuickAccessStackCapacityPolicy.collapsedItemIDToEvictBeforeCollapse(
+      in: items,
+      collapsingID: collapsingID,
+      maxCollapsedItems: maxCollapsedItems
+    ) else { return }
+    evictItemPreservingFile(
+      id: evictID,
+      logMessage: "Quick access trimmed oldest collapsed item",
+      limitKey: "maxCollapsedItems",
+      limitValue: maxCollapsedItems
+    )
+  }
+
+  private func evictItemPreservingFile(
+    id: UUID,
+    logMessage: String,
+    limitKey: String,
+    limitValue: Int
+  ) {
+    guard let oldest = items.first(where: { $0.id == id }) else { return }
     cancelDismissTimer(for: oldest.id)
     pinWindowManager.close(id: oldest.id)
     activityHoldItemIds.remove(oldest.id)
@@ -567,7 +636,7 @@ final class QuickAccessManager: ObservableObject {
       .debug,
       .ui,
       logMessage,
-      context: ["maxVisibleItems": "\(maxVisibleItems)"]
+      context: [limitKey: "\(limitValue)"]
     )
   }
 
@@ -798,14 +867,24 @@ final class QuickAccessManager: ObservableObject {
   /// Tuck a card into the screen edge. It stays an active item: its countdown
   /// is held and it comes back with `restoreCollapsedItem(id:)`.
   func collapseItem(id: UUID) {
-    guard let index = items.firstIndex(where: { $0.id == id }), !items[index].isCollapsed else { return }
+    guard items.contains(where: { $0.id == id && !$0.isCollapsed }) else { return }
 
     dismissTimers[id]?.pause()
     if hoveredItemID == id {
       clearHoveredItem()
     }
-    withAnimation(QuickAccessAnimations.cardRemove) {
-      items[index].isCollapsed = true
+    nextCollapseSequence &+= 1
+    let assignedSequence = nextCollapseSequence
+
+    // No inline withAnimation here: `QuickAccessStackView`'s single 120Hz spring
+    // on `visibleItems.count` drives sibling reflow cleanly without compounding
+    // two springs over an already bezel-tucked card.
+    trimOldestCollapsedItemIfNeeded(collapsingID: id)
+    if let index = items.firstIndex(where: { $0.id == id }) {
+      var updated = items[index]
+      updated.collapsedSequence = assignedSequence
+      updated.isCollapsed = true
+      items[index] = updated
     }
     DiagnosticLogger.shared.log(
       .info,
@@ -815,12 +894,47 @@ final class QuickAccessManager: ObservableObject {
     )
   }
 
-  /// Bring a collapsed card back into the stack.
+  private func noteRestored(_ ids: [UUID]) {
+    restoredItemIDs.removeAll { id in ids.contains(id) || !items.contains { $0.id == id } }
+    restoredItemIDs.append(contentsOf: ids)
+  }
+
+  /// Bring a collapsed card back into the stack. If the active stack already has
+  /// `maxVisibleItems` cards, automatically tucks the oldest active card onto the
+  /// edge so no capture is evicted or clipped.
   func restoreCollapsedItem(id: UUID) {
-    guard let index = items.firstIndex(where: { $0.id == id }), items[index].isCollapsed else { return }
+    guard items.contains(where: { $0.id == id && $0.isCollapsed }) else { return }
+
+    let displacedActiveID = QuickAccessStackCapacityPolicy.activeItemIDToAutoCollapseOnRestore(
+      in: items,
+      restoringID: id,
+      restoredIDs: restoredItemIDs,
+      selectedIDs: Set(dragSelection),
+      maxVisibleItems: maxVisibleItems
+    )
+    noteRestored([id])
+    var displacedSequence: UInt64?
+    if let displacedActiveID {
+      dismissTimers[displacedActiveID]?.pause()
+      if hoveredItemID == displacedActiveID {
+        clearHoveredItem()
+      }
+      nextCollapseSequence &+= 1
+      displacedSequence = nextCollapseSequence
+    }
 
     withAnimation(QuickAccessAnimations.cardInsert) {
-      items[index].isCollapsed = false
+      var updatedItems = items
+      if let displacedActiveID,
+         let displacedIndex = updatedItems.firstIndex(where: { $0.id == displacedActiveID }) {
+        updatedItems[displacedIndex].collapsedSequence = displacedSequence
+        updatedItems[displacedIndex].isCollapsed = true
+      }
+      if let restoreIndex = updatedItems.firstIndex(where: { $0.id == id }) {
+        updatedItems[restoreIndex].collapsedSequence = nil
+        updatedItems[restoreIndex].isCollapsed = false
+      }
+      items = updatedItems
     }
     // The panel outlives collapsed-only stacks, but heal a dismissed one anyway.
     if !panelController.isVisible || panelController.isDismissing {
@@ -835,6 +949,91 @@ final class QuickAccessManager: ObservableObject {
       "Quick access card restored from edge",
       context: ["itemId": id.uuidString]
     )
+  }
+
+  /// Restore parked cards into the free active-stack slots (newest parked first).
+  /// With a full stack, swaps in the newest one so the click always does something.
+  func restoreAllCollapsedItems() {
+    let idsToRestore = QuickAccessStackCapacityPolicy.itemIDsToRestoreAll(
+      in: items,
+      maxVisibleItems: maxVisibleItems
+    )
+    guard !idsToRestore.isEmpty else { return }
+    guard items.filter({ !$0.isCollapsed }).count < maxVisibleItems else {
+      restoreCollapsedItem(id: idsToRestore[0])
+      return
+    }
+    noteRestored(idsToRestore)
+
+    withAnimation(QuickAccessAnimations.cardInsert) {
+      var updatedItems = items
+      for id in idsToRestore {
+        if let idx = updatedItems.firstIndex(where: { $0.id == id }) {
+          updatedItems[idx].collapsedSequence = nil
+          updatedItems[idx].isCollapsed = false
+        }
+      }
+      items = updatedItems
+    }
+    if !panelController.isVisible || panelController.isDismissing {
+      showPanel()
+    }
+    for id in idsToRestore where !isItemCountdownHeld(id) {
+      dismissTimers[id]?.resume()
+    }
+  }
+
+  /// Dismiss all currently parked Edge Peek items without touching active stack cards.
+  func dismissAllCollapsedItems() {
+    let collapsedIDs = items.filter(\.isCollapsed).map(\.id)
+    guard !collapsedIDs.isEmpty else { return }
+    QuickAccessSound.dismiss.play()
+    for id in collapsedIDs {
+      removeItem(id: id)
+    }
+  }
+
+  private func openEditorForCollapsedItem(id: UUID) {
+    guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+    // Uncollapse before opening so closing the editor brings the card back cleanly.
+    restoreCollapsedItem(id: id)
+    let currentItem = items.first(where: { $0.id == id }) ?? items[index]
+    if currentItem.isVideo {
+      VideoEditorManager.shared.openEditor(for: currentItem)
+    } else {
+      AnnotateManager.shared.openAnnotation(for: currentItem)
+    }
+  }
+
+  private func pinCollapsedItem(id: UUID, entranceFrom: NSRect?) {
+    guard let item = items.first(where: { $0.id == id }), !item.isVideo else { return }
+    restoreCollapsedItem(id: id)
+    if !item.isPinned {
+      togglePin(id: id, entranceFrom: entranceFrom)
+    }
+  }
+
+  /// Copies a parked item to the clipboard while keeping it parked in the
+  /// expanded sidebar panel so multiple parked captures can be copied in sequence.
+  private func copyCollapsedItemInPlace(id: UUID) {
+    guard let item = items.first(where: { $0.id == id }) else { return }
+    pauseCountdownForActivity(id)
+    Task { @MainActor in
+      defer { self.resumeCountdownForActivity(id) }
+      guard self.items.contains(where: { $0.id == id }) else { return }
+      await QuickAccessActionPerformer.shared.copy(item)
+      QuickAccessSound.copy.play()
+    }
+  }
+
+  private func saveOrRevealCollapsedItem(id: UUID) {
+    guard let item = items.first(where: { $0.id == id }) else { return }
+    if tempCaptureManager.isTempFile(item.url) {
+      QuickAccessSound.save.play()
+      saveItem(id: id)
+    } else {
+      openInFinder(id: id)
+    }
   }
 
   private func syncEdgePeeks() {
@@ -864,9 +1063,10 @@ final class QuickAccessManager: ObservableObject {
     items[index].isPinned = isPinned
 
     if isPinned {
-      let didShowWindow = pinWindowManager.show(item: items[index], entranceFrom: entranceFrom) { [weak self] closedId in
-        self?.handlePinWindowClosed(id: closedId)
-      }
+      let didShowWindow = pinWindowManager
+        .show(item: items[index], entranceFrom: entranceFrom) { [weak self] closedId in
+          self?.handlePinWindowClosed(id: closedId)
+        }
 
       guard didShowWindow else {
         items[index].isPinned = false
@@ -1011,7 +1211,9 @@ final class QuickAccessManager: ObservableObject {
     guard originalSize.width > 0, originalSize.height > 0 else { return image }
 
     let scale = min(maxSize / max(originalSize.width, originalSize.height), 1.0)
-    if scale >= 1.0 { return image }
+    if scale >= 1.0 {
+      return image
+    }
 
     let newSize = CGSize(
       width: originalSize.width * scale,
@@ -1052,7 +1254,9 @@ final class QuickAccessManager: ObservableObject {
       } else {
         min(maxSize / originalSize.height, 1.0)
       }
-      if scale >= 1.0 { return image }
+      if scale >= 1.0 {
+        return image
+      }
 
       let newSize = CGSize(
         width: originalSize.width * scale,
@@ -1155,7 +1359,14 @@ final class QuickAccessManager: ObservableObject {
     )
   }
 
+  /// Immediately hides the Edge Blade sidebar panel if open so an incoming
+  /// screenshot, recording, or screen tool starts with an unobstructed display.
+  func dismissEdgeSidebarImmediatelyIfNeeded() {
+    edgePeekController.collapseSidebarImmediately()
+  }
+
   func suspendForCapture() {
+    dismissEdgeSidebarImmediatelyIfNeeded()
     clearHoveredItem()
     panelController.suspendMouseMonitors()
     pinWindowManager.suspendAllMouseMonitors()
@@ -1419,7 +1630,9 @@ final class QuickAccessManager: ObservableObject {
       stackView,
       size: size,
       itemCount: visiblePanelItemCount,
-      scale: CGFloat(overlayScale)
+      scale: CGFloat(overlayScale),
+      bezelBleed: QuickAccessLayout.collapseBezelBleed,
+      bottomBleed: QuickAccessLayout.collapseBottomBleed
     )
     installEditHotKeyIfNeeded()
     DiagnosticLogger.shared.log(
@@ -1674,7 +1887,9 @@ final class QuickAccessManager: ObservableObject {
   /// True if the item itself is being edited, OR if it's newer (above) than any edited item.
   private func isItemPausedByEditing(_ id: UUID) -> Bool {
     guard !editingItemIds.isEmpty else { return false }
-    if editingItemIds.contains(id) { return true }
+    if editingItemIds.contains(id) {
+      return true
+    }
     guard let itemIndex = items.firstIndex(where: { $0.id == id }) else { return false }
     for editId in editingItemIds {
       if let editIndex = items.firstIndex(where: { $0.id == editId }), itemIndex < editIndex {

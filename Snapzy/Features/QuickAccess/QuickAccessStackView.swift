@@ -31,14 +31,22 @@ struct QuickAccessStackView: View {
     }
     .frame(width: QuickAccessLayout.scaledCardWidth(manager.overlayScale))
     .padding(QuickAccessLayout.containerPadding)
-    .animation(.spring(response: 0.3, dampingFraction: 0.8), value: visibleItems.count)
+    .padding(
+      manager.position.isLeftSide ? .leading : .trailing,
+      QuickAccessLayout.collapseBezelBleed
+    )
+    .padding(.bottom, QuickAccessLayout.collapseBottomBleed)
+    .animation(
+      .interpolatingSpring(mass: 1.0, stiffness: 460, damping: 38),
+      value: visibleItems.count
+    )
   }
 
-  private func cardTransition(for item: QuickAccessItem) -> AnyTransition {
+  private func cardTransition(for _: QuickAccessItem) -> AnyTransition {
     if reduceMotion {
       return .opacity
     }
-    
+
     switch manager.animationStyle {
     case .scale:
       return .asymmetric(

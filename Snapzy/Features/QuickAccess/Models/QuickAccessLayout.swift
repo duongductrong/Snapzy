@@ -17,16 +17,28 @@ enum QuickAccessLayout {
   static let cardHeight: CGFloat = 112
 
   /// Scaled card width based on user overlay scale setting
-  static func scaledCardWidth(_ scale: CGFloat) -> CGFloat { cardWidth * scale }
+  static func scaledCardWidth(_ scale: CGFloat) -> CGFloat {
+    cardWidth * scale
+  }
 
   /// Scaled card height based on user overlay scale setting
-  static func scaledCardHeight(_ scale: CGFloat) -> CGFloat { cardHeight * scale }
+  static func scaledCardHeight(_ scale: CGFloat) -> CGFloat {
+    cardHeight * scale
+  }
 
   /// Vertical spacing between cards
   static let cardSpacing: CGFloat = 8
 
   /// Padding around the card stack (12pt for shadow clearance: radius 8 + y-offset 4)
   static let containerPadding: CGFloat = 12
+
+  /// Transparent runway extending the panel flush (`0pt`) to the physical screen
+  /// bezel so collapsing cards glide cleanly behind the display edge without clipping.
+  static let collapseBezelBleed: CGFloat = 20
+
+  /// Transparent downward runway below the resting bottom card so 120Hz two-finger
+  /// downward pulls never hit the bottom edge of `QuickAccessPanel`.
+  static let collapseBottomBleed: CGFloat = 36
 
   // MARK: - Depth Stacking (CleanShot X style)
 

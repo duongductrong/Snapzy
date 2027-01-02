@@ -2060,6 +2060,22 @@ final class QuickAccessCoreTests: XCTestCase {
     XCTAssertTrue(panel.shouldPassMouseThrough(at: NSPoint(x: 150, y: 150)))
   }
 
+  func testQuickAccessPanel_collapseBleedPassesClicksThrough() {
+    let panel = QuickAccessPanel(contentRect: NSRect(x: 100, y: 100, width: 224, height: 600))
+    defer { panel.close() }
+    panel.updatePassthroughRegion(itemCount: 2, scale: 1)
+
+    panel.configureCollapseBleed(bezelBleed: 20, bottomBleed: 36, isLeftSide: false)
+    XCTAssertTrue(panel.shouldPassMouseThrough(at: NSPoint(x: 314, y: 200)))
+    XCTAssertTrue(panel.shouldPassMouseThrough(at: NSPoint(x: 200, y: 120)))
+    XCTAssertFalse(panel.shouldPassMouseThrough(at: NSPoint(x: 300, y: 200)))
+    XCTAssertFalse(panel.shouldPassMouseThrough(at: NSPoint(x: 200, y: 140)))
+
+    panel.configureCollapseBleed(bezelBleed: 20, bottomBleed: 36, isLeftSide: true)
+    XCTAssertTrue(panel.shouldPassMouseThrough(at: NSPoint(x: 110, y: 200)))
+    XCTAssertFalse(panel.shouldPassMouseThrough(at: NSPoint(x: 314, y: 200)))
+  }
+
   func testQuickAccessActionConfigurationStore_usesDefaultOrderAndEnabledActions() {
     let defaults = makeIsolatedDefaults()
     let store = makeActionConfigurationStore(defaults: defaults)

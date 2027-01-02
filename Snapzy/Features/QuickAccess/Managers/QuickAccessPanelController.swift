@@ -13,7 +13,6 @@ import SwiftUI
 /// Manages quick access panel for screenshot previews with animated transitions
 @MainActor
 final class QuickAccessPanelController {
-
   /// AppKit invokes animation completions as Sendable closures, while the
   /// completion action is deliberately retained for the main actor. The box
   /// makes that queue invariant explicit at the API boundary.
@@ -24,8 +23,8 @@ final class QuickAccessPanelController {
       self.action = action
     }
 
-    // Explicit and nonisolated: the synthesized main-actor deinit hops through the
-    // back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
+    /// Explicit and nonisolated: the synthesized main-actor deinit hops through the
+    /// back-deployed swift_task_deinitOnExecutor, which aborts on macOS 13-15 (#668).
     nonisolated deinit {}
   }
 
@@ -35,7 +34,10 @@ final class QuickAccessPanelController {
   }
 
   private var panel: QuickAccessPanel?
-  var window: NSWindow? { panel }
+  var window: NSWindow? {
+    panel
+  }
+
   private var position: QuickAccessPosition = .bottomRight
   private let padding: CGFloat = 20
   /// Non-nil while an enter/exit animation is running. Cleared by the guarded
@@ -46,20 +48,39 @@ final class QuickAccessPanelController {
   private var transitionToken: UInt64 = 0
   private var visibleItemCount = 0
   private var overlayScale: CGFloat = 1
+  private var logicalSize: CGSize = .zero
+  private var bezelBleed: CGFloat = 0
+  private var bottomBleed: CGFloat = 0
   /// Display the visible panel is pinned to; see `QuickAccessScreenAnchor`.
   private var screenAnchor = QuickAccessScreenAnchor()
   /// Screen the panel is currently positioned against.
-  var anchoredScreen: NSScreen { screenAnchor.screen }
-  private var isAnimating: Bool { activeTransition != nil }
+  var anchoredScreen: NSScreen {
+    screenAnchor.screen
+  }
+
+  private var isAnimating: Bool {
+    activeTransition != nil
+  }
+
   /// True while the panel is sliding/fading out. Callers must not reposition a
   /// dying panel — they need a fresh `show()` instead.
-  var isDismissing: Bool { activeTransition == .exiting }
+  var isDismissing: Bool {
+    activeTransition == .exiting
+  }
+
   private var reduceMotion: Bool {
     NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
   }
 
   /// Show SwiftUI content in floating panel with slide-in animation
-  func show<Content: View>(_ content: Content, size: CGSize, itemCount: Int, scale: CGFloat) {
+  func show(
+    _ content: some View,
+    size: CGSize,
+    itemCount: Int,
+    scale: CGFloat,
+    bezelBleed: CGFloat = 0,
+    bottomBleed: CGFloat = 0
+  ) {
     // Never drop a show request. A stale panel or an in-flight/wedged transition
     // must not swallow it — force-close and start clean instead.
     if panel != nil || activeTransition != nil {
@@ -68,15 +89,22 @@ final class QuickAccessPanelController {
 
     visibleItemCount = itemCount
     overlayScale = scale
+    logicalSize = size
+    self.bezelBleed = max(0, bezelBleed)
+    self.bottomBleed = max(0, bottomBleed)
 
     let screen = ScreenUtility.activeScreen()
     screenAnchor.anchor(to: screen)
-    let targetOrigin = position.calculateOrigin(for: size, on: screen, padding: padding)
-    let targetFrame = NSRect(origin: targetOrigin, size: size)
+    let targetFrame = expandedWindowFrame(forLogicalSize: size, on: screen)
 
     let panel = QuickAccessPanel(contentRect: targetFrame)
+    panel.configureCollapseBleed(
+      bezelBleed: self.bezelBleed,
+      bottomBleed: self.bottomBleed,
+      isLeftSide: position.isLeftSide
+    )
     let hostingView = NSHostingView(rootView: content)
-    hostingView.frame = NSRect(origin: .zero, size: size)
+    hostingView.frame = NSRect(origin: .zero, size: targetFrame.size)
     panel.contentView = hostingView
     panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
 
@@ -92,7 +120,7 @@ final class QuickAccessPanelController {
         panel.animator().alphaValue = 1
       }
     } else {
-      slideIn(panel, onto: screen, size: size)
+      slideIn(panel, onto: screen, logicalSize: size)
     }
 
     QuickAccessSound.appear.play(reduceMotion: reduceMotion)
@@ -107,7 +135,7 @@ final class QuickAccessPanelController {
     guard let panel, !isDismissing, screenAnchor.anchorToActiveScreen() else { return }
 
     let screen = screenAnchor.screen
-    let size = panel.frame.size
+    let baseSize = logicalSize == .zero ? panel.frame.size : logicalSize
 
     // Any in-flight enter belongs to the old display — supersede it so its
     // completion/watchdog can't drag the panel back.
@@ -115,23 +143,23 @@ final class QuickAccessPanelController {
     activeTransition = nil
 
     guard !reduceMotion else {
-      let origin = position.calculateOrigin(for: size, on: screen, padding: padding)
-      panel.setFrame(NSRect(origin: origin, size: size), display: true)
+      let frame = expandedWindowFrame(forLogicalSize: baseSize, on: screen)
+      panel.setFrame(frame, display: true)
       panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
       return
     }
 
     // Replay the entrance on the new display instead of flying the panel across
     // the desktop — it reads as arriving with the capture.
-    slideIn(panel, onto: screen, size: size)
+    slideIn(panel, onto: screen, logicalSize: baseSize)
   }
 
   /// Park the panel off the edge of `screen` and slide it into its corner.
-  private func slideIn(_ panel: QuickAccessPanel, onto screen: NSScreen, size: CGSize) {
-    let targetOrigin = position.calculateOrigin(for: size, on: screen, padding: padding)
-    let offscreenOrigin = position.offscreenOrigin(for: size, on: screen, padding: padding)
+  private func slideIn(_ panel: QuickAccessPanel, onto screen: NSScreen, logicalSize: CGSize) {
+    let targetFrame = expandedWindowFrame(forLogicalSize: logicalSize, on: screen)
+    let offscreenFrame = expandedOffscreenFrame(forLogicalSize: logicalSize, on: screen)
 
-    panel.setFrame(NSRect(origin: offscreenOrigin, size: size), display: false)
+    panel.setFrame(offscreenFrame, display: false)
     panel.alphaValue = 1
     panel.orderFrontRegardless()
 
@@ -140,9 +168,9 @@ final class QuickAccessPanelController {
       duration: QuickAccessAnimations.panelEnterDuration,
       animations: { context in
         context.timingFunction = CAMediaTimingFunction(
-          controlPoints: 0.22, 1.0, 0.36, 1.0  // Custom spring-like curve
+          controlPoints: 0.22, 1.0, 0.36, 1.0 // Custom spring-like curve
         )
-        panel.animator().setFrame(NSRect(origin: targetOrigin, size: size), display: true)
+        panel.animator().setFrame(targetFrame, display: true)
       },
       completion: { [weak self] in
         panel.updatePassthroughRegion(
@@ -154,8 +182,8 @@ final class QuickAccessPanelController {
   }
 
   /// Update panel content with new SwiftUI view
-  func updateContent<Content: View>(_ content: Content) {
-    guard let panel = panel else { return }
+  func updateContent(_ content: some View) {
+    guard let panel else { return }
     let hostingView = NSHostingView(rootView: content)
     hostingView.frame = panel.contentView?.bounds ?? .zero
     panel.contentView = hostingView
@@ -171,21 +199,33 @@ final class QuickAccessPanelController {
   /// Update panel position on screen
   func updatePosition(_ newPosition: QuickAccessPosition) {
     position = newPosition
+    panel?.configureCollapseBleed(
+      bezelBleed: bezelBleed,
+      bottomBleed: bottomBleed,
+      isLeftSide: newPosition.isLeftSide
+    )
     repositionPanel()
   }
 
   /// Resize panel and reposition instantly to avoid fighting SwiftUI card animations
-  func updateSize(_ size: CGSize) {
-    guard let panel = panel, !isAnimating else { return }
-    let origin = position.calculateOrigin(for: size, on: screenAnchor.screen, padding: padding)
-    let targetFrame = NSRect(origin: origin, size: size)
+  func updateSize(_ size: CGSize, bezelBleed: CGFloat = 0, bottomBleed: CGFloat = 0) {
+    guard let panel, !isAnimating else { return }
+    logicalSize = size
+    self.bezelBleed = max(0, bezelBleed)
+    self.bottomBleed = max(0, bottomBleed)
+    panel.configureCollapseBleed(
+      bezelBleed: self.bezelBleed,
+      bottomBleed: self.bottomBleed,
+      isLeftSide: position.isLeftSide
+    )
+    let targetFrame = expandedWindowFrame(forLogicalSize: size, on: screenAnchor.screen)
     panel.setFrame(targetFrame, display: true, animate: false)
     panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
   }
 
   /// Hide panel with slide-out animation
   func hide() {
-    guard let panel = panel else {
+    guard let panel else {
       // Defensive: never let a wedged transition block future show/hide calls.
       activeTransition = nil
       return
@@ -216,18 +256,18 @@ final class QuickAccessPanelController {
         },
         completion: { [weak self] in
           panel.close()
-          if self?.panel === panel { self?.panel = nil }
+          if self?.panel === panel {
+            self?.panel = nil
+          }
         }
       )
     } else {
       // Slide-out to off-screen, on the display the panel actually lives on
-      let size = panel.frame.size
-      let offscreenOrigin = position.offscreenOrigin(
-        for: size,
-        on: screenAnchor.screen,
-        padding: padding
+      let baseSize = logicalSize == .zero ? panel.frame.size : logicalSize
+      let offscreenFrame = expandedOffscreenFrame(
+        forLogicalSize: baseSize,
+        on: screenAnchor.screen
       )
-      let offscreenFrame = NSRect(origin: offscreenOrigin, size: size)
 
       runTransition(
         .exiting,
@@ -239,7 +279,9 @@ final class QuickAccessPanelController {
         },
         completion: { [weak self] in
           panel.close()
-          if self?.panel === panel { self?.panel = nil }
+          if self?.panel === panel {
+            self?.panel = nil
+          }
         }
       )
     }
@@ -265,25 +307,48 @@ final class QuickAccessPanelController {
   }
 
   private func repositionPanel() {
-    guard let panel = panel, !isAnimating else { return }
-    let size = panel.frame.size
-    let origin = position.calculateOrigin(for: size, on: screenAnchor.screen, padding: padding)
+    guard let panel, !isAnimating else { return }
+    let baseSize = logicalSize == .zero ? panel.frame.size : logicalSize
+    let targetFrame = expandedWindowFrame(forLogicalSize: baseSize, on: screenAnchor.screen)
 
     if reduceMotion {
-      panel.setFrameOrigin(origin)
+      panel.setFrame(targetFrame, display: true)
       panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
     } else {
-      NSAnimationContext.runAnimationGroup({ context in
+      NSAnimationContext.runAnimationGroup { context in
         context.duration = 0.3
         context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        panel.animator().setFrameOrigin(origin)
-      }, completionHandler: { [weak self] in
+        panel.animator().setFrame(targetFrame, display: true)
+      } completionHandler: { [weak self] in
         MainActor.assumeIsolated {
           guard let self else { return }
           panel.updatePassthroughRegion(itemCount: self.visibleItemCount, scale: self.overlayScale)
         }
-      })
+      }
     }
+  }
+
+  private func expandedWindowFrame(forLogicalSize size: CGSize, on screen: NSScreen) -> NSRect {
+    let logicalOrigin = position.calculateOrigin(for: size, on: screen, padding: padding)
+    let originX = position.isLeftSide ? logicalOrigin.x - bezelBleed : logicalOrigin.x
+    let originY = logicalOrigin.y - bottomBleed
+    return NSRect(
+      x: originX,
+      y: originY,
+      width: size.width + bezelBleed,
+      height: size.height + bottomBleed
+    )
+  }
+
+  private func expandedOffscreenFrame(forLogicalSize size: CGSize, on screen: NSScreen) -> NSRect {
+    let expandedSize = CGSize(width: size.width + bezelBleed, height: size.height + bottomBleed)
+    let offscreenOrigin = position.offscreenOrigin(for: expandedSize, on: screen, padding: padding)
+    return NSRect(
+      x: offscreenOrigin.x,
+      y: offscreenOrigin.y - bottomBleed,
+      width: expandedSize.width,
+      height: expandedSize.height
+    )
   }
 
   /// Runs a panel transition and guarantees the transition state always clears.
@@ -325,7 +390,7 @@ final class QuickAccessPanelController {
   /// Immediately closes the current panel and clears any in-flight transition.
   /// Used when a new show/hide supersedes an unfinished (or wedged) transition.
   private func forceClosePanel(reason: String) {
-    transitionToken &+= 1  // invalidate pending animation completion + watchdog
+    transitionToken &+= 1 // invalidate pending animation completion + watchdog
     activeTransition = nil
     if let panel {
       panel.close()

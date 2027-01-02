@@ -136,7 +136,7 @@ nonisolated enum QuickAccessTrackpadSwipeHelpers {
     horizontalTranslation translation: CGFloat,
     horizontalVelocity velocity: CGFloat
   ) -> Bool {
-    abs(translation) > Self.dismissDistanceThreshold || abs(velocity) > Self.dismissVelocityThreshold
+    abs(translation) > dismissDistanceThreshold || abs(velocity) > dismissVelocityThreshold
   }
 }
 
@@ -158,9 +158,9 @@ struct QuickAccessDraggableView: NSViewRepresentable {
   var onShiftClick: (() -> Void)? = nil
   /// Two-finger vertical move that starts over the card (#591). Off unless a
   /// handler is given; horizontal swipes are unaffected either way.
-  var onVerticalSwipe: ((QuickAccessVerticalSwipeTracker.Update) -> Void)? = nil
+  var onVerticalSwipe: ((QuickAccessVerticalSwipeTracker.Update) -> Void)?
 
-  func makeNSView(context: Context) -> QuickAccessDragMonitorView {
+  func makeNSView(context _: Context) -> QuickAccessDragMonitorView {
     QuickAccessDragMonitorView(
       files: files,
       dismissDirection: dismissDirection,
@@ -179,7 +179,7 @@ struct QuickAccessDraggableView: NSViewRepresentable {
     )
   }
 
-  func updateNSView(_ nsView: QuickAccessDragMonitorView, context: Context) {
+  func updateNSView(_ nsView: QuickAccessDragMonitorView, context _: Context) {
     nsView.files = files
     nsView.onShiftClick = onShiftClick
     nsView.dismissDirection = dismissDirection
@@ -194,6 +194,7 @@ struct QuickAccessDraggableView: NSViewRepresentable {
     nsView.onSwipeChanged = onSwipeChanged
     nsView.onSwipeEnded = onSwipeEnded
     nsView.onVerticalSwipe = onVerticalSwipe
+    nsView.refreshEventMonitorMaskIfNeeded()
   }
 }
 
@@ -214,7 +215,9 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   var onVerticalSwipe: ((QuickAccessVerticalSwipeTracker.Update) -> Void)? {
     didSet {
       // Handler dropped mid-move (upload started, action disabled): release the card.
-      if onVerticalSwipe == nil { cancelVerticalSwipe(notifying: oldValue) }
+      if onVerticalSwipe == nil {
+        cancelVerticalSwipe(notifying: oldValue)
+      }
     }
   }
 
@@ -222,9 +225,16 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   private var isDragging: Bool { activeDrag != nil }
   private var trackingShiftClick = false
   private var verticalSwipe = QuickAccessVerticalSwipeTracker()
-  /// A scroll gesture began over this card and may still become a vertical move.
+  /// A scroll gesture over this card that has not yet accumulated enough travel to pick an axis.
   private var isVerticalSwipeCandidate = false
+  private var verticalCandidateDx: CGFloat = 0
+  private var verticalCandidateDy: CGFloat = 0
+  private var verticalAxisRejectedUntilEnd = false
+  private var lastScrollEventTimestamp: TimeInterval = 0
+  private weak var registeredPanel: QuickAccessPanel?
+  private var externalScrollScreenPoint: NSPoint?
   private var eventMonitor: Any?
+  private var isMonitoringScroll = false
   private var mouseDownLocation: NSPoint?
   private var mouseDownEvent: NSEvent?
   private var gestureIntent: QuickAccessCardDragIntent = .undetermined
@@ -270,16 +280,28 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   }
 
   @available(*, unavailable)
-  required init?(coder: NSCoder) {
+  required init?(coder _: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  override func viewWillMove(toWindow newWindow: NSWindow?) {
+    if let registeredPanel, registeredPanel !== newWindow {
+      registeredPanel.unregisterDragMonitor(self)
+      self.registeredPanel = nil
+    }
+    super.viewWillMove(toWindow: newWindow)
   }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    if let panel = window as? QuickAccessPanel {
+      panel.registerDragMonitor(self)
+      registeredPanel = panel
+    }
     updateEventMonitor()
   }
 
-  override func hitTest(_ point: NSPoint) -> NSView? {
+  override func hitTest(_: NSPoint) -> NSView? {
     nil
   }
 
@@ -289,15 +311,30 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
 
   // MARK: - Event Monitoring
 
+  private var tracksScrollGestures: Bool {
+    twoFingerSwipeToDismissEnabled || onVerticalSwipe != nil
+  }
+
+  func refreshEventMonitorMaskIfNeeded() {
+    if isMonitoringScroll != tracksScrollGestures {
+      updateEventMonitor()
+    }
+  }
+
   private func updateEventMonitor() {
     removeEventMonitor()
     guard window != nil else { return }
 
-    eventMonitor = NSEvent.addLocalMonitorForEvents(
-      matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .scrollWheel]
-    ) { [weak self] event in
+    // Hosts without swipe gestures (History tiles, Edge Blade cards) skip
+    // `.scrollWheel`, which keeps 120Hz scrolling monitor-free.
+    isMonitoringScroll = tracksScrollGestures
+    let mask: NSEvent.EventTypeMask = isMonitoringScroll
+      ? [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .scrollWheel]
+      : [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+
+    eventMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
       guard let self else { return event }
-      return self.handle(event)
+      return handle(event)
     }
   }
 
@@ -503,13 +540,25 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
 
   // MARK: - Vertical move (collapse to edge, #591)
 
-  /// Claims two-finger vertical moves that begin over this card. Returns true
-  /// when the event was consumed; anything else (horizontal swipes, scrolls
-  /// that began elsewhere, momentum) falls through to the existing handling.
+  /// Minimum cumulative movement (points) before locking horizontal vs vertical
+  /// axis, preventing sub-0.5pt finger-settle packets from aborting vertical swipes.
+  private static let axisLockDistance: CGFloat = 1.6
+
+  /// Claims two-finger vertical moves over this card. Latches immediately on
+  /// `.began` or mid-stream `.changed` (e.g. when a card just appeared under a
+  /// stationary cursor or the pointer slid onto the card with fingers already
+  /// moving on the trackpad), accumulating sub-pixel touch-settle samples instead
+  /// of dropping the gesture on frame 1.
   private func handleVerticalSwipe(_ event: NSEvent) -> Bool {
     guard let onVerticalSwipe else {
-      isVerticalSwipeCandidate = false
+      resetVerticalCandidate()
       return false
+    }
+
+    let gapSinceLastScroll = event.timestamp - lastScrollEventTimestamp
+    lastScrollEventTimestamp = event.timestamp
+    if gapSinceLastScroll > 0.12 {
+      verticalAxisRejectedUntilEnd = false
     }
 
     if verticalSwipe.isTracking {
@@ -534,41 +583,81 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
       return true
     }
 
-    if event.phase.contains(.began) {
-      isVerticalSwipeCandidate =
-        containsEventLocation(event) && event.momentumPhase.isEmpty && !isDragging
-          && mouseDownLocation == nil && !isTrackpadSwipeTracking
-          && event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
-    }
-
-    guard isVerticalSwipeCandidate, !isTrackpadSwipeTracking, event.momentumPhase.isEmpty else {
+    if event.phase.contains(.ended) || event.phase.contains(.cancelled) || !event.momentumPhase.isEmpty {
+      resetVerticalCandidate()
+      verticalAxisRejectedUntilEnd = false
       return false
     }
-    if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
-      isVerticalSwipeCandidate = false
+
+    let eligible =
+      containsEventLocation(event)
+        && event.hasPreciseScrollingDeltas
+        && event.momentumPhase.isEmpty
+        && !isDragging
+        && mouseDownLocation == nil
+        && !isTrackpadSwipeTracking
+        && event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+
+    if event.phase.contains(.began) {
+      verticalAxisRejectedUntilEnd = false
+      verticalCandidateDx = 0
+      verticalCandidateDy = 0
+      isVerticalSwipeCandidate = eligible
+    } else if !isVerticalSwipeCandidate, !verticalAxisRejectedUntilEnd, eligible,
+              event.phase.contains(.changed) {
+      // Allow instant mid-stream pickup if `.began` occurred right as the pointer
+      // crossed onto the card or before WindowServer flipped `ignoresMouseEvents`.
+      // Phase-less events (smooth-scrolling mice) never report an end, so they
+      // must not start a gesture: the card would stay stuck mid-collapse.
+      verticalCandidateDx = 0
+      verticalCandidateDy = 0
+      isVerticalSwipeCandidate = true
+    }
+
+    guard isVerticalSwipeCandidate, eligible else {
       return false
     }
     guard event.scrollingDeltaX != 0 || event.scrollingDeltaY != 0 else { return false }
 
-    // The first real movement picks the axis for the whole gesture.
-    isVerticalSwipeCandidate = false
-    guard QuickAccessVerticalSwipeHelpers.isVerticalDominant(
-      scrollingDeltaX: event.scrollingDeltaX,
-      scrollingDeltaY: event.scrollingDeltaY,
-      hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas
-    ) else {
+    verticalCandidateDx += event.scrollingDeltaX
+    verticalCandidateDy += event.scrollingDeltaY
+
+    let totalMovement = hypot(verticalCandidateDx, verticalCandidateDy)
+    guard totalMovement >= Self.axisLockDistance else {
+      // Wait for at least 1.6pt of cumulative finger travel before committing or rejecting.
       return false
     }
 
-    verticalSwipe.begin(timestamp: event.timestamp)
-    let delta = QuickAccessVerticalSwipeHelpers.fingerDeltaY(
-      scrollingDeltaY: event.scrollingDeltaY,
+    isVerticalSwipeCandidate = false
+    guard QuickAccessVerticalSwipeHelpers.isVerticalDominant(
+      scrollingDeltaX: verticalCandidateDx,
+      scrollingDeltaY: verticalCandidateDy,
+      hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas
+    ) else {
+      verticalAxisRejectedUntilEnd = true
+      verticalCandidateDx = 0
+      verticalCandidateDy = 0
+      return false
+    }
+
+    let initialFingerDy = QuickAccessVerticalSwipeHelpers.fingerDeltaY(
+      scrollingDeltaY: verticalCandidateDy,
       isDirectionInvertedFromDevice: event.isDirectionInvertedFromDevice
     )
-    if let update = verticalSwipe.add(fingerDelta: delta, timestamp: event.timestamp) {
+    verticalCandidateDx = 0
+    verticalCandidateDy = 0
+
+    verticalSwipe.begin(timestamp: event.timestamp)
+    if let update = verticalSwipe.add(fingerDelta: initialFingerDy, timestamp: event.timestamp) {
       onVerticalSwipe(update)
     }
     return true
+  }
+
+  private func resetVerticalCandidate() {
+    isVerticalSwipeCandidate = false
+    verticalCandidateDx = 0
+    verticalCandidateDy = 0
   }
 
   private func finishVerticalSwipe(cancelled: Bool) {
@@ -578,15 +667,43 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   }
 
   private func cancelVerticalSwipe(notifying handler: ((QuickAccessVerticalSwipeTracker.Update) -> Void)?) {
-    isVerticalSwipeCandidate = false
+    resetVerticalCandidate()
+    verticalAxisRejectedUntilEnd = false
     if verticalSwipe.finish(cancelled: true) != nil {
       handler?(.cancelled)
     }
   }
 
+  func containsScreenPoint(_ screenPoint: NSPoint) -> Bool {
+    guard let window else { return false }
+    let windowPoint = window.convertPoint(fromScreen: screenPoint)
+    return bounds.contains(convert(windowPoint, from: nil))
+  }
+
   func containsEventLocation(_ event: NSEvent) -> Bool {
+    if let externalScrollScreenPoint, let window {
+      let windowLocation = window.convertPoint(fromScreen: externalScrollScreenPoint)
+      let location = convert(windowLocation, from: nil)
+      return bounds.contains(location)
+    }
     let location = convert(event.locationInWindow, from: nil)
     return bounds.contains(location)
+  }
+
+  /// Receives a trackpad scroll event captured by `QuickAccessPanel`'s global
+  /// monitor when WindowServer routed the scroll sequence to a background app
+  /// right as the pointer entered the card (or right after a capture spawned
+  /// under a stationary cursor).
+  func handleExternalScrollWheel(_ event: NSEvent, atScreenPoint screenPoint: NSPoint) {
+    guard let window else { return }
+    let windowPoint = window.convertPoint(fromScreen: screenPoint)
+    let localPoint = convert(windowPoint, from: nil)
+    guard bounds.contains(localPoint) || verticalSwipe.isTracking || isTrackpadSwipeTracking else {
+      return
+    }
+    externalScrollScreenPoint = screenPoint
+    defer { externalScrollScreenPoint = nil }
+    handleScrollWheel(event)
   }
 
   private func finishTrackpadSwipe(cancelled: Bool) {
@@ -661,15 +778,15 @@ final class QuickAccessDragMonitorView: NSView, NSDraggingSource {
   // MARK: - NSDraggingSource
 
   func draggingSession(
-    _ session: NSDraggingSession,
-    sourceOperationMaskFor context: NSDraggingContext
+    _: NSDraggingSession,
+    sourceOperationMaskFor _: NSDraggingContext
   ) -> NSDragOperation {
     .copy
   }
 
   func draggingSession(
-    _ session: NSDraggingSession,
-    endedAt screenPoint: NSPoint,
+    _: NSDraggingSession,
+    endedAt _: NSPoint,
     operation: NSDragOperation
   ) {
     let droppedIDs = activeDrag?.droppedIDs(for: operation) ?? []

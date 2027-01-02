@@ -44,6 +44,7 @@ final class SmartElementCaptureController: NSObject {
     guard !isActive else { return }
     guard snapshotProvider.ensureAccessibilityPermission() else { return }
 
+    QuickAccessManager.shared.dismissEdgeSidebarImmediatelyIfNeeded()
     isActive = true
     isCommitting = false
     previouslyActiveApplication = NSWorkspace.shared.frontmostApplication

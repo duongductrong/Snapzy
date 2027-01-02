@@ -13,9 +13,14 @@ import Foundation
 final class QuickAccessPanel: NSPanel {
   private var visibleItemCount = 0
   private var overlayScale: CGFloat = 1
+  private var bezelBleed: CGFloat = 0
+  private var bottomBleed: CGFloat = 0
+  private var isLeftSide = false
   private var localMouseMonitor: Any?
   private var globalMouseMonitor: Any?
   private var isMouseInteractionActive = false
+  private let registeredDragMonitors = NSHashTable<QuickAccessDragMonitorView>.weakObjects()
+  private weak var externallyLatchedDragMonitor: QuickAccessDragMonitorView?
 
   init(contentRect: NSRect) {
     super.init(
@@ -60,24 +65,34 @@ final class QuickAccessPanel: NSPanel {
     installMouseMonitors()
   }
 
+  func configureCollapseBleed(bezelBleed: CGFloat, bottomBleed: CGFloat, isLeftSide: Bool) {
+    self.bezelBleed = max(0, bezelBleed)
+    self.bottomBleed = max(0, bottomBleed)
+    self.isLeftSide = isLeftSide
+    refreshMousePassthrough()
+  }
+
   func updatePassthroughRegion(itemCount: Int, scale: CGFloat) {
     visibleItemCount = max(0, itemCount)
     overlayScale = max(0.1, scale)
-    refreshMousePassthrough()
+    refreshMousePassthrough(missedMove: true)
   }
 
   func containsInteractivePoint(_ screenPoint: NSPoint) -> Bool {
     guard visibleItemCount > 0 else { return false }
 
+    let logicalHeight = max(0, frame.height - bottomBleed)
     let activeHeight = Self.interactiveContentHeight(
       itemCount: visibleItemCount,
       scale: overlayScale,
-      panelHeight: frame.height
+      panelHeight: logicalHeight
     )
+    let interactiveMinX = isLeftSide ? frame.minX + bezelBleed : frame.minX
+    let interactiveWidth = max(0, frame.width - bezelBleed)
     let interactiveRect = NSRect(
-      x: frame.minX,
-      y: frame.minY,
-      width: frame.width,
+      x: interactiveMinX,
+      y: frame.minY + bottomBleed,
+      width: interactiveWidth,
       height: activeHeight
     )
     return interactiveRect.contains(screenPoint)
@@ -98,15 +113,28 @@ final class QuickAccessPanel: NSPanel {
   /// panel frame (the window cannot receive those clicks anyway), and pointers
   /// arriving from the side or from below meet a card that is already clickable.
   /// Only a pointer moving straight down out of the empty area still needs a flip.
+  ///
+  /// The transparent bleed along the screen edge and below the stack is the
+  /// exception: it is inside the frame, so accepting clicks there would block
+  /// scrollbars and parked strips. `containerPadding` still separates it from a card.
   func shouldPassMouseThrough(at screenPoint: NSPoint) -> Bool {
     guard visibleItemCount > 0 else { return true }
+    if frame.contains(screenPoint), isInBleed(screenPoint) { return true }
 
-    let cardsTop = frame.minY + Self.interactiveContentHeight(
+    let logicalHeight = max(0, frame.height - bottomBleed)
+    let cardsTop = frame.minY + bottomBleed + Self.interactiveContentHeight(
       itemCount: visibleItemCount,
       scale: overlayScale,
-      panelHeight: frame.height
+      panelHeight: logicalHeight
     )
     return screenPoint.y >= cardsTop
+  }
+
+  private func isInBleed(_ screenPoint: NSPoint) -> Bool {
+    let inBezelBleed = isLeftSide
+      ? screenPoint.x < frame.minX + bezelBleed
+      : screenPoint.x >= frame.maxX - bezelBleed
+    return inBezelBleed || screenPoint.y < frame.minY + bottomBleed
   }
 
   static func interactiveContentHeight(itemCount: Int, scale: CGFloat, panelHeight: CGFloat) -> CGFloat {
@@ -164,11 +192,13 @@ final class QuickAccessPanel: NSPanel {
       }
     }
 
+    let globalMask: NSEvent.EventTypeMask = mask.union([.scrollWheel])
+
     if globalMouseMonitor == nil {
       // Global monitor handlers run on the main thread. Handle the event inline:
       // hopping through a Task delays the passthrough flip and widens the window
-      // in which a click is routed to the app behind the panel (#698).
-      globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
+      // in which a click or 2-finger trackpad swipe is routed to the app behind (#698).
+      globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: globalMask) { [weak self] event in
         MainActor.assumeIsolated {
           self?.handleGlobalMouseEvent(event)
         }
@@ -230,7 +260,7 @@ final class QuickAccessPanel: NSPanel {
             clickCount: 0,
             pressure: 0
           ) else { return }
-    NSApp.postEvent(event, atStart: false)
+    NSApp.postEvent(event, atStart: true)
   }
 
   private func handleLocalMouseEvent(_ event: NSEvent) {
@@ -248,13 +278,65 @@ final class QuickAccessPanel: NSPanel {
     refreshMousePassthrough(missedMove: event.type == .mouseMoved && event.window !== self)
   }
 
+  func registerDragMonitor(_ monitor: QuickAccessDragMonitorView) {
+    registeredDragMonitors.add(monitor)
+  }
+
+  func unregisterDragMonitor(_ monitor: QuickAccessDragMonitorView) {
+    registeredDragMonitors.remove(monitor)
+    if externallyLatchedDragMonitor === monitor {
+      externallyLatchedDragMonitor = nil
+    }
+  }
+
   private func handleGlobalMouseEvent(_ event: NSEvent) {
     if event.type == .leftMouseUp {
       isMouseInteractionActive = false
     }
 
+    // Only intercept external scrollWheel streams that began in the narrow window
+    // before WindowServer applied `ignoresMouseEvents = false`. Once `ignoresMouseEvents`
+    // is false (99.9% of gestures), WindowServer delivers scrollWheel directly to
+    // this panel's local monitor, so we exit immediately in O(1) with zero subview walks.
+    if event.type == .scrollWheel {
+      let streamEnded =
+        event.phase.contains(.ended)
+          || event.phase.contains(.cancelled)
+          || !event.momentumPhase.isEmpty
+
+      if let latched = externallyLatchedDragMonitor {
+        latched.handleExternalScrollWheel(event, atScreenPoint: NSEvent.mouseLocation)
+        if streamEnded {
+          externallyLatchedDragMonitor = nil
+        }
+        return
+      }
+
+      guard ignoresMouseEvents,
+            visibleItemCount > 0,
+            event.hasPreciseScrollingDeltas,
+            !event.phase.isEmpty else {
+        return
+      }
+      let screenPoint = NSEvent.mouseLocation
+      guard containsInteractivePoint(screenPoint) else { return }
+      ignoresMouseEvents = false
+      resyncHoverAtPointer()
+
+      for monitor in registeredDragMonitors.allObjects where monitor.containsScreenPoint(screenPoint) {
+        externallyLatchedDragMonitor = streamEnded ? nil : monitor
+        monitor.handleExternalScrollWheel(event, atScreenPoint: screenPoint)
+        break
+      }
+      return
+    }
+
     // Global events always went to another app.
     refreshMousePassthrough(missedMove: event.type == .mouseMoved)
+  }
+
+  override func constrainFrameRect(_ frameRect: NSRect, to _: NSScreen?) -> NSRect {
+    frameRect
   }
 
   override var canBecomeKey: Bool {
