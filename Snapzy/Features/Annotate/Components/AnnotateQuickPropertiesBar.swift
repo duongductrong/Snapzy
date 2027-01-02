@@ -8,6 +8,10 @@
 import SnapzyMeasureCore
 import SwiftUI
 
+enum QuickPropertiesSymbols {
+  static let cornerRadius = "rectangle.roundedbottom"
+}
+
 private enum QuickPropertiesDensity {
   case regular
   case compact
@@ -1986,7 +1990,7 @@ private struct QuickCornerRadiusControl: View {
   var body: some View {
     QuickPropertiesGroup(title: L10n.Common.corners, spacing: groupSpacing) {
       HStack(spacing: 6) {
-        Image(systemName: "roundedbottom.horizontal")
+        Image(systemName: QuickPropertiesSymbols.cornerRadius)
           .font(.system(size: 10))
           .foregroundColor(.secondary)
 
