@@ -220,6 +220,21 @@ final class InlineAreaAnnotateSessionTests: XCTestCase {
     XCTAssertFalse(state.canUndo)
   }
 
+  @MainActor
+  func testAnnotateWindowRoutesSaveShortcutsWithCapsLock() throws {
+    let window = AnnotateWindow(contentRect: CGRect(x: 0, y: 0, width: 800, height: 600))
+    defer { window.close() }
+
+    let save = try makeKeyEvent(keyCode: 1, characters: "S", flags: [.command, .capsLock])
+    let saveAs = try makeKeyEvent(keyCode: 1, characters: "S", flags: [.command, .shift, .capsLock])
+    let saved = expectation(forNotification: .annotateSave, object: window)
+    let savedAs = expectation(forNotification: .annotateSaveAs, object: window)
+
+    XCTAssertTrue(window.performKeyEquivalent(with: save))
+    XCTAssertTrue(window.performKeyEquivalent(with: saveAs))
+    wait(for: [saved, savedAs], timeout: 1, enforceOrder: true)
+  }
+
   func testInlineKeyActionGatesGlobalCopyByKeyWindow() throws {
     let copy = try makeKeyEvent(keyCode: 8, characters: "c", flags: .command)
 

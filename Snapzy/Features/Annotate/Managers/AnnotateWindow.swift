@@ -197,7 +197,7 @@ class AnnotateWindow: NSWindow {
       return super.performKeyEquivalent(with: event)
     }
 
-    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    let flags = event.modifierFlags.intersection(ShortcutConfig.matchableEventModifiers)
     let textInputActive = isTextInputActive || interactionState?.editingTextAnnotationId != nil
 
     // Own Annotate undo/redo at the window boundary so Cmd+Z never falls

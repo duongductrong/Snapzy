@@ -154,7 +154,29 @@ final class HistoryFloatingPinTests: XCTestCase {
     wait(for: [unexpectedNotification], timeout: 0.1)
   }
 
-  // MARK: - Shortcut Handling (⌘P)
+  // MARK: - Shortcut Handling
+
+  func testHistoryCommandsIgnoreCapsLockAndKeypadFlags() throws {
+    let panel = HistoryFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200))
+    defer { panel.close() }
+
+    let copy = try XCTUnwrap(NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: [.command, .capsLock],
+      timestamp: 0, windowNumber: panel.windowNumber, context: nil,
+      characters: "C", charactersIgnoringModifiers: "C", isARepeat: false, keyCode: 8
+    ))
+    let enter = try XCTUnwrap(NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: .numericPad,
+      timestamp: 0, windowNumber: panel.windowNumber, context: nil,
+      characters: "\u{3}", charactersIgnoringModifiers: "\u{3}", isARepeat: false, keyCode: 76
+    ))
+    let copied = expectation(forNotification: .historyCopySelection, object: panel)
+    let activated = expectation(forNotification: .historyActivateSelection, object: panel)
+
+    XCTAssertTrue(panel.performKeyEquivalent(with: copy))
+    panel.keyDown(with: enter)
+    wait(for: [copied, activated], timeout: 1, enforceOrder: true)
+  }
 
   func testCmdPTogglesPin() {
     let manager = HistoryFloatingManager.shared
