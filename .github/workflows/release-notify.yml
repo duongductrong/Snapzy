@@ -153,6 +153,90 @@ jobs:
           fi
 
   # ──────────────────────────────────────────────
+  # Alook
+  # ──────────────────────────────────────────────
+  alook:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Setup or install errors must not fail the workflow either
+    continue-on-error: true
+    permissions: {}
+    env:
+      ALOOK_CLI_VERSION: "27.1.101"
+      ALOOK_RELEASE_CHANNEL: ${{ vars.ALOOK_RELEASE_CHANNEL }}
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          ALOOK_ACCESS_CODE: ${{ secrets.ALOOK_ACCESS_CODE }}
+        run: |
+          if [ -z "${ALOOK_ACCESS_CODE:-}" ] || [ -z "${ALOOK_RELEASE_CHANNEL:-}" ]; then
+            echo "ALOOK_ACCESS_CODE or ALOOK_RELEASE_CHANNEL not configured, skipping."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # Installed without the access code in the environment and without install scripts
+      - name: Install Alook CLI
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/alook" --ignore-scripts --no-audit --no-fund \
+            "@alook/daemon@${ALOOK_CLI_VERSION}"
+
+      - name: Build message
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_URL: ${{ needs.prepare.outputs.release_url }}
+          DOWNLOAD_URL: ${{ needs.prepare.outputs.download_url }}
+          BODY: ${{ needs.prepare.outputs.body }}
+          IS_BETA: ${{ needs.prepare.outputs.is_beta }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const { VERSION, RELEASE_URL, DOWNLOAD_URL, BODY, IS_BETA, RUNNER_TEMP } = process.env;
+          const LIMIT = 4000; // Alook message limit
+          const title = `🚀 **${IS_BETA === "true" ? "[Beta] " : ""}Snapzy v${VERSION} Released**`;
+          const links = `📦 [Download](${DOWNLOAD_URL}) · 📋 [Release page](${RELEASE_URL})`;
+          const more = `\n\n… [Read the full release notes](${RELEASE_URL})`;
+          const room = LIMIT - `${title}\n\n\n\n${links}`.length;
+          let notes = (BODY || "").replace(/\r\n/g, "\n").trim();
+          if (notes.length > room) {
+            notes = notes.slice(0, room - more.length);
+            // Cut at a line break so Markdown links and list items stay whole
+            const lineEnd = notes.lastIndexOf("\n");
+            notes = (lineEnd > 0 ? notes.slice(0, lineEnd) : notes).trimEnd() + more;
+          }
+          const message = [title, notes, links].filter(Boolean).join("\n\n");
+          fs.writeFileSync(`${RUNNER_TEMP}/alook-message.md`, message);
+          NODE
+
+      - name: Send Alook notification
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          ALOOK_ACCESS_CODE: ${{ secrets.ALOOK_ACCESS_CODE }}
+        run: |
+          # Not retried: a failed request may still have been delivered.
+          # The CLI exits 0 even when sending fails, so check its JSON result.
+          RESULT=$("$RUNNER_TEMP/alook/node_modules/.bin/alook-daemon" use message --send \
+            --target "$ALOOK_RELEASE_CHANNEL" --as me --file "$RUNNER_TEMP/alook-message.md" 2>&1) || true
+
+          if jq -e '.success.state == "sent"' <<< "$RESULT" > /dev/null 2>&1; then
+            echo "✅ Alook notification sent"
+          else
+            echo "$RESULT"
+            echo "::warning::Alook notification failed"
+          fi
+
+  # ──────────────────────────────────────────────
   # Add more channels below. Each channel is a
   # separate job that runs in parallel.
   #

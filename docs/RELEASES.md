@@ -274,6 +274,7 @@ release-publish.yml (resolve → parallel arm64/x86_64 build → merge/sign/rele
 release-notify.yml
   ├── prepare  (read release-receipt artifact → fetch exact tag from GitHub API; fallback to latest)
   ├── discord  (parallel)
+  ├── alook    (parallel)
   ├── slack    (parallel, add when needed)
   └── telegram (parallel, add when needed)
 ```
@@ -310,6 +311,35 @@ Each release notification includes:
 
 If `DISCORD_WEBHOOK_URL` is not configured, the job is silently skipped — no failures.
 
+### Alook
+
+Posts to an [Alook](https://alook.ai) channel through the `@alook/daemon` CLI. It needs no agent or paired computer.
+
+#### 1. Create an Access Code
+
+1. In Alook, go to **Settings → Automation** and create an access code
+2. Enable only **Send messages**, turn off the read permissions, and set a low hourly limit
+3. Choose an expiry and copy the code; it is shown only once. The code must still be valid at the next release, so the 24-hour default is too short. Use 30 days and replace it on time, or no expiry if you accept the higher risk from a leak
+
+> **Warning:** An access code is not limited to one channel. Anyone who has it can send messages as you anywhere you can post, including DMs. If it leaks, delete it in **Settings → Automation**.
+
+#### 2. Configure GitHub
+
+In **Settings → Secrets and variables → Actions**, add:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| Secret | `ALOOK_ACCESS_CODE` | The access code (`aac_…`) |
+| Variable | `ALOOK_RELEASE_CHANNEL` | The channel reference, e.g. `/snapzy#1234/releases` |
+
+#### What Gets Posted
+
+The version, release notes, and links to the DMG and release page, sent from the account that created the code. Notes over Alook's 4,000-character limit are cut at a line break and link to the full release notes.
+
+If either value is missing, the job is skipped. A failed send logs a warning, and no error in this job fails the workflow. It is not retried, because the message may already have been delivered.
+
+The CLI version is pinned in `ALOOK_CLI_VERSION`. Review the release before updating it.
+
 ### Adding a New Channel
 
 To add a notification channel (e.g., Slack, Telegram):
@@ -326,7 +356,7 @@ See the commented examples at the bottom of `release-notify.yml`.
 1. **Button always disabled**: Check Info.plist has SUFeedURL and SUPublicEDKey
 2. **Signature errors**: Ensure private key matches public key in app
 3. **No updates found**: Verify appcast.xml sparkle:version > current CFBundleVersion
-4. **Notification not sent**: Verify the channel secret (e.g., `DISCORD_WEBHOOK_URL`) is set correctly in GitHub repository settings. Check the `release-notify` workflow run logs for HTTP status warnings.
+4. **Notification not sent**: Verify the channel secret (e.g., `DISCORD_WEBHOOK_URL`) is set correctly in GitHub repository settings. For Alook, also check that the access code has not expired. Check the `release-notify` workflow run logs for HTTP status warnings.
 5. **Notarization rejected**: Check the notarization log in the GitHub Actions output (printed automatically on failure). Common causes:
    - Missing hardened runtime (`flags=` line doesn't show `runtime`)
    - Missing secure timestamp (`--timestamp=none` was used)
