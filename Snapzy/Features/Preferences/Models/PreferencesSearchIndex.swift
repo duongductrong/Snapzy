@@ -221,6 +221,8 @@ extension PreferencesSearchEntry {
             detail: L10n.PreferencesCapture.includeWindowShadowDescription, keywords: ["drop"]),
       .init(.capture, section: format, title: L10n.PreferencesCapture.freezeAreaTitle,
             detail: L10n.PreferencesCapture.freezeAreaDescription, keywords: ["still", "frozen"]),
+      .init(.capture, section: format, title: L10n.PreferencesCapture.closeMarkupAfterCopy,
+            detail: L10n.PreferencesCapture.closeMarkupAfterCopyDescription, keywords: ["inline", "annotate", "clipboard"]),
       .init(.capture, section: format, title: L10n.PreferencesCapture.delayedCaptureTitle,
             detail: L10n.PreferencesCapture.delayedCaptureDescription, keywords: ["timer", "seconds"]),
       .init(.capture, section: format, title: L10n.PreferencesCapture.livePassthroughTitle,

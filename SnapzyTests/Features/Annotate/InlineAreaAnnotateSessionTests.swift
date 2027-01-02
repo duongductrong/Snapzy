@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import Combine
 import CoreGraphics
 import XCTest
 @testable import Snapzy
@@ -436,7 +437,86 @@ final class InlineAreaAnnotateSessionTests: XCTestCase {
   }
 
   @MainActor
-  private func makeSelectionSession() throws -> InlineAreaAnnotateSession {
+  func testCopyClosesMarkupAndKeepsTheRenderedImageInHistoryWhenEnabled() throws {
+    let defaults = UserDefaultsFactory.make()
+    defaults.set(true, forKey: PreferencesKeys.closeMarkupAfterCopy)
+    defaults.set(true, forKey: PreferencesKeys.historyEnabled)
+    var completions = 0
+    let session = try makeSelectionSession(defaults: defaults) { _ in completions += 1 }
+    defer { session.cancel() }
+    session.beginAnnotating(with: CGRect(x: 50, y: 40, width: 120, height: 90))
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    var archived: NSImage?
+
+    session.copyCurrentImage(write: { image, content in
+      XCTAssertEqual(content, .imageOnly)
+      return board.writeObjects([image])
+    }, keepInHistory: { archived = $0 })
+
+    XCTAssertTrue(board.canReadObject(forClasses: [NSImage.self], options: nil))
+    XCTAssertNil(board.data(forType: .fileURL))
+    XCTAssertEqual(completions, 1)
+    XCTAssertEqual(archived?.size, NSSize(width: 120, height: 90))
+  }
+
+  @MainActor
+  func testCopyKeepsEditingByDefaultAndOnFailure() throws {
+    let defaults = UserDefaultsFactory.make()
+    var completions = 0
+    let session = try makeSelectionSession(defaults: defaults) { result in
+      XCTAssertNil(result)
+      completions += 1
+    }
+    session.beginAnnotating(with: CGRect(x: 0, y: 0, width: 100, height: 60))
+    let unexpectedHistory: (NSImage) -> Void = { _ in XCTFail("Unexpected History entry") }
+    session.copyCurrentImage(write: { _, content in
+      XCTAssertNil(content)
+      return true
+    }, keepInHistory: unexpectedHistory)
+    XCTAssertEqual(completions, 0)
+
+    defaults.set(true, forKey: PreferencesKeys.closeMarkupAfterCopy)
+    session.copyCurrentImage(write: { _, _ in false }, keepInHistory: unexpectedHistory)
+    XCTAssertEqual(completions, 0)
+
+    defaults.set(false, forKey: PreferencesKeys.historyEnabled)
+    session.copyCurrentImage(write: { _, _ in true }, keepInHistory: unexpectedHistory)
+    session.copyCurrentImage(write: { _, _ in
+      XCTFail("Already closed")
+      return false
+    }, keepInHistory: unexpectedHistory)
+    XCTAssertEqual(completions, 1)
+  }
+
+  @MainActor
+  func testHistoryCopyHasNoCaptureCompletion() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let session = try makeSelectionSession()
+    session.beginAnnotating(with: CGRect(x: 0, y: 0, width: 100, height: 60))
+    let image = try XCTUnwrap(AnnotateExporter.renderFinalImage(state: session.state))
+    session.cancel()
+
+    var urls: [URL] = []
+    let observer = ScreenCaptureManager.shared.captureCompletedPublisher.sink { _ in
+      XCTFail("A History copy must not run normal post-capture actions")
+    }
+    defer { observer.cancel() }
+    await InlineAreaAnnotateSession.retainCopy(image, in: directory, context: .empty) { urls.append($0) }
+    XCTAssertEqual(urls.count, 1)
+    let url = try XCTUnwrap(urls.first)
+    XCTAssertEqual(url.deletingLastPathComponent().standardizedFileURL.path, directory.standardizedFileURL.path)
+    XCTAssertEqual(url.pathExtension, "png")
+    XCTAssertNotNil(NSImage(contentsOf: url))
+  }
+
+  @MainActor
+  private func makeSelectionSession(
+    defaults: UserDefaults? = nil,
+    onComplete: @escaping (CaptureResult?) -> Void = { _ in }
+  ) throws -> InlineAreaAnnotateSession {
     // Fake display ID: the session hides the cursor per display at init — a nonexistent
     // display keeps that a harmless no-op instead of hiding the test runner's cursor.
     let displayID: CGDirectDisplayID = 999_999_999
@@ -465,8 +545,8 @@ final class InlineAreaAnnotateSessionTests: XCTestCase {
       )),
       saveDirectory: FileManager.default.temporaryDirectory,
       outputFormat: .png,
-      defaults: try XCTUnwrap(UserDefaults(suiteName: "InlineAreaAnnotateSessionTests.pointer")),
-      onComplete: { _ in }
+      defaults: defaults ?? UserDefaultsFactory.make(),
+      onComplete: onComplete
     )
   }
 }

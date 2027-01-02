@@ -24,7 +24,7 @@ final class InlineAreaAnnotateCoordinator {
     context: CaptureContext = .empty,
     prefetchedContentTask: ShareableContentPrefetchTask? = nil,
     excludeOwnApplication: Bool = false,
-    onComplete: @escaping (CaptureResult) -> Void
+    onComplete: @escaping (CaptureResult?) -> Void
   ) {
     closeActiveWindows()
     let availableScreens = screens.filter { screen in
@@ -39,7 +39,7 @@ final class InlineAreaAnnotateCoordinator {
     previouslyActiveApplication = NSWorkspace.shared.frontmostApplication
     NSApp.activate(ignoringOtherApps: true)
 
-    let wrappedOnComplete: (CaptureResult) -> Void = { [weak self] result in
+    let wrappedOnComplete: (CaptureResult?) -> Void = { [weak self] result in
       guard let self else {
         onComplete(result)
         return

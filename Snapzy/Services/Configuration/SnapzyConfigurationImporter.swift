@@ -243,6 +243,9 @@ enum SnapzyConfigurationImporter {
     collectBool(&reader, "capture", "screenshot", "freeze_area", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.screenshotFreezeArea)
     }
+    collectBool(&reader, "capture", "screenshot", "close_markup_after_copy", mutations: &mutations) {
+      defaults.set($0, forKey: PreferencesKeys.closeMarkupAfterCopy)
+    }
     if let seconds = reader.int("capture", "screenshot", "delayed_capture_seconds") {
       guard let option = CaptureDelayOption(rawValue: seconds) else {
         reader.error("capture.screenshot.delayed_capture_seconds must be 3, 5, or 10")
