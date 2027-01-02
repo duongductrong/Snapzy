@@ -43,7 +43,22 @@ public enum MeasureImageLoader {
       || width.multipliedReportingOverflow(by: height).overflow {
       throw MeasureImageLoaderError.tooLarge(width: width, height: height, maxPixels: maxPixels)
     }
-    guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+    let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)
+      .flatMap { CGImagePropertyOrientation(rawValue: $0.uint32Value) }
+    let decoded: CGImage?
+    if let orientation, orientation != .up {
+      // Apply the file's rotation or reflection at full resolution. Embedded
+      // thumbnails can be smaller than the pixel grid used for measurement.
+      let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: max(width, height),
+      ]
+      decoded = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    } else {
+      decoded = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+    guard let image = decoded else {
       throw MeasureImageLoaderError.unreadable(url.path)
     }
     if image.width * image.height > maxPixels {
