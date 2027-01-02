@@ -117,6 +117,12 @@
             "value" : "지연 캡처 (%d초)"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captura com atraso (%d s)"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -186,6 +192,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "지연 전체 화면 캡처 (%d초)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tela inteira com atraso (%d s)"
           }
         },
         "ru" : {
@@ -541,6 +553,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Snapzy 종료"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerrar o Snapzy"
           }
         },
         "ru" : {
