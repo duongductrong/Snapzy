@@ -10,17 +10,18 @@ import XCTest
 
 final class OCRLinkDetectorTests: XCTestCase {
 
-  func testDetectsExplicitWebURL() {
-    let links = OCRLinkDetector.detectWebLinks(in: "Visit https://example.com/docs for details")
+  func testPreservesExplicitWebSchemes() {
+    let links = OCRLinkDetector.detectWebLinks(in: "Visit https://example.com/docs or http://example.com/docs")
 
-    XCTAssertEqual(links.map(\.absoluteString), ["https://example.com/docs"])
+    XCTAssertEqual(links.map(\.absoluteString), ["https://example.com/docs", "http://example.com/docs"])
   }
 
-  func testPromotesBareDomainToHTTP() {
+  func testPromotesBareDomainToWebURL() {
     let links = OCRLinkDetector.detectWebLinks(in: "Docs live at example.com today")
 
     XCTAssertEqual(links.count, 1)
-    XCTAssertEqual(links.first?.scheme, "http")
+    // NSDataDetector supplies the scheme for bare domains. It varies across macOS versions.
+    XCTAssertTrue(["http", "https"].contains(links.first?.scheme ?? ""))
     XCTAssertEqual(links.first?.host, "example.com")
   }
 
@@ -47,6 +48,19 @@ final class OCRLinkDetectorTests: XCTestCase {
     let links = OCRLinkDetector.detectWebLinks(in: text)
 
     XCTAssertEqual(links.count, 2)
+  }
+
+  func testTrailingSlashesInQueriesAndFragmentsIdentifyDistinctLinks() {
+    for suffix in ["?next=/docs", "#/docs"] {
+      let first = "https://example.com/go" + suffix
+      let second = first + "/"
+      let links = OCRLinkDetector.detectWebLinks(in: "\(first)\n\(second)\n\(first)")
+
+      XCTAssertEqual(links.map(\.absoluteString), [first, second])
+      XCTAssertEqual(links.map(OCRLinkDetector.displayString), [
+        "example.com/go" + suffix, "example.com/go" + suffix + "/",
+      ])
+    }
   }
 
   func testPreservesOrderAndRespectsLimit() {
