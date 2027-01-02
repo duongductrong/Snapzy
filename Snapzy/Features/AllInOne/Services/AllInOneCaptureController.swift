@@ -239,7 +239,7 @@ final class AllInOneCaptureController: NSObject {
         overlay.setFrozenBackdrop(areaBackdrops[id])
       }
       overlay.setMinimumSelectionSize(AllInOneRectMath.defaultMinimumSize)
-      overlay.setAllowsShiftAspectLock(true)
+      overlay.setAllowsResizeModifiers(true)
       overlay.setLockedAspectRatio(sessionState?.lockedAspectRatio)
       overlay.setMoveAndResizeHandlesVisible(editable)
       overlay.interactionDelegate = self

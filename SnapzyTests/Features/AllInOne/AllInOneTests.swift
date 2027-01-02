@@ -160,6 +160,40 @@ final class AllInOneTests: XCTestCase {
     }
   }
 
+  func testOptionResizeKeepsCenterAndFollowsEachHandle() {
+    let start = CGRect(x: 200, y: 160, width: 120, height: 80)
+    let deltas: [(RecordingResizeHandle, CGFloat, CGFloat)] = [
+      (.topLeft, -10, 5), (.top, 0, 5), (.topRight, 10, 5),
+      (.left, -10, 0), (.right, 10, 0),
+      (.bottomLeft, -10, -5), (.bottom, 0, -5), (.bottomRight, 10, -5),
+    ]
+    for (handle, dx, dy) in deltas {
+      let delta = CGPoint(x: dx, y: dy)
+      let centered = AllInOneRectMath.resizedRect(from: start, handle: handle, delta: delta, fromCenter: true)
+      XCTAssertEqual(centered, start.insetBy(dx: -abs(dx), dy: -abs(dy)), "\(handle)")
+
+      let ordinary = AllInOneRectMath.resizedRect(from: start, handle: handle, delta: delta)
+      XCTAssertEqual(ordinary.width, start.width + abs(dx))
+      XCTAssertEqual(ordinary.height, start.height + abs(dy))
+    }
+  }
+
+  func testOptionResizeRespectsAspectMinimumAndNearestDesktopEdge() {
+    let desktop = CGRect(x: -1200, y: -100, width: 1200, height: 900)
+    let start = CGRect(x: -1190, y: 200, width: 200, height: 100)
+    let expanded = AllInOneRectMath.resizedRect(
+      from: start, handle: .topRight, delta: CGPoint(x: 80, y: 50),
+      aspectRatio: 2, desktopFrame: desktop, fromCenter: true
+    )
+    XCTAssertEqual(expanded, start.insetBy(dx: -10, dy: -5))
+
+    let contracted = AllInOneRectMath.resizedRect(
+      from: start, handle: .bottomLeft, delta: CGPoint(x: 300, y: 300),
+      minSize: 16, desktopFrame: desktop, fromCenter: true
+    )
+    XCTAssertEqual(contracted, CGRect(x: start.midX - 8, y: start.midY - 8, width: 16, height: 16))
+  }
+
   func testApplyExactSizeCentersAndClampsToDesktop() {
     let desktop = CGRect(x: -1440, y: 0, width: 1440, height: 900)
     let start = CGRect(x: -800, y: 400, width: 200, height: 200)

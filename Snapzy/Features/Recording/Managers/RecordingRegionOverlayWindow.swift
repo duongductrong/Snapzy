@@ -205,8 +205,8 @@ final class RecordingRegionOverlayWindow: NSPanel {
     overlayView.lockedAspectRatio = ratio
   }
 
-  func setAllowsShiftAspectLock(_ enabled: Bool) {
-    overlayView.allowsShiftAspectLock = enabled
+  func setAllowsResizeModifiers(_ enabled: Bool) {
+    overlayView.allowsResizeModifiers = enabled
   }
 
   func setMoveAndResizeHandlesVisible(_ visible: Bool) {
@@ -339,7 +339,7 @@ final class RecordingRegionOverlayView: NSView {
   private let handleHitSize: CGFloat = 10.0
   var minimumSelectionSize: CGFloat = 50.0
   var lockedAspectRatio: CGFloat? = nil
-  var allowsShiftAspectLock: Bool = false
+  var allowsResizeModifiers: Bool = false
   var showMoveAndResizeHandles: Bool = true {
     didSet { refreshOverlayIfChanged(oldValue != showMoveAndResizeHandles) }
   }
@@ -587,13 +587,15 @@ final class RecordingRegionOverlayView: NSView {
     return image
   }
 
-  private func calculateResizedRect(handle: RecordingResizeHandle, delta: CGPoint) -> CGRect {
+  private func calculateResizedRect(
+    handle: RecordingResizeHandle, delta: CGPoint, modifiers: NSEvent.ModifierFlags
+  ) -> CGRect {
     let effectiveAspectRatio: CGFloat? = {
       if let lockedAspectRatio, lockedAspectRatio > 0 {
         return lockedAspectRatio
       }
-      if allowsShiftAspectLock,
-         NSEvent.modifierFlags.contains(.shift),
+      if allowsResizeModifiers,
+         modifiers.contains(.shift),
          resizeStartRect.height > 0 {
         return resizeStartRect.width / resizeStartRect.height
       }
@@ -606,7 +608,8 @@ final class RecordingRegionOverlayView: NSView {
       delta: delta,
       minSize: minimumSelectionSize,
       aspectRatio: effectiveAspectRatio,
-      desktopFrame: activeDragDesktopFrame
+      desktopFrame: activeDragDesktopFrame,
+      fromCenter: allowsResizeModifiers && modifiers.contains(.option)
     )
   }
 
@@ -633,16 +636,19 @@ final class RecordingRegionOverlayView: NSView {
   private func installCrossDisplayMonitorIfNeeded() {
     guard crossDisplayLocalMonitor == nil else { return }
 
+    var mask: NSEvent.EventTypeMask = [.leftMouseDragged, .leftMouseUp]
+    if isResizing && allowsResizeModifiers { mask.insert(.flagsChanged) }
+
     crossDisplayLocalMonitor = NSEvent.addLocalMonitorForEvents(
-      matching: [.leftMouseDragged, .leftMouseUp]
+      matching: mask
     ) { [weak self] event in
       guard let self else { return event }
       let screenPoint = NSEvent.mouseLocation
       switch event.type {
-      case .leftMouseDragged:
-        self.handleCrossDisplayDrag(screenPoint: screenPoint)
+      case .leftMouseDragged, .flagsChanged:
+        self.handleCrossDisplayDrag(screenPoint: screenPoint, modifiers: event.modifierFlags)
         // Consume drag events so the per-view handler doesn't double-process.
-        return nil
+        return event.type == .leftMouseDragged ? nil : event
       case .leftMouseUp:
         self.handleCrossDisplayMouseUp(screenPoint: screenPoint)
         // Let mouseUp reach AppKit (our view override is a no-op) so window tracking closes cleanly.
@@ -653,12 +659,12 @@ final class RecordingRegionOverlayView: NSView {
     }
 
     crossDisplayGlobalMonitor = NSEvent.addGlobalMonitorForEvents(
-      matching: [.leftMouseDragged, .leftMouseUp]
+      matching: mask
     ) { [weak self] event in
       let screenPoint = NSEvent.mouseLocation
       switch event.type {
-      case .leftMouseDragged:
-        self?.handleCrossDisplayDrag(screenPoint: screenPoint)
+      case .leftMouseDragged, .flagsChanged:
+        self?.handleCrossDisplayDrag(screenPoint: screenPoint, modifiers: event.modifierFlags)
       case .leftMouseUp:
         self?.handleCrossDisplayMouseUp(screenPoint: screenPoint)
       default:
@@ -713,14 +719,14 @@ final class RecordingRegionOverlayView: NSView {
     return r
   }
 
-  private func handleCrossDisplayDrag(screenPoint: CGPoint) {
+  private func handleCrossDisplayDrag(screenPoint: CGPoint, modifiers: NSEvent.ModifierFlags = []) {
     guard let overlayWindow else { return }
 
     if isResizing, let handle = activeHandle {
       // Resize: compute delta in screen coordinates relative to the start point.
       let screenStartPoint = convertToScreenCoords(resizeStartPoint)
       let delta = CGPoint(x: screenPoint.x - screenStartPoint.x, y: screenPoint.y - screenStartPoint.y)
-      let newRect = calculateResizedRect(handle: handle, delta: delta)
+      let newRect = calculateResizedRect(handle: handle, delta: delta, modifiers: modifiers)
       overlayWindow.interactionDelegate?.overlay(overlayWindow, didResizeRegionTo: newRect)
       return
     }
