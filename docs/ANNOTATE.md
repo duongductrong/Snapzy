@@ -272,6 +272,7 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 
 - `AnnotateDragHandleView` + `DragHandleNSView`: lazy `NSFilePromiseProvider` (`AnnotateDragFilePromiseProvider`) + guaranteed rendered file-URL fallback staged under `Captures/AnnotateDrag/` so file-url-only targets accept the first drag.
 - `DragFallbackSignature` invalidates/renders the staged fallback when editor state changes.
+- Both promised files and rendered file URLs preserve the source screenshot marker for Finder Desktop Stacks. Dragging an unmarked image leaves it unmarked.
 - Completion policy: `annotate.closeAfterDrag` (default true — saves edits, dismisses QA card) and `annotate.bringForwardAfterDrag` (default false — reactivate preserved editor).
 
 ## Bottom Bar

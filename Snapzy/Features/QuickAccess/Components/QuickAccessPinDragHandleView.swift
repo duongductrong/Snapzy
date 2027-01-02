@@ -164,7 +164,7 @@ final class QuickAccessPinDragHandleNSView: NSView, NSDraggingSource {
     savedWindowFrame = nil
   }
 
-  private func makeCurrentImageDragFileURL() -> URL? {
+  func makeCurrentImageDragFileURL() -> URL? {
     let fileManager = FileManager.default
     let directory = TempCaptureManager.shared.tempCaptureDirectory
       .appendingPathComponent("PinDrags", isDirectory: true)
@@ -181,7 +181,7 @@ final class QuickAccessPinDragHandleNSView: NSView, NSDraggingSource {
       guard let data = AnnotateExporter.imageData(from: image, for: fileExtension) else {
         return nil
       }
-      try data.write(to: outputURL, options: .atomic)
+      try ScreenshotMarker.writeImage(data, to: outputURL, preservingMarkerFrom: fileURL)
       return outputURL
     } catch {
       DiagnosticLogger.shared.logError(

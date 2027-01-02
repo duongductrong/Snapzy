@@ -212,7 +212,8 @@ extension DragHandleNSView: NSFilePromiseProviderDelegate {
       DragHandleNSView.writeQueue.addOperation {
         do {
           let data = try Data(contentsOf: fallbackFileURL)
-          try data.write(to: url, options: .atomic)
+          let marker = ScreenshotMarker.read(at: fallbackFileURL)
+          try ScreenshotMarker.write(data, to: url, marker: marker, keepingAttributesOf: nil)
           completionHandler(nil)
           print("[AnnotateDrag] Promise fulfilled from fallback: \(url.lastPathComponent)")
         } catch {
@@ -236,10 +237,13 @@ extension DragHandleNSView: NSFilePromiseProviderDelegate {
         return
       }
 
-      // Write on the promise queue so the drop target is not blocked by disk IO.
+      // Keep the source accessible until the promise queue has read its Finder marker.
+      let access = state.sourceURL.map { SandboxFileAccessManager.shared.beginAccessingURL($0) }
       DragHandleNSView.writeQueue.addOperation {
+        defer { access?.stop() }
         do {
-          try data.write(to: url, options: .atomic)
+          let marker = access.flatMap { ScreenshotMarker.read(at: $0.url) }
+          try ScreenshotMarker.write(data, to: url, marker: marker, keepingAttributesOf: nil)
           completionHandler(nil)
           print("[AnnotateDrag] Promise fulfilled: \(url.lastPathComponent) (\(ext))")
         } catch {
@@ -327,7 +331,7 @@ extension DragHandleNSView {
     return generatedFallbackFileURL
   }
 
-  private func fallbackFileURLForDragStart() -> URL? {
+  func fallbackFileURLForDragStart() -> URL? {
     guard !state.canShareSourceFile else {
       return nil
     }
@@ -415,7 +419,7 @@ extension DragHandleNSView {
 
     do {
       try FileManager.default.createDirectory(at: sessionDirectory, withIntermediateDirectories: true)
-      try data.write(to: fileURL, options: .atomic)
+      try ScreenshotMarker.writeImage(data, to: fileURL, preservingMarkerFrom: state.sourceURL)
       generatedFallbackFileURL = fileURL
       preparedFallbackSignature = signature
       state.setDragToAppPreparationState(.ready)
