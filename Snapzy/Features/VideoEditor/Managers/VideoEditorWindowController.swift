@@ -96,6 +96,10 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     state
   }
 
+  var isWritingMediaOrProject: Bool {
+    projectContext.isSavingProject || state?.isExporting == true
+  }
+
   private var sessionData: VideoEditorSessionData?
   private var initialPlayheadSeconds: Double?
   private var documentEditedCancellable: AnyCancellable?
