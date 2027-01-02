@@ -7,6 +7,7 @@
 //  provider is injected, so these run without displays or Screen Recording permission.
 //
 
+import AppKit
 import CoreGraphics
 import XCTest
 @testable import Snapzy
@@ -31,6 +32,39 @@ final class LiveAreaMouseUpSnapshotTests: XCTestCase {
       colorSpaceName: nil,
       image: image
     )
+  }
+
+  func testControlReleaseOnlyOverridesInteractiveAreaScreenshots() {
+    let rect = CGRect(x: 0, y: 0, width: 10, height: 10)
+    func selected(_ target: AreaSelectionTarget, mode: SelectionMode = .screenshot) -> AreaSelectionResult {
+      AreaSelectionResult(target: target, displayID: 1, mode: mode, controlDownOnRelease: true)
+    }
+
+    let area = selected(.rect(rect))
+    XCTAssertTrue(area.copiesImageOnly(routing: .standard))
+    XCTAssertFalse(area.copiesImageOnly(routing: .automation(runID: UUID())))
+    XCTAssertFalse(selected(.rect(rect), mode: .recording).copiesImageOnly(routing: .standard))
+    XCTAssertFalse(selected(.rect(rect), mode: .scrollingCapture).copiesImageOnly(routing: .standard))
+    XCTAssertFalse(selected(.display(1, frame: rect)).copiesImageOnly(routing: .standard))
+    let ordinary = AreaSelectionResult(target: .rect(rect), displayID: 1, mode: .screenshot)
+    XCTAssertFalse(ordinary.copiesImageOnly(routing: .standard))
+  }
+
+  func testAreaClipboardContainsOneRetinaImageWithoutAFile() async throws {
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    let snapshot = try XCTUnwrap(makeSnapshot(displayID: 1))
+    let copied = await ClipboardHelper.copyAreaImageOnly(snapshot.image, scale: 2, to: board)
+    XCTAssertTrue(copied)
+    XCTAssertEqual(board.pasteboardItems?.count, 1)
+    XCTAssertNil(board.data(forType: .fileURL))
+    XCTAssertNil(board.string(forType: .string))
+    let png = try XCTUnwrap(board.data(forType: .png))
+    let data = try XCTUnwrap(board.data(forType: .tiff))
+    XCTAssertEqual(NSBitmapImageRep(data: png)?.pixelsWide, 20)
+    let rep = try XCTUnwrap(NSBitmapImageRep(data: data))
+    XCTAssertEqual(rep.pixelsHigh, 20)
+    XCTAssertEqual(rep.size.width, 10, accuracy: 0.1)
   }
 
   // MARK: - Gating

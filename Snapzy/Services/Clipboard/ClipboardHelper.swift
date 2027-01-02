@@ -82,6 +82,24 @@ enum ClipboardHelper {
     }
   }
 
+  // MARK: - Clipboard-only capture
+
+  /// No file URL or fallback file, even when the default clipboard mode includes one.
+  static func copyAreaImageOnly(
+    _ image: CGImage, scale: CGFloat, to pasteboard: NSPasteboard = .general
+  ) async -> Bool {
+    let pixels = await Task.detached(priority: .userInitiated) { () -> (Data, Data?)? in
+      guard let normalized = ScreenshotColorSpace.normalizedForExport(image) else { return nil }
+      let rep = NSBitmapImageRep(cgImage: normalized)
+      rep.size = NSSize(width: CGFloat(image.width) / max(1, scale), height: CGFloat(image.height) / max(1, scale))
+      guard let tiff = rep.tiffRepresentation else { return nil }
+      return (tiff, rep.representation(using: .png, properties: [:]))
+    }.value
+    guard let (tiff, png) = pixels else { return false }
+    pasteboard.clearContents()
+    return publishImageData(to: pasteboard, sourceName: "area", tiffData: tiff, encodedData: png, encodedType: .png)
+  }
+
   // MARK: - File-based copy
 
   /// Copy one or more file URLs to the clipboard.
@@ -456,6 +474,17 @@ enum ClipboardHelper {
       return false
     }
 
+    // Keep the existing file fallback limited to images with no TIFF representation.
+    _ = publishImageData(
+      to: pasteboard, sourceName: sourceName, tiffData: tiffData, encodedData: encodedData, encodedType: encodedType
+    )
+    return true
+  }
+
+  private static func publishImageData(
+    to pasteboard: NSPasteboard, sourceName: String,
+    tiffData: Data, encodedData: Data?, encodedType: NSPasteboard.PasteboardType?
+  ) -> Bool {
     let item = NSPasteboardItem()
     var didSetData = true
     if let encodedData, let encodedType {
@@ -477,7 +506,7 @@ enum ClipboardHelper {
         "types": item.types.map(\.rawValue).joined(separator: ","),
       ]
     )
-    return true
+    return didWrite && didSetData
   }
 
   private static func addFileURLFallbackRepresentations(

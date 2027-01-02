@@ -40,7 +40,8 @@ final class AreaSelectionLivePassthroughWindowDetectionTests: XCTestCase {
     UserDefaults.standard.set(true, forKey: PreferencesKeys.screenshotAutoDetectWindowUnderCursor)
 
     let controller = AreaSelectionController.shared
-    controller.startSelection(mode: .screenshot, backdrops: [:]) { _ in }
+    var selection: AreaSelectionResult?
+    controller.startSelection(mode: .screenshot, backdrops: [:]) { selection = $0 }
     guard let window = pooledWindow(), let screen = NSScreen.screens.first(where: { $0.displayID == window.displayID })
     else {
       controller.cancelSelection()
@@ -80,6 +81,8 @@ final class AreaSelectionLivePassthroughWindowDetectionTests: XCTestCase {
       window.overlayView.isManualSelectionInProgress,
       "dragging past the click/drag threshold must start a manual region selection, not silently no-op"
     )
+    controller.testHandleLivePassthroughButton(.leftMouseUp, at: dragPoint, flags: .maskControl)
+    XCTAssertEqual(selection?.copiesImageOnly(routing: .standard), true)
   }
 
   func testLivePassthroughClick_onHoveredWindow_selectsIt() throws {

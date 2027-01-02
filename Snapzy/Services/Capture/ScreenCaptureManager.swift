@@ -1713,9 +1713,10 @@ final class ScreenCaptureManager: ObservableObject {
     }
   }
 
-  /// Capture a specific area and return as CGImage (for OCR)
+  /// Capture a specific area and return as CGImage without writing a file.
   func captureAreaAsImage(
     rect: CGRect,
+    showCursor: Bool = false,
     excludeDesktopIcons: Bool = false,
     excludeDesktopWidgets: Bool = false,
     excludeOwnApplication: Bool = false,
@@ -1732,7 +1733,7 @@ final class ScreenCaptureManager: ObservableObject {
       let compositeResult = try await captureAreaComposite(
         rect: rect,
         displayIDs: intersectingDisplayIDs,
-        showCursor: false,
+        showCursor: showCursor,
         excludeDesktopIcons: excludeDesktopIcons,
         excludeDesktopWidgets: excludeDesktopWidgets,
         excludeOwnApplication: excludeOwnApplication,
@@ -1743,7 +1744,7 @@ final class ScreenCaptureManager: ObservableObject {
 
     let context = try await makePreparedAreaCaptureContext(
       rect: rect,
-      showCursor: false,
+      showCursor: showCursor,
       excludeDesktopIcons: excludeDesktopIcons,
       excludeDesktopWidgets: excludeDesktopWidgets,
       excludeOwnApplication: excludeOwnApplication,

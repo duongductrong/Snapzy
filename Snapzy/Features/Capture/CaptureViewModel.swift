@@ -1445,6 +1445,11 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
                   "height": "\(cropResult.image.height)",
                 ]
               )
+              if selection.copiesImageOnly(routing: selectionContext.postCaptureRouting) {
+                frozenSession.invalidate()
+                await self.copyAreaImage(cropResult.image, scale: cropResult.scaleFactor)
+                return
+              }
               let result = await self.captureManager.saveProcessedImage(
                 cropResult.image,
                 to: actualSaveDirectory,
@@ -1482,6 +1487,15 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
               "Using live area capture fallback after lazy snapshot failure",
               context: ["displayID": "\(selection.displayID)"]
             )
+            if selection.copiesImageOnly(routing: selectionContext.postCaptureRouting) {
+              frozenSession.invalidate()
+              await self.copyLiveArea(
+                selection: selection, snapshots: [], showCursor: showCursor,
+                excludeDesktopIcons: excludeDesktopIcons, excludeDesktopWidgets: excludeDesktopWidgets,
+                excludeOwnApplication: excludeOwnApplication, prefetchedContentTask: prefetchedContentTask
+              )
+              return
+            }
             let result = await self.captureManager.captureArea(
               rect: selection.rect,
               saveDirectory: actualSaveDirectory,
@@ -1639,6 +1653,15 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           exportDirectory: resolvedSaveDirectory,
           saveOverride: self.automationSaveOverride(for: selectionContext.postCaptureRouting)
         )
+
+        if selection.copiesImageOnly(routing: selectionContext.postCaptureRouting) {
+          await self.copyLiveArea(
+            selection: selection, snapshots: mouseUpSnapshots, showCursor: showCursor,
+            excludeDesktopIcons: excludeDesktopIcons, excludeDesktopWidgets: excludeDesktopWidgets,
+            excludeOwnApplication: excludeOwnApplication, prefetchedContentTask: prefetchedContentTask
+          )
+          return
+        }
 
         let result: CaptureResult
         switch selection.target {
@@ -1912,6 +1935,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   private func captureLiveSelectionImage(
     selection: AreaSelectionResult,
     mouseUpSnapshots: [FrozenDisplaySnapshot],
+    showCursor: Bool = false,
     immediateMenuBarPopoverCaptures: [ImmediateMenuBarPopoverCapture],
     excludeDesktopIcons: Bool,
     excludeDesktopWidgets: Bool,
@@ -1960,6 +1984,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     guard
       let image = try await captureManager.captureAreaAsImage(
         rect: selection.rect,
+        showCursor: showCursor,
         excludeDesktopIcons: excludeDesktopIcons,
         excludeDesktopWidgets: excludeDesktopWidgets,
         excludeOwnApplication: excludeOwnApplication,
@@ -1968,6 +1993,42 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     else { return nil }
 
     return (image, Self.captureScaleFactor(for: image, rect: selection.rect))
+  }
+
+  /// A Control-release finishes in memory, without publishing a file completion
+  /// that would run Quick Access, History or the user's after-capture actions.
+  private func copyLiveArea(
+    selection: AreaSelectionResult,
+    snapshots: [FrozenDisplaySnapshot],
+    showCursor: Bool,
+    excludeDesktopIcons: Bool,
+    excludeDesktopWidgets: Bool,
+    excludeOwnApplication: Bool,
+    prefetchedContentTask: ShareableContentPrefetchTask?
+  ) async {
+    do {
+      guard let capture = try await captureLiveSelectionImage(
+        selection: selection, mouseUpSnapshots: snapshots, showCursor: showCursor,
+        immediateMenuBarPopoverCaptures: [], excludeDesktopIcons: excludeDesktopIcons,
+        excludeDesktopWidgets: excludeDesktopWidgets, excludeOwnApplication: excludeOwnApplication,
+        prefetchedContentTask: prefetchedContentTask
+      ) else { throw CaptureError.captureFailed(L10n.ScreenCapture.failedToCropCapturedImage) }
+      await copyAreaImage(capture.image, scale: capture.scaleFactor)
+    } catch {
+      isCapturing = false
+      lastCaptureResult = .failure(error as? CaptureError ?? .captureFailed(error.localizedDescription))
+    }
+  }
+
+  private func copyAreaImage(_ image: CGImage, scale: CGFloat) async {
+    let copied = await ClipboardHelper.copyAreaImageOnly(image, scale: scale)
+    isCapturing = false
+    if copied {
+      lastCaptureResult = nil
+      SoundManager.playScreenshotCapture()
+    } else {
+      lastCaptureResult = .failure(.captureFailed(L10n.ScreenCapture.failedToCreateImageFromFrame))
+    }
   }
 
   private func ensureFrozenSnapshots(

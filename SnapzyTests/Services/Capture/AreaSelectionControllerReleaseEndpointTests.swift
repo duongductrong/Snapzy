@@ -208,6 +208,27 @@ final class AreaSelectionControllerReleaseEndpointTests: XCTestCase {
     XCTAssertEqual(committedRect(results), rect(from: start, to: release))
   }
 
+  func testControlOnlyAtMouseUpRequestsClipboardForThisSelection() throws {
+    try skipIfRunningInCI("Requires the desktop selection overlay")
+    let controller = AreaSelectionController.shared
+    let backdrop = try XCTUnwrap(Self.makeBackdrop(displayID: CGDirectDisplayID.max - 1))
+    for flags: NSEvent.ModifierFlags in [.control, []] {
+      var results: [AreaSelectionResult?] = []
+      controller.startSelection(mode: .screenshot, backdrops: [backdrop.displayID: backdrop]) { results.append($0) }
+      let window = try presentedWindow()
+      controller.enableLiveFallbackSelection(for: try XCTUnwrap(window.displayID))
+      let start = CGPoint(x: window.frame.minX + 80, y: window.frame.minY + 80)
+      let release = CGPoint(x: start.x + 100, y: start.y + 80)
+      let t0 = ProcessInfo.processInfo.systemUptime - 0.5
+      window.overlayView.mouseDown(with: overlayEvent(.leftMouseDown, at: start, in: window, timestamp: t0))
+      controller.testHandleManualSelectionMonitorEvent(
+        monitorEvent(.leftMouseUp, at: release, timestamp: t0 + 0.01, flags: flags)
+      )
+      XCTAssertEqual(committedRect(results), rect(from: start, to: release))
+      XCTAssertEqual((results.first ?? nil)?.controlDownOnRelease, flags.contains(.control))
+    }
+  }
+
   // MARK: - Helpers
 
   private func presentedWindow() throws -> AreaSelectionWindow {
@@ -249,11 +270,13 @@ final class AreaSelectionControllerReleaseEndpointTests: XCTestCase {
   }
 
   /// An event as a global monitor sees it: no window, so the location is the screen point.
-  private func monitorEvent(_ type: NSEvent.EventType, at screenPoint: CGPoint, timestamp: TimeInterval) -> NSEvent {
+  private func monitorEvent(
+    _ type: NSEvent.EventType, at screenPoint: CGPoint, timestamp: TimeInterval, flags: NSEvent.ModifierFlags = []
+  ) -> NSEvent {
     NSEvent.mouseEvent(
       with: type,
       location: screenPoint,
-      modifierFlags: [],
+      modifierFlags: flags,
       timestamp: timestamp,
       windowNumber: 0,
       context: nil,
