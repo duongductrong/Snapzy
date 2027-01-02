@@ -24,6 +24,7 @@
   </p>
 
   <p>
+    <a href="#sponsors">Nhà tài trợ</a> •
     <a href="#install">Cài đặt</a> •
     <a href="#uninstall">Gỡ cài đặt</a> •
     <a href="#quick-start">Bắt đầu nhanh</a> •
@@ -50,6 +51,7 @@
   <p>
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="Hỏi DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="Tham gia cộng đồng Discord" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
+    <a href="https://alook.ai/c/invite/yGWDCms0Hg"><img alt="Tham gia cộng đồng Alook" src="https://alook.ai/badge/Join%20Community" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Extension Raycast" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
     <a href="#featured-on"><img alt="Được giới thiệu trên" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
@@ -60,6 +62,27 @@
 </div>
 
 Snapzy là ứng dụng thanh menu native trên macOS để chụp màn hình, quay màn hình, chú thích và chỉnh sửa. Yêu cầu macOS 13.0 trở lên.
+
+<a id="sponsors"></a>
+
+## Nhà tài trợ
+
+Snapzy miễn phí và mã nguồn mở. Các nhà tài trợ giúp duy trì việc phát triển dự án.
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://alook.ai"><img src="./assets/sponsors/alook.svg" width="64" height="64" alt="Alook" /></a>
+    </td>
+    <td>
+      <strong><a href="https://alook.ai">Alook</a></strong><br />
+      Ứng dụng chat mã nguồn mở, nơi con người và AI agent cùng làm việc trong một phòng.<br />
+      <a href="https://alook.ai">Truy cập Alook</a> · <a href="https://alook.ai/c/invite/yGWDCms0Hg">Hỏi đáp về Snapzy trên Alook</a>
+    </td>
+  </tr>
+</table>
+
+Bạn muốn ủng hộ Snapzy? <a href="https://github.com/sponsors/duongductrong">Trở thành nhà tài trợ</a>.
 
 <a id="install"></a>
 

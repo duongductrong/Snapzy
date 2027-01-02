@@ -24,6 +24,7 @@
   </p>
 
   <p>
+    <a href="#sponsors">スポンサー</a> •
     <a href="#install">インストール</a> •
     <a href="#uninstall">アンインストール</a> •
     <a href="#quick-start">クイックスタート</a> •
@@ -50,6 +51,7 @@
   <p>
     <a href="https://deepwiki.com/duongductrong/Snapzy"><img alt="DeepWiki に質問" src="https://deepwiki.com/badge.svg" /></a>
     <a href="https://discord.gg/xkWDAuJkZu"><img alt="Discord コミュニティに参加" src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" /></a>
+    <a href="https://alook.ai/c/invite/yGWDCms0Hg"><img alt="Alook コミュニティに参加" src="https://alook.ai/badge/Join%20Community" /></a>
     <a href="https://www.raycast.com/chkzz/snapzy"><img alt="Raycast 拡張機能" src="https://img.shields.io/badge/Raycast-Extension-FF6363?style=flat&amp;logo=raycast&amp;logoColor=white" /></a>
     <a href="#featured-on"><img alt="掲載実績" src="https://img.shields.io/badge/Featured%20On-Product%20Hunt%20%2B%20Unikorn-111827?style=flat&amp;logo=producthunt&amp;logoColor=white" /></a>
   </p>
@@ -60,6 +62,27 @@
 </div>
 
 Snapzy は、スクリーンショット、画面収録、注釈、編集をこなす macOS ネイティブのメニューバーアプリです。macOS 13.0 以降が必要です。
+
+<a id="sponsors"></a>
+
+## スポンサー
+
+Snapzy は無料のオープンソースソフトウェアです。スポンサーの支援が開発を支えています。
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://alook.ai"><img src="./assets/sponsors/alook.svg" width="64" height="64" alt="Alook" /></a>
+    </td>
+    <td>
+      <strong><a href="https://alook.ai">Alook</a></strong><br />
+      人と AI エージェントが同じルームで一緒に作業できる、オープンソースのチャットアプリです。<br />
+      <a href="https://alook.ai">Alook を見る</a> · <a href="https://alook.ai/c/invite/yGWDCms0Hg">Alook で Snapzy について質問する</a>
+    </td>
+  </tr>
+</table>
+
+Snapzy を支援しませんか？<a href="https://github.com/sponsors/duongductrong">スポンサーになる</a>。
 
 <a id="install"></a>
 
