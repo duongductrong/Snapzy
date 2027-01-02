@@ -4,6 +4,14 @@ All notable changes to Snapzy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-beta.21] - 2027-01-02
+
+### Bug Fixes
+- keep annotation text in place between editing and reading (#1042) (d3e50bf9)
+
+### Contributors
+- @duongductrong
+
 ## [2.4.0-beta.20] - 2027-01-01
 
 ### Features
