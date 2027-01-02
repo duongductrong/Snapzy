@@ -35,6 +35,8 @@ final class QuickAccessPanelController {
   }
 
   private var panel: QuickAccessPanel?
+  /// A normally dismissed, empty window. Never counts as an active panel.
+  private var idlePanel: QuickAccessPanel?
   var window: NSWindow? { panel }
   private var position: QuickAccessPosition = .bottomRight
   private let padding: CGFloat = 20
@@ -71,10 +73,19 @@ final class QuickAccessPanelController {
 
     let screen = ScreenUtility.activeScreen()
     screenAnchor.anchor(to: screen)
-    let targetOrigin = position.calculateOrigin(for: size, on: screen, padding: padding)
-    let targetFrame = NSRect(origin: targetOrigin, size: size)
-
-    let panel = QuickAccessPanel(contentRect: targetFrame)
+    let initialOrigin = reduceMotion
+      ? position.calculateOrigin(for: size, on: screen, padding: padding)
+      : position.offscreenOrigin(for: size, on: screen, padding: padding)
+    let frame = NSRect(origin: initialOrigin, size: size)
+    let panel: QuickAccessPanel
+    if let idlePanel {
+      self.idlePanel = nil
+      panel = idlePanel
+      if panel.frame != frame { panel.setFrame(frame, display: false) }
+      panel.prepareForDisplay()
+    } else {
+      panel = QuickAccessPanel(contentRect: frame)
+    }
     let hostingView = NSHostingView(rootView: content)
     hostingView.frame = NSRect(origin: .zero, size: size)
     panel.contentView = hostingView
@@ -131,7 +142,8 @@ final class QuickAccessPanelController {
     let targetOrigin = position.calculateOrigin(for: size, on: screen, padding: padding)
     let offscreenOrigin = position.offscreenOrigin(for: size, on: screen, padding: padding)
 
-    panel.setFrame(NSRect(origin: offscreenOrigin, size: size), display: false)
+    let startFrame = NSRect(origin: offscreenOrigin, size: size)
+    if panel.frame != startFrame { panel.setFrame(startFrame, display: false) }
     panel.alphaValue = 1
     panel.orderFrontRegardless()
 
@@ -204,6 +216,18 @@ final class QuickAccessPanelController {
       break
     }
 
+    let finishHide = { [weak self] in
+      guard let self, self.panel === panel else { return }
+      self.panel = nil
+      // A child such as the Optimize popover belongs to the outgoing card.
+      if panel.childWindows?.isEmpty == false {
+        panel.close()
+        return
+      }
+      panel.parkForReuse()
+      self.idlePanel = panel
+    }
+
     if reduceMotion {
       // Simple fade-out for reduced motion. Tracked as a transition so the panel
       // still counts as dismissing while it fades (no reposition, no wedge).
@@ -214,10 +238,7 @@ final class QuickAccessPanelController {
           context.timingFunction = CAMediaTimingFunction(name: .easeIn)
           panel.animator().alphaValue = 0
         },
-        completion: { [weak self] in
-          panel.close()
-          if self?.panel === panel { self?.panel = nil }
-        }
+        completion: finishHide
       )
     } else {
       // Slide-out to off-screen, on the display the panel actually lives on
@@ -237,10 +258,7 @@ final class QuickAccessPanelController {
           panel.animator().setFrame(offscreenFrame, display: true)
           panel.animator().alphaValue = 0.5
         },
-        completion: { [weak self] in
-          panel.close()
-          if self?.panel === panel { self?.panel = nil }
-        }
+        completion: finishHide
       )
     }
   }
@@ -273,13 +291,14 @@ final class QuickAccessPanelController {
       panel.setFrameOrigin(origin)
       panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
     } else {
+      let token = transitionToken
       NSAnimationContext.runAnimationGroup({ context in
         context.duration = 0.3
         context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         panel.animator().setFrameOrigin(origin)
       }, completionHandler: { [weak self] in
         MainActor.assumeIsolated {
-          guard let self else { return }
+          guard let self, self.transitionToken == token, self.panel === panel else { return }
           panel.updatePassthroughRegion(itemCount: self.visibleItemCount, scale: self.overlayScale)
         }
       })
@@ -314,10 +333,16 @@ final class QuickAccessPanelController {
 
     NSAnimationContext.runAnimationGroup(animations, completionHandler: finish)
 
-    Task { @MainActor in
+    Task { @MainActor [weak self] in
       let watchdogSlack: TimeInterval = 0.5
       try? await Task.sleep(nanoseconds: UInt64((duration + watchdogSlack) * 1_000_000_000))
       guard !Task.isCancelled else { return }
+      // A late animator could still mutate this window. Only recycle it
+      // when AppKit actually completed the exit.
+      if self?.transitionToken == token, self?.isDismissing == true {
+        self?.forceClosePanel(reason: "exit transition timed out")
+        return
+      }
       finish()
     }
   }

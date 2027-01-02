@@ -14,10 +14,18 @@ import Foundation
 final class StandardCaptureRunEnvironment: LiveAutomationRunEnvironment {
   private let quickAccess: QuickAccessManaging
   private let prepare: (URL) -> AnnotationSessionData?
+  /// Only simple screenshot workflows can reuse pixels between consecutive steps.
+  private let screenshotActions: [AfterCaptureAction: Bool]?
+  private var previewTIFF: Data?
   /// Quick Access / pinned items this run created, by file.
   private var items: [URL: QuickAccessItem] = [:]
 
-  init(quickAccess: QuickAccessManaging, prepare: @escaping (URL) -> AnnotationSessionData?) {
+  init(
+    quickAccess: QuickAccessManaging,
+    screenshotActions: [AfterCaptureAction: Bool]?,
+    prepare: @escaping (URL) -> AnnotationSessionData?
+  ) {
+    self.screenshotActions = screenshotActions
     self.quickAccess = quickAccess
     self.prepare = prepare
     super.init()
@@ -32,10 +40,23 @@ final class StandardCaptureRunEnvironment: LiveAutomationRunEnvironment {
     prepare(url)
   }
 
+  override func copyImages(_ urls: [URL]) async -> Int {
+    // Custom steps can change the file between Copy and Quick Access.
+    guard let screenshotActions, urls.count == 1, let url = urls.first else {
+      return await super.copyImages(urls)
+    }
+    let tiff = await ClipboardHelper.copyImageOffMain(from: url)
+    if screenshotActions[.showQuickAccess] == true, url.pathExtension.lowercased() == "png" {
+      previewTIFF = tiff
+    }
+    return pasteboardChangeCount
+  }
+
   override func showQuickAccess(_ url: URL, kind: AutomationFileKind, sessionData: AnnotationSessionData?) async -> UUID? {
     let item: QuickAccessItem?
     if kind == .image {
-      item = await quickAccess.addScreenshot(url: url)
+      item = await quickAccess.addScreenshot(url: url, previewTIFF: previewTIFF)
+      previewTIFF = nil
       if let item, let sessionData {
         AnnotateManager.shared.saveSessionData(sessionData, for: item.id)
       }

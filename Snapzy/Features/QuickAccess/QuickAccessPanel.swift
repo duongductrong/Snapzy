@@ -35,7 +35,25 @@ final class QuickAccessPanel: NSPanel {
       removeMouseMonitors()
     }
     isMonitorsSuspended = false
+    CaptureChromeWindowRegistry.shared.unregister(self)
     super.close()
+  }
+
+  /// Keep only the window between captures. The old SwiftUI tree owns the
+  /// card images, event monitors and actions, so it must go away on dismissal.
+  func parkForReuse() {
+    orderOut(nil)
+    suspendMouseMonitors()
+    isMouseInteractionActive = false
+    visibleItemCount = 0
+    ignoresMouseEvents = true
+    contentView = nil
+    CaptureChromeWindowRegistry.shared.unregister(self)
+  }
+
+  func prepareForDisplay() {
+    applyCaptureVisibility()
+    resumeMouseMonitors()
   }
 
   func suspendMouseMonitors() {
@@ -139,8 +157,8 @@ final class QuickAccessPanel: NSPanel {
   /// and out of screen recorders unless either "Include Snapzy" pref is on.
   ///
   /// Own-app exclusion hides Snapzy's normal-level windows, but this floating panel stays
-  /// on screen during captures, so captures leave it out by window ID. Applied once per
-  /// panel: the controller builds a fresh panel on every `show()`.
+  /// on screen during captures, so captures leave it out by window ID. Reapply on
+  /// reuse since the user may have changed either preference while it was hidden.
   private func applyCaptureVisibility() {
     CaptureChromeWindowRegistry.configureAppWindow(self)
   }

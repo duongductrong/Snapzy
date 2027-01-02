@@ -40,9 +40,19 @@ final class QuickAccessThumbnailMainThreadStallBenchmarkTests: XCTestCase {
     try await measureStall(label: "5120x2880", width: 5120, height: 2880)
   }
 
+  /// Exercise the default copy → preview order, including the pasteboard write (#536).
+  @MainActor
+  func testMainThreadStall_5KAutoCopyAndPreview() async throws {
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    try await measureStall(label: "5120x2880-auto-copy", width: 5120, height: 2880, autoCopyTo: board)
+  }
+
   // MARK: - Harness
 
-  private func measureStall(label: String, width: Int, height: Int) async throws {
+  private func measureStall(
+    label: String, width: Int, height: Int, autoCopyTo board: NSPasteboard? = nil
+  ) async throws {
     let url = tempDirectory.appendingPathComponent("\(label).png")
     try writeScreenshotLikePNG(to: url, width: width, height: height)
     let fileMB = Double((try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0) / 1_048_576
@@ -53,7 +63,12 @@ final class QuickAccessThumbnailMainThreadStallBenchmarkTests: XCTestCase {
       let heartbeat = MainThreadHeartbeat()
       heartbeat.start()
       let t0 = ProcessInfo.processInfo.systemUptime
-      let result = await ThumbnailGenerator.generate(from: url)
+      var tiff: Data?
+      if let board {
+        tiff = await ClipboardHelper.copyImageOffMain(from: url, to: board, content: .imageAndFile)
+        XCTAssertNotNil(tiff)
+      }
+      let result = await ThumbnailGenerator.generate(from: url, previewTIFF: tiff)
       walls.append((ProcessInfo.processInfo.systemUptime - t0) * 1000)
       stalls.append(heartbeat.stop())
 

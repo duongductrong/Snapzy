@@ -178,26 +178,74 @@ enum ClipboardHelper {
       return
     }
 
-    let pasteboard = NSPasteboard.general
+    writeFileImage(FileImage(url: url), from: url, to: .general, content: content)
+  }
+
+  /// Keep the decoded NSImage on the worker. Only immutable data crosses actors.
+  private nonisolated struct FileImage: Sendable {
+    let encoded: Data?
+    let tiff: Data?
+
+    init(url: URL) {
+      let data = try? Data(contentsOf: url)
+      encoded = data
+      let image = data.flatMap { NSImage(data: $0) } ?? NSImage(contentsOf: url)
+      tiff = image?.tiffRepresentation
+    }
+
+    @concurrent
+    static func load(from url: URL) async -> FileImage {
+      autoreleasepool { FileImage(url: url) }
+    }
+  }
+
+  // Comparing the change count alone cannot distinguish two pending captures.
+  private static var latestCaptureCopy: UUID?
+
+  /// The copy step still finishes before Quick Access. Return its uncompressed
+  /// TIFF so the following preview need not decompress the same PNG again.
+  @discardableResult
+  static func copyImageOffMain(
+    from url: URL,
+    to pasteboard: NSPasteboard = .general,
+    content: ClipboardImageContentOption? = nil
+  ) async -> Data? {
+    let fileAccess = SandboxFileAccessManager.shared.beginAccessingURL(url)
+    defer { fileAccess.stop() }
+    guard FileManager.default.fileExists(atPath: url.path) else {
+      DiagnosticLogger.shared.log(.error, .clipboard, "File not found", context: ["file": url.lastPathComponent])
+      return nil
+    }
+
+    let request = UUID()
+    latestCaptureCopy = request
+    let changeCount = pasteboard.changeCount
+    let image = await FileImage.load(from: url)
+    guard !Task.isCancelled, FileManager.default.fileExists(atPath: url.path) else { return nil }
+    // Respect newer clipboard content. This capture can still show its own preview.
+    guard latestCaptureCopy == request, pasteboard.changeCount == changeCount else { return image.tiff }
+    writeFileImage(image, from: url, to: pasteboard, content: content)
+    return image.tiff
+  }
+
+  private static func writeFileImage(
+    _ image: FileImage,
+    from url: URL,
+    to pasteboard: NSPasteboard,
+    content: ClipboardImageContentOption?
+  ) {
     pasteboard.clearContents()
-
-    let image = NSImage(contentsOf: url)
-    let encodedData = try? Data(contentsOf: url)
-    let encodedType = pasteboardImageType(for: url.pathExtension)
-
     writeSingleImageItem(
       to: pasteboard,
       fileURL: url,
-      image: image,
-      tiffData: image?.tiffRepresentation,
-      encodedData: encodedData,
-      encodedType: encodedType,
+      tiffData: image.tiff,
+      encodedData: image.encoded,
+      encodedType: pasteboardImageType(for: url.pathExtension),
       content: content
     )
 
-    if image == nil {
-      // Fallback: file exists but NSImage can't decode it (e.g. WebP on macOS 13).
-      // The pasteboard item still exposes the file URL and original encoded data.
+    if image.tiff == nil {
+      // Keep the file and original data when decoding is unavailable (e.g. WebP on macOS 13).
       logger.warning("ClipboardHelper: could not decode image, file/data-only clipboard for \(url.lastPathComponent)")
       DiagnosticLogger.shared.log(
         .warning,
@@ -206,62 +254,6 @@ enum ClipboardHelper {
         context: ["file": url.lastPathComponent]
       )
     }
-
-    logger.info("Clipboard: copied file \(url.lastPathComponent)")
-  }
-
-  /// Off-main variant of `copyImage(from:)` for the post-save re-copy path.
-  /// File read, image decode and TIFF encode (the expensive parts, 50-150ms+ for
-  /// Retina captures) run on the calling background queue; only the pasteboard
-  /// write hops to main. Capture files live inside the app container, so no
-  /// security scope is needed for the read — the scoped-access token is acquired
-  /// on main for parity with the main-thread variant.
-  nonisolated static func copyImageOffMain(from url: URL) async {
-    DiagnosticLogger.shared.log(
-      .info,
-      .clipboard,
-      "Copy image from file (off-main)",
-      context: ["file": url.lastPathComponent]
-    )
-
-    guard FileManager.default.fileExists(atPath: url.path) else {
-      logger.error("ClipboardHelper: file not found \(url.lastPathComponent)")
-      DiagnosticLogger.shared.log(.error, .clipboard, "File not found", context: ["file": url.lastPathComponent])
-      return
-    }
-
-    // Heavy work off-main
-    let image = NSImage(contentsOf: url)
-    let tiffData = image?.tiffRepresentation
-    let encodedData = try? Data(contentsOf: url)
-    let encodedType = pasteboardImageType(for: url.pathExtension)
-
-    await MainActor.run {
-      let fileAccess = SandboxFileAccessManager.shared.beginAccessingURL(url)
-      defer { fileAccess.stop() }
-
-      let pasteboard = NSPasteboard.general
-      pasteboard.clearContents()
-      writeSingleImageItem(
-        to: pasteboard,
-        fileURL: url,
-        image: image,
-        tiffData: tiffData,
-        encodedData: encodedData,
-        encodedType: encodedType
-      )
-
-      if image == nil {
-        logger.warning("ClipboardHelper: could not decode image, file/data-only clipboard for \(url.lastPathComponent)")
-        DiagnosticLogger.shared.log(
-          .warning,
-          .clipboard,
-          "Image decode failed, file/data-only",
-          context: ["file": url.lastPathComponent]
-        )
-      }
-    }
-
     logger.info("Clipboard: copied file \(url.lastPathComponent)")
   }
 
@@ -342,7 +334,6 @@ enum ClipboardHelper {
     writeSingleImageItem(
       to: pasteboard,
       fileURL: tempURL,
-      image: image,
       tiffData: image.tiffRepresentation,
       encodedData: data,
       encodedType: pasteboardImageType(for: ext)
@@ -356,7 +347,6 @@ enum ClipboardHelper {
   private static func writeSingleImageItem(
     to pasteboard: NSPasteboard,
     fileURL: URL,
-    image: NSImage?,
     tiffData: Data?,
     encodedData: Data?,
     encodedType: NSPasteboard.PasteboardType?,
@@ -387,7 +377,7 @@ enum ClipboardHelper {
     if let encodedType {
       extraTypes.append(encodedType)
     }
-    if image != nil {
+    if tiffData != nil {
       extraTypes.append(.tiff)
     }
 
@@ -407,7 +397,9 @@ enum ClipboardHelper {
     }
 
     if didWriteURL, didWriteRepresentations {
-      PasteboardReferenceTracker.record(urls: [fileURL], changeCount: pasteboard.changeCount)
+      if pasteboard.name == NSPasteboard.general.name {
+        PasteboardReferenceTracker.record(urls: [fileURL], changeCount: pasteboard.changeCount)
+      }
     } else {
       // A silent failure here leaves the pasteboard holding older content —
       // log loudly so diagnostic bundles can tell "never copied" apart from

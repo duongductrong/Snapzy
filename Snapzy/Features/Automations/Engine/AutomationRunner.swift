@@ -730,7 +730,9 @@ final class AutomationRunner {
   /// A failed upload must still leave something to paste and a way to retry.
   private static func applyUploadFallback(_ state: inout AutomationRunState, environment: AutomationRunEnvironment) async {
     if !state.didCopyImage {
-      state.ownPasteboardChangeCount = AutomationStepCopy.copy(state.files, state: state, environment: environment)
+      state.ownPasteboardChangeCount = await AutomationStepCopy.copy(
+        state.files, state: state, environment: environment
+      )
       state.didCopyImage = true
       state.retain(state.files)
     }

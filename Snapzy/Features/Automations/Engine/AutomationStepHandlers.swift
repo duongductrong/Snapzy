@@ -251,7 +251,7 @@ struct CopyFileStepHandler: AutomationStepHandler {
     environment: AutomationRunEnvironment
   ) async throws {
     guard !files.isEmpty else { throw AutomationStepError.noFile }
-    state.ownPasteboardChangeCount = AutomationStepCopy.copy(files, state: state, environment: environment)
+    state.ownPasteboardChangeCount = await AutomationStepCopy.copy(files, state: state, environment: environment)
     state.didCopyImage = true
     state.retain(files)
     let isImage = files.allSatisfy { state.kind(of: $0) == .image }
@@ -262,11 +262,11 @@ struct CopyFileStepHandler: AutomationStepHandler {
 @MainActor
 enum AutomationStepCopy {
   /// Writes `files` to the pasteboard the way their kind needs; returns the change count.
-  static func copy(_ files: [URL], state: AutomationRunState, environment: AutomationRunEnvironment) -> Int {
+  static func copy(_ files: [URL], state: AutomationRunState, environment: AutomationRunEnvironment) async -> Int {
     if files.count == 1, let file = files.first, state.kind(of: file) != .image {
       return environment.copyMedia(file)
     }
-    return environment.copyImages(files)
+    return await environment.copyImages(files)
   }
 
   /// Writes text unless something else wrote to the pasteboard since this run's

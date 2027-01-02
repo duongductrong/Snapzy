@@ -10,7 +10,7 @@ import Foundation
 @MainActor
 protocol QuickAccessManaging {
   @discardableResult
-  func addScreenshot(url: URL) async -> QuickAccessItem?
+  func addScreenshot(url: URL, previewTIFF: Data?) async -> QuickAccessItem?
 
   @discardableResult
   func addVideo(url: URL) async -> QuickAccessItem?

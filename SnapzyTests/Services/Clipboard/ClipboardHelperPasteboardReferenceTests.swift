@@ -47,6 +47,52 @@ final class ClipboardHelperPasteboardReferenceTests: XCTestCase {
 
   // MARK: - Tests
 
+  func testCaptureCopy_imageOnly_keepsBothPixelFormatsAndReturnsPreviewSource() async throws {
+    let url = try createPNGFile()
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+
+    let preview = await ClipboardHelper.copyImageOffMain(from: url, to: board, content: .imageOnly)
+
+    XCTAssertNotNil(preview)
+    XCTAssertEqual(board.pasteboardItems?.count, 1)
+    XCTAssertNil(board.data(forType: .fileURL))
+    XCTAssertEqual(board.data(forType: .png), try Data(contentsOf: url))
+    XCTAssertEqual(board.data(forType: .tiff), preview)
+  }
+
+  func testCaptureCopy_respectsTextCopiedDuringDecode() async throws {
+    let url = try createPNGFile()
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+
+    // This runs when the main actor yields for the background decode.
+    DispatchQueue.main.async {
+      board.clearContents()
+      board.setString("newer copy", forType: .string)
+    }
+    let preview = await ClipboardHelper.copyImageOffMain(from: url, to: board)
+
+    XCTAssertNotNil(preview)
+    XCTAssertEqual(board.string(forType: .string), "newer copy")
+    XCTAssertNil(board.data(forType: .png))
+  }
+
+  func testCaptureCopy_latestScreenshotWinsWhenCopiesOverlap() async throws {
+    let first = try createPNGFile(named: "first.png")
+    let second = try createPNGFile(named: "second.png")
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+
+    let next = Task { @MainActor in
+      await ClipboardHelper.copyImageOffMain(from: second, to: board, content: .imageAndFile)
+    }
+    await ClipboardHelper.copyImageOffMain(from: first, to: board, content: .imageAndFile)
+    _ = await next.value
+
+    XCTAssertEqual(board.pasteboardItems?.first?.string(forType: .fileURL), second.absoluteString)
+  }
+
   func testCopyImage_marksFileAsReferencedByPasteboard() throws {
     let fileURL = try createPNGFile()
 
