@@ -213,6 +213,8 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
     generation: Int,
     image: CGImage,
     maxOutputHeight: Int,
+    axis: ScrollingCaptureAxis = .vertical,
+    isScrollbarDrag: Bool = false,
     expectedSignedDeltaPixels: Int?,
     allowsSettledPartialStep: Bool,
     requiresExpectedTravel: Bool,
@@ -236,6 +238,7 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
             update = existing.append(
               image,
               maxOutputHeight: maxOutputHeight,
+              isScrollbarDrag: isScrollbarDrag,
               expectedSignedDeltaPixels: expectedSignedDeltaPixels,
               renderMergedImage: false,
               allowsSettledPartialStep: allowsSettledPartialStep,
@@ -243,7 +246,7 @@ nonisolated final class ScrollingCaptureStitcherStore: @unchecked Sendable {
               traceContext: traceContext
             )
           } else {
-            let newStitcher = ScrollingCaptureStitcher(useConditionalVision: self.useConditionalVision)
+            let newStitcher = ScrollingCaptureStitcher(useConditionalVision: self.useConditionalVision, axis: axis)
             self.stitcher = newStitcher
             update = newStitcher.start(with: image, traceContext: traceContext)
           }

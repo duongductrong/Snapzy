@@ -8406,6 +8406,31 @@ nonisolated enum L10n {
   }
 
   enum ScrollingCapture {
+    static let horizontal = string(
+      "scrolling-capture.axis-horizontal",
+      defaultValue: "Horizontal",
+      comment: "Horizontal direction button in the scrolling capture HUD"
+    )
+    static let vertical = string(
+      "scrolling-capture.axis-vertical",
+      defaultValue: "Vertical",
+      comment: "Vertical direction button in the scrolling capture HUD"
+    )
+    static let dragScrollbar = string(
+      "scrolling-capture.guidance-drag-scrollbar",
+      defaultValue: "You can also drag the scrollbar",
+      comment: "Hint about dragging the scrollbar during a scrolling capture"
+    )
+    static let scrollRight = string(
+      "scrolling-capture.guidance-scroll-right",
+      defaultValue: "Scroll steadily to the right",
+      comment: "Direction hint for horizontal scrolling capture"
+    )
+    static let widthLimit = string(
+      "scrolling-capture.guidance-width-limit",
+      defaultValue: "Width limit reached",
+      comment: "Horizontal scrolling capture has reached its maximum output width"
+    )
     static let discardConfirmTitle = string(
       "scrolling-capture.discard-confirm-title",
       defaultValue: "Discard capture?",

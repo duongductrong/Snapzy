@@ -86,6 +86,10 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
   private(set) var isMomentumActive = false
   private(set) var lastPhysicalScrollAt: TimeInterval?
   private(set) var lastInputEndedAt: TimeInterval?
+  private(set) var lastInputWasScrollbarDrag = false
+  // Thumb travel has no fixed relationship to content travel. Only a frame match
+  // can tell us how many rows to add, so keep a time range instead of a distance.
+  private var pendingDrag: ClosedRange<TimeInterval>?
 
   // Usable scrolling height (viewport minus header, footer, and bottom fade).
   private(set) var usableViewportHeightPixels: Int = 0
@@ -118,6 +122,8 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
     isMomentumActive = false
     lastPhysicalScrollAt = nil
     lastInputEndedAt = nil
+    lastInputWasScrollbarDrag = false
+    pendingDrag = nil
     usableViewportHeightPixels = 0
     lastAcceptedDeltaPixels = nil
     isCommitInFlight = false
@@ -150,7 +156,8 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
     let preAnchorMotion = unconsumedEvents.contains {
       !$0.isSynthetic && abs($0.deltaPoints) > 0.5 && $0.timestamp <= capturedAt
     }
-    sawScrollBeforeAnchorLock = preAnchorMotion
+    sawScrollBeforeAnchorLock = preAnchorMotion || (pendingDrag?.lowerBound ?? .infinity) <= capturedAt
+    consumeDrag(through: capturedAt)
     // Drop only events at or before the anchor; keep post-anchor events intact.
     unconsumedEvents.removeAll { $0.timestamp <= capturedAt }
     recomputeMixedDirections()
@@ -159,6 +166,23 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
   func updateUsableViewportHeight(_ heightPixels: Int) {
     guard heightPixels > 0 else { return }
     usableViewportHeightPixels = heightPixels
+  }
+
+  func recordScrollbarDrag(at time: TimeInterval, ended: Bool) {
+    lastInputWasScrollbarDrag = true
+    // The first frame delivered after mouse-up can still show the penultimate
+    // position. Keep the release pending through one settle interval.
+    let through = ended ? time + configuration.settleDelaySeconds : time
+    pendingDrag = min(pendingDrag?.lowerBound ?? time, time)...max(pendingDrag?.upperBound ?? through, through)
+    lastPhysicalScrollAt = time
+    lastInputEndedAt = ended ? time : nil
+    isMomentumActive = false
+    consecutiveStationaryAfterDeadline = 0
+  }
+
+  private func consumeDrag(through time: TimeInterval) {
+    guard let drag = pendingDrag, time >= drag.lowerBound else { return }
+    pendingDrag = time >= drag.upperBound ? nil : time.nextUp...drag.upperBound
   }
 
   /// Records an incoming scroll or momentum-end signal.
@@ -182,11 +206,13 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
       return true
     }
 
+    if !event.isSynthetic { lastInputWasScrollbarDrag = false }
     let direction = event.deltaPoints > 0 ? 1 : -1
     if let lockedDirection, direction != lockedDirection {
       if !event.isSynthetic {
         // Direction reversal: discard queued opposite travel but keep verified stitch state.
         unconsumedEvents.removeAll()
+        pendingDrag = nil
         residualSignedDeltaPixels = 0
         hasMixedDirections = false
         consecutiveStationaryAfterDeadline = 0
@@ -243,6 +269,7 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
 
   /// Estimated total unconsumed signed travel in pixels up to `timestamp` (or all events if nil).
   func estimatedSignedDeltaPixels(through timestamp: TimeInterval? = nil, scaleFactor: CGFloat) -> Int {
+    if let pendingDrag, pendingDrag.lowerBound <= (timestamp ?? .infinity) { return 0 }
     let scale = max(scaleFactor, 1)
     let eventPoints = unconsumedEvents.reduce(CGFloat(0)) { sum, event in
       if let timestamp, event.timestamp > timestamp {
@@ -255,7 +282,7 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
   }
 
   var hasUnconsumedMotion: Bool {
-    abs(unconsumedDistancePoints) > 2 || abs(residualSignedDeltaPixels) > 4
+    pendingDrag != nil || abs(unconsumedDistancePoints) > 2 || abs(residualSignedDeltaPixels) > 4
   }
 
   /// Maximum single-step pixel travel targeting `minimumOverlapFraction` (default ≥65% overlap).
@@ -300,6 +327,12 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
       return true
     }
     guard !eligible.isEmpty else { return nil }
+
+    if let pendingDrag {
+      // Walk the frames in order to retain overlap even on very long documents.
+      guard let next = eligible.first(where: { $0.capturedAt >= pendingDrag.lowerBound }) else { return nil }
+      return (next, false)
+    }
 
     let budget = fastOverlapBudgetPixels(fallbackViewportHeightPixels: fallbackViewportHeightPixels)
 
@@ -357,6 +390,28 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
       scaleFactor: scaleFactor,
       fallbackViewportHeightPixels: fallbackViewportHeightPixels
     )
+
+    if let drag = pendingDrag {
+      deadlineExpiredWhileBusy = false
+      let ended = lastInputWasScrollbarDrag && lastInputEndedAt != nil
+      let deadline = ended ? drag.upperBound : drag.upperBound + configuration.idleTimeoutSeconds
+      let frame = newestEligibleCandidate?.frame
+      let flush = now >= deadline && (frame?.capturedAt ?? now) >= drag.upperBound
+      // Without a stream, batch the drag events represented by a still capture.
+      // A stationary still must not immediately request another still.
+      let stillDue = frame == nil && !hasLiveStream && now >= drag.lowerBound + configuration.settleDelaySeconds
+      if frame != nil || flush || stillDue {
+        return .commit(ScrollingCaptureCommitPlan(
+          reason: "Scrollbar drag",
+          expectedSignedDeltaPixels: nil,
+          preferredFrameSequence: frame?.sequenceNumber,
+          isBridgeAttempt: false,
+          isIdleFlush: flush || stillDue
+        ))
+      }
+      let next = hasLiveStream ? deadline : min(deadline, drag.lowerBound + configuration.settleDelaySeconds)
+      return .scheduleDeadline(after: max(0.01, next - now))
+    }
 
     // If we have an untried bridge candidate after an alignment failure, commit immediately.
     if let candidate = newestEligibleCandidate, candidate.isBridge {
@@ -475,6 +530,11 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
     now: TimeInterval
   ) {
     isCommitInFlight = false
+    // The release flush is bounded even if a drag selected text or jumped beyond
+    // overlap. Leave any newer input that arrived during this commit queued.
+    defer {
+      if isIdleFlush { consumeDrag(through: frameCapturedAt) }
+    }
     if usableContentHeight > 0 {
       usableViewportHeightPixels = usableContentHeight
     }
@@ -512,6 +572,7 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
         through: frameCapturedAt,
         scaleFactor: scaleFactor
       )
+      consumeDrag(through: frameCapturedAt)
       // Consume ONLY events up to the accepted frame's capture time; keep events
       // that arrived while stitching was running!
       unconsumedEvents.removeAll { $0.timestamp <= frameCapturedAt }
@@ -544,6 +605,7 @@ nonisolated final class ScrollingCaptureManualScrollEngine {
       recomputeMixedDirections()
 
     case .reachedHeightLimit:
+      pendingDrag = nil
       unconsumedEvents.removeAll()
       residualSignedDeltaPixels = 0
       if let frameSequence {

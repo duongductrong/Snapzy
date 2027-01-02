@@ -53,6 +53,7 @@ final class ScrollingCaptureCoordinator {
   }
 
   private var sessionModel: ScrollingCaptureSessionModel?
+  private var axis: ScrollingCaptureAxis { sessionModel?.axis ?? .vertical }
   private var hudWindow: ScrollingCaptureHUDWindow?
   private var previewWindow: ScrollingCapturePreviewWindow?
   private var regionOverlayWindows: [RecordingRegionOverlayWindow] = []
@@ -84,6 +85,7 @@ final class ScrollingCaptureCoordinator {
   private var prefetchedContentTask: ShareableContentPrefetchTask?
   private var scrollMonitor: Any?
   private var localScrollMonitor: Any?
+  private var scrollbarDrag = ScrollingCaptureScrollbarDrag()
   private let keyHandler = ScrollingCaptureKeyHandler()
   private var pendingRefreshTask: Task<Void, Never>?
   private var manualDeadlineTask: Task<Void, Never>?
@@ -278,6 +280,7 @@ final class ScrollingCaptureCoordinator {
       NSEvent.removeMonitor(localScrollMonitor)
       self.localScrollMonitor = nil
     }
+    scrollbarDrag = ScrollingCaptureScrollbarDrag()
 
     for overlay in regionOverlayWindows {
       overlay.close()
@@ -334,7 +337,7 @@ final class ScrollingCaptureCoordinator {
     sessionModel.setPhase(.capturing)
     sessionModel.runtimeState = .streaming
     sessionModel.setStatus(
-      L10n.ScrollingCaptureStatus.capturingFirstFrame,
+      firstFrameInstruction,
       guidance: .holdSteady
     )
     updatePreviewTruthState()
@@ -402,7 +405,7 @@ final class ScrollingCaptureCoordinator {
         guidance: .previewNeedsRecovery
       )
       AppToastManager.shared.show(
-        message: L10n.ScrollingCaptureStatus.capturingFirstFrame,
+        message: firstFrameInstruction,
         style: .warning
       )
       updatePreviewTruthState()
@@ -508,10 +511,10 @@ final class ScrollingCaptureCoordinator {
         }
       }
       var isRetry = false
-      if self.useContinuousAutoScroll, let rect = self.selectedRect, let model = self.sessionModel {
+      if self.useContinuousAutoScroll, let model = self.sessionModel {
         let usableH = self.lastUsableContentHeightPixels > 0
           ? self.lastUsableContentHeightPixels
-          : max(1, Int((rect.height * max(self.captureScaleFactor, 1)).rounded()))
+          : self.fallbackViewportHeightPixels()
         self.continuousAutoScrollEngine.reset(
           at: ProcessInfo.processInfo.systemUptime,
           usableContentHeightPixels: usableH,
@@ -595,7 +598,7 @@ final class ScrollingCaptureCoordinator {
 
         guard let step = self.autoScrollController.beginStep(
           generation: self.sessionGeneration,
-          regionHeight: rect.height,
+          regionHeight: self.axis.length(of: rect.size),
           isRetry: isRetry
         ) else {
           break
@@ -613,7 +616,8 @@ final class ScrollingCaptureCoordinator {
           baselineSignature = await self.autoScrollSettleRunner.signature(
             for: baselineFrame.image,
             sequenceNumber: baselineFrame.sequenceNumber,
-            generation: step.generation
+            generation: step.generation,
+            axis: self.axis
           )
         } else {
           baselineSignature = nil
@@ -846,7 +850,7 @@ final class ScrollingCaptureCoordinator {
         return true
       }
 
-      if postScrollEvent(deltaY: ScrollingCaptureAutoScrollPolicy.wheelDeltaY, at: target) {
+      if postScrollEvent(delta: ScrollingCaptureAutoScrollPolicy.wheelDeltaY, at: target) {
         let tickTime = ProcessInfo.processInfo.systemUptime
         continuousAutoScrollEngine.noteTickEmitted(at: tickTime)
         sessionMetrics.recordAutoScrollTick()
@@ -1145,7 +1149,7 @@ final class ScrollingCaptureCoordinator {
 
       scrollTargetPoint = currentTarget
       guard postScrollEvent(
-        deltaY: ScrollingCaptureAutoScrollPolicy.wheelDeltaY,
+        delta: ScrollingCaptureAutoScrollPolicy.wheelDeltaY,
         at: scrollTargetPoint
       ) else { break }
       autoScrollController.noteSyntheticEvent(
@@ -1213,7 +1217,8 @@ final class ScrollingCaptureCoordinator {
           newSignature = await autoScrollSettleRunner.signature(
             for: frame.image,
             sequenceNumber: frame.sequenceNumber,
-            generation: generation
+            generation: generation,
+            axis: axis
           )
           guard !Task.isCancelled, autoScrollController.matchesGeneration(generation) else {
             return .interrupted
@@ -1263,7 +1268,8 @@ final class ScrollingCaptureCoordinator {
       guard let signature = await autoScrollSettleRunner.signature(
         for: image,
         sequenceNumber: nil,
-        generation: generation
+        generation: generation,
+        axis: axis
       ) else {
         return .failed
       }
@@ -1316,20 +1322,9 @@ final class ScrollingCaptureCoordinator {
     return false
   }
 
-  private func postScrollEvent(deltaY: Int32, at point: CGPoint) -> Bool {
+  private func postScrollEvent(delta: Int32, at point: CGPoint) -> Bool {
     guard let source = CGEventSource(stateID: .combinedSessionState) else { return false }
-    guard
-      let scrollEvent = CGEvent(
-        scrollWheelEvent2Source: source,
-        units: .pixel,
-        wheelCount: 1,
-        wheel1: deltaY,
-        wheel2: 0,
-        wheel3: 0
-      )
-    else {
-      return false
-    }
+    guard let scrollEvent = axis.makeScrollEvent(source: source, delta: delta) else { return false }
 
     source.localEventsSuppressionInterval = 0
     scrollEvent.setIntegerValueField(.eventSourceUserData, value: Self.syntheticScrollEventTag)
@@ -1547,10 +1542,15 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func installScrollMonitorIfNeeded() {
+    let events: NSEvent.EventTypeMask = useTimelineFrameSelection
+      ? [.scrollWheel, .leftMouseDown, .leftMouseDragged, .leftMouseUp]
+      : .scrollWheel
+    let generation = sessionGeneration
     if scrollMonitor == nil {
-      scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+      scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] event in
         DispatchQueue.main.async {
-          self?.handleScrollEvent(event)
+          guard let self, self.sessionGeneration == generation else { return }
+          self.handleScrollEvent(event)
         }
       }
       if scrollMonitor == nil {
@@ -1562,7 +1562,7 @@ final class ScrollingCaptureCoordinator {
       }
     }
     if localScrollMonitor == nil {
-      localScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+      localScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
         self?.handleScrollEvent(event)
         return event
       }
@@ -1573,18 +1573,22 @@ final class ScrollingCaptureCoordinator {
     guard let selectedRect, let sessionModel else { return }
     guard sessionModel.phase == .capturing else { return }
 
+    if event.type != .scrollWheel {
+      handleScrollbarEvent(event, in: selectedRect, model: sessionModel)
+      return
+    }
+
     let isSynthetic = event.cgEvent?.getIntegerValueField(.eventSourceUserData) == Self.syntheticScrollEventTag
     let scrollPhase = resolvedScrollPhase(from: event)
     let isZeroDeltaEndSignal = !isSynthetic && scrollPhase == .ended
-    if !isZeroDeltaEndSignal {
-      guard abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) else { return }
-    }
     guard selectedRect.insetBy(dx: -scrollHitSlop, dy: -scrollHitSlop).contains(NSEvent.mouseLocation) else {
       return
     }
 
     let multiplier: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 18
-    let deltaY = CGFloat(event.scrollingDeltaY) * multiplier
+    let deltaY = axis.scrollDelta(
+      x: event.scrollingDeltaX, y: event.scrollingDeltaY, shift: event.modifierFlags.contains(.shift)
+    ) * multiplier
     guard abs(deltaY) > 0.5 || isZeroDeltaEndSignal else { return }
 
     let eventTimestamp = event.timestamp > 0 ? event.timestamp : ProcessInfo.processInfo.systemUptime
@@ -1688,6 +1692,32 @@ final class ScrollingCaptureCoordinator {
       guidance: .scrollDownSteadily
     )
     startLiveRefreshLoopIfNeeded()
+    updatePreviewTruthState()
+  }
+
+  private func handleScrollbarEvent(_ event: NSEvent, in rect: CGRect, model: ScrollingCaptureSessionModel) {
+    switch event.type {
+    case .leftMouseDown:
+      scrollbarDrag.begin(
+        at: AreaSelectionPointerEndpoint.screenPoint(from: event), in: rect, axis: axis, outsideMargin: scrollHitSlop
+      )
+      return
+    case .leftMouseDragged:
+      guard scrollbarDrag.moved(to: AreaSelectionPointerEndpoint.screenPoint(from: event)) else { return }
+    case .leftMouseUp:
+      guard scrollbarDrag.end() else { return }
+    default:
+      return
+    }
+
+    let now = ProcessInfo.processInfo.systemUptime
+    let timestamp = event.timestamp > 0 ? event.timestamp : now
+    if model.isAutoScrolling || autoScrollController.suppressesManualCommitLoop {
+      handOffAutoScrollToManual(at: timestamp)
+    }
+    manualScrollEngine.recordScrollbarDrag(at: timestamp, ended: event.type == .leftMouseUp)
+    lastScrollEventTime = timestamp
+    evaluateManualScheduling(at: now)
     updatePreviewTruthState()
   }
 
@@ -2078,8 +2108,8 @@ final class ScrollingCaptureCoordinator {
         sessionModel.runtimeState = previewRuntimeState()
         sessionModel.setPreviewCaption(L10n.ScrollingCapture.captionFirstFrameLocked)
         sessionModel.setStatus(
-          L10n.ScrollingCaptureStatus.firstFrameLocked,
-          guidance: .holdSteady
+          axis == .horizontal ? L10n.ScrollingCapture.scrollRight : L10n.ScrollingCaptureStatus.firstFrameLocked,
+          guidance: .scrollDownSteadily
         )
       case .appended(let deltaY):
         lastAcceptedDeltaPixels = deltaY
@@ -2124,9 +2154,10 @@ final class ScrollingCaptureCoordinator {
         }
       case .reachedHeightLimit:
         sessionModel.runtimeState = .paused
-        sessionModel.setPreviewCaption(L10n.ScrollingCapture.framesStitchedHeightLimitReached(update.acceptedFrameCount))
+        sessionModel.setPreviewCaption(limitCaption(for: update))
         sessionModel.setStatus(
-          L10n.ScrollingCaptureStatus.heightLimitReached(maxOutputHeight),
+          axis == .horizontal ? L10n.ScrollingCapture.widthLimit :
+            L10n.ScrollingCaptureStatus.heightLimitReached(maxOutputHeight),
           guidance: .heightLimitReached
         )
       }
@@ -2566,7 +2597,7 @@ final class ScrollingCaptureCoordinator {
   }
 
   private func fallbackViewportHeightPixels() -> Int {
-    let points = selectedRect?.height ?? 600
+    let points = selectedRect.map { axis.length(of: $0.size) } ?? 600
     return max(1, Int((points * max(captureScaleFactor, 1)).rounded()))
   }
 
@@ -2922,6 +2953,8 @@ final class ScrollingCaptureCoordinator {
       generation: generation,
       image: capturedImage,
       maxOutputHeight: maxOutputHeight,
+      axis: axis,
+      isScrollbarDrag: manualScrollEngine.lastInputWasScrollbarDrag && autoScrollController.activeStep == nil,
       expectedSignedDeltaPixels: expectedSignedDeltaPixels,
       allowsSettledPartialStep: allowsSettledPartialStep,
       requiresExpectedTravel: requiresExpectedTravel,
@@ -2935,13 +2968,14 @@ final class ScrollingCaptureCoordinator {
     step: Int,
     frameSequence: Int
   ) {
+    let size = ScrollingCapturePreviewLayout.maximumSize(for: snapshot.axis)
     let request = ScrollingCapturePreviewRequest(
       sessionGeneration: generation,
       outputRevision: snapshot.outputRevision,
       step: step,
       frameSequence: frameSequence,
-      maxPixelWidth: Int((ScrollingCapturePreviewLayout.previewWidth * previewRenderScale).rounded()),
-      maxPixelHeight: Int((ScrollingCapturePreviewLayout.maxPreviewHeight * previewRenderScale).rounded()),
+      maxPixelWidth: Int((size.width * previewRenderScale).rounded()),
+      maxPixelHeight: Int((size.height * previewRenderScale).rounded()),
       snapshot: snapshot
     )
     previewPipeline.submit(request)
@@ -3192,7 +3226,7 @@ final class ScrollingCaptureCoordinator {
     case .ignoredAlignmentFailed:
       return L10n.ScrollingCapture.captionFinalizingCurrentResultLastFrameSkipped
     case .reachedHeightLimit:
-      return L10n.ScrollingCapture.framesStitchedHeightLimitReached(update.acceptedFrameCount)
+      return limitCaption(for: update)
     }
   }
 
@@ -3207,8 +3241,22 @@ final class ScrollingCaptureCoordinator {
     case .ignoredAlignmentFailed:
       return L10n.ScrollingCaptureStatus.finalizingCouldntAlignLastFrame
     case .reachedHeightLimit:
-      return L10n.ScrollingCaptureStatus.finalizingHeightLimitReached
+      return axis == .horizontal
+        ? L10n.ScrollingCapture.widthLimit
+        : L10n.ScrollingCaptureStatus.finalizingHeightLimitReached
     }
+  }
+
+  private var firstFrameInstruction: String {
+    axis == .horizontal
+      ? L10n.ScrollingCapture.guidanceSnapzyLockingFirstFrame
+      : L10n.ScrollingCaptureStatus.capturingFirstFrame
+  }
+
+  private func limitCaption(for update: ScrollingCaptureStitchUpdate) -> String {
+    axis == .horizontal
+      ? L10n.ScrollingCapture.widthLimit
+      : L10n.ScrollingCapture.framesStitchedHeightLimitReached(update.acceptedFrameCount)
   }
 
   private func finalizingGuidanceKind(for update: ScrollingCaptureStitchUpdate) -> ScrollingCaptureSelectionGuidanceKind {
