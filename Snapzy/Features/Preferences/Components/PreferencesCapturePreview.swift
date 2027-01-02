@@ -719,15 +719,13 @@ struct CaptureSettingsPreview: View {
 
   // MARK: - Shared Pieces
 
-  /// Matches AreaSelectionWindow: a 2pt white border. With the backdrop
-  /// overlay off, the selection itself darkens instead (12% black fill and a
-  /// 4pt 30% black edge under the border) so it still reads on light content.
+  /// Mirrors the light-background fill and contrasting outline in AreaSelectionWindow.
   private func selectionFrame(_ rect: CGRect) -> some View {
     ZStack {
       if !showSelectionAreaOverlay {
         Rectangle()
           .fill(Color.black.opacity(0.12))
-          .overlay(Rectangle().stroke(Color.black.opacity(0.3), lineWidth: 4))
+          .overlay(Rectangle().stroke(Color.black.opacity(0.55), lineWidth: 4))
       }
       Rectangle()
         .stroke(Color.white, lineWidth: 2)
