@@ -1195,7 +1195,8 @@ final class AreaSelectionController: NSObject {
     windowSelectionTask = Task { [weak self] in
       let snapshot = await WindowSelectionQueryService.prepareSnapshot(
         prefetchedContentTask: applicationConfiguration.prefetchedContentTask,
-        excludeOwnApplication: applicationConfiguration.excludeOwnApplication
+        excludeOwnApplication: applicationConfiguration.excludeOwnApplication,
+        includeFloatingWindows: true
       )
       await MainActor.run {
         guard let self, self.selectionSessionID == sessionID else { return }
@@ -4591,7 +4592,9 @@ final class AreaSelectionOverlayView: NSView {
     #else
       let screenPoint = window.convertPoint(toScreen: convert(point, to: nil))
     #endif
-    hoveredWindowCandidate = windowSelectionSnapshot?.hitTest(at: screenPoint)
+    hoveredWindowCandidate = windowSelectionSnapshot?.hitTest(at: screenPoint) {
+      NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: window.windowNumber)
+    }
     // Auto-detection also layers in element-level detection (a button, a popup, an element
     // inside a browser page) on top of the whole-window highlight above — kick off the
     // (debounced, backgrounded) AX query here; the result arrives later via

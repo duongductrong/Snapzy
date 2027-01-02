@@ -129,6 +129,37 @@ final class WindowCaptureSelectionPolicyTests: XCTestCase {
     )
   }
 
+  func testFloatingWindowsOnlyWinWhenTheyReceiveTheClick() {
+    let point = CGPoint(x: 200, y: 200)
+    let frame = CGRect(x: 100, y: 100, width: 400, height: 300)
+    let floating = Int(CGWindowLevelForKey(.floatingWindow))
+    func candidate(_ id: CGWindowID, layer: Int) -> WindowSelectionCandidate {
+      let target = WindowCaptureTarget(
+        windowID: id, frame: frame, displayID: 1, title: nil, bundleIdentifier: nil, ownerPID: nil
+      )
+      return WindowSelectionCandidate(target: target, ownerName: "Test", windowLayer: layer)
+    }
+
+    let overlay = candidate(10, layer: floating)
+    let player = candidate(11, layer: floating)
+    let document = candidate(12, layer: 0)
+    let snapshot = WindowSelectionSnapshot(orderedCandidates: [overlay, player, document])
+
+    var lookups = 0
+    let hit = snapshot.hitTest(at: point) {
+      lookups += 1
+      return 11
+    }
+    XCTAssertEqual(hit, player)
+    XCTAssertEqual(lookups, 1)
+    XCTAssertEqual(snapshot.hitTest(at: point) { 12 }, document)
+    XCTAssertEqual(snapshot.hitTest(at: point) { 0 }, document)
+    XCTAssertNil(snapshot.hitTest(at: .zero) {
+      XCTFail("No floating window contains this point")
+      return 0
+    })
+  }
+
   func testRetainedPopoverCandidateStaysAheadAndDeduplicatesLiveCandidate() {
     let target = WindowCaptureTarget(
       windowID: 42,
@@ -175,6 +206,13 @@ final class WindowCaptureSelectionPolicyTests: XCTestCase {
     let merged = retained.merging(live)
 
     XCTAssertEqual(merged.orderedCandidates.map(\.target.windowID), [42, 41, 43])
+    for candidate in merged.orderedCandidates {
+      let point = CGPoint(x: candidate.target.frame.midX, y: candidate.target.frame.midY)
+      XCTAssertEqual(merged.hitTest(at: point) {
+        XCTFail("Retained popovers and ordinary windows use the snapshot")
+        return 0
+      }, candidate)
+    }
   }
 
   func testRetainedPopoverIsOnlyPresentedWhenOriginalWindowHasClosed() {

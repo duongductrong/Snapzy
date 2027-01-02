@@ -22,8 +22,17 @@ struct WindowSelectionCandidate: Equatable, Sendable {
 struct WindowSelectionSnapshot: Sendable {
   let orderedCandidates: [WindowSelectionCandidate]
 
-  func hitTest(at point: CGPoint) -> WindowSelectionCandidate? {
-    orderedCandidates.first { $0.contains(point) }
+  func hitTest(at point: CGPoint, windowNumberAtPoint: () -> Int = { 0 }) -> WindowSelectionCandidate? {
+    // A floating window may be a click-through overlay. Ask AppKit only when
+    // the pointer reaches one, and share the result across overlapping windows.
+    var hitWindowNumber: Int?
+    return orderedCandidates.first { candidate in
+      guard candidate.contains(point) else { return false }
+      guard candidate.windowLayer == NSWindow.Level.floating.rawValue,
+            candidate.target.kind == .normal else { return true }
+      if hitWindowNumber == nil { hitWindowNumber = windowNumberAtPoint() }
+      return hitWindowNumber == Int(candidate.target.windowID)
+    }
   }
 
   func merging(_ laterSnapshot: WindowSelectionSnapshot?) -> WindowSelectionSnapshot {
@@ -51,7 +60,8 @@ enum WindowSelectionQueryService {
 
   static func prepareSnapshot(
     prefetchedContentTask: ShareableContentPrefetchTask?,
-    excludeOwnApplication: Bool
+    excludeOwnApplication: Bool,
+    includeFloatingWindows: Bool = false
   ) async -> WindowSelectionSnapshot? {
     do {
       let content = try await loadShareableContent(prefetchedContentTask: prefetchedContentTask)
@@ -125,22 +135,27 @@ enum WindowSelectionQueryService {
         let ownerNameVal = (shareableWindow?.owningApplication?.applicationName.isEmpty == false
           ? shareableWindow?.owningApplication?.applicationName
           : nil) ?? info.ownerName ?? ""
+        let isSystemOwned = WindowCaptureSelectionPolicy.isSystemOwned(
+          bundleIdentifier: bundleIdentifier,
+          ownerName: ownerNameVal
+        )
         let targetKind = WindowCaptureSelectionPolicy.targetKind(
           windowLayer: windowLayer,
           frame: frame,
           visibleFrame: NSScreen.screens.first(where: { $0.displayID == displayID })?.visibleFrame,
           alpha: info.alpha,
           isOwnApplication: isOwnApplication,
-          isSystemOwned: WindowCaptureSelectionPolicy.isSystemOwned(
-            bundleIdentifier: bundleIdentifier,
-            ownerName: ownerNameVal
-          )
+          isSystemOwned: isSystemOwned
         )
-        guard let targetKind else { continue }
         // Nonzero-layer popovers are intentionally accepted only by the synchronous
         // pre-overlay collector. Adding them from this later live query would broaden the
         // feature beyond UI that was already visible when capture began.
         guard targetKind != .menuBarPopover else { continue }
+        if targetKind == nil {
+          // Only the interactive selector can check which window would receive a click.
+          guard includeFloatingWindows, windowLayer == NSWindow.Level.floating.rawValue,
+                !isOwnApplication, !isSystemOwned else { continue }
+        }
 
         orderedCandidates.append(
           WindowSelectionCandidate(
@@ -151,7 +166,7 @@ enum WindowSelectionQueryService {
               title: title,
               bundleIdentifier: bundleIdentifier,
               ownerPID: info.ownerPID,
-              kind: targetKind
+              kind: .normal
             ),
             ownerName: ownerNameVal,
             windowLayer: windowLayer
