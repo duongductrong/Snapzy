@@ -175,9 +175,10 @@ final class AreaSelectionMultiMonitorReconciliationTests: AreaSelectionOverlayTe
         .first(where: { $0.label == "windowPool" })?.value
         as? [CGDirectDisplayID: AreaSelectionWindow]
     )
-    let mouseLocation = NSEvent.mouseLocation
     let pointerWindow = try XCTUnwrap(
-      windowPool.values.first(where: { $0.frame.contains(mouseLocation) })
+      LivePassthroughInputLogic.window(at: NSEvent.mouseLocation) { point in
+        windowPool.values.first { $0.frame.contains(point) }
+      }
     )
     let overlayView = pointerWindow.overlayView
     overlayView.setSelectionEnabled(true)
@@ -228,9 +229,10 @@ final class AreaSelectionMultiMonitorReconciliationTests: AreaSelectionOverlayTe
         .first(where: { $0.label == "windowPool" })?.value
         as? [CGDirectDisplayID: AreaSelectionWindow]
     )
-    let mouseLocation = NSEvent.mouseLocation
     let pointerWindow = try XCTUnwrap(
-      windowPool.values.first(where: { $0.frame.contains(mouseLocation) })
+      LivePassthroughInputLogic.window(at: NSEvent.mouseLocation) { point in
+        windowPool.values.first { $0.frame.contains(point) }
+      }
     )
     let overlayView = pointerWindow.overlayView
     overlayView.setSelectionEnabled(true)
