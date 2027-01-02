@@ -155,6 +155,15 @@ Toolbar `scissors` button or `x` (`Services/AnnotateCutOutTransform.swift`, pure
 - Text edits in the overlay at 0° and rotates again after commit. A callout's tail tip stays pinned to its target while the bubble rotates.
 - Combine images are the canvas layout and never rotate. Rotating the image 90° keeps rectangles, ovals and embedded images correct at any angle; text stays upright. Flipping the image negates each rotatable item's angle (a mirror reverses the turn); watermarks keep their tilt.
 
+## Text Layout
+
+- Text never moves between editing and display. `AnnotateTextTypesetter` (TextKit 2, no font leading) is the only text layout: bounds measuring, `AnnotationRenderer` (canvas and export) and the inline editor all use it. Do not measure or draw annotation text with string drawing or `NSLayoutManager`; their line metrics differ.
+- `TextEditOverlay` hosts the `NSTextView` in `ImageSpaceEditorView`, which covers the canvas and uses image points as its bounds. The font is never scaled: system font metrics are not linear in size, so a scaled font breaks lines differently. Reading `NSTextView.layoutManager` switches the view to TextKit 1, so the editor only uses `textLayoutManager`.
+- `AnnotateTextLayout.textRect` gives the text position in both modes: centered in a box taller than the text, otherwise below the top inset.
+- Opening and committing unchanged text keeps the bounds, except that a box too short for its text grows downward when editing starts. Typing keeps the top edge, the height of a box dragged taller than its text, and the width of a box that hangs over the canvas edge.
+- With the Text tool, a click on empty canvas while editing only ends editing; the next click creates a new text. Option-click creates it right away. The press is matched by timestamp because the inline window moves focus, which commits the text, before `mouseDown`.
+- Switching plain / label / callout (or adding a background) resizes the box around the text by the padding difference.
+
 ## Undo/Redo
 
 - `UndoEntry` = `.annotations(AnnotationSnapshot)` | `.imageTransform(ImageTransformSnapshot)` | `.imageAdjustments(ImageAdjustments)` — image-transform undo (90° rotation, flip + cut-out strips) and image-adjustment undo never disturb the annotation path.

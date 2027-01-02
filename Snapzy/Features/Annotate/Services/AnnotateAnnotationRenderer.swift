@@ -537,38 +537,9 @@ nonisolated struct AnnotationRenderer {
   }
 
   private func drawText(_ content: String, in bounds: CGRect, properties: AnnotationProperties) {
-    let displayText = content.isEmpty ? "" : content
+    Self.drawTextBubble(in: bounds, properties: properties, context: context)
+
     let font = AnnotateTextLayout.font(size: properties.fontSize, fontName: properties.fontName)
-
-    // The text bounds are the bubble itself, so the surface grows in lockstep
-    // with the text instead of leaving a separate, fixed-size background behind.
-    if properties.textPresentation != .plain, properties.fillColor != .clear {
-      context.setFillColor(NSColor(properties.fillColor).cgColor)
-      let bgRect = bounds.standardized
-      let cornerRadius = properties.cornerRadius > 0
-        ? min(properties.cornerRadius, min(bgRect.width, bgRect.height) * 0.46)
-        : TextBubbleGeometry.cornerRadius(in: bgRect, fontSize: font.pointSize)
-      context.addPath(
-        TextBubbleGeometry.bubblePath(
-          in: bgRect,
-          cornerRadius: cornerRadius,
-          tailTarget: properties.textPresentation == .callout ? properties.calloutTailTarget : nil,
-          fontSize: font.pointSize
-        )
-      )
-      context.fillPath()
-    }
-
-    // Draw text with word wrapping within bounds
-    let paragraphStyle = NSMutableParagraphStyle()
-    paragraphStyle.lineBreakMode = .byWordWrapping
-
-    let attributes: [NSAttributedString.Key: Any] = [
-      .font: font,
-      .foregroundColor: NSColor(properties.strokeColor),
-      .paragraphStyle: paragraphStyle,
-    ]
-
     let textBounds = bounds.standardized
     let textRect = AnnotateTextLayout.textRect(
       for: content,
@@ -576,11 +547,38 @@ nonisolated struct AnnotationRenderer {
       in: textBounds,
       presentation: properties.textPresentation
     )
-    let text = displayText as NSString
     context.saveGState()
     context.clip(to: textBounds)
-    text.draw(in: textRect, withAttributes: attributes)
+    AnnotateTextTypesetter(
+      text: content,
+      font: font,
+      color: NSColor(properties.strokeColor),
+      width: textRect.width
+    ).draw(topLeft: CGPoint(x: textRect.minX, y: textRect.maxY), in: context)
     context.restoreGState()
+  }
+
+  /// Label/callout surface behind text. Shared with the inline editor. The text
+  /// bounds are the bubble itself, so the surface grows in lockstep with the text
+  /// instead of leaving a separate, fixed-size background behind.
+  static func drawTextBubble(in bounds: CGRect, properties: AnnotationProperties, context: CGContext) {
+    guard properties.textPresentation != .plain, properties.fillColor != .clear else { return }
+
+    let font = AnnotateTextLayout.font(size: properties.fontSize, fontName: properties.fontName)
+    let bgRect = bounds.standardized
+    let cornerRadius = properties.cornerRadius > 0
+      ? min(properties.cornerRadius, min(bgRect.width, bgRect.height) * 0.46)
+      : TextBubbleGeometry.cornerRadius(in: bgRect, fontSize: font.pointSize)
+    context.setFillColor(NSColor(properties.fillColor).cgColor)
+    context.addPath(
+      TextBubbleGeometry.bubblePath(
+        in: bgRect,
+        cornerRadius: cornerRadius,
+        tailTarget: properties.textPresentation == .callout ? properties.calloutTailTarget : nil,
+        fontSize: font.pointSize
+      )
+    )
+    context.fillPath()
   }
 
   private func drawWatermark(_ content: String, in bounds: CGRect, properties: AnnotationProperties) {

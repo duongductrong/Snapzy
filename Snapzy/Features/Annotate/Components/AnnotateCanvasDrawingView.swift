@@ -440,6 +440,10 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   /// stroke may start on the new item; the next press or any selection
   /// change clears the marker and the selection then counts as the user's.
   private var autoSelectedAnnotationId: UUID?
+  /// Timestamp of the press that ended text editing by taking focus from the
+  /// editor. AppKit may move focus before `mouseDown` runs, so by then
+  /// `editingTextAnnotationId` is already nil.
+  private var textEditEndingPressTimestamp: TimeInterval?
   private var drawingCounterValue: Int?
 
   /// A drawing-tool press: its routing and how far the pointer has moved.
@@ -734,7 +738,15 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       .sink { [weak self] _ in self?.invalidateSelectionChrome() }
       .store(in: &stateObservers)
     state.$editingTextAnnotationId
-      .sink { [weak self] _ in self?.invalidateDrawing() }
+      .sink { [weak self] newId in
+        guard let self else { return }
+        // `@Published` emits before the value changes.
+        if newId == nil, self.state.editingTextAnnotationId != nil,
+           let event = NSApp.currentEvent, event.type == .leftMouseDown {
+          self.textEditEndingPressTimestamp = event.timestamp
+        }
+        self.invalidateDrawing()
+      }
       .store(in: &stateObservers)
     state.$embeddedImageAssets
       .sink { [weak self] _ in self?.invalidateDrawing() }
@@ -1610,6 +1622,10 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
   // MARK: - Mouse Events
 
   override func mouseDown(with event: NSEvent) {
+    // Taking focus commits the text being edited, so read this first.
+    let pressEndsTextEditing = state.editingTextAnnotationId != nil
+      || textEditEndingPressTimestamp == event.timestamp
+    textEditEndingPressTimestamp = nil
     window?.makeFirstResponder(self)
     // Safety net: no drop or drag is in flight on a fresh press.
     state.endExternalCombineDrop()
@@ -1806,8 +1822,13 @@ final class DrawingCanvasNSView: NSView, NSMenuItemValidation {
       drawingPathBounds = CGRect(origin: imagePoint, size: .zero)
       snappedHighlightSegments = []
     case .text:
-      // Only create new text annotation when not already editing one
-      // (if we were editing, commitTextEditing() above already handled it)
+      // A click that leaves the text being edited only blurs it. Option still
+      // always draws, so Option-click places the next text right away.
+      guard !pressEndsTextEditing || event.modifierFlags.contains(.option) else {
+        resetDrawingInteraction()
+        invalidateDrawing()
+        return
+      }
       Task { @MainActor in
         state.saveState()
         createTextAnnotation(at: imagePoint)
