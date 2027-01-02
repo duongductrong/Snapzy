@@ -27,9 +27,9 @@ enum QuickAccessEdgePeekLayout {
 
   // MARK: - Sidebar Trigger Tab & Expanded Sidebar Panel
 
-  static let triggerTabVisibleWidth: CGFloat = 44
-  static let triggerTabHoverWidth: CGFloat = 50
-  static let triggerTabHeight: CGFloat = 30
+  static let triggerTabVisibleWidth: CGFloat = 50
+  static let triggerTabHoverWidth: CGFloat = 56
+  static let triggerTabHeight: CGFloat = 32
   static let triggerTabGap: CGFloat = 8
   static let minimumDeckStepPoints: CGFloat = 10
 
@@ -202,9 +202,9 @@ enum QuickAccessEdgePeekLayout {
       visibleFrame: visibleFrame
     )
     let pillWidth = triggerTabVisibleWidth
-    let pillHeight = triggerTabHeight + 12
+    let pillHeight = triggerTabHeight
     let x = position.isLeftSide ? visibleFrame.minX : visibleFrame.maxX - pillWidth
-    let y = winFrame.minY + max(0, shadowInset - 6)
+    let y = winFrame.minY + shadowInset
     return CGRect(x: x, y: y, width: pillWidth, height: pillHeight)
   }
 

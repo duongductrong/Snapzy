@@ -556,7 +556,7 @@ because every call site uses the design system.
 | :--- | :--- |
 | **Annotate** | Toolbar icons and action buttons, quick-properties bar, bottom bar (action buttons & mode segmented control) |
 | **Video Editor** | Toolbar (via `ToolbarButton`), rename field, playback transport + play/pause, bottom bar (`.liquidGlass` emphasis buttons, shared `BottomBarButton`) |
-| **Quick Access** | Pinned-window zoom pill, drag handle, chrome buttons, zoom picker rows (card buttons use standard translucent controls) |
+| **Quick Access** | Pinned-window zoom pill, drag handle, chrome buttons, zoom picker rows (card buttons use standard translucent controls). Edge Peek drawer: trigger tab, header and filter pods, card actions (`QuickAccessEdgeGlassControls.swift`) |
 | **Recording toolbar** | `ToolbarIconButtonLabel`, record/options/stop button styles, capture-area toggle, output-mode dropdown and its rows, option pills |
 | **Recording annotation toolbar** | `AnnotationToolbarIconButton` |
 | **History floating panel** | Filter pills, round control buttons, search bar and selection bar surfaces |

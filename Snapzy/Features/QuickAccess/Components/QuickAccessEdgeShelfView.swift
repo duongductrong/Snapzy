@@ -399,7 +399,6 @@ struct QuickAccessEdgeShelfStageHostView: View {
       ? min(0.95, max(0.05, (pillRect.midY - bladeRect.minY) / bladeRect.height))
       : 0.2
     let bezelAnchor = UnitPoint(x: isLeft ? 0.0 : 1.0, y: anchorY)
-    let stageOpacity = Double(min(1, max(0, (clamped - 0.02) / 0.32)))
 
     ZStack(alignment: .topLeading) {
       HStack(alignment: .top, spacing: 0) {
@@ -416,7 +415,7 @@ struct QuickAccessEdgeShelfStageHostView: View {
       }
       .frame(height: bladeRect.height, alignment: .top)
       .scaleEffect(scale, anchor: bezelAnchor)
-      .opacity(stageOpacity)
+      // No fade: at 0 the blade already sits past the edge, and opacity would flatten its glass.
       .offset(
         x: (isLeft ? bladeRect.minX : (bladeRect.minX - 12)) + slideOffset,
         y: bladeRect.minY
@@ -653,15 +652,12 @@ struct QuickAccessEdgeShelfView: View {
         }
         .padding(.horizontal, 9)
         .frame(height: 24)
-        .background(
-          Capsule(style: .continuous)
-            .fill(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.07))
-        )
+        .quickAccessEdgePod(on: .drawer)
       }
 
       Spacer(minLength: 4)
 
-      HStack(spacing: 4) {
+      HStack(spacing: 0) {
         if model.filteredItems.count >= 2 {
           layoutToggle
         }
@@ -689,13 +685,10 @@ struct QuickAccessEdgeShelfView: View {
               Label("\(L10n.Common.close) (\(model.items.count))", systemImage: "xmark.circle")
             }
           } label: {
-            Image(systemName: "ellipsis")
-              .font(.system(size: 10.5, weight: .semibold))
-              .frame(width: 25, height: 25)
-              .foregroundStyle(LiquidGlassTokens.inkBody)
-              .background(neutralControlCircle(isActive: false))
+            QuickAccessEdgePodIcon(symbol: "ellipsis")
           }
-          .menuStyle(.borderlessButton)
+          .menuStyle(.button)
+          .buttonStyle(.plain)
           .menuIndicator(.hidden)
           .fixedSize()
         }
@@ -709,14 +702,15 @@ struct QuickAccessEdgeShelfView: View {
           }
         )
       }
+      .quickAccessEdgePod(on: .drawer)
     }
     .padding(.horizontal, QuickAccessEdgePeekLayout.sidebarContentPadding)
     .frame(height: QuickAccessEdgePeekLayout.sidebarHeaderHeight)
   }
 
   private var layoutToggle: some View {
-    QuickAccessEdgeBladeIconButton(
-      systemName: model.layoutMode == .spotlightGrid ? "rectangle.grid.1x2" : "square.grid.2x2",
+    QuickAccessEdgePodButton(
+      symbol: model.layoutMode == .spotlightGrid ? "rectangle.grid.1x2" : "square.grid.2x2",
       helpText: L10n.Common.preview
     ) {
       withAnimation(.spring(response: 0.24, dampingFraction: 0.88)) {
@@ -726,7 +720,7 @@ struct QuickAccessEdgeShelfView: View {
   }
 
   private var filterBar: some View {
-    HStack(spacing: 4) {
+    HStack(spacing: 0) {
       filterPill(
         title: L10n.PreferencesHistory.defaultFilterAll,
         symbol: nil,
@@ -748,6 +742,7 @@ struct QuickAccessEdgeShelfView: View {
         filter: .videos
       )
     }
+    .quickAccessEdgePod(on: .drawer)
   }
 
   private func filterPill(
@@ -777,33 +772,18 @@ struct QuickAccessEdgeShelfView: View {
           .monospacedDigit()
           .opacity(isSelected ? 0.9 : 0.65)
       }
-      .foregroundStyle(
-        isSelected
-          ? (colorScheme == .dark ? Color.white : Color.black.opacity(0.88))
-          : LiquidGlassTokens.inkBody
-      )
+      .foregroundStyle(isSelected ? LiquidGlassTokens.inkPrimary : LiquidGlassTokens.inkBody)
       .padding(.horizontal, 8)
-      .frame(height: 23)
+      .frame(height: 24)
       .background(
         Capsule(style: .continuous)
-          .fill(
-            colorScheme == .dark
-              ? Color.white.opacity(isSelected ? 0.22 : 0.08)
-              : Color.black.opacity(isSelected ? 0.14 : 0.05)
-          )
-          .overlay(
-            Capsule(style: .continuous)
-              .strokeBorder(
-                colorScheme == .dark
-                  ? Color.white.opacity(isSelected ? 0.30 : 0.12)
-                  : Color.black.opacity(isSelected ? 0.18 : 0.08),
-                lineWidth: 0.75
-              )
-          )
+          .fill(LiquidGlassTokens.veilFill.opacity(isSelected ? 0.16 : 0))
       )
+      .contentShape(Capsule(style: .continuous))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(QuickAccessEdgePressStyle())
     .help(helpText ?? title ?? "")
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
   private func headerIconButton(
@@ -811,29 +791,11 @@ struct QuickAccessEdgeShelfView: View {
     helpText: String,
     action: @escaping () -> Void
   ) -> some View {
-    QuickAccessEdgeBladeIconButton(
-      systemName: systemName,
+    QuickAccessEdgePodButton(
+      symbol: systemName,
       helpText: helpText,
       action: action
     )
-  }
-
-  private func neutralControlCircle(isActive: Bool) -> some View {
-    Circle()
-      .fill(
-        colorScheme == .dark
-          ? Color.white.opacity(isActive ? 0.22 : 0.09)
-          : Color.black.opacity(isActive ? 0.14 : 0.06)
-      )
-      .overlay(
-        Circle()
-          .strokeBorder(
-            colorScheme == .dark
-              ? Color.white.opacity(0.14)
-              : Color.black.opacity(0.09),
-            lineWidth: 0.75
-          )
-      )
   }
 
   // MARK: - Mode 1: Spotlight Stage + 2-Column Contact Sheet
@@ -932,46 +894,6 @@ struct QuickAccessEdgeShelfView: View {
         .id(item.id)
       }
     }
-  }
-}
-
-private struct QuickAccessEdgeBladeIconButton: View {
-  let systemName: String
-  let helpText: String
-  let action: () -> Void
-
-  @State private var isHovered = false
-  @Environment(\.colorScheme) private var colorScheme
-
-  var body: some View {
-    Button(action: action) {
-      Image(systemName: systemName)
-        .font(.system(size: 10.5, weight: .semibold))
-        .frame(width: 25, height: 25)
-        .foregroundStyle(LiquidGlassTokens.inkBody)
-        .background(
-          Circle()
-            .fill(
-              colorScheme == .dark
-                ? Color.white.opacity(isHovered ? 0.18 : 0.09)
-                : Color.black.opacity(isHovered ? 0.12 : 0.055)
-            )
-            .overlay(
-              Circle()
-                .strokeBorder(
-                  colorScheme == .dark
-                    ? Color.white.opacity(isHovered ? 0.24 : 0.14)
-                    : Color.black.opacity(isHovered ? 0.14 : 0.08),
-                  lineWidth: 0.75
-                )
-            )
-        )
-    }
-    .buttonStyle(.plain)
-    .onHover { hovering in
-      isHovered = hovering
-    }
-    .help(helpText)
   }
 }
 
@@ -1124,16 +1046,12 @@ private struct QuickAccessEdgeShelfCardView: View {
       // Top metadata badge (#rank + capture time) & Mute / Dismiss controls
       HStack(spacing: 5) {
         if isActiveVideoSession {
-          Button {
+          QuickAccessEdgeGlassCircleButton(
+            symbol: videoController.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+            helpText: videoController.isMuted ? L10n.VideoEditor.unmute : L10n.VideoEditor.mute
+          ) {
             videoController.isMuted.toggle()
-          } label: {
-            Image(systemName: videoController.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-              .font(.system(size: 9.5, weight: .semibold))
-              .foregroundStyle(.white)
-              .frame(width: 22, height: 22)
-              .background(Circle().fill(Color.black.opacity(0.6)))
           }
-          .buttonStyle(.plain)
         } else {
           HStack(spacing: 4) {
             Text("#\(rank)")
@@ -1157,19 +1075,8 @@ private struct QuickAccessEdgeShelfCardView: View {
         Spacer()
 
         if showsControls {
-          Button(action: onDismiss) {
-            Image(systemName: "xmark")
-              .font(.system(size: 9, weight: .bold))
-              .foregroundStyle(.white)
-              .frame(width: 22, height: 22)
-              .background(
-                Circle()
-                  .fill(Color.black.opacity(0.58))
-                  .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.75))
-              )
-          }
-          .buttonStyle(.plain)
-          .help(L10n.Common.close)
+          QuickAccessEdgeGlassCircleButton(symbol: "xmark", helpText: L10n.Common.close, action: onDismiss)
+            .quickAccessEdgeGlassReveal(anchor: .topTrailing)
         }
       }
       .padding(7)
@@ -1177,21 +1084,9 @@ private struct QuickAccessEdgeShelfCardView: View {
 
       // Center play button for videos when not playing
       if item.isPlayableVideo, !isActiveVideoSession || videoController.isPaused {
-        Button {
+        QuickAccessEdgeGlassCircleButton(symbol: "play.fill", helpText: L10n.Common.preview, size: 38) {
           videoController.togglePlayback(for: item)
-        } label: {
-          Image(systemName: "play.fill")
-            .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(.white)
-            .offset(x: 1)
-            .frame(width: 34, height: 34)
-            .background(
-              Circle()
-                .fill(Color.black.opacity(0.62))
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.26), lineWidth: 0.8))
-            )
         }
-        .buttonStyle(.plain)
       }
 
       // Resting video duration badge
@@ -1225,37 +1120,40 @@ private struct QuickAccessEdgeShelfCardView: View {
 
           if showsControls {
             HStack(spacing: 6) {
-              cardActionButton(
-                symbol: "arrow.uturn.backward",
-                helpText: L10n.Common.restore,
-                action: onRestore
-              )
-
-              cardActionButton(
-                symbol: didJustCopy ? "checkmark" : "doc.on.doc",
-                helpText: L10n.Common.copy,
-                action: triggerCopyFeedback
-              )
-
-              cardActionButton(
-                symbol: item.isVideo ? "slider.horizontal.3" : "pencil.and.outline",
-                helpText: item.isVideo ? L10n.QuickAccess.editVideo : L10n.AnnotateUI.modeAnnotate,
-                action: onOpenEditor
-              )
-
-              if item.isPlayableVideo {
+              HStack(spacing: 0) {
                 cardActionButton(
-                  symbol: (isActiveVideoSession && !videoController.isPaused) ? "pause.fill" : "play.fill",
-                  helpText: L10n.Common.preview,
-                  action: { videoController.togglePlayback(for: item) }
+                  symbol: "arrow.uturn.backward",
+                  helpText: L10n.Common.restore,
+                  action: onRestore
                 )
-              } else if !item.isVideo {
+
                 cardActionButton(
-                  symbol: "pin",
-                  helpText: L10n.PreferencesQuickAccess.pinToScreenAction,
-                  action: onPin
+                  symbol: didJustCopy ? "checkmark" : "doc.on.doc",
+                  helpText: L10n.Common.copy,
+                  action: triggerCopyFeedback
                 )
+
+                cardActionButton(
+                  symbol: item.isVideo ? "slider.horizontal.3" : "pencil.and.outline",
+                  helpText: item.isVideo ? L10n.QuickAccess.editVideo : L10n.AnnotateUI.modeAnnotate,
+                  action: onOpenEditor
+                )
+
+                if item.isPlayableVideo {
+                  cardActionButton(
+                    symbol: (isActiveVideoSession && !videoController.isPaused) ? "pause.fill" : "play.fill",
+                    helpText: L10n.Common.preview,
+                    action: { videoController.togglePlayback(for: item) }
+                  )
+                } else if !item.isVideo {
+                  cardActionButton(
+                    symbol: "pin",
+                    helpText: L10n.PreferencesQuickAccess.pinToScreenAction,
+                    action: onPin
+                  )
+                }
               }
+              .quickAccessEdgePod(on: .capture)
 
               Spacer(minLength: 0)
 
@@ -1270,24 +1168,25 @@ private struct QuickAccessEdgeShelfCardView: View {
                 helpText: isTempFile ? L10n.Common.save : L10n.Common.openInFinder,
                 action: onSaveOrReveal
               )
+              .quickAccessEdgePod(on: .capture)
             }
+            .quickAccessEdgeGlassReveal(anchor: .bottom)
             .padding(.horizontal, 8)
             .padding(.bottom, 7)
             .padding(.top, isActiveVideoSession ? 1 : 6)
           }
         }
-        .background(
-          VStack {
-            Spacer()
-            LinearGradient(
-              colors: [Color.black.opacity(0.0), Color.black.opacity(0.72)],
-              startPoint: .top,
-              endPoint: .bottom
-            )
-            .frame(height: isActiveVideoSession ? 64 : 46)
+        .background {
+          // The glass carries its own contrast; only the bare duration and scrubber need a scrim.
+          if item.isVideo {
+            VStack {
+              Spacer()
+              LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                .frame(height: isActiveVideoSession ? 64 : 46)
+            }
+            .allowsHitTesting(false)
           }
-          .allowsHitTesting(false)
-        )
+        }
       }
     }
   }
@@ -1328,19 +1227,7 @@ private struct QuickAccessEdgeShelfCardView: View {
     helpText: String,
     action: @escaping () -> Void
   ) -> some View {
-    Button(action: action) {
-      Image(systemName: symbol)
-        .font(.system(size: 10, weight: .semibold))
-        .foregroundStyle(.white)
-        .frame(width: 24, height: 24)
-        .background(
-          Circle()
-            .fill(Color.black.opacity(0.52))
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.20), lineWidth: 0.75))
-        )
-    }
-    .buttonStyle(.plain)
-    .help(helpText)
+    QuickAccessEdgePodButton(symbol: symbol, helpText: helpText, backdrop: .capture, action: action)
   }
 
   private func triggerCopyFeedback() {
@@ -1446,16 +1333,10 @@ private struct QuickAccessEdgeShelfContactTileView: View {
           .allowsHitTesting(false)
 
         if isHovered {
-          Button(action: onDismiss) {
-            Image(systemName: "xmark")
-              .font(.system(size: 8.5, weight: .bold))
-              .foregroundStyle(.white)
-              .frame(width: 18, height: 18)
-              .background(Circle().fill(Color.black.opacity(0.62)))
-          }
-          .buttonStyle(.plain)
-          .padding(5)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+          QuickAccessEdgeGlassCircleButton(symbol: "xmark", helpText: L10n.Common.close, size: 20, action: onDismiss)
+            .padding(5)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .quickAccessEdgeGlassReveal(anchor: .topTrailing)
         }
 
         if item.isVideo {

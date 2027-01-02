@@ -211,63 +211,57 @@ final class QuickAccessEdgeShelfTriggerModel: ObservableObject {
   nonisolated deinit {}
 }
 
-/// Compact edge-docked pill tab that opens the full parked captures sidebar.
+/// Compact Liquid Glass tab that opens the full parked captures sidebar.
+///
+/// A capsule wide enough to run past the screen edge, so it reads as a half pill growing
+/// out of the bezel and stays clickable at the very edge. Convex on purpose: native glass
+/// leaks a rectangular backdrop around the concave ears `QuickAccessEdgeBladeShape` has.
 struct QuickAccessEdgeShelfTriggerView: View {
   @ObservedObject var model: QuickAccessEdgeShelfTriggerModel
   let onOpenSidebar: () -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.colorScheme) private var colorScheme
 
-  private let tabWidth: CGFloat = 56
-  private let tabHeight: CGFloat = QuickAccessEdgePeekLayout.triggerTabHeight + 12
+  private let tabHeight = QuickAccessEdgePeekLayout.triggerTabHeight
+  private let tabWidth = QuickAccessEdgePeekLayout.triggerTabHoverWidth
+    + QuickAccessEdgePeekLayout.triggerTabHeight / 2
 
   var body: some View {
     let inset = QuickAccessEdgePeekLayout.shadowInset
     let windowWidth = QuickAccessEdgePeekLayout.triggerTabHoverWidth + inset
-    let bladeShape = QuickAccessEdgeBladeShape(
-      isLeftSide: model.isLeftSide,
-      earRadius: 6,
-      innerCornerRadius: 10
-    )
+    let shape = Capsule(style: .continuous)
 
     ZStack(alignment: .topLeading) {
       Button(action: onOpenSidebar) {
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
           if model.isLeftSide {
             Spacer(minLength: 0)
           }
 
           Image(systemName: model.isLeftSide ? "sidebar.left" : "sidebar.right")
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 12, weight: .medium))
 
           Text("\(model.count)")
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
             .monospacedDigit()
 
           if !model.isLeftSide {
             Spacer(minLength: 0)
           }
         }
-        .foregroundStyle(LiquidGlassTokens.inkBody)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 11)
         .frame(width: tabWidth, height: tabHeight)
-        .background(
-          QuickAccessEdgeBladeGlassSurface(
-            isLeftSide: model.isLeftSide,
-            earRadius: 6,
-            innerCornerRadius: 10
-          )
+        .liquidGlassSurface(
+          shape: shape,
+          substrate: 0.9,
+          tint: model.isHovered ? 0.12 : 0.05,
+          highlight: .none,
+          layer: .backdrop,
+          withRimLighting: true,
+          isInteractive: true
         )
-        .clipShape(bladeShape)
-        .shadow(
-          color: Color.black.opacity(colorScheme == .dark ? 0.34 : 0.16),
-          radius: 5,
-          x: model.isLeftSide ? 2 : -2,
-          y: 2
-        )
-        .contentShape(bladeShape)
+        .contentShape(shape)
       }
       .buttonStyle(.plain)
       .edgeBladeFocusRingDisabled()
@@ -284,7 +278,7 @@ struct QuickAccessEdgeShelfTriggerView: View {
         x: model.isLeftSide
           ? min(0, model.visibleWidth - tabWidth)
           : max(windowWidth - tabWidth, windowWidth - model.visibleWidth),
-        y: max(0, inset - 6)
+        y: inset
       )
       .opacity(reduceMotion && !model.isVisible ? 0 : 1)
       .animation(
@@ -297,11 +291,11 @@ struct QuickAccessEdgeShelfTriggerView: View {
       )
 
       QuickAccessEdgeHoverTrackingBridge(
-        activeWidth: model.isHovered
+        activeWidth: !model.isVisible ? 0 : model.isHovered
           ? QuickAccessEdgePeekLayout.triggerTabHoverWidth
           : QuickAccessEdgePeekLayout.triggerTabVisibleWidth,
         isLeftSide: model.isLeftSide,
-        verticalInset: max(0, inset - 6),
+        verticalInset: inset,
         onHoverChanged: { hovering in
           if hovering, !model.isVisible {
             return
