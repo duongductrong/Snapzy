@@ -312,6 +312,10 @@ flowchart TD
 
 ### Inline shortcuts
 
+In **Settings → Capture → General**, enable **Press ⌘ twice to finish Capture Markup** to use a double tap of either Command key after selecting an area. Use the same key twice. It follows the normal Return path and ignores typing, other shortcuts and clicks between taps.
+
+For a paste-ready screenshot without a second editor window, enable **Copy File** and disable **Open Annotate Editor** in the screenshot column under **After Capture**. If you use a custom automation, edit its steps instead. The default screenshot preset controls the canvas appearance.
+
 | Key | Action | Key | Action |
 | --- | --- | --- | --- |
 | `Enter` / `⌘S` | Finish & save | `B` | Blur |

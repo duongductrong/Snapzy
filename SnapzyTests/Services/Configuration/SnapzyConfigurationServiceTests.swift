@@ -132,6 +132,7 @@ final class SnapzyConfigurationServiceTests: XCTestCase {
     let document = try SimpleTOMLParser.parse(SnapzyConfigurationDefaultDocument.toml())
 
     XCTAssertEqual(document.value(at: "capture", "screenshot", "show_magnifier_by_default")?.boolValue, false)
+    XCTAssertEqual(document.value(at: "capture", "screenshot", "finish_markup_double_command")?.boolValue, false)
     XCTAssertEqual(document.value(at: "capture", "screenshot", "show_magnifier_color_panel")?.boolValue, true)
     XCTAssertEqual(
       document.value(at: "capture", "screenshot", "magnifier_size")?.stringValue,
@@ -417,6 +418,7 @@ final class SnapzyConfigurationServiceTests: XCTestCase {
     defaults.set(false, forKey: PreferencesKeys.showMenuBarIcon)
     defaults.set(true, forKey: PreferencesKeys.screenshotFreezeArea)
     defaults.set(false, forKey: PreferencesKeys.screenshotShowSelectionAreaOverlay)
+    defaults.set(true, forKey: PreferencesKeys.captureMarkupDoubleCommand)
     defaults.set(true, forKey: PreferencesKeys.screenshotReverseMagnifierZoomDirection)
     defaults.set(true, forKey: PreferencesKeys.screenshotShowMagnifierByDefault)
     defaults.set(false, forKey: PreferencesKeys.captureIncludeWindowShadow)
@@ -456,6 +458,7 @@ final class SnapzyConfigurationServiceTests: XCTestCase {
     XCTAssertEqual(document.value(at: "general", "show_menu_bar_icon")?.boolValue, false)
     XCTAssertEqual(document.value(at: "capture", "screenshot", "freeze_area")?.boolValue, true)
     XCTAssertEqual(document.value(at: "capture", "screenshot", "show_selection_area_overlay")?.boolValue, false)
+    XCTAssertEqual(document.value(at: "capture", "screenshot", "finish_markup_double_command")?.boolValue, true)
     XCTAssertEqual(document.value(at: "capture", "screenshot", "reverse_magnifier_zoom_direction")?.boolValue, true)
     XCTAssertEqual(document.value(at: "capture", "screenshot", "show_magnifier_by_default")?.boolValue, true)
     XCTAssertEqual(document.value(at: "capture", "screenshot", "include_window_shadow")?.boolValue, false)

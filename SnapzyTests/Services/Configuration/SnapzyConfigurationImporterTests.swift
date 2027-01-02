@@ -569,6 +569,7 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     freeze_area = true
     delayed_capture_seconds = 5
     show_selection_area_overlay = false
+    finish_markup_double_command = true
     reverse_magnifier_zoom_direction = true
     show_magnifier_by_default = true
     include_window_shadow = false
@@ -603,6 +604,7 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.screenshotFreezeArea) as? Bool, true)
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.screenshotDelayedCaptureSeconds) as? Int, 5)
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.screenshotShowSelectionAreaOverlay) as? Bool, false)
+    XCTAssertEqual(defaults.object(forKey: PreferencesKeys.captureMarkupDoubleCommand) as? Bool, true)
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.screenshotReverseMagnifierZoomDirection) as? Bool, true)
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.screenshotShowMagnifierByDefault) as? Bool, true)
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.captureIncludeWindowShadow) as? Bool, false)

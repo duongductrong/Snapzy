@@ -362,6 +362,58 @@ final class InlineAreaAnnotateSessionTests: XCTestCase {
     ))
   }
 
+  func testDoubleCommandWaitsForTwoCompleteTapsOfEitherCommandKey() throws {
+    for key: UInt16 in [54, 55] {
+      var gesture = InlineAreaDoubleCommand()
+      XCTAssertFalse(gesture.consume(try modifierEvent(key, .command, 1), interval: 0.4))
+      XCTAssertFalse(gesture.consume(try modifierEvent(key, [], 1.06), interval: 0.4))
+      XCTAssertFalse(gesture.consume(try modifierEvent(key, .command, 1.2), interval: 0.4))
+      XCTAssertTrue(gesture.consume(try modifierEvent(key, [], 1.26), interval: 0.4))
+      XCTAssertFalse(gesture.consume(try modifierEvent(key, [], 1.27), interval: 0.4))
+    }
+  }
+
+  func testDoubleCommandIgnoresChordsClicksLongHoldsAndDifferentKeys() throws {
+    let down = try modifierEvent(55, .command, 1)
+    let up = try modifierEvent(55, [], 1.05)
+    let secondDown = try modifierEvent(55, .command, 1.2)
+    let secondUp = try modifierEvent(55, [], 1.25)
+    let copy = try makeKeyEvent(keyCode: 8, characters: "c", flags: .command)
+    let click = try XCTUnwrap(NSEvent.mouseEvent(
+      with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 1.1,
+      windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+    ))
+    let sequences: [[NSEvent]] = [
+      [up, secondDown, secondUp],
+      [down, copy, up, secondDown, secondUp],
+      [down, up, secondDown, copy, secondUp],
+      [down, up, click, secondDown, secondUp],
+      [down, up, try modifierEvent(56, .shift, 1.1), secondDown, secondUp],
+      [down, up, try modifierEvent(54, .command, 1.2), try modifierEvent(54, [], 1.25)],
+      [down, up, try modifierEvent(55, [.command, .option], 1.2), secondUp],
+      [down, up, try modifierEvent(55, .command, 2), try modifierEvent(55, [], 2.1)],
+      [down, try modifierEvent(55, [], 1.9), try modifierEvent(55, .command, 2), try modifierEvent(55, [], 2.1)],
+    ]
+    for sequence in sequences {
+      var gesture = InlineAreaDoubleCommand()
+      for event in sequence {
+        XCTAssertFalse(gesture.consume(event, interval: 0.4))
+      }
+    }
+  }
+
+  private func modifierEvent(
+    _ key: UInt16,
+    _ flags: NSEvent.ModifierFlags,
+    _ time: TimeInterval
+  ) throws -> NSEvent {
+    try XCTUnwrap(NSEvent.keyEvent(
+      with: .flagsChanged, location: .zero, modifierFlags: flags,
+      timestamp: time, windowNumber: 0, context: nil, characters: "",
+      charactersIgnoringModifiers: "", isARepeat: false, keyCode: key
+    ))
+  }
+
   // MARK: - Selection pointer location
 
   /// Regression: during a drag, the session's local monitor consumes `.leftMouseDragged`

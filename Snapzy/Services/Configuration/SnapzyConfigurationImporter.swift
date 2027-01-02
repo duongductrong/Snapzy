@@ -256,6 +256,9 @@ enum SnapzyConfigurationImporter {
     collectBool(&reader, "capture", "screenshot", "reverse_magnifier_zoom_direction", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.screenshotReverseMagnifierZoomDirection)
     }
+    collectBool(&reader, "capture", "screenshot", "finish_markup_double_command", mutations: &mutations) {
+      defaults.set($0, forKey: PreferencesKeys.captureMarkupDoubleCommand)
+    }
     collectBool(&reader, "capture", "screenshot", "show_magnifier_by_default", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.screenshotShowMagnifierByDefault)
     }

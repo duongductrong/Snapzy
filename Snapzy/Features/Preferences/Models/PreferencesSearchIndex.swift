@@ -174,6 +174,8 @@ extension PreferencesSearchEntry {
             detail: L10n.PreferencesCapture.autoDetectWindowUnderCursorDescription, keywords: ["snapping", "hover"]),
       .init(.capture, section: overlay, title: L10n.PreferencesCapture.autoDetectElementUnderCursorTitle,
             detail: L10n.PreferencesCapture.autoDetectElementUnderCursorDescription, keywords: ["smart", "ui"]),
+      .init(.capture, section: overlay, title: L10n.PreferencesCapture.finishMarkupTitle,
+            detail: L10n.PreferencesCapture.finishMarkupDescription, keywords: ["double command", "markup", "done", "return"]),
       .init(.capture, section: magnifier, title: L10n.PreferencesCapture.showMagnifierByDefaultTitle,
             detail: L10n.PreferencesCapture.showMagnifierByDefaultDescription, keywords: ["loupe", "zoom"]),
       .init(.capture, section: magnifier, title: L10n.PreferencesCapture.reverseMagnifierZoomDirectionTitle,

@@ -44,6 +44,45 @@ nonisolated enum InlineAreaKeyAction: Equatable {
   case resetMoveModifierAndPassThrough
 }
 
+/// Two complete taps of the same Command key. A shortcut, click or extra
+/// modifier interrupts the sequence, even if Command stays down.
+struct InlineAreaDoubleCommand {
+  private var pressed: (key: UInt16, time: TimeInterval)?
+  private var released: (key: UInt16, time: TimeInterval)?
+
+  mutating func consume(_ event: NSEvent, interval: TimeInterval) -> Bool {
+    guard event.type == .flagsChanged,
+          event.keyCode == 55 || event.keyCode == 54, // Left or right Command.
+          event.modifierFlags.isDisjoint(with: [.shift, .option, .control, .function])
+    else {
+      self = Self()
+      return false
+    }
+    let key = event.keyCode
+    let time = event.timestamp
+    if event.modifierFlags.contains(.command) {
+      guard pressed == nil else {
+        self = Self()
+        return false
+      }
+      pressed = (key, time)
+      return false
+    }
+
+    guard let down = pressed, down.key == key, (0 ... interval).contains(time - down.time) else {
+      self = Self()
+      return false
+    }
+    pressed = nil
+    if let last = released, last.key == key, (0 ... interval).contains(time - last.time) {
+      released = nil
+      return true
+    }
+    released = (key, time)
+    return false
+  }
+}
+
 /// Weakly holds a per-display magnifier host view so the session can reach it for
 /// scroll-wheel zoom and the "C" copy shortcut without retaining the view.
 private final class InlineAreaMagnifierHostViewBox {
@@ -100,6 +139,9 @@ final class InlineAreaAnnotateSession: ObservableObject {
   private var magnifierScrollMonitor: Any?
   private var magnifierHostViewBoxes: [CGDirectDisplayID: InlineAreaMagnifierHostViewBox] = [:]
   private var selectionStartPoint: CGPoint?
+  private let doubleCommandEnabled: Bool
+  private var doubleCommand = InlineAreaDoubleCommand()
+  private var finishingFromKeyboard = false
   private var stateChangeCancellable: AnyCancellable?
   private var agentBusyCancellable: AnyCancellable?
   private var settingsObserver: NSObjectProtocol?
@@ -157,6 +199,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
     self.defaults = defaults
     self.context = context
     self.onComplete = onComplete
+    self.doubleCommandEnabled = defaults.bool(forKey: PreferencesKeys.captureMarkupDoubleCommand)
     self.state = AnnotateState(
       defaults: defaults,
       appliesDefaultCanvasPresetOnNewImages: false
@@ -465,6 +508,22 @@ final class InlineAreaAnnotateSession: ObservableObject {
   }
 
   func handleKeyEvent(_ event: NSEvent, source: InlineAreaKeyEventSource = .local) -> Bool {
+    guard !didComplete, !finishingFromKeyboard else { return false }
+    if doubleCommandEnabled, event.type == .flagsChanged {
+      let canFinish = phase == .annotating && !isIntelligenceBusy
+        && state.editingTextAnnotationId == nil && NSEvent.pressedMouseButtons == 0
+        && !windows.allObjects.contains { $0.firstResponder is NSTextView || PromptTextField.isEditing(in: $0) }
+      if !canFinish {
+        doubleCommand = InlineAreaDoubleCommand()
+      } else if doubleCommand.consume(event, interval: NSEvent.doubleClickInterval) {
+        finishFromKeyboard()
+      }
+    } else if event.type == .keyDown || event.type == .keyUp {
+      doubleCommand = InlineAreaDoubleCommand()
+    }
+    // Modifier changes also drive translation peek and the system modifier state.
+    guard event.type != .flagsChanged else { return false }
+
     if let handled = handleIntelligenceKeyEvent(event, source: source) {
       return handled
     }
@@ -488,9 +547,7 @@ final class InlineAreaAnnotateSession: ObservableObject {
       cancel()
       return true
     case .finish:
-      // Return right after sending a prompt must not save a half-finished run.
-      guard !isIntelligenceBusy else { return true }
-      Task { await finish() }
+      finishFromKeyboard()
       return true
     case .copyCurrentImage:
       if state.copyInteractiveTextSelection() {
@@ -509,6 +566,13 @@ final class InlineAreaAnnotateSession: ObservableObject {
       isMoveModifierActive = false
       return false
     }
+  }
+
+  private func finishFromKeyboard() {
+    // Ignore repeated presses while the first save or an AI prompt is pending.
+    guard !isIntelligenceBusy, !finishingFromKeyboard else { return }
+    finishingFromKeyboard = true
+    Task { await finish() }
   }
 
   /// AI dock keys, ahead of the capture's own: Esc unwinds one layer at a time (run →
@@ -794,10 +858,11 @@ final class InlineAreaAnnotateSession: ObservableObject {
   private func installKeyMonitors() {
     installWindowObservers()
     localKeyMonitor = NSEvent.addLocalMonitorForEvents(
-      matching: [.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .rightMouseDown]
+      matching: [.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown]
     ) { [weak self] event in
       self?.updateTranslationPeek(for: event)
-      guard event.type == .keyDown || event.type == .keyUp else {
+      guard event.type == .keyDown || event.type == .keyUp || event.type == .flagsChanged else {
+        self?.doubleCommand = InlineAreaDoubleCommand()
         // The panels only become key for text input, so a click is what brings them back.
         if event.type == .leftMouseDown || event.type == .rightMouseDown, let window = event.window {
           self?.restoreOverlayLevelIfNeeded(for: window)
@@ -807,7 +872,9 @@ final class InlineAreaAnnotateSession: ObservableObject {
       guard self?.handleKeyEvent(event) == true else { return event }
       return nil
     }
-    globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+    var mask: NSEvent.EventTypeMask = [.keyDown, .keyUp]
+    if doubleCommandEnabled { mask.insert(.flagsChanged) }
+    globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
       Task { @MainActor in
         _ = self?.handleKeyEvent(event, source: .global)
       }

@@ -89,6 +89,7 @@ enum SnapzyConfigurationExporter {
     writer.value("delayed_capture_seconds", CaptureDelayOption.current(defaults: defaults).seconds)
     writer.value("show_selection_area_overlay", defaults.boolValue(PreferencesKeys.screenshotShowSelectionAreaOverlay, default: true))
     writer.value("reverse_magnifier_zoom_direction", defaults.boolValue(PreferencesKeys.screenshotReverseMagnifierZoomDirection, default: false))
+    writer.value("finish_markup_double_command", defaults.boolValue(PreferencesKeys.captureMarkupDoubleCommand, default: false))
     writer.value("show_magnifier_by_default", defaults.boolValue(PreferencesKeys.screenshotShowMagnifierByDefault, default: false))
     writer.value("show_magnifier_color_panel", defaults.boolValue(PreferencesKeys.screenshotShowMagnifierColorPanel, default: true))
     writer.value("magnifier_size", MagnifierSizeOption.current(defaults: defaults).rawValue)

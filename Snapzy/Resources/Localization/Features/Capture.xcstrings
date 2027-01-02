@@ -13836,6 +13836,148 @@
         }
       }
     },
+    "preferences-capture.finish-markup-description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach der Bereichsauswahl gelten dieselben Aktionen wie mit der Eingabetaste. Sie lassen sich unter „Nach der Aufnahme“ ändern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After you select an area, this works like Return. Choose your screenshot actions under After Capture."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras seleccionar un área, funciona como Retorno. Elige las acciones en Después de la captura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après la sélection d’une zone, ce raccourci équivaut à la touche Retour. Choisissez les actions sous Après la capture."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לאחר בחירת אזור, הקיצור פועל כמו מקש Return. ניתן לבחור את הפעולות בהגדרות שלאחר הצילום."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲を選択した後、Return キーと同じように動作します。「撮影後」で実行する操作を選べます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영역을 선택한 후 Return 키와 같은 기능을 합니다. 캡처 후 실행할 동작을 설정할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После выбора области действует как Return. Настройте действия в разделе «После захвата»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau khi chọn vùng, thao tác này giống như nhấn Return. Chọn các tác vụ trong mục Sau khi chụp."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选定区域后，效果与按回车键相同。可在“截取后”中选择要执行的操作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選定範圍後，效果與按下 Return 鍵相同。可在「擷取後」中選擇要執行的動作。"
+          }
+        }
+      }
+    },
+    "preferences-capture.finish-markup-title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweimal ⌘ zum Abschließen der Markup-Aufnahme"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press ⌘ twice to finish Capture Markup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsar ⌘ dos veces para terminar la captura con marcado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyer deux fois sur ⌘ pour terminer la capture avec marquage"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לחיצה כפולה על ⌘ לסיום צילום עם סימון"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘を2回押してマークアップ撮影を完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘ 키를 두 번 눌러 마크업 캡처 완료"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Двойное нажатие ⌘ завершает снимок с разметкой"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn ⌘ hai lần để kết thúc chụp và chú thích"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连按两次 ⌘ 完成截图并标注"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連按兩次 ⌘ 完成截圖並標註"
+          }
+        }
+      }
+    },
     "preferences-capture.font-size-description": {
       "extractionState": "stale",
       "localizations": {

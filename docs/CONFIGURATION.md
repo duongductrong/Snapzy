@@ -250,6 +250,7 @@ freeze_area = false
 delayed_capture_seconds = 3 # Delayed Capture countdown: 3, 5, or 10
 show_selection_area_overlay = true
 reverse_magnifier_zoom_direction = false
+finish_markup_double_command = false
 show_magnifier_by_default = false
 show_magnifier_color_panel = true
 magnifier_size = "medium"
