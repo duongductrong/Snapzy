@@ -38,9 +38,14 @@ final class KeystrokeOverlayWindow: NSWindow {
     backgroundColor = .clear
     hasShadow = false
     isReleasedWhenClosed = false
-    level = .screenSaver
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     ignoresMouseEvents = true
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    super.orderFrontRegardless()
   }
 
   private func setupBadgeView(recordingRect: CGRect) {

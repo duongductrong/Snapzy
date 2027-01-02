@@ -71,8 +71,8 @@ final class RecordingAnnotationOverlayWindow: NSWindow {
     backgroundColor = .clear
     hasShadow = false
     isReleasedWhenClosed = false
-    // Between overlay (.floating) and toolbar (.popUpMenu)
-    level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+    // Between the region overlay and the recording toolbar.
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     // Start as pass-through (selection mode)
     ignoresMouseEvents = true
@@ -211,4 +211,9 @@ final class RecordingAnnotationOverlayWindow: NSWindow {
 
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
+    super.orderFrontRegardless()
+  }
 }

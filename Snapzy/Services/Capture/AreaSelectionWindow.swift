@@ -2654,7 +2654,7 @@ final class AreaSelectionWindow: NSPanel {
     isOpaque = false
     backgroundColor = NSColor(white: 0, alpha: 0.005)
     CaptureChromeWindowRegistry.configure(self, role: .captureOverlay)
-    level = .screenSaver
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     ignoresMouseEvents = false
     acceptsMouseMovedEvents = true
     isReleasedWhenClosed = false
@@ -2691,6 +2691,11 @@ final class AreaSelectionWindow: NSPanel {
       // Non-pooled windows show immediately without stealing focus
       orderFrontRegardless()
     }
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    super.orderFrontRegardless()
   }
 
   @available(*, unavailable)

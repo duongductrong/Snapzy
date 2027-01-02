@@ -43,7 +43,7 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     )
 
     isFloatingPanel = true
-    level = .popUpMenu
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
     isOpaque = false
     backgroundColor = .clear
     CaptureChromeWindowRegistry.configure(self, role: .captureOverlay)
@@ -132,6 +132,11 @@ final class ScrollingCaptureHUDWindow: NSPanel {
     let targetFrame = resolvedFrame(near: anchorRect, size: size).insetBy(dx: -inset, dy: -inset)
     guard frame != targetFrame else { return }
     setFrame(targetFrame, display: false)
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.controlOffset)
+    super.orderFrontRegardless()
   }
 
   nonisolated static func resolvedContentSize(for fittingSize: CGSize) -> CGSize {

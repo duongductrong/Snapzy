@@ -570,7 +570,7 @@ final class RecordingCameraOverlayWindow: NSPanel {
     backgroundColor = .clear
     hasShadow = true
     isReleasedWhenClosed = false
-    level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     isFloatingPanel = true
     becomesKeyOnlyIfNeeded = true
@@ -584,6 +584,11 @@ final class RecordingCameraOverlayWindow: NSPanel {
     isMovableByWindowBackground = false
     ignoresMouseEvents = false
     sharingType = .readOnly
+  }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.elevatedOverlayOffset)
+    super.orderFrontRegardless()
   }
 
   override var canBecomeKey: Bool {

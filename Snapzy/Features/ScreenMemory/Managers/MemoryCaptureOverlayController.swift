@@ -418,7 +418,7 @@ private final class MemoryCaptureOverlayPanel: NSPanel {
       defer: false
     )
     isFloatingPanel = true
-    level = .screenSaver
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     backgroundColor = .clear
     isOpaque = false
     hasShadow = false
@@ -435,6 +435,11 @@ private final class MemoryCaptureOverlayPanel: NSPanel {
 
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    super.orderFrontRegardless()
+  }
 }
 
 // MARK: - Snapzy Design-System Capture Canvas View

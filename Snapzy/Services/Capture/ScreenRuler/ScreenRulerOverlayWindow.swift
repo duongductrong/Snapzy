@@ -32,7 +32,7 @@ final class ScreenRulerOverlayWindow: NSPanel {
       defer: false
     )
 
-    level = .screenSaver
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
     isOpaque = true
     backgroundColor = .black
     hasShadow = false
@@ -63,6 +63,11 @@ final class ScreenRulerOverlayWindow: NSPanel {
   /// Non-activating: key input arrives without activating Snapzy.
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
+
+  override func orderFrontRegardless() {
+    applyCaptureWindowLevel(offset: CaptureWindowLevel.overlayOffset)
+    super.orderFrontRegardless()
+  }
 }
 
 final class ScreenRulerOverlayView: NSView {
