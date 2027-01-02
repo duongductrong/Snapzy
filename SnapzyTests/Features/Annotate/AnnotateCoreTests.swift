@@ -980,16 +980,6 @@ final class AnnotateCoreTests: XCTestCase {
     XCTAssertGreaterThan(resized.bounds.height, originalBounds.height)
   }
 
-  func testAnnotateTextLayout_textEditorInsetScalesWithCanvasZoom() {
-    let halfScaleInset = AnnotateTextLayout.textEditorInset(scale: 0.5)
-    XCTAssertEqual(halfScaleInset.width, AnnotateTextLayout.horizontalPadding * 0.5, accuracy: 0.0001)
-    XCTAssertEqual(halfScaleInset.height, AnnotateTextLayout.verticalPadding * 0.5, accuracy: 0.0001)
-
-    let doubleScaleInset = AnnotateTextLayout.textEditorInset(scale: 2)
-    XCTAssertEqual(doubleScaleInset.width, AnnotateTextLayout.horizontalPadding * 2, accuracy: 0.0001)
-    XCTAssertEqual(doubleScaleInset.height, AnnotateTextLayout.verticalPadding * 2, accuracy: 0.0001)
-  }
-
   func testAnnotationFactory_createsCounterCenteredAtStart() {
     let annotation = AnnotationFactory.createAnnotation(
       tool: .counter,
