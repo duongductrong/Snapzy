@@ -22,7 +22,7 @@ enum OCRQRPayloadComposer {
         !payload.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       }
       .filter { payload in
-        text.isEmpty || !text.contains(payload)
+        !containsCompletePayload(payload, in: text)
       }
 
     if text.isEmpty {
@@ -32,6 +32,23 @@ enum OCRQRPayloadComposer {
 
     guard !qrPayloads.isEmpty else { return text }
     return "\(text)\n\n\(qrSectionTitle):\n\(qrPayloads.joined(separator: "\n"))"
+  }
+
+  /// A printed URL or reference number can share a prefix with a different QR value.
+  /// Allow surrounding punctuation, but keep the QR value if the token continues.
+  private static func containsCompletePayload(_ payload: String, in text: String) -> Bool {
+    text.ranges(of: payload).contains { range in
+      if let before = text[..<range.lowerBound].unicodeScalars.last,
+         before != "<", !before.properties.isWhitespace, !before.properties.isQuotationMark,
+         before.properties.generalCategory != .openPunctuation {
+        return false
+      }
+      let suffix = text[range.upperBound...].unicodeScalars.lazy.prefix { !$0.properties.isWhitespace }
+      return suffix.allSatisfy { scalar in
+        scalar == ">" || scalar.properties.isQuotationMark || scalar.properties.isTerminalPunctuation
+          || scalar.properties.generalCategory == .closePunctuation
+      }
+    }
   }
 
   private static func uniquePayloads(from detections: [QRCodeDetection]) -> [String] {
