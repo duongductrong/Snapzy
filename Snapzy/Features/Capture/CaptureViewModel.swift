@@ -219,6 +219,10 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
   final class HiddenWindowSession {
     static var onPostSyntheticMouseEvent: ((NSEvent) -> Void)?
 
+    /// The synthesized main-actor deinit hops through the back-deployed
+    /// `swift_task_deinitOnExecutor`, which aborts on macOS 13-15 (#668).
+    nonisolated deinit {}
+
     private struct Entry {
       weak var window: NSWindow?
       let windowNumber: Int
@@ -259,22 +263,28 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       }
       guard !liveEntries.isEmpty else { return }
 
-      for entry in liveEntries.sorted(by: { $0.orderIndex < $1.orderIndex }) where !entry.window.isVisible {
-        entry.window.orderFront(nil)
-      }
+      // Restoring capture-hidden windows is not a presentation request: strip
+      // `.moveToActiveSpace` for every order call and the reactivation below so a
+      // Desktop editor can never be pulled onto another Space by a capture.
+      NSWindow.withoutSpaceMigration(for: liveEntries.map(\.window)) {
+        for entry in liveEntries.sorted(by: { $0.orderIndex < $1.orderIndex }) where !entry.window.isVisible {
+          entry.window.orderFront(nil)
+        }
 
-      let keyCandidate = liveEntries.first {
-        $0.windowNumber == keyWindowNumber && $0.window.canBecomeKey
-      } ?? liveEntries.first {
-        $0.windowNumber == mainWindowNumber && $0.window.canBecomeKey
-      } ?? liveEntries.last(where: { $0.window.canBecomeKey })
+        let keyCandidate = liveEntries.first {
+          $0.windowNumber == keyWindowNumber && $0.window.canBecomeKey
+        } ?? liveEntries.first {
+          $0.windowNumber == mainWindowNumber && $0.window.canBecomeKey
+        } ?? liveEntries.last(where: { $0.window.canBecomeKey })
 
-      if let keyCandidate {
-        keyCandidate.window.makeKeyAndOrderFront(nil)
-      }
-
-      if shouldReactivateApp {
-        NSApp.activate(ignoringOtherApps: true)
+        // Editor panels are nonactivating, so they can become key while Snapzy is
+        // inactive and take typing away from the app the user captured from.
+        if shouldReactivateApp {
+          keyCandidate?.window.makeKeyAndOrderFront(nil)
+          NSApp.activate(ignoringOtherApps: true)
+        } else {
+          keyCandidate?.window.orderFront(nil)
+        }
       }
 
       // Force cursor tracking re-evaluation on restored windows.

@@ -52,13 +52,6 @@ final class VideoEditorManager {
       }
   }
 
-  /// Switch to regular app mode (visible in Dock + Cmd+Tab)
-  private func becomeRegularApp() {
-    if NSApp.activationPolicy() != .regular {
-      NSApp.setActivationPolicy(.regular)
-    }
-  }
-
   /// Switch back to accessory mode (menu bar only) if no windows open
   private func becomeAccessoryAppIfNeeded() {
     DispatchQueue.main.async { [weak self] in
@@ -70,14 +63,18 @@ final class VideoEditorManager {
   }
 
   /// Open video editor for a quick access item
-  func openEditor(for item: QuickAccessItem, preferLinkedProject: Bool = true) {
+  func openEditor(for item: QuickAccessItem, preferLinkedProject: Bool = true, screen: NSScreen? = nil) {
     guard item.isVideo else { return }
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Video editor open failed: no screens available")
+      return
+    }
 
     let isGIF = item.url.pathExtension.lowercased() == "gif"
     if preferLinkedProject,
        !isGIF,
        let linkedProjectURL = CaptureHistoryStore.shared.linkedProjectURL(forFilePath: item.url.path) {
-      openProject(at: linkedProjectURL)
+      openProject(at: linkedProjectURL, screen: screen)
       return
     }
 
@@ -88,16 +85,13 @@ final class VideoEditorManager {
       return
     }
 
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
-
     DiagnosticLogger.shared.log(.info, .editor, "Opening video editor", context: ["itemId": item.id.uuidString])
 
     let sessionData = sessionCache[item.id] ?? VideoEditorSessionStore.shared.load(for: item.url)
     if let sessionData, sessionCache[item.id] == nil {
       sessionCache[item.id] = sessionData
     }
-    let controller = VideoEditorWindowController(item: item, sessionData: sessionData)
+    let controller = VideoEditorWindowController(item: item, sessionData: sessionData, screen: screen)
     windowControllers[item.id] = controller
 
     // Pause Quick Access countdown for this item + newer items
@@ -127,7 +121,7 @@ final class VideoEditorManager {
   }
 
   /// Open a self-contained `.snapzy` project package asynchronously off the main thread.
-  func openProject(at packageURL: URL) {
+  func openProject(at packageURL: URL, screen: NSScreen? = nil) {
     let projectKey = SnapzyProjectPackage.normalizedPackageURL(packageURL)
 
     if let existing = projectWindowControllers[projectKey] {
@@ -150,7 +144,7 @@ final class VideoEditorManager {
 
       do {
         let loadedProject = try await SnapzyProjectPackage.loadAsync(from: projectKey)
-        presentLoadedProject(loadedProject, key: projectKey)
+        presentLoadedProject(loadedProject, key: projectKey, screen: screen)
       } catch {
         DiagnosticLogger.shared.logError(
           .editor,
@@ -165,7 +159,7 @@ final class VideoEditorManager {
 
   /// Synchronous project open helper for deterministic unit tests.
   @discardableResult
-  func openProjectSync(at packageURL: URL) -> VideoEditorWindowController? {
+  func openProjectSync(at packageURL: URL, screen: NSScreen? = nil) -> VideoEditorWindowController? {
     let projectKey = SnapzyProjectPackage.normalizedPackageURL(packageURL)
     if let existing = projectWindowControllers[projectKey] {
       existing.showWindow()
@@ -173,7 +167,7 @@ final class VideoEditorManager {
     }
     do {
       let loaded = try SnapzyProjectPackage.load(from: projectKey)
-      return presentLoadedProject(loaded, key: projectKey)
+      return presentLoadedProject(loaded, key: projectKey, screen: screen)
     } catch {
       DiagnosticLogger.shared.logError(
         .editor,
@@ -189,20 +183,24 @@ final class VideoEditorManager {
   @discardableResult
   private func presentLoadedProject(
     _ loadedProject: SnapzyProjectPackage.LoadedProject,
-    key projectKey: URL
-  ) -> VideoEditorWindowController {
+    key projectKey: URL,
+    screen: NSScreen? = nil
+  ) -> VideoEditorWindowController? {
     if let existing = projectWindowControllers[projectKey] {
       existing.showWindow()
       return existing
     }
-    becomeRegularApp()
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Video editor project open failed: no screens available")
+      return nil
+    }
     DiagnosticLogger.shared.log(
       .info,
       .editor,
       "Opening .snapzy video project",
       context: ["project": projectKey.lastPathComponent]
     )
-    let controller = VideoEditorWindowController(project: loadedProject)
+    let controller = VideoEditorWindowController(project: loadedProject, screen: screen)
     registerProjectAssociation(controller: controller, packageURL: projectKey)
     if !DatabaseManager.isRunningUnderXCTest {
       NSDocumentController.shared.noteNewRecentDocumentURL(projectKey)
@@ -322,23 +320,27 @@ final class VideoEditorManager {
   }
 
   /// Open video editor for a video URL directly
-  func openEditor(for url: URL, originalURL: URL? = nil) {
+  func openEditor(for url: URL, originalURL: URL? = nil, screen: NSScreen? = nil) {
     if let originalURL, SnapzyProjectPackage.isProjectURL(originalURL) {
-      openProject(at: originalURL)
+      openProject(at: originalURL, screen: screen)
       return
     }
     if SnapzyProjectPackage.isProjectURL(url) {
-      openProject(at: url)
+      openProject(at: url, screen: screen)
       return
     }
     // Validate it's a video file
     guard isVideoFile(url) else { return }
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Video editor open failed: no screens available")
+      return
+    }
 
     // If Quick Access has this item, reuse it to link the video editor window
     // while keeping explicit URL opens on the requested video file itself.
     if let existingItem = QuickAccessManager.shared.items
       .first(where: { $0.url.standardizedFileURL.path == url.standardizedFileURL.path }) {
-      openEditor(for: existingItem, preferLinkedProject: false)
+      openEditor(for: existingItem, preferLinkedProject: false, screen: screen)
       return
     }
 
@@ -349,9 +351,6 @@ final class VideoEditorManager {
       existing.showWindow()
       return
     }
-
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
 
     DiagnosticLogger.shared.log(
       .info,
@@ -369,7 +368,8 @@ final class VideoEditorManager {
     let controller = VideoEditorWindowController(
       url: url,
       originalURL: originalURL,
-      sessionData: sessionData
+      sessionData: sessionData,
+      screen: screen
     )
     urlWindowControllers[sessionKey] = controller
     observeURLWindowClose(controller, key: sessionKey)
@@ -378,7 +378,11 @@ final class VideoEditorManager {
   }
 
   /// Open video editor with empty state for drag & drop
-  func openEmptyEditor() {
+  func openEmptyEditor(screen: NSScreen? = nil) {
+    guard NSScreen.screens.isEmpty == false else {
+      DiagnosticLogger.shared.log(.error, .editor, "Empty video editor open failed: no screens available")
+      return
+    }
     // Reuse existing empty window if open
     if let existing = emptyWindowController {
       DiagnosticLogger.shared.log(.debug, .editor, "Empty video editor reused")
@@ -386,12 +390,9 @@ final class VideoEditorManager {
       return
     }
 
-    // Switch to regular app mode for Cmd+Tab visibility
-    becomeRegularApp()
-
     DiagnosticLogger.shared.log(.info, .editor, "Opening empty video editor")
 
-    let controller = VideoEditorWindowController()
+    let controller = VideoEditorWindowController(screen: screen)
     controller.onVideoLoaded = { [weak self] url, originalURL in
       self?.handleVideoLoaded(url: url, originalURL: originalURL, from: controller)
     }
