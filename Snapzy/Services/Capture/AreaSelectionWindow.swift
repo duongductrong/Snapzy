@@ -1654,8 +1654,9 @@ final class AreaSelectionController: NSObject {
     ) { [weak self] event in
       let eventType = event.type
       let screenPoint = AreaSelectionPointerEndpoint.screenPoint(from: event)
+      let isOptionDown = event.modifierFlags.contains(.option)
       MainActor.assumeIsolated {
-        self?.forwardUndeliveredPendingClickEvent(eventType, at: screenPoint)
+        self?.forwardUndeliveredPendingClickEvent(eventType, at: screenPoint, isOptionDown: isOptionDown)
       }
     }
   }
@@ -1667,7 +1668,9 @@ final class AreaSelectionController: NSObject {
     }
   }
 
-  private func forwardUndeliveredPendingClickEvent(_ eventType: NSEvent.EventType, at screenPoint: CGPoint) {
+  private func forwardUndeliveredPendingClickEvent(
+    _ eventType: NSEvent.EventType, at screenPoint: CGPoint, isOptionDown: Bool
+  ) {
     // A committed drag belongs to the manual-selection monitors.
     guard isPresenting, manualSelectionStartPoint == nil,
           let source = windowPool.values.first(where: \.overlayView.hasPendingClick) else { return }
@@ -1675,7 +1678,7 @@ final class AreaSelectionController: NSObject {
     case .leftMouseDragged:
       source.overlayView.handleUndeliveredMouseDragged(atScreenPoint: screenPoint)
     case .leftMouseUp:
-      source.overlayView.handleUndeliveredMouseUp(atScreenPoint: screenPoint)
+      source.overlayView.handleUndeliveredMouseUp(atScreenPoint: screenPoint, isOptionDown: isOptionDown)
     default:
       break
     }
@@ -1876,7 +1879,9 @@ final class AreaSelectionController: NSObject {
   }
 
   /// Route a consumed button event into the existing selection state machine.
-  private func handleLivePassthroughButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+  private func handleLivePassthroughButton(
+    _ kind: CaptureButtonEvent, at screenPoint: CGPoint, isOptionDown: Bool
+  ) {
     guard isPresenting, isLivePassthroughInputActive else { return }
     switch kind {
     case .leftMouseDown:
@@ -1914,19 +1919,13 @@ final class AreaSelectionController: NSObject {
         window(containing: screenPoint)?.overlayView.handleLivePassthroughMouseDragged(atScreenPoint: screenPoint)
       }
     case .leftMouseUp:
-      switch interactionMode {
-      case .manualRegion:
-        if manualSelectionStartPoint != nil {
-          endManualSelection(at: screenPoint, source: "eventTap")
-        } else {
-          // Mirrors the `leftMouseDragged` case above: no drag ever committed, so resolve the
-          // release as a click on whatever the source overlay was hovering (a window, or with
-          // element detection on, a finer AX element) instead of letting `endManualSelection`
-          // no-op the release into nothing.
-          window(containing: screenPoint)?.overlayView.handleLivePassthroughMouseUp(atScreenPoint: screenPoint)
-        }
-      case .applicationWindow, .fullDisplay:
-        window(containing: screenPoint)?.overlayView.handleLivePassthroughMouseUp(atScreenPoint: screenPoint)
+      if interactionMode == .manualRegion, manualSelectionStartPoint != nil {
+        endManualSelection(at: screenPoint, source: "eventTap")
+      } else {
+        // No drag committed. Let the overlay resolve the click using the release event's modifiers.
+        window(containing: screenPoint)?.overlayView.handleLivePassthroughMouseUp(
+          atScreenPoint: screenPoint, isOptionDown: isOptionDown
+        )
       }
     case .rightMouseDown:
       cancelSelection()
@@ -1939,9 +1938,11 @@ final class AreaSelectionController: NSObject {
     /// Test-only mirror of `eventTapDidReceiveButton`, for exercising `handleLivePassthroughButton`'s
     /// dispatch without a real (Accessibility-gated) event tap running — forces
     /// `isLivePassthroughInputActive` on for the call.
-    func testHandleLivePassthroughButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+    func testHandleLivePassthroughButton(
+      _ kind: CaptureButtonEvent, at screenPoint: CGPoint, isOptionDown: Bool = false
+    ) {
       isLivePassthroughInputActive = true
-      handleLivePassthroughButton(kind, at: screenPoint)
+      handleLivePassthroughButton(kind, at: screenPoint, isOptionDown: isOptionDown)
     }
 
     /// Test-only mirror of `eventTapShouldConsumeKeyEvent` — forces passthrough input and
@@ -2560,10 +2561,12 @@ extension AreaSelectionController: CaptureEventTapDelegate {
     }
   }
 
-  nonisolated func eventTapDidReceiveButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint) {
+  nonisolated func eventTapDidReceiveButton(_ kind: CaptureButtonEvent, at screenPoint: CGPoint, isOptionDown: Bool) {
     MainActor.assumeIsolated {
       lastLivePassthroughPointerLocation = screenPoint
-      handleLivePassthroughButton(kind, at: appKitScreenPoint(fromQuartzGlobalPoint: screenPoint))
+      handleLivePassthroughButton(
+        kind, at: appKitScreenPoint(fromQuartzGlobalPoint: screenPoint), isOptionDown: isOptionDown
+      )
     }
   }
 
@@ -4682,7 +4685,9 @@ final class AreaSelectionOverlayView: NSView {
 
   override func mouseUp(with event: NSEvent) {
     guard !isLivePassthroughInput else { return }
-    handlePrimaryMouseUp(at: convert(event.locationInWindow, from: nil))
+    handlePrimaryMouseUp(
+      at: convert(event.locationInWindow, from: nil), isOptionDown: event.modifierFlags.contains(.option)
+    )
   }
 
   override func mouseMoved(with event: NSEvent) {
@@ -4712,10 +4717,10 @@ final class AreaSelectionOverlayView: NSView {
     handlePrimaryMouseDragged(at: localPoint)
   }
 
-  func handleLivePassthroughMouseUp(atScreenPoint screenPoint: CGPoint) {
+  func handleLivePassthroughMouseUp(atScreenPoint screenPoint: CGPoint, isOptionDown: Bool = false) {
     guard isLivePassthroughInput, let localPoint = localPoint(fromScreenPoint: screenPoint) else { return }
     hasLivePassthroughPointerPosition = true
-    handlePrimaryMouseUp(at: localPoint)
+    handlePrimaryMouseUp(at: localPoint, isOptionDown: isOptionDown)
   }
 
   func handleLivePassthroughMouseMoved(atScreenPoint screenPoint: CGPoint) {
@@ -4738,10 +4743,10 @@ final class AreaSelectionOverlayView: NSView {
   }
 
   /// Release counterpart of `handleUndeliveredMouseDragged(atScreenPoint:)`.
-  func handleUndeliveredMouseUp(atScreenPoint screenPoint: CGPoint) {
+  func handleUndeliveredMouseUp(atScreenPoint screenPoint: CGPoint, isOptionDown: Bool = false) {
     guard !isLivePassthroughInput, hasPendingClick,
           let localPoint = localPoint(fromScreenPoint: screenPoint) else { return }
-    handlePrimaryMouseUp(at: localPoint)
+    handlePrimaryMouseUp(at: localPoint, isOptionDown: isOptionDown)
   }
 
   private func localPoint(fromScreenPoint screenPoint: CGPoint) -> CGPoint? {
@@ -4846,7 +4851,15 @@ final class AreaSelectionOverlayView: NSView {
     }
   }
 
-  private func handlePrimaryMouseUp(at point: CGPoint) {
+  private func selectHoveredWindow(isOptionDown: Bool) {
+    guard var target = hoveredWindowCandidate?.target else { return }
+    if selectionMode == .screenshot, isOptionDown {
+      target.includeWindowShadowOverride = false
+    }
+    delegate?.overlayView(self, didSelectWindow: target)
+  }
+
+  private func handlePrimaryMouseUp(at point: CGPoint, isOptionDown: Bool) {
     currentMousePosition = point
     delegate?.overlayViewDidRequestDisplayActivation(self)
     guard selectionEnabled else {
@@ -4875,9 +4888,7 @@ final class AreaSelectionOverlayView: NSView {
             delegate?.overlayView(self, didSelectRect: convertToLocalRect(hoveredSmartElementRect))
           }
         case .window:
-          if let hoveredWindowCandidate {
-            delegate?.overlayView(self, didSelectWindow: hoveredWindowCandidate.target)
-          }
+          selectHoveredWindow(isOptionDown: isOptionDown)
         case .display:
           if selectionMode == .recording {
             delegate?.overlayView(self, didSelectDisplayAt: point)
@@ -4891,9 +4902,7 @@ final class AreaSelectionOverlayView: NSView {
       delegate?.overlayView(self, manualSelectionEndedAt: point)
     case .applicationWindow:
       updateWindowHover(at: point)
-      if let hoveredWindowCandidate {
-        delegate?.overlayView(self, didSelectWindow: hoveredWindowCandidate.target)
-      }
+      selectHoveredWindow(isOptionDown: isOptionDown)
     case .fullDisplay:
       pendingWindowDetectionStartPoint = nil
       delegate?.overlayView(self, didSelectDisplayAt: point)

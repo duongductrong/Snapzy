@@ -83,6 +83,14 @@ final class AreaSelectionLivePassthroughWindowDetectionTests: XCTestCase {
   }
 
   func testLivePassthroughClick_onHoveredWindow_selectsIt() throws {
+    try checkLiveWindowClick(isOptionDown: false)
+  }
+
+  func testLivePassthroughOptionClick_omitsWindowShadow() throws {
+    try checkLiveWindowClick(isOptionDown: true)
+  }
+
+  private func checkLiveWindowClick(isOptionDown: Bool) throws {
     try skipIfRunningInCI(
       "Presents real overlay windows via the shared AreaSelectionController, which is flaky on headless CI runners"
     )
@@ -114,14 +122,16 @@ final class AreaSelectionLivePassthroughWindowDetectionTests: XCTestCase {
     window.overlayView.handleLivePassthroughMouseMoved(atScreenPoint: hoverPoint)
 
     controller.testHandleLivePassthroughButton(.leftMouseDown, at: hoverPoint)
-    controller.testHandleLivePassthroughButton(.leftMouseUp, at: hoverPoint)
+    controller.testHandleLivePassthroughButton(.leftMouseUp, at: hoverPoint, isOptionDown: isOptionDown)
 
     XCTAssertEqual(results.count, 1, "a click on a hovered window must capture it instead of dropping the release")
     guard let result = results.first ?? nil else {
       XCTFail("expected a capture result")
       return
     }
-    XCTAssertEqual(result.target, .window(candidateTarget))
+    var expected = candidateTarget
+    if isOptionDown { expected.includeWindowShadowOverride = false }
+    XCTAssertEqual(result.target, .window(expected))
   }
 
   /// Issue #962: the periodic luma recapture applies an invisible backdrop mid-hover.

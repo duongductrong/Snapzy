@@ -2227,7 +2227,9 @@ final class ScreenCaptureManager: ObservableObject {
 
     let configuration = SCStreamConfiguration()
     let includeWindowShadow = includeWindowShadowOverride
-      ?? UserDefaults.standard.object(forKey: PreferencesKeys.captureIncludeWindowShadow) as? Bool ?? WindowShadowPreference.defaultIncludeShadow
+      ?? fallbackTarget.includeWindowShadowOverride
+      ?? UserDefaults.standard.object(forKey: PreferencesKeys.captureIncludeWindowShadow) as? Bool
+      ?? WindowShadowPreference.defaultIncludeShadow
     // The content rect excludes the shadow, so a shadowed window gets a padded
     // canvas to render 1:1 (issue #569). Only macOS 14+ pads: its screenshot
     // path leaves unused canvas transparent for the fringe trim below.
