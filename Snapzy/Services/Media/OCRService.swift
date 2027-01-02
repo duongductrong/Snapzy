@@ -191,7 +191,7 @@ final class OCRService {
     )
 
     if let acceptedResult = primaryPass.acceptedResult {
-      return acceptedResult
+      return await checkingInitialUmlaut(in: acceptedResult, request: request, profile: profile, run: run)
     }
     if let engineFailure = primaryPass.engineFailure {
       return try resultAfterEngineFailure(engineFailure, bestCandidate: primaryPass.bestCandidate)
@@ -654,6 +654,44 @@ final class OCRService {
     context["profile"] = profile.id
     context["durationMs"] = String(format: "%.1f", duration * 1000)
     DiagnosticLogger.shared.log(.warning, .ocr, "OCR recognition slow", context: context)
+  }
+
+  /// Vision can be certain about the letters of a German label and still omit both
+  /// dots over its initial capital, even in all five candidates. For a single word,
+  /// ask the independent fast model to confirm just that mark on the same pixels.
+  private func checkingInitialUmlaut(
+    in result: OCRResult,
+    request: OCRRequest,
+    profile: VisionOCRProfile,
+    run: OCRRun
+  ) async -> OCRResult {
+    guard request.contentType == .interfaceText,
+          AppLanguageManager.normalizedLanguageIdentifier(from: request.preferredLanguageIdentifier) == "de",
+          result.profileID == profile.id, !run.usesFastRecognition, !run.usedFastHelper,
+          result.lines.count == 1, let line = result.lines.first,
+          line.text == result.text, let initial = line.text.first,
+          let umlaut = ["A": "Ä", "O": "Ö", "U": "Ü"][String(initial)],
+          line.text.count > 1, line.text.dropFirst().allSatisfy(\.isLowercase) else { return result }
+
+    // Bound the extra work to small captures. Never retry a failed corroboration.
+    guard request.image.height <= 1_048_576 / request.image.width,
+          Self.fastRecognitionReads(profile, request: request), !Task.isCancelled,
+          let observations = try? await visionRecognizer(request.image, profile.recognitionConfiguration.fastFallback),
+          observations.count == 1, let observation = observations.first,
+          observation.boundingBox.contains(CGPoint(x: line.boundingBox.midX, y: line.boundingBox.midY)),
+          let candidate = observation.candidates.first, candidate.confidence >= 0.5,
+          candidate.string == umlaut + line.text.dropFirst() else {
+      return result
+    }
+
+    let confidence = min(line.confidence, candidate.confidence)
+    return OCRResult(
+      engine: result.engine,
+      profileID: result.profileID,
+      text: candidate.string,
+      lines: [OCRTextLine(text: candidate.string, confidence: confidence, boundingBox: line.boundingBox)],
+      averageConfidence: confidence
+    )
   }
 
   private func bestTextCandidate(
