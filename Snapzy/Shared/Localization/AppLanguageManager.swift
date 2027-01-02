@@ -81,6 +81,14 @@ final class AppLanguageManager: ObservableObject {
     activeEffectiveLanguageIdentifier
   }
 
+  /// An app-specific AppleLanguages override can also hide the user's other
+  /// languages from Locale.preferredLanguages. Read just the system list for OCR.
+  static var systemPreferredLanguages: [String] {
+    CFPreferencesCopyValue(
+      appleLanguagesKey as CFString, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost
+    ) as? [String] ?? Locale.preferredLanguages
+  }
+
   func effectiveIdentifier(for selection: String) -> String {
     Self.effectiveIdentifier(
       for: selection,

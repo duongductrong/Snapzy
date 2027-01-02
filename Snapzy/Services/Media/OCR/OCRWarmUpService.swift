@@ -91,7 +91,7 @@ final class OCRWarmUpService {
       preferredLanguageIdentifier: AppLanguageManager.shared.activeOCRLanguageIdentifier,
       contentType: .interfaceText
     )
-    let profile = VisionOCRProfile.resolve(for: request)
+    let profile = VisionOCRProfile.resolve(for: request, systemLanguages: AppLanguageManager.systemPreferredLanguages)
     let configuration = profile.recognitionConfiguration
 
     async let qrTask = QRCodeService.shared.detect(in: image, qos: qos)

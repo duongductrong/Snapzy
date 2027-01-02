@@ -9,6 +9,29 @@ import AppKit
 @testable import Snapzy
 
 enum OCRTestImageRenderer {
+  /// Draw at a fixed pixel size, independent of the display scale of the test host.
+  static func render4KDocument(rows: [String]) throws -> CGImage {
+    guard let bitmap = NSBitmapImageRep(
+      bitmapDataPlanes: nil, pixelsWide: 3840, pixelsHigh: 2160,
+      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ), let context = NSGraphicsContext(bitmapImageRep: bitmap) else { throw OCRError.imageConversionFailed }
+
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = context
+    NSColor.white.setFill()
+    NSRect(x: 0, y: 0, width: 3840, height: 2160).fill()
+    let font = NSFont(name: "PingFangSC-Regular", size: 36) ?? NSFont.systemFont(ofSize: 36)
+    let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
+    for (index, row) in rows.enumerated() {
+      let y = 2160 - 80 - CGFloat(index + 1) * font.pointSize * 1.55
+      (row as NSString).draw(at: NSPoint(x: 70, y: y), withAttributes: attributes)
+    }
+    guard let image = bitmap.cgImage else { throw OCRError.imageConversionFailed }
+    return image
+  }
+
   static func renderImage(text: String) throws -> CGImage {
     try renderImage(textChunks: [text], horizontalGap: 0)
   }

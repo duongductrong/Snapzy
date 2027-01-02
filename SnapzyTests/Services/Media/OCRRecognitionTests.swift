@@ -137,6 +137,49 @@ final class OCRRecognitionTests: XCTestCase {
     }
   }
 
+  func testDense4KScreenshot_keepsEveryMeasurementInReadingOrder() async throws {
+    guard #available(macOS 15, *) else { throw XCTSkip("Requires the Swift Vision request") }
+    try XCTSkipUnless(supportedVisionLanguages().contains("zh-Hans"), "Vision Simplified Chinese OCR unavailable")
+
+    // Reproduce #847 with a different value in each row so duplicates cannot hide missing lines.
+    let measurements = (1...32).map { "\(120 + 7 * $0)ms" }
+    let rows = measurements.enumerated().map { index, value in
+      "第 \(index + 1) 项压测指标：macOS 27.2.1 APFS 快照与 Apple Vision 端侧模型在高分辨率 4K 画面下延迟对比 "
+        + "Latency=\(value), CER=0.\(index + 1)%"
+    }
+    let request = try OCRRequest(
+      image: OCRTestImageRenderer.render4KDocument(rows: rows),
+      preferredLanguageIdentifier: "en"
+    )
+    let result = try await OCRService(fastHelper: nil).recognizeWithVision(request)
+    XCTAssertTrue(result.text.contains("快照"), "A numbers-only fallback must not hide lost Chinese text")
+    var remaining = result.text.filter { !$0.isWhitespace }[...]
+    for value in measurements {
+      let match = try XCTUnwrap(remaining.range(of: value), "Missing or misplaced measurement \(value)")
+      remaining = remaining[match.upperBound...]
+    }
+  }
+
+  func testMixed4KScreenshot_keepsHangulWithChineseSystemPreference() async throws {
+    guard #available(macOS 15, *) else { throw XCTSkip("Requires the Swift Vision request") }
+    let supported = try supportedVisionLanguages()
+    try XCTSkipUnless(supported.isSuperset(of: ["zh-Hans", "zh-Hant", "ja-JP", "ko-KR"]))
+
+    let rows = [
+      "简体中文 屏幕截图 account A102", "繁體中文 螢幕截圖 account B203",
+      "日本語 スクリーンショット account C304", "한국어 스크린샷 테스트 account D405", "English Test account E506"
+    ]
+    let request = try OCRRequest(
+      image: OCRTestImageRenderer.render4KDocument(rows: rows),
+      preferredLanguageIdentifier: "en"
+    )
+    let service = OCRService(systemLanguages: ["zh-Hans", "en-US"])
+    let result = try await service.recognizeWithVision(request)
+    for sample in ["简体中文", "繁體中文", "日本語", "한국어", "English"] {
+      XCTAssertTrue(result.text.contains(sample), "Missing text for \(sample)")
+    }
+  }
+
   func testSimplifiedChineseOCR_recognizesVerticalStreetSignText() async throws {
     try XCTSkipIf(!supportedVisionLanguages().contains("zh-Hans"), "Vision Simplified Chinese OCR unavailable")
 
