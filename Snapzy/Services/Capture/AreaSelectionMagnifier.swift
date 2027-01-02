@@ -80,9 +80,9 @@ final class AreaSelectionMagnifier {
   }
 
   private var colorRowHeight: CGFloat { max(hexLineHeight, swatchSize) }
-  private var hintRowHeight: CGFloat { max(keyCapSize, hintLineHeight) }
+  private var secondaryRowHeight: CGFloat { max(keyCapSize, hintLineHeight) }
 
-  /// Whether the color-picker panel (swatch, hex value, copy hint) shows below the preview —
+  /// Whether the color-picker panel (swatch, HEX, RGB, copy hint) shows below the preview —
   /// the "Show color picker panel" preference. When off, the magnifier is just the pixel
   /// grid/crosshair preview, matching its footprint before this panel existed.
   var showsColorPanel = true
@@ -100,7 +100,7 @@ final class AreaSelectionMagnifier {
     guard showsColorPanel else { return 0 }
     var height = panelVerticalPadding * 2
       + colorRowHeight + panelRowGap
-      + hintRowHeight
+      + 2 * secondaryRowHeight + panelRowGap
     if showsCoordinatesInPanel {
       height += coordRowHeight + panelRowGap
     }
@@ -127,6 +127,7 @@ final class AreaSelectionMagnifier {
   private(set) var coordinateTextLayer: CATextLayer?
   private(set) var colorSwatchLayer: CALayer?
   private(set) var colorTextLayer: CATextLayer?
+  private var rgbTextLayer: CATextLayer?
   private(set) var hintPrefixTextLayer: CATextLayer?
   private(set) var hintKeyCapBackgroundLayer: CALayer?
   private(set) var hintKeyCapTextLayer: CATextLayer?
@@ -143,12 +144,12 @@ final class AreaSelectionMagnifier {
   }
 
   /// Hex value of the pixel under the cursor as of the last `update(at:...)` call.
-  private(set) var lastHexColor: String?
+  var lastHexColor: String? { lastSample?.hex }
 
   /// Last values actually pushed into the panel's text layers. CATextLayer re-rasterizes
   /// on every `string` assignment, and `update(at:)` runs per pointer event — assigning
   /// identical strings each tick is wasted main-thread rasterization.
-  private var lastAppliedHexDisplay: String?
+  private var lastSample: ColorPickerColor?
   private var lastAppliedCoordinateDisplay: String?
 
   // Disables default layer animations
@@ -295,6 +296,13 @@ final class AreaSelectionMagnifier {
     panel.addSublayer(colorText)
     self.colorTextLayer = colorText
 
+    // Keep even rgb(255, 255, 255) within the 108 pt available on the small panel.
+    let rgbText = CATextLayer()
+    let rgbFont = NSFont.monospacedDigitSystemFont(ofSize: size == .small ? 11 : 13, weight: .medium)
+    configureTextLayer(rgbText, font: rgbFont, color: .white, contentsScale: contentsScale)
+    panel.addSublayer(rgbText)
+    rgbTextLayer = rgbText
+
     // Copy hint row: "[prefix] [C] [suffix]", e.g. "按 [C] 复制色值" / "Press [C] to Copy".
     // The "C" reads as a pressable key (solid badge) rather than blending into the sentence.
     let hintPrefixText = CATextLayer()
@@ -361,14 +369,14 @@ final class AreaSelectionMagnifier {
     coordinateTextLayer = nil
     colorSwatchLayer = nil
     colorTextLayer = nil
+    rgbTextLayer = nil
     hintPrefixTextLayer = nil
     hintKeyCapBackgroundLayer = nil
     hintKeyCapTextLayer = nil
     hintTextLayer = nil
     CATransaction.commit()
 
-    lastHexColor = nil
-    lastAppliedHexDisplay = nil
+    lastSample = nil
     lastAppliedCoordinateDisplay = nil
   }
 
@@ -477,17 +485,13 @@ final class AreaSelectionMagnifier {
       grid.isHidden = true
     }
 
-    // Read pixel color under cursor directly from the backdrop image (1×1 crop + draw, exact)
-    let hex = hexColor(at: point, bounds: bounds, image: backdropImage)
-    lastHexColor = hex
-
-    // Re-render the color row only when the sampled hex actually changes: assigning
-    // `string` re-rasterizes the CATextLayer, and this runs on every pointer event.
-    let hexDisplay = hex ?? "--------"
-    if hexDisplay != lastAppliedHexDisplay {
-      lastAppliedHexDisplay = hexDisplay
-      colorText.string = hexDisplay
-      swatch.backgroundColor = (hex.flatMap(NSColor.init(magnifierHex:)) ?? NSColor.black).cgColor
+    // Share one pixel read and only format or rasterize when the sampled color changes.
+    let sample = sampledColor(at: point, bounds: bounds, image: backdropImage)
+    if sample != lastSample || colorText.string == nil {
+      lastSample = sample
+      colorText.string = sample?.hex ?? "--------"
+      rgbTextLayer?.string = sample.map(ColorPickerFormat.rgb.string(for:)) ?? ""
+      swatch.backgroundColor = sample?.cgColor ?? NSColor.black.cgColor
     }
 
     if let coordText = coordinateTextLayer {
@@ -529,12 +533,12 @@ final class AreaSelectionMagnifier {
     // Bottom row: "[prefix] [C] [suffix]", e.g. "按 [C] 复制色值" / "[C] キーでコピー"
     let hintRowY = panelVerticalPadding
     hintPrefixText.frame = CGRect(
-      x: panelHorizontalPadding, y: hintRowY + (hintRowHeight - hintLineHeight) / 2.0,
+      x: panelHorizontalPadding, y: hintRowY + (secondaryRowHeight - hintLineHeight) / 2.0,
       width: prefixWidth, height: hintLineHeight
     )
     let keyCapX = panelHorizontalPadding + prefixWidth + prefixTrailingGap
     keyCapBackground.frame = CGRect(
-      x: keyCapX, y: hintRowY + (hintRowHeight - keyCapSize) / 2.0,
+      x: keyCapX, y: hintRowY + (secondaryRowHeight - keyCapSize) / 2.0,
       width: keyCapSize, height: keyCapSize
     )
     keyCapText.frame = CGRect(
@@ -544,12 +548,18 @@ final class AreaSelectionMagnifier {
     )
     let suffixX = keyCapBackground.frame.maxX + keyCapTextGap
     hintText.frame = CGRect(
-      x: suffixX, y: hintRowY + (hintRowHeight - hintLineHeight) / 2.0,
+      x: suffixX, y: hintRowY + (secondaryRowHeight - hintLineHeight) / 2.0,
       width: max(0, magnifierSize - panelHorizontalPadding - suffixX), height: hintLineHeight
     )
 
-    // Middle row: color swatch + hex value
-    let colorRowY = hintRowY + hintRowHeight + panelRowGap
+    let rgbRowY = hintRowY + secondaryRowHeight + panelRowGap
+    rgbTextLayer?.frame = CGRect(
+      x: panelHorizontalPadding, y: rgbRowY,
+      width: magnifierSize - panelHorizontalPadding * 2, height: secondaryRowHeight
+    )
+
+    // Color swatch + HEX value
+    let colorRowY = rgbRowY + secondaryRowHeight + panelRowGap
     swatch.frame = CGRect(
       x: panelHorizontalPadding, y: colorRowY + (hexLineHeight - swatchSize) / 2.0,
       width: swatchSize, height: swatchSize
@@ -689,7 +699,7 @@ final class AreaSelectionMagnifier {
 
   /// Reads the exact pixel color under `point` by cropping a single pixel out of `image`
   /// and drawing it into a reusable 1×1 context. Returns nil on any failure.
-  private func hexColor(at point: CGPoint, bounds: CGRect, image: CGImage) -> String? {
+  private func sampledColor(at point: CGPoint, bounds: CGRect, image: CGImage) -> ColorPickerColor? {
     guard bounds.width > 0, bounds.height > 0, image.width > 0, image.height > 0 else {
       return nil
     }
@@ -728,20 +738,6 @@ final class AreaSelectionMagnifier {
 
     guard let data = context.data else { return nil }
     let bytes = data.assumingMemoryBound(to: UInt8.self)
-    return String(format: "#%02X%02X%02X", bytes[0], bytes[1], bytes[2])
-  }
-}
-
-private extension NSColor {
-  nonisolated convenience init?(magnifierHex hex: String) {
-    var sanitized = hex
-    if sanitized.hasPrefix("#") {
-      sanitized.removeFirst()
-    }
-    guard sanitized.count == 6, let value = UInt32(sanitized, radix: 16) else { return nil }
-    let r = CGFloat((value >> 16) & 0xFF) / 255.0
-    let g = CGFloat((value >> 8) & 0xFF) / 255.0
-    let b = CGFloat(value & 0xFF) / 255.0
-    self.init(srgbRed: r, green: g, blue: b, alpha: 1.0)
+    return ColorPickerColor(red: bytes[0], green: bytes[1], blue: bytes[2])
   }
 }

@@ -209,6 +209,32 @@ final class AreaSelectionOverlayMagnifierLayoutTests: AreaSelectionOverlayTestCa
     XCTAssertNil(overlayView.testMagnifierCoordinateTextLayer)
   }
 
+  func testMagnifierPanel_rgbFollowsTheSamePixelAsHex() throws {
+    let size = CGSize(width: 800, height: 600)
+    let image = createImageWithBlackRightStrip(size: size, stripStartX: 400)
+    overlayView.applyBackdrop(AreaSelectionBackdrop(displayID: 0, image: image, scaleFactor: 1))
+    overlayView.testMagnifierZoom = 7
+    overlayView.testMagnifierShowsCoordinatesInPanel = true
+
+    for option in MagnifierSizeOption.allCases {
+      overlayView.testMagnifierSize = option
+      overlayView.testUpdateMagnifier(at: CGPoint(x: 399, y: 150))
+      let panel = try XCTUnwrap(overlayView.testMagnifierPanelLayer)
+      let labels = try XCTUnwrap(panel.sublayers).compactMap { $0 as? CATextLayer }
+      let rgb = try XCTUnwrap(labels.first { $0.string as? String == "rgb(255, 255, 255)" })
+      XCTAssertEqual(overlayView.testMagnifierLastHexColor, "#FFFFFF")
+      XCTAssertTrue(panel.bounds.contains(rgb.frame))
+      XCTAssertLessThanOrEqual(rgb.preferredFrameSize().width, rgb.frame.width, "\(option)")
+      for other in labels where other !== rgb {
+        XCTAssertFalse(rgb.frame.intersects(other.frame), "\(option)")
+      }
+
+      overlayView.testUpdateMagnifier(at: CGPoint(x: 400, y: 150))
+      XCTAssertEqual(rgb.string as? String, "rgb(0, 0, 0)")
+      XCTAssertEqual(overlayView.testMagnifierLastHexColor, "#000000")
+    }
+  }
+
   func testMagnifierPanel_showsCoordinatesWhenEnabled() {
     // Screenshot-and-annotate has no coordinate indicator of its own (see
     // `InlineAreaMagnifierOverlay`), so it opts into this — otherwise that flow would show no
