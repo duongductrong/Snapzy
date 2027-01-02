@@ -57,7 +57,7 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.screenshotDelayedCaptureSeconds)
   private var delayedCaptureSeconds = CaptureDelayOption.defaultValue.seconds
   @AppStorage(PreferencesKeys.screenshotLivePassthrough) private var livePassthrough = true
-  @State private var livePassthroughAccessibilityGranted = AXIsProcessTrusted()
+  @State private var accessibilityGranted = AXIsProcessTrusted()
   @AppStorage(PreferencesKeys.screenshotShowSelectionAreaOverlay) private var showSelectionAreaOverlay = true
   @AppStorage(PreferencesKeys.screenshotReverseMagnifierZoomDirection) private var reverseMagnifierZoomDirection = false
   @AppStorage(PreferencesKeys.screenshotAutoDetectWindowUnderCursor) private var autoDetectWindowUnderCursor = false
@@ -70,6 +70,7 @@ struct CaptureSettingsView: View {
   @AppStorage(PreferencesKeys.screenshotFormat) private var screenshotFormat = "png"
   @AppStorage(PreferencesKeys.clipboardImageContent)
   private var clipboardImageContent = ClipboardImageContentOption.defaultValue.rawValue
+  @AppStorage(PreferencesKeys.scrollingCaptureAutoScrollAfterSelection) private var scrollingCaptureAutoScrollAfterSelection = false
   @AppStorage(PreferencesKeys.scrollingCaptureShowHints) private var scrollingCaptureShowHints = true
   @AppStorage(PreferencesKeys.backgroundCutoutAutoCropEnabled) private var backgroundCutoutAutoCropEnabled = true
   @AppStorage(PreferencesKeys.ocrSuccessNotificationEnabled) private var ocrSuccessNotification = true
@@ -328,29 +329,8 @@ struct CaptureSettingsView: View {
                 .labelsHidden()
             }
 
-            if livePassthrough, !livePassthroughAccessibilityGranted {
-              HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                  .foregroundColor(.orange)
-                  .font(.system(size: 12))
-                  .padding(.top, 1)
-                Text(L10n.PreferencesCapture.livePassthroughPermissionHint)
-                  .font(.system(size: 11))
-                  .foregroundColor(.orange)
-                  .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button(L10n.Common.openSettings) {
-                  if let url =
-                    URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                    NSWorkspace.shared.open(url)
-                  }
-                }
-                .controlSize(.regular)
-              }
-              .padding(.vertical, 4)
-              .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                livePassthroughAccessibilityGranted = AXIsProcessTrusted()
-              }
+            if livePassthrough, !accessibilityGranted {
+              accessibilityPermissionHint(L10n.PreferencesCapture.livePassthroughPermissionHint)
             }
 
             SettingRow(
@@ -437,6 +417,18 @@ struct CaptureSettingsView: View {
 
         if selectedPane == .screenshot {
           Section(L10n.PreferencesCapture.scrollingCaptureSection) {
+            SettingRow(
+              title: L10n.PreferencesCapture.autoScrollAfterSelectionTitle,
+              description: L10n.PreferencesCapture.autoScrollAfterSelectionDescription
+            ) {
+              Toggle(L10n.PreferencesCapture.autoScrollAfterSelectionTitle, isOn: $scrollingCaptureAutoScrollAfterSelection)
+                .labelsHidden()
+            }
+
+            if scrollingCaptureAutoScrollAfterSelection, !accessibilityGranted {
+              accessibilityPermissionHint(L10n.ScrollingCaptureStatus.autoScrollNeedsAccessibility)
+            }
+
             SettingRow(
               title: L10n.PreferencesCapture.showSessionHintsTitle,
               description: L10n.PreferencesCapture.showSessionHintsDescription
@@ -887,6 +879,7 @@ struct CaptureSettingsView: View {
       await refreshNotificationAuthorization()
     }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+      accessibilityGranted = AXIsProcessTrusted()
       // Picks up the change after the user flips the switch in System Settings.
       Task { await refreshNotificationAuthorization() }
     }
@@ -924,6 +917,20 @@ struct CaptureSettingsView: View {
       }
     case .authorized, .unavailable:
       EmptyView()
+    }
+  }
+
+  private func accessibilityPermissionHint(_ message: String) -> some View {
+    permissionHintRow(
+      icon: "exclamationmark.triangle.fill",
+      iconColor: .orange,
+      textColor: .orange,
+      message: message,
+      actionTitle: L10n.Common.openSettings
+    ) {
+      if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+        NSWorkspace.shared.open(url)
+      }
     }
   }
 

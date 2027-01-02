@@ -11,6 +11,52 @@ import XCTest
 @MainActor
 final class ScrollingCaptureAutoScrollControllerTests: XCTestCase {
 
+  func testAutoScrollAfterSelection_isOffByDefault() {
+    let defaults = UserDefaultsFactory.make()
+    XCTAssertFalse(ScrollingCaptureConfiguration.autoScrollsAfterSelection(defaults: defaults))
+    defaults.set(true, forKey: PreferencesKeys.scrollingCaptureAutoScrollAfterSelection)
+    XCTAssertTrue(ScrollingCaptureConfiguration.autoScrollsAfterSelection(defaults: defaults))
+  }
+
+  func testGuidance_explainsEscapeOnlyWhileASelfStartedSessionScrolls() {
+    let model = ScrollingCaptureSessionModel(selectedRect: .zero, autoScrollsAfterSelection: true)
+    model.setStatus("", guidance: .scrollDownSteadily)
+    XCTAssertEqual(model.selectionGuidance.detail, L10n.ScrollingCapture.guidanceKeepOneDirectionForCleanStitch)
+
+    model.setAutoScrolling(true)
+    model.setAcceptedFrameCount(1)
+    XCTAssertEqual(
+      model.selectionGuidance.detail, L10n.ScrollingCapture.guidanceKeepOneDirectionForCleanStitch,
+      "Escape still cancels with one frame"
+    )
+    model.setAcceptedFrameCount(2)
+    XCTAssertEqual(model.selectionGuidance.detail, L10n.ScrollingCapture.guidancePressEscToSave)
+    model.setStatus("", guidance: .pressDoneNoNewContent)
+    XCTAssertEqual(model.selectionGuidance.title, L10n.ScrollingCapture.guidancePressEscToSave)
+    model.setStatus("", guidance: .placeMouseInsideSelection)
+    XCTAssertEqual(model.selectionGuidance.title, L10n.ScrollingCapture.guidancePlaceMouseInsideSelection)
+
+    let standard = ScrollingCaptureSessionModel(selectedRect: .zero)
+    standard.setStatus("", guidance: .scrollDownSteadily)
+    standard.setAutoScrolling(true)
+    standard.setAcceptedFrameCount(2)
+    XCTAssertEqual(standard.selectionGuidance.detail, L10n.ScrollingCapture.guidanceKeepOneDirectionForCleanStitch)
+  }
+
+  func testOnlyRealMovementCountsAsTheUserScrolling() {
+    XCTAssertFalse(ScrollingCaptureAutoScrollPolicy.isUserScroll(deltaY: 0), "fingers resting on a trackpad")
+    XCTAssertTrue(ScrollingCaptureAutoScrollPolicy.isUserScroll(deltaY: -3))
+    XCTAssertTrue(ScrollingCaptureAutoScrollPolicy.isUserScroll(deltaY: 3))
+  }
+
+  func testPointerRestsWhereTheSelectionEndedUntilItMovesAway() {
+    let corner = CGPoint(x: 400, y: 100)
+    let isResting = { ScrollingCaptureAutoScrollPolicy.isPointerResting(at: corner, mouseLocation: $0) }
+    XCTAssertTrue(isResting(corner))
+    XCTAssertTrue(isResting(CGPoint(x: 406, y: 92)), "letting go of the mouse can nudge it")
+    XCTAssertFalse(isResting(CGPoint(x: 400, y: 140)))
+  }
+
   func testNoSecondStepStartsUntilPreviousCommitResolves() async throws {
     let controller = ScrollingCaptureAutoScrollController()
     let step = try beginPostedStep(on: controller)

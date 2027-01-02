@@ -268,6 +268,9 @@ enum SnapzyConfigurationImporter {
     collectBool(&reader, "capture", "screenshot", "include_window_shadow", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.captureIncludeWindowShadow)
     }
+    collectBool(&reader, "capture", "scrolling", "auto_scroll_after_selection", mutations: &mutations) {
+      defaults.set($0, forKey: PreferencesKeys.scrollingCaptureAutoScrollAfterSelection)
+    }
     collectBool(&reader, "capture", "scrolling", "show_hints", mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.scrollingCaptureShowHints)
     }

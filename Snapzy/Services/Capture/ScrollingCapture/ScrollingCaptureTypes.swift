@@ -249,6 +249,11 @@ enum ScrollingCaptureConfiguration {
     UserDefaults.standard.object(forKey: PreferencesKeys.scrollingCaptureShowHints) as? Bool ?? true
   }
 
+  /// Starts capturing and Auto Scroll as soon as an area is selected; Escape then saves.
+  static func autoScrollsAfterSelection(defaults: UserDefaults = .standard) -> Bool {
+    defaults.bool(forKey: PreferencesKeys.scrollingCaptureAutoScrollAfterSelection)
+  }
+
   static let maxOutputHeight = 32_768
 
   /// Internal per-session rollout/rollback toggle for P2 timeline & overlap frame selection.
@@ -367,6 +372,16 @@ enum ScrollingCaptureAutoScrollPolicy {
     case .ready, .finalizing, .saving:
       return false
     }
+  }
+
+  /// Whether the pointer is still about where it was when the area was selected.
+  static func isPointerResting(at restingLocation: CGPoint, mouseLocation: CGPoint) -> Bool {
+    hypot(mouseLocation.x - restingLocation.x, mouseLocation.y - restingLocation.y) <= hoverPadding
+  }
+
+  /// Fingers that only rest on a trackpad end a gesture without moving, which is not scrolling.
+  static func isUserScroll(deltaY: CGFloat) -> Bool {
+    abs(deltaY) > 0.5
   }
 
   static func scrollTargetPoint(mouseLocation: CGPoint, selectedRect: CGRect) -> CGPoint? {
@@ -493,9 +508,13 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   @Published var isAutoScrollStopping = false
   /// The HUD is asking whether to throw the stitched capture away.
   @Published private(set) var isConfirmingDiscard = false
+  /// The session started scrolling by itself, so Escape saves instead of asking. Fixed per session,
+  /// so changing the setting midway cannot change what Escape does.
+  let autoScrollsAfterSelection: Bool
 
-  init(selectedRect: CGRect, sessionID: Int = 0) {
+  init(selectedRect: CGRect, sessionID: Int = 0, autoScrollsAfterSelection: Bool = false) {
     self.sessionID = sessionID
+    self.autoScrollsAfterSelection = autoScrollsAfterSelection
     self.selectedRect = selectedRect
   }
 
@@ -628,6 +647,26 @@ final class ScrollingCaptureSessionModel: ObservableObject {
   }
 
   var selectionGuidance: ScrollingCaptureSelectionGuidance {
-    guidanceKind.guidance
+    // Nobody has to scroll here, and the HUD has no button that mentions Escape.
+    // With one frame Escape still cancels, so it must not be offered as a way to save.
+    guard autoScrollsAfterSelection, isAutoScrolling, acceptedFrameCount > 1 else {
+      return guidanceKind.guidance
+    }
+    switch guidanceKind {
+    case .scrollDownSteadily, .keepScrollingDown:
+      return ScrollingCaptureSelectionGuidance(
+        title: L10n.ScrollingCapture.guidanceScrollingAutomatically,
+        detail: L10n.ScrollingCapture.guidancePressEscToSave,
+        tone: .progress
+      )
+    case .pressDoneNoNewContent:
+      return ScrollingCaptureSelectionGuidance(
+        title: L10n.ScrollingCapture.guidancePressEscToSave,
+        detail: L10n.ScrollingCapture.guidanceNoNewContentDetected,
+        tone: .active
+      )
+    default:
+      return guidanceKind.guidance
+    }
   }
 }

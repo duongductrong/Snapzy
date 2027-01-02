@@ -16,6 +16,8 @@ enum ScrollingCaptureCancelAction: Equatable {
   case confirm
   /// Escape while the confirmation is showing dismisses it, like any macOS dialog.
   case keepCapturing
+  /// Escape in a session that started scrolling by itself: stop and save, like Done.
+  case finish
   /// Finalizing or saving: the capture can no longer be cancelled.
   case ignore
 
@@ -23,7 +25,8 @@ enum ScrollingCaptureCancelAction: Equatable {
     phase: ScrollingCapturePhase,
     acceptedFrameCount: Int,
     isAutoScrolling: Bool,
-    isConfirmingDiscard: Bool
+    isConfirmingDiscard: Bool,
+    savesInsteadOfAsking: Bool = false
   ) -> ScrollingCaptureCancelAction {
     switch phase {
     case .ready:
@@ -33,6 +36,7 @@ enum ScrollingCaptureCancelAction: Equatable {
     case .capturing:
       if isConfirmingDiscard { return .keepCapturing }
       // The first frame is just the visible viewport, which costs nothing to capture again.
+      if savesInsteadOfAsking { return acceptedFrameCount > 1 ? .finish : .cancel }
       return acceptedFrameCount > 1 || isAutoScrolling ? .confirm : .cancel
     }
   }
@@ -62,6 +66,12 @@ enum ScrollingCaptureKeyOwnership {
   case observe
   /// The session acts on it and the frontmost app does not receive it.
   case consume
+
+  /// From the first frame until the image is saved, Escape could leave full screen or close a
+  /// dialog in the page. A second press lands while the last frame is still being captured.
+  static func escape(during phase: ScrollingCapturePhase) -> ScrollingCaptureKeyOwnership {
+    phase == .ready ? .observe : .consume
+  }
 }
 
 /// The session's panels never become key, so its keys go to the app being captured. One key tap

@@ -83,6 +83,7 @@ enum SnapzyConfigurationDefaultDocument {
     writer.value("include_window_shadow", WindowShadowPreference.defaultIncludeShadow)
 
     writer.section("capture.scrolling")
+    writer.value("auto_scroll_after_selection", false)
     writer.value("show_hints", true)
 
     writer.section("capture.ocr")

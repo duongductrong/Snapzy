@@ -95,6 +95,10 @@ enum SnapzyConfigurationExporter {
     writer.value("include_window_shadow", defaults.boolValue(PreferencesKeys.captureIncludeWindowShadow, default: WindowShadowPreference.defaultIncludeShadow))
 
     writer.section("capture.scrolling")
+    writer.value(
+      "auto_scroll_after_selection",
+      defaults.boolValue(PreferencesKeys.scrollingCaptureAutoScrollAfterSelection, default: false)
+    )
     writer.value("show_hints", defaults.boolValue(PreferencesKeys.scrollingCaptureShowHints, default: true))
 
     writer.section("capture.ocr")

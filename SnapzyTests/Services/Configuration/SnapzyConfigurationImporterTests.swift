@@ -151,6 +151,21 @@ final class SnapzyConfigurationImporterTests: XCTestCase {
     XCTAssertEqual(defaults.string(forKey: PreferencesKeys.screenshotMagnifierSize), "large")
   }
 
+  func testAutoScrollAfterSelection_survivesExportAndResetsWithTheDefaultDocument() {
+    let source = UserDefaultsFactory.make()
+    source.set(true, forKey: PreferencesKeys.scrollingCaptureAutoScrollAfterSelection)
+    let defaults = UserDefaultsFactory.make()
+
+    let imported = SnapzyConfigurationImporter.importTOML(
+      SnapzyConfigurationExporter.exportTOML(defaults: source), defaults: defaults
+    )
+    XCTAssertFalse(imported.hasErrors)
+    XCTAssertTrue(defaults.bool(forKey: PreferencesKeys.scrollingCaptureAutoScrollAfterSelection))
+
+    _ = SnapzyConfigurationImporter.importTOML(SnapzyConfigurationDefaultDocument.toml(), defaults: defaults)
+    XCTAssertFalse(defaults.bool(forKey: PreferencesKeys.scrollingCaptureAutoScrollAfterSelection))
+  }
+
   func testImportAppliesClipboardContent() {
     let defaults = UserDefaultsFactory.make()
     let source = """

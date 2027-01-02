@@ -102,6 +102,7 @@ enum PreferencesKeys {
   /// noise-free UI (default 3); noisy backgrounds raise the threshold automatically.
   static let screenRulerEdgeTolerance = "screenRuler.edgeTolerance"
   static let screenshotLastAreaRect = "screenshot.lastAreaRect"
+  static let scrollingCaptureAutoScrollAfterSelection = "scrollingCapture.autoScrollAfterSelection"
   static let scrollingCaptureShowHints = "scrollingCapture.showHints"
   static let backgroundCutoutAutoCropEnabled = "backgroundCutout.autoCropEnabled"
   static let annotateCanvasPresets = "annotate.canvasPresets.v1"
