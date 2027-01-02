@@ -38,7 +38,7 @@ struct HistoryContextMenu: View {
     }
 
     Button(L10n.Common.openInFinder) {
-      FileRevealer.reveal([record.fileURL])
+      HistoryWindowController.shared.revealInFinder([record])
     }
     .disabled(!record.fileExists)
 

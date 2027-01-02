@@ -11,14 +11,19 @@ import Foundation
 
 @MainActor
 enum FileRevealer {
-  static func reveal(_ urls: [URL]) {
+  @discardableResult
+  static func reveal(
+    _ urls: [URL],
+    activateViewer: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
+  ) -> Bool {
     let existing = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
     guard !existing.isEmpty else {
       DiagnosticLogger.shared.log(.warning, .action, "Reveal in Finder skipped; file missing")
-      return
+      return false
     }
     let accesses = existing.map { SandboxFileAccessManager.shared.beginAccessingURL($0) }
     defer { accesses.forEach { $0.stop() } }
-    NSWorkspace.shared.activateFileViewerSelecting(existing)
+    activateViewer(existing)
+    return true
   }
 }

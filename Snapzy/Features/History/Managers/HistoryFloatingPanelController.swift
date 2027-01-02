@@ -84,7 +84,7 @@ final class HistoryFloatingPanelController {
 
   /// Check if panel is intended to stay open.
   var isPresenting: Bool {
-    state == .showing || state == .visible
+    (state == .showing && !pendingHide) || state == .visible
   }
 
   func focusPanel() {

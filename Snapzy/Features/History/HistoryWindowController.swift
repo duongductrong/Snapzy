@@ -204,10 +204,35 @@ final class HistoryWindowController {
     }
   }
 
-  func revealLinkedProject(_ record: CaptureHistoryRecord) {
+  @discardableResult
+  func revealInFinder(
+    _ records: [CaptureHistoryRecord],
+    reveal: (([URL]) -> Bool)? = nil,
+    isPinned: (() -> Bool)? = nil,
+    dismiss: (() -> Void)? = nil
+  ) -> Bool {
+    revealAndDismissIfNeeded(
+      records.map(\.fileURL),
+      reveal: reveal,
+      isPinned: isPinned,
+      dismiss: dismiss
+    )
+  }
+
+  func revealLinkedProject(
+    _ record: CaptureHistoryRecord,
+    reveal: (([URL]) -> Bool)? = nil,
+    isPinned: (() -> Bool)? = nil,
+    dismiss: (() -> Void)? = nil
+  ) {
     guard record.captureType == .video, record.hasLinkedProject else { return }
     if let projectURL = CaptureHistoryStore.shared.resolveAndHealProjectURL(for: record) {
-      FileRevealer.reveal([projectURL])
+      revealAndDismissIfNeeded(
+        [projectURL],
+        reveal: reveal,
+        isPinned: isPinned,
+        dismiss: dismiss
+      )
       return
     }
     guard !DatabaseManager.isRunningUnderXCTest else { return }
@@ -218,6 +243,22 @@ final class HistoryWindowController {
       projectName: displayName,
       hasOriginalFile: record.fileExists
     )
+  }
+
+  @discardableResult
+  private func revealAndDismissIfNeeded(
+    _ urls: [URL],
+    reveal: (([URL]) -> Bool)?,
+    isPinned: (() -> Bool)?,
+    dismiss: (() -> Void)?
+  ) -> Bool {
+    let revealAction = reveal ?? { FileRevealer.reveal($0) }
+    guard revealAction(urls) else { return false }
+    let pinned = isPinned?() ?? HistoryFloatingManager.shared.isPinned
+    if !pinned {
+      (dismiss ?? { HistoryFloatingManager.shared.hide() })()
+    }
+    return true
   }
 
   private func openOriginalCaptureItem(_ record: CaptureHistoryRecord) {
