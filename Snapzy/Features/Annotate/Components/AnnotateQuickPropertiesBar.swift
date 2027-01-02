@@ -114,17 +114,6 @@ private enum QuickPropertiesDensity {
     }
   }
 
-  var blurTypeControlWidth: CGFloat {
-    let buttonCount = CGFloat(BlurType.allCases.count)
-    let spacing: CGFloat = 5
-    switch self {
-    case .regular:
-      return buttonCount * 28 + (buttonCount - 1) * spacing + 48
-    case .compact:
-      return buttonCount * 24 + (buttonCount - 1) * spacing + 40
-    }
-  }
-
   var toolPickerWidth: CGFloat {
     switch self {
     case .regular: return 148
@@ -410,7 +399,7 @@ struct AnnotateQuickPropertiesBar: View {
         isVisible: showBlurType,
         isEnabled: state.quickPropertiesSupportsBlurType,
         showsLeadingDivider: hasBeforeBlurType,
-        width: density.blurTypeControlWidth
+        width: nil
       ) {
         QuickBlurTypeControl(
           selectedType: state.quickBlurTypeBinding,
@@ -430,6 +419,14 @@ struct AnnotateQuickPropertiesBar: View {
           buttonWidth: density.controlButtonWidth,
           groupSpacing: density.groupSpacing
         )
+      }
+
+      if includesCounterHint, showBlurType, state.isTextRedactionActive, state.quickPropertiesMode == .toolDefaults {
+        Text(L10n.AnnotateUI.solidRedactionHint)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .frame(width: 270, alignment: .leading)
+          .fixedSize(horizontal: false, vertical: true)
       }
 
       activePropertySlot(
@@ -2024,7 +2021,9 @@ private struct QuickBlurTypeControl: View {
               .liquidGlassControl(isActive: selectedType == blurType, activeGlassTint: nil)
           }
           .buttonStyle(.plain)
-          .help(blurType.displayName)
+          .accessibilityLabel(blurType.displayName)
+          .accessibilityAddTraits(selectedType == blurType ? .isSelected : [])
+          .help(blurType.help)
         }
       }
     }

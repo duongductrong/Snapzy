@@ -12,6 +12,7 @@ import SwiftUI
 /// Blur effect type for blur annotations
 nonisolated enum BlurType: String, CaseIterable, Identifiable, Equatable {
   case pixelated
+  case solid
   case gaussian
   case hexagonal
   case crystallized
@@ -27,6 +28,7 @@ nonisolated enum BlurType: String, CaseIterable, Identifiable, Equatable {
   var displayName: String {
     switch self {
     case .pixelated: L10n.AnnotateUI.pixelated
+    case .solid: L10n.AnnotateUI.solidRedaction
     case .gaussian: L10n.AnnotateUI.gaussian
     case .hexagonal: L10n.AnnotateUI.hexagonal
     case .crystallized: L10n.AnnotateUI.crystallized
@@ -37,9 +39,14 @@ nonisolated enum BlurType: String, CaseIterable, Identifiable, Equatable {
     }
   }
 
+  var help: String {
+    self == .solid ? displayName + "\n" + L10n.AnnotateUI.solidRedactionHint : displayName
+  }
+
   var icon: String {
     switch self {
     case .pixelated: "square.grid.3x3"
+    case .solid: "rectangle.fill"
     case .gaussian: "drop.halffull"
     case .hexagonal: "hexagon"
     case .crystallized: "sparkles"
@@ -1397,6 +1404,7 @@ extension Array where Element == AnnotationItem {
   nonisolated var renderOrdered: [AnnotationItem] {
     var embedded: [AnnotationItem] = []
     var blurs: [AnnotationItem] = []
+    var covers: [AnnotationItem] = []
     var markup: [AnnotationItem] = []
     embedded.reserveCapacity(count)
     blurs.reserveCapacity(count)
@@ -1405,13 +1413,16 @@ extension Array where Element == AnnotationItem {
       switch item.type {
       case .embeddedImage:
         embedded.append(item)
+      case .blur(.solid):
+        // Other blur effects sample the original image and must never paint over a solid cover.
+        covers.append(item)
       case .blur:
         blurs.append(item)
       default:
         markup.append(item)
       }
     }
-    return embedded + blurs + markup
+    return embedded + blurs + covers + markup
   }
 }
 

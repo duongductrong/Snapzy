@@ -47,7 +47,7 @@ final class AnnotateCreationTests: XCTestCase {
     }
 
     // Guards against silently dropping a case if the enum grows.
-    XCTAssertEqual(BlurType.allCases.count, 8)
+    XCTAssertEqual(BlurType.allCases.count, 9)
   }
 
   @MainActor

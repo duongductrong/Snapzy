@@ -274,7 +274,7 @@ nonisolated enum AnnotateMagnifierRenderer {
       interactiveBlurAnnotationIds: interactiveBlurAnnotationIds,
       usesOpaqueBlurPlaceholder: true
     )
-    for blur in blurs {
+    for blur in blurs.renderOrdered {
       renderer.draw(blur)
     }
     return offscreen.makeImage()

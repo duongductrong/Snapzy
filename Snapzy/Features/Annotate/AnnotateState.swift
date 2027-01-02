@@ -370,6 +370,9 @@ final class AnnotateState: ObservableObject {
       if selectedTool == .highlighter {
         prepareTextLineProfileIfNeeded()
       }
+      if isTextRedactionActive {
+        prepareInteractiveTextLayoutIfNeeded()
+      }
       // Measuring reads source pixels; the raster is large, so it lives only while measuring.
       if selectedTool == .measure {
         prepareMeasureMapperIfNeeded()
@@ -384,7 +387,15 @@ final class AnnotateState: ObservableObject {
   @Published var strokeColor: Color = .red
   @Published var fillColor: Color = .clear
   @Published var rectangleCornerRadius: CGFloat = 0
-  @Published var blurType: BlurType = .pixelated
+  @Published var blurType: BlurType = .pixelated {
+    didSet {
+      if oldValue != blurType, isTextRedactionActive {
+        prepareInteractiveTextLayoutIfNeeded()
+      }
+    }
+  }
+  // Keep the cover independent of the user's shared arrow, marker and shape color.
+  @Published private var solidRedactionColor: Color = .black
   @Published var arrowStyle: ArrowStyle = .straight
   @Published var arrowType: ArrowType = .tapered
   @Published var arrowBendDirection: ArrowBendDirection = .primary
@@ -441,6 +452,8 @@ final class AnnotateState: ObservableObject {
       guard editorMode != oldValue else { return }
       if editorMode != .annotate {
         deactivateInteractiveTextSelection()
+      } else if isTextRedactionActive {
+        prepareInteractiveTextLayoutIfNeeded()
       } else if isAutoSelectTextEnabled {
         scheduleInteractiveTextWarmUpIfNeeded()
       }
@@ -467,6 +480,8 @@ final class AnnotateState: ObservableObject {
       guard isCombineMode != oldValue else { return }
       if isCombineMode {
         deactivateInteractiveTextSelection()
+      } else if isTextRedactionActive {
+        prepareInteractiveTextLayoutIfNeeded()
       } else if isAutoSelectTextEnabled {
         scheduleInteractiveTextWarmUpIfNeeded()
       }
@@ -5284,8 +5299,11 @@ final class AnnotateState: ObservableObject {
 
   func updateBlurType(id: UUID, blurType: BlurType) {
     guard let index = annotations.firstIndex(where: { $0.id == id }),
-          case .blur = annotations[index].type else { return }
+          case .blur(let previous) = annotations[index].type, previous != blurType else { return }
 
+    if blurType == .solid {
+      annotations[index].properties.strokeColor = solidRedactionColor
+    }
     annotations[index].type = .blur(blurType)
   }
 
@@ -5766,11 +5784,12 @@ final class AnnotateState: ObservableObject {
 
   func setActiveBlurType(_ type: BlurType) {
     let blurAnnotations = selectedBlurAnnotations
-    if !blurAnnotations.isEmpty {
-      blurAnnotations.forEach { updateBlurType(id: $0.id, blurType: type) }
-    } else {
+    if blurAnnotations.isEmpty || (selectedTool == .blur && (type == .solid || blurType == .solid)) {
       blurType = type
     }
+    guard blurAnnotations.contains(where: { $0.type != .blur(type) }) else { return }
+    saveState()
+    blurAnnotations.forEach { updateBlurType(id: $0.id, blurType: type) }
   }
 
   var activeWatermarkStyle: WatermarkStyle {
@@ -6242,6 +6261,9 @@ final class AnnotateState: ObservableObject {
 
   func annotationCreationProperties(for tool: AnnotationToolType) -> AnnotationProperties {
     var properties = defaultAnnotationProperties(for: tool)
+    if tool == .blur, blurType == .solid {
+      properties.strokeColor = solidRedactionColor
+    }
     if tool == .text, shouldUseRecommendedTextFontSize {
       properties.fontSize = recommendedTextFontSize()
     }
@@ -7046,7 +7068,12 @@ final class AnnotateState: ObservableObject {
     }
   }
 
+  private var editingSolidRedaction: Bool {
+    quickPropertiesTool == .blur && activeBlurType == .solid
+  }
+
   var quickPropertiesSupportsStrokeColor: Bool {
+    if editingSolidRedaction { return true }
     if !quickPropertiesSelectionAnnotations.isEmpty {
       return quickSelectionAnySupport { $0.supportsQuickStrokeColor }
     }
@@ -7061,6 +7088,7 @@ final class AnnotateState: ObservableObject {
   }
 
   var quickPropertiesSupportsStrokeWidth: Bool {
+    if editingSolidRedaction { return false }
     if !quickPropertiesSelectionAnnotations.isEmpty {
       return quickSelectionAnySupport { $0.supportsQuickStrokeWidth }
     }
@@ -7151,6 +7179,8 @@ final class AnnotateState: ObservableObject {
     case .blur:
       let value: CGFloat
       switch activeBlurType {
+      case .solid:
+        return ""
       case .pixelated:
         value = AnnotationProperties.pixelatedBlurSize(for: controlValue)
       case .gaussian:
@@ -7216,11 +7246,22 @@ final class AnnotateState: ObservableObject {
     Binding(
       get: { [weak self] in
         guard let self else { return .red }
+        if self.editingSolidRedaction {
+          return self.selectedBlurAnnotations.first?.properties.strokeColor ?? self.solidRedactionColor
+        }
         return self.quickSelectionTargets(matching: { $0.supportsQuickStrokeColor }).first?.properties.strokeColor
           ?? self.defaultAnnotationProperties(for: self.quickPropertiesTool).strokeColor
       },
       set: { [weak self] newColor in
         guard let self else { return }
+        if self.editingSolidRedaction {
+          let opaque = Color(nsColor: NSColor(newColor).withAlphaComponent(1))
+          self.solidRedactionColor = opaque
+          _ = self.updateQuickSelectionProperties(
+            strokeColor: opaque, recordsUndo: true, matching: { $0 == .blur(.solid) }
+          )
+          return
+        }
         let selectedStrokeTargets = self.quickSelectionTargets(matching: { $0.supportsQuickStrokeColor })
         let hasSpotlightTarget = selectedStrokeTargets.contains { $0.type.toolType == .spotlight }
         let didUpdateSelection = self.updateQuickSelectionProperties(

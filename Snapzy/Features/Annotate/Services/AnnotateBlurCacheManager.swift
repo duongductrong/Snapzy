@@ -269,6 +269,9 @@ final class BlurCacheManager {
     let localRegion = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height)
 
     switch blurType {
+    case .solid:
+      // Opaque fills are drawn directly without sampling or caching source pixels.
+      return nil
     case .pixelated:
       BlurEffectRenderer.drawPixelatedRegion(
         in: context,

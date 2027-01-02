@@ -2064,7 +2064,7 @@ private struct InlineAreaPropertiesBar: View {
               items: BlurType.allCases,
               selection: state.quickBlurTypeBinding,
               icon: { $0.icon },
-              tooltip: \.displayName
+              tooltip: \.help
             )
 
             InlineAreaAutoRedactControl(state: state)
