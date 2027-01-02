@@ -297,6 +297,11 @@ final class HistoryFloatingManager: ObservableObject {
     panelController.isVisible
   }
 
+  /// Check if panel is intended to stay open (excludes showing panels with a pending hide).
+  var isPresenting: Bool {
+    panelController.isPresenting
+  }
+
   func focusPanel() {
     panelController.focusPanel()
     DiagnosticLogger.shared.log(.debug, .history, "Floating history focused")

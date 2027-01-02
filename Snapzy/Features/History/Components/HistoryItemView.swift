@@ -220,7 +220,7 @@ struct HistoryItemView: View, Equatable {
   }
 
   private func openInFinder() {
-    FileRevealer.reveal([record.fileURL])
+    HistoryWindowController.shared.revealInFinder([record])
   }
 
   private func deleteRecord() {
